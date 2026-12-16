@@ -1874,8 +1874,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
                                                              peekShown || ((touchWanted || stylusShown) && !view.bottom && !pop.win && !stripShown && !spread),
                                                              prefs.wingLeft,room);};
       if(zoomStep && !(expand && !view.bottom && !paused)){  // EXPAND: the camera takes ZOOM (below)
-        // Larger game = less wing room: WINGS FIRST, BALANCED, GAME FIRST (AUTO starts from BALANCED).
-        int room=zoomRoom>=0?zoomRoom:pd_ds_wing_room;if(room<0||room>2)room=DS_WING_ROOM_BALANCED;
+        // Larger game = less wing room: WINGS FIRST, BALANCED, GAME FIRST. AUTO starts from the room it picked for this
+        // window (WINGS FIRST on a roomy one), not always BALANCED, so the first step is one step.
+        int room=zoomRoom>=0?zoomRoom:pd_ds_wing_room;
+        if(room==DS_WING_ROOM_AUTO)room=placeIn(DS_WING_ROOM_AUTO).top.w==placeIn(DS_WING_ROOM_BALANCED).top.w?DS_WING_ROOM_BALANCED:DS_WING_ROOM_WINGS_FIRST;
+        if(room<0||room>2)room=DS_WING_ROOM_BALANCED;
         if(placeIn(DS_WING_ROOM_GAME_FIRST).top.w==placeIn(DS_WING_ROOM_WINGS_FIRST).top.w)showToast("ZOOM: NO WINGS IN THIS LAYOUT");
         else{
           zoomRoom=std::clamp(room-zoomStep,int(DS_WING_ROOM_GAME_FIRST),int(DS_WING_ROOM_WINGS_FIRST));

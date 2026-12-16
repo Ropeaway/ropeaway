@@ -157,7 +157,8 @@ class Native3dsActivity : Activity() {
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val topView = ScreenView(this, 0).also { top = it }
-        val second = Screens.second(this)
+        // The second screen, or none with SINGLE SCREEN on (the GBA / DS and 3DS players' rule): both screens here then.
+        val second = Screens.forGame(this)
         if (second != null) {
             setContentView(topView)
             presentation = DualScreenPresentation(this, second) { ctx -> ScreenView(ctx, 1).also { bottomView = it } }

@@ -726,7 +726,7 @@ private fun homeRows(
             )
         },
         // EXPAND only: the zoom step from a list, for a device with no right stick (R3 is the ZOOM hotkey).
-        s.zoomSteps.takeIf { s.gameAspect == GameAspect.WIDE && it.size > 1 }?.let { steps ->
+        s.zoomSteps.takeIf { s.wideInUse && it.size > 1 }?.let { steps ->
             val labels = steps.map(::zoomLabel)
             val now = labels.getOrElse(s.zoomLevel) { labels[0] }
             SettingRow(
@@ -734,15 +734,16 @@ private fun homeRows(
                 labelBadge = NewFeatures.badge(NewFeatures.ZOOM_SETTING),
             ) { select(Selector(tk("ZOOM"), labels, now) { l -> s.setZoomLevel(labels.indexOf(l)); changed() }) }
         },
-        // EXPAND only: whether a conversation, sign, menu or picture over the field pulls the zoom in (battles always do).
+        // EXPAND only, on a game WIDE knows (elsewhere it shows as ORIGINAL and the camera never runs): whether a
+        // conversation, sign, menu or picture over the field pulls the zoom in (battles always do).
         SettingRow(tk("AUTO ZOOM IN"), onOff(s.expandZoomOnText)) { s.setExpandZoomOnText(!s.expandZoomOnText); changed() }
-            .takeIf { s.gameAspect == GameAspect.WIDE },
-        // EXPAND only: the right stick moves the view.
+            .takeIf { s.wideInUse },
+        // EXPAND only, on a game WIDE knows: the right stick moves the view.
         SettingRow(
             tk("LOOK AROUND"), onOff(s.lookAround), subtitle = "The right stick moves the view",
             labelBadge = NewFeatures.badge(NewFeatures.LOOK_AROUND),
         ) { s.setLookAround(!s.lookAround); changed() }
-            .takeIf { s.gameAspect == GameAspect.WIDE },
+            .takeIf { s.wideInUse },
         // A DS game: its 3D at 2x to 8x the DS's own on the GPU, or ORIGINAL (the CPU's, pixel for pixel).
         s.dsResolution?.let { scale ->
             SettingRow(
@@ -792,12 +793,13 @@ private fun homeRows(
                 })
             }
         },
-        // The wings' width against the game's size (BATTLE WINGS, WINGS; a DS game's WINGS and TOUCH PIECES).
-        (s.companionView?.let { it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS } == true ||
+        // The wings' width against the game's size (BATTLE WINGS, WINGS while their wings can show; a DS game's WINGS and
+        // TOUCH PIECES).
+        (s.wingsShown && s.companionView?.let { it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS } == true ||
             s.dsLayout?.usesWingRoom == true).takeIf { it }?.let {
             SettingRow(
                 tk("WING ROOM"), s.wingRoom.label,
-                labelBadge = NewFeatures.badge(NewFeatures.COMPANION_VIEWS), subtitle = "How wide the wings are beside the game",
+                labelBadge = NewFeatures.badge(NewFeatures.WING_ROOM) ?: NewFeatures.badge(NewFeatures.COMPANION_VIEWS), subtitle = "How wide the wings are beside the game",
             ) { s.setWingRoom(s.wingRoom.next()); changed() }
         },
         // A foldable half open: the game on one side of the hinge, the companion on the other.
@@ -1047,8 +1049,9 @@ private fun displayRows(s: CompanionSettings, changed: () -> Unit, navigate: (Pa
         },
         // FILTER (LCD / LCD PAPER / SCANLINES / CRT) and GBA COLORS, on their own page.
         SettingRow(tk("SHADERS"), s.screenFilter.label, opensPage = true, subtitle = "LCD, CRT and scanline looks, smoothing") { navigate(Page.SHADERS) },
-        // A frame around the game: NONE, the built-in ones, the player's imports (added on the top screen). Live.
-        s.overlayChoices.takeIf { it.isNotEmpty() }?.let { choices ->
+        // A frame around the game: NONE, the built-in ones, the player's imports (added on the top screen). Live. Only
+        // where it shows (not held upright, with WIDE in use or on a DS game's layouts).
+        s.overlayChoices.takeIf { it.isNotEmpty() && s.overlayApplies }?.let { choices ->
             val current = choices.firstOrNull { it.first == s.overlay }?.second ?: choices.first().second
             SettingRow(tk("OVERLAY"), current, subtitle = "A frame around the game") {
                 select(Selector(tk("OVERLAY"), choices.map { it.second }, current) { l ->
@@ -1089,7 +1092,7 @@ private fun sceneSpeedLabel(v: Float) = if (v <= 0f) tk("SAME") else speedLabel(
 
 /** SHADERS: what the game is drawn through - flips live, the game shows it at once. */
 private fun shaderRows(s: CompanionSettings, changed: () -> Unit): List<SettingRow> {
-    return listOf(
+    return listOfNotNull(
         // NONE / LCD grid / LCD PAPER / SCANLINES / CRT.
         // Each tap steps to the next filter, so the game shows each look in turn.
         SettingRow(tk("FILTER"), s.screenFilter.label) { s.setScreenFilter(s.screenFilter.next()); changed() },
@@ -1097,10 +1100,11 @@ private fun shaderRows(s: CompanionSettings, changed: () -> Unit): List<SettingR
         SettingRow(tk("GRID"), s.gridStrength.label, enabled = s.screenFilter.hasGrid) {
             if (s.screenFilter.hasGrid) { s.setGridStrength(s.gridStrength.next()); changed() }
         },
-        // OFF / xBRZ / xBR / SCALEFX, cycling too: smooths the game's edges before FILTER (the game only).
+        // OFF / xBRZ / xBR / SCALEFX, cycling too: smooths the game's edges before FILTER (the game only). Not on a DS
+        // game drawn on the GPU, which skips it.
         SettingRow(tk("SMOOTHING"), if (s.smoothingAvailable) s.smoothing.label else tk("N/A"), enabled = s.smoothingAvailable) {
             if (s.smoothingAvailable) { s.setSmoothing(s.smoothing.next()); changed() }
-        },
+        }.takeIf { s.smoothingApplies },
         // The colours as the GBA's own LCD showed them; stacks with any filter.
         SettingRow(tk("GBA COLORS"), if (s.gbaColors) tk("ON") else tk("OFF")) { s.setGbaColors(!s.gbaColors); changed() },
         // The GBA's screen with no light of its own: white shows its backing, dark pixels cast a shadow; stacks too.

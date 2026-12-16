@@ -10,6 +10,22 @@ The top screen is wider than a GBA, so there's a choice to make about the space 
 
 Everything on this page is in the `SCREEN` group of Settings, on both screens: the top screen's Settings (from the library) and the companion's `SETTINGS` tab. `STATUS BAR`, `SHADERS`, `OVERLAY` and `LIGHT COMPANION` are on its `DISPLAY OPTIONS` page. A change made on the companion shows on the game straight away.
 
+## Rows only where they work
+
+Settings shows a screen row only where it does something, so a row you see always changes the game in front of you. A row that is hidden keeps its value and comes back when it applies again.
+
+In a game's own companion `SETTINGS`:
+
+- `ZOOM`, `AUTO ZOOM IN` and `LOOK AROUND` show only while `EXPAND` is really in use. On a game `EXPAND` doesn't know, the game plays as `ORIGINAL` and these rows stay hidden.
+- `OVERLAY` shows only where the frame is drawn: not on a phone held upright, not with `EXPAND` in use, and not on a DS game's layouts, which draw the game's own backdrop round it.
+- `SMOOTHING` isn't offered for a DS game drawn at `2x` and up (see [DS resolution](#ds-resolution-sharper-3d)).
+- `WING ROOM` shows while the wings can be beside the game: one screen held sideways, a Game Boy or GBA game, no fold or skin. A DS game shows it with a `DS LAYOUT` that has wings.
+- `DS RESOLUTION`, `DS CPU BOOST` and `DS LAYOUT` are only in DS games.
+
+The top screen's Settings has no game running, so it looks at your library instead. The DS rows (`DS RESOLUTION`, `DS CPU BOOST`, `DS LAYOUT`, `TOUCH GROWS`) show once the library has a DS game, and `3DS LAYOUT` once it has a 3DS game. A library that is empty, or that holds a zip, shows them all.
+
+On Windows and Linux, a Game Boy or GBA game's companion has no `GAME TOUCH` (only DS games use it). See [Windows](windows.md).
+
 ## Aspect: how the game fills the screen
 
 `ASPECT` has three choices:

@@ -2367,6 +2367,9 @@ class PokeDaisyActivity : Activity() {
             runOnUiThread { syncGameScreen() }
         }
         override val smoothingAvailable get() = GlCaps.gles3(this@PokeDaisyActivity)
+        // A DS game drawn on the GPU (DS RESOLUTION above 1x) skips SMOOTHING (EmulatorView's gpu path).
+        override val smoothingApplies get() = !(romIsNds && dsGpuAvailable && dsScaleNow() > 1)
+        override val overlayApplies get() = overlayShows()
         override fun setLightCompanion(mode: com.pokedaisy.app.companion.LightCompanionMode) {
             com.pokedaisy.app.companion.LightCompanion.mode = mode
             Prefs(this@PokeDaisyActivity).lightCompanion = mode.id
@@ -2408,6 +2411,7 @@ class PokeDaisyActivity : Activity() {
             runOnUiThread { applyCompanionView(v) }
         }
         override val wingRoom get() = Prefs(this@PokeDaisyActivity).wingRoom
+        override val wingsShown get() = wingsCanShow()
         override fun setWingRoom(room: com.pokedaisy.app.companion.WingRoom) {
             Prefs(this@PokeDaisyActivity).wingRoom = room
             // The companion's wings, and a DS game's (WINGS, TOUCH PIECES: syncDsStage).
@@ -4346,10 +4350,7 @@ class PokeDaisyActivity : Activity() {
         // WIDE on a game it doesn't know is ORIGINAL; otherwise the game takes the whole area and
         // the core draws the overworld into the room beside it.
         val aspect = prefs.gameAspect.let { if (it == GameAspect.WIDE && wideGame == WideScreen.OFF) GameAspect.ORIGINAL else it }
-        // SCREEN > OVERLAY: not on a phone held upright, where the game is its own shape across the top, nor with
-        // EXPAND, whose map fills the screen.
-        // Nor on a DS game's layouts (DS LAYOUT), which put the game's own backdrop round it.
-        view.overlay = if (stageLayout?.topAligned == true || aspect == GameAspect.WIDE || dsStageOn) null else when (val c = OverlayChoice.of(prefs.overlay)) {
+        view.overlay = if (!overlayShows()) null else when (val c = OverlayChoice.of(prefs.overlay)) {
             OverlayChoice.None -> null
             is OverlayChoice.BuiltIn -> EmulatorView.OverlaySource.BuiltIn(c.style)
             is OverlayChoice.Imported -> overlayStore.get(c.id)?.let { EmulatorView.OverlaySource.Imported(it) }
@@ -4388,6 +4389,23 @@ class PokeDaisyActivity : Activity() {
     }
 
     /**
+     * SCREEN > OVERLAY shows: not on a phone held upright, where the game is its own shape across the top, nor with
+     * EXPAND on a game it knows, whose map fills the screen, nor on a DS game's layouts (DS LAYOUT), which put the
+     * game's own backdrop round it. SETTINGS shows the OVERLAY row only then.
+     */
+    private fun overlayShows(): Boolean {
+        val stageLayout = if (::statusBar.isInitialized) statusBar.parent as? GameStageLayout else null
+        val wide = Prefs(this).gameAspect == GameAspect.WIDE && wideGame != WideScreen.OFF
+        return stageLayout?.topAligned != true && !wide && !dsStageOn
+    }
+
+    /** COMPANION VIEW's wings can show on this screen: one screen held sideways, a GBA or Game Boy game, no fold or
+     * SKIN. SETTINGS shows WING ROOM for those views only then. */
+    private fun wingsCanShow(): Boolean =
+        singleScreen && resources.configuration.orientation != android.content.res.Configuration.ORIENTATION_PORTRAIT &&
+            foldActive == null && !romIsNds && (!::stage.isInitialized || stage.skinGame == null)
+
+    /**
      * COMPANION VIEW's wings ([CompanionWings]): on with the companion on the game's screen held sideways, for a GBA or
      * Game Boy game the stage places as usual (no fold, DS LAYOUT, SKIN or full-screen companion in charge of it); the
      * view, the battle, whether the companion is open (STEP BACK), the game's frame, STRETCH and WING ROOM.
@@ -4395,9 +4413,7 @@ class PokeDaisyActivity : Activity() {
     private fun syncWings() {
         if (!::companionWings.isInitialized) return
         val prefs = Prefs(this)
-        val portrait = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
-        companionWings.active = singleScreen && !portrait && foldActive == null && !romIsNds && !debugMirror &&
-            !companionOverGame.value && (!::stage.isInitialized || stage.skinGame == null)
+        companionWings.active = wingsCanShow() && !debugMirror && !companionOverGame.value
         val gb = romIsGameBoy
         companionWings.update(
             prefs.companionView, wingsBattle, ::sidePanel.isInitialized && sidePanel.windowOpen,

@@ -317,6 +317,10 @@ object NewFeatures {
      * ITEM and the CHANGES list. The tag sits on a game's SAVE EDITOR and the new rows inside. */
     const val SAVE_EDITOR_FULL = "save_editor_full"
 
+    /** SCREEN's rows only where they work ([ScreenRows]): WING ROOM shows only with wings beside the game, and the DS
+     * and 3DS rows only for those games. The tag sits on WING ROOM. */
+    const val WING_ROOM = "wing_room"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -369,6 +373,7 @@ object NewFeatures {
         BAG_APPLY_ALL,
         FANGAME_ERRORS,
         SAVE_EDITOR_FULL,
+        WING_ROOM,
     )
 
     private const val DAYS = 7

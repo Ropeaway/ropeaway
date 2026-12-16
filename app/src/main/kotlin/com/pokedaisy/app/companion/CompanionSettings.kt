@@ -383,6 +383,9 @@ interface CompanionSettings {
     /** Whether WIDE knows the running game (WideScreen.gameFor); it shows as ORIGINAL otherwise. */
     val wideSupported: Boolean get() = false
 
+    /** WIDE picked on a game it knows: only then do ZOOM, AUTO ZOOM IN and LOOK AROUND do anything (ScreenRows). */
+    val wideInUse: Boolean get() = gameAspect == GameAspect.WIDE && wideSupported
+
     /** EXPAND's LOOK AROUND - see [com.pokedaisy.app.Prefs.lookAround]. */
     val lookAround: Boolean get() = true
     fun setLookAround(on: Boolean) {}
@@ -465,6 +468,14 @@ interface CompanionSettings {
     /** Whether this device can run SMOOTHING (OpenGL ES 3); without it the row is greyed out. */
     val smoothingAvailable: Boolean get() = true
 
+    /** Whether SMOOTHING reaches this game's picture: not a DS game drawn on the GPU (DS RESOLUTION above 1x), which
+     * skips it. False hides the row (its value is kept). */
+    val smoothingApplies: Boolean get() = true
+
+    /** Whether OVERLAY shows round this game now: not held upright, with WIDE in use or on a DS game's layouts.
+     * False hides the row (its value is kept). */
+    val overlayApplies: Boolean get() = true
+
     /** Whether there's a second screen - SINGLE SCREEN only shows then. */
     val hasSecondScreen: Boolean get() = false
 
@@ -494,8 +505,11 @@ interface CompanionSettings {
      */
     val companionView: CompanionView? get() = null
     fun setCompanionView(v: CompanionView) {}
-    /** COMPANION VIEW's WING ROOM ([com.pokedaisy.app.Prefs.wingRoom]): shown with [companionView]. */
+    /** COMPANION VIEW's WING ROOM ([com.pokedaisy.app.Prefs.wingRoom]): shown with [companionView] when its wings can
+     * show ([wingsShown]), or with a DS LAYOUT that has wings. */
     val wingRoom: WingRoom get() = WingRoom.AUTO
+    /** COMPANION VIEW's wings can show here: held sideways, no fold or SKIN, not a DS game (which has DS LAYOUT's). */
+    val wingsShown: Boolean get() = true
     fun setWingRoom(room: WingRoom) {}
 
     /** SETTINGS > FOLD LAYOUT ([com.pokedaisy.app.Prefs.foldLayout]); null = not a foldable (no row). */
