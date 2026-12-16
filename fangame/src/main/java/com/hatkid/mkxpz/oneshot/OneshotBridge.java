@@ -174,6 +174,8 @@ public class OneshotBridge
                 if (a != null)
                     a.reportFps(arg);
                 return "";
+            case "fan_error": // Ropeaway: the game's last error (patches/fan_error.rb), until the player closes it
+                return a == null ? "" : a.showScriptError(arg);
             case "obscure_hint":
                 if (a != null)
                     UI.post(() -> Toast.makeText(a, R.string.obscure_hint, Toast.LENGTH_LONG).show());

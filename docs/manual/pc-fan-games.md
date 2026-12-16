@@ -568,6 +568,22 @@ For now on Android:
 - A game whose scripts are loose files in its `Data` folder (Reminiscencia) is
   checked through those files too, so its calls to Windows get safe answers.
 
+### When a game stops with an error on Android
+
+When a game's own scripts stop with an error, the game doesn't just close: a
+screen over it says what went wrong, the way the game's message box does on a
+PC. Its first line names the script, the line and the kind of error
+(`Script 'Main' line 1: TypeError occurred.`), then comes the game's own
+message and the first lines of where it happened. Press `A` or tap the screen
+(Back works too) and the game closes, back to Ropeaway.
+
+The same text is saved in a file named after the game's folder,
+`<game>-error.log`, beside the game's saves: next to the game's folder when it
+saves in its own folder (`FanGames/My Game-error.log` for a game in
+`FanGames/My Game`), else next to the game's save folder in the app's storage.
+Send that file when you tell us about the game. A game you quit yourself shows
+nothing.
+
 ## When something goes wrong
 
 - **The game isn't in the list.** Check that its folder has a `Game.ini` and
@@ -575,6 +591,9 @@ For now on Android:
   you added.
 - **The wings are empty.** The game hasn't started your adventure yet; they fill
   in once you're playing.
+- **A game closes on Android with an error screen.** Its `<game>-error.log`
+  beside the game's saves has the whole text: send it with the game's name (see
+  [When a game stops with an error on Android](#when-a-game-stops-with-an-error-on-android)).
 - **A game lags or its cursor skips rows with the controller.** Play it for a
   minute, close it, and send `pokedaisy.log` from Ropeaway's folder. Its
   `PC companion: stats` lines say how fast the game ran and how it read your

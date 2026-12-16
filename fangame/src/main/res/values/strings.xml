@@ -171,4 +171,6 @@
     <string name="unlink_folder">Remove folder</string>
     <string name="unlink_folder_confirm">Stop listing the games in %1$s? Nothing in the folder is deleted.</string>
     <string name="source_folder">Your folder</string>
+    <string name="script_error_title">The game stopped with an error</string>
+    <string name="script_error_close">Press A or tap the screen to close the game.</string>
 </resources>

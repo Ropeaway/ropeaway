@@ -170,4 +170,6 @@
     <string name="unlink_folder">Quitar carpeta</string>
     <string name="unlink_folder_confirm">¿Dejar de mostrar los juegos de %1$s? No se borra nada de la carpeta.</string>
     <string name="source_folder">Tu carpeta</string>
+    <string name="script_error_title">El juego se detuvo por un error</string>
+    <string name="script_error_close">Pulsa A o toca la pantalla para cerrar el juego.</string>
 </resources>

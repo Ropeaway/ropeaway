@@ -76,6 +76,16 @@ answers with the game's folder in the app (a save in the game's folder is copied
 there), and `ENV["TEMP"]` is set, which Windows always had. `linux/test_fangame_ruby18.rb` (ctest `fangame-ruby18`)
 checks all of this, and `companion-android-ruby18` runs the companion with it.
 
+## A game's last error
+
+When the game's scripts end in an error nothing caught, the desktop's mkxp-z shows it in a message box; on Android
+that box didn't show, so the game just closed. `assets/patches/fan_error.rb`, the first preload (so its `at_exit` runs
+last), reads the error from `$!` as the game ends, writes its class, message and backtrace (sections named from
+`$RGSS_SCRIPTS`) to `<game>-error.log` beside the game's saves (the path comes from `fan_error_env.rb`, written by
+`MainActivity`), and calls the bridge's `fan_error`. `ScriptErrorScreen` shows the text over the game and the call
+returns once `A`, a tap or Back closes it; the game then ends as before and the player closes. A quit (`exit`, the
+app's Quit, mkxp-z's reset) shows nothing. `linux/test_fangame_fan_error.rb` (ctest `fangame-fan-error`) checks it.
+
 ## Ropeaway's patches to the player
 
 `player-patches/*.patch` are applied to the port, in name order, before it is built (paths from the port's root,
