@@ -79,7 +79,7 @@ internal object FlacWriter {
         }
         check(header.pos == headerSize)
         RandomAccessFile(tmp, "rw").use { it.write(header.buf, 0, headerSize) }
-        if (!tmp.renameTo(file)) {
+        if (!tmp.moveOver(file)) {
             tmp.delete()
             error("couldn't move ${tmp.name} into place")
         }

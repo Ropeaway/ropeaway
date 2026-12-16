@@ -819,7 +819,7 @@ class SettingsActivity : ComponentActivity() {
         val folders = prefs.romsFolders
         val already = RomFolder.coveredBy(folders, path)
         if (already != null) {
-            Toast.makeText(this, if (already == File(path).absolutePath) tr("That folder is already linked") else tr("Already linked through {0}", already), Toast.LENGTH_LONG).show()
+            Toast.makeText(this, if (already == RomFolder.folderPath(path)) tr("That folder is already linked") else tr("Already linked through {0}", already), Toast.LENGTH_LONG).show()
             return@registerForActivityResult
         }
         prefs.romsFolders = RomFolder.withFolder(folders, path)
@@ -3024,7 +3024,7 @@ class SettingsActivity : ComponentActivity() {
             val folders = prefs.romsFolders
             val already = RomFolder.coveredBy(folders, path)
             if (already != null) {
-                Toast.makeText(this, if (already == File(path).absolutePath) tr("That folder is already linked") else tr("Already linked through {0}", already), Toast.LENGTH_LONG).show()
+                Toast.makeText(this, if (already == RomFolder.folderPath(path)) tr("That folder is already linked") else tr("Already linked through {0}", already), Toast.LENGTH_LONG).show()
                 return@rememberLauncherForActivityResult
             }
             prefs.romsFolders = RomFolder.withFolder(folders, path)
