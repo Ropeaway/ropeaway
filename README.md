@@ -735,6 +735,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Opalo starts a new game on Android**: it writes a small file of its own beside the game as a new game begins, and
   where the game's folder can't be written that stopped it with an error. Such a file now goes to the game's save
   folder in the app, and the game reads it back from there.
+- **Bushido starts on more phones**: it closed a few seconds after starting, with no message, on a phone whose
+  graphics chip takes pictures up to 8192 pixels a side (many do, and so does the Android emulator), because the game
+  checks for 16384 and stops. The app now leaves that check out: the player draws bigger pictures a piece at a time.
 - **Bushido's name screen takes the phone's keyboard on Android**: it reads each key from Windows, so the touch
   buttons could only type a "c" and had no Enter to finish the name. The phone's keyboard now opens there, and its
   Enter and delete keys work as a computer's do. Bushido also no longer says, each time it starts, that it couldn't

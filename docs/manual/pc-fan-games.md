@@ -497,6 +497,8 @@ long talks: hold `B` to hurry the text along. `B` opens its menu, with
 its save, and `Quit Game` there takes you back to your library. It saves next
 to `Game.ini`.
 
+Bushido checks your phone's graphics chip as it starts and, on many phones,
+would close at once. The app lets it go on, so you don't have to do anything.
 Bushido's name screen opens the phone's keyboard: type the name, take a
 letter back with its delete key, and press its Enter key to confirm. `B` opens
 the game's menu, with its save. The battle at the end of its opening uses
