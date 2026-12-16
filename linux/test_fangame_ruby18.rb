@@ -304,4 +304,18 @@ check("the player takes the game's own size", Graphics.resizes == [[512, 384]] &
 RopeawayRuby18.fit_screen
 check('a player already at that size is left alone', Graphics.resizes == [[512, 384]])
 
+# Bushido's Main (999_Main.rb) stops on a graphics chip whose largest picture is under 16384 (the emulator's, many
+# phones'): the check is left out, the rest of the file runs, and its line numbers stay.
+def mkxp?; true; end
+Object.const_set(:Bitmap, Class.new { def self.max_size; 8192; end }) unless Object.const_defined?(:Bitmap)
+main = "if mkxp? && Bitmap.max_size < 0x4000\r\n" \
+       "  raise(\"\\nWeakHardwareError:\\nYour GPU is too old to run the MKXP version of this game.\\n\\nMax Texture size: \#{Bitmap.max_size}\")\r\n" \
+       "end\r\n\r\n$r18_main = __LINE__\r\n"
+check("Bushido's GPU size check is left out, its lines kept", RopeawayRuby18.without_gpu_check(main).lines.size == main.lines.size &&
+  !RopeawayRuby18.without_gpu_check(main).include?('WeakHardwareError'))
+ran = (RopeawayRuby18.eval_file(main, '999_Main.rb'); true) rescue false
+check('its Main runs on to the end', ran && $r18_main == 5)
+other = "raise 'WeakHardwareError' if false\n"
+check('other code naming it is left alone', RopeawayRuby18.without_gpu_check(other) == other)
+
 exit($fails.zero? ? 0 : 1)

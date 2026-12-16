@@ -265,6 +265,19 @@ module RopeawayRuby18
     end
   end
 
+  # Bushido's Main stops the game when the graphics chip's largest picture is under 16384 pixels a side
+  # ("WeakHardwareError: Your GPU is too old"), which many phones' chips (and the emulator's) are at 8192. The player
+  # draws a picture too big for the chip a piece at a time, and a tileset taller than that is drawn tile by tile
+  # (late_shims), so the game runs there: the check is left out, its lines kept blank so the line numbers stay.
+  GPU_CHECK = /^[ \t]*if[ \t]+mkxp\?[ \t]*&&[ \t]*Bitmap\.max_size[ \t]*<[ \t]*0x4000[ \t]*\r?\n[^\n]*WeakHardwareError[^\n]*\n[ \t]*end[ \t]*\r?$/
+
+  def without_gpu_check(code)
+    return code unless code.include?('WeakHardwareError')
+    out = code.sub(GPU_CHECK) { |m| m.gsub(/[^\n]/, '') }
+    LOG << 'GPU size check left out' unless out == code
+    out
+  end
+
   # The game's title, from the Game.ini beside it ('' when there is none).
   def game_title
     File.binread('Game.ini')[/^Title=(.*?)\r?$/i, 1].to_s.strip
@@ -437,7 +450,8 @@ module RopeawayRuby18
   # A game's own script loader: eval(code, nil, file) at the top level, mended the same way.
   def eval_file(code, file)
     compat if File.basename(file.to_s, '.rb') =~ /(\A|[_ ])Main\z/
-    iseq = compile(code.to_s, file.to_s)
+    code = without_gpu_check(code.to_s)
+    iseq = compile(code, file.to_s)
     return TOPLEVEL_BINDING.eval(code, file.to_s) unless iseq
     iseq.eval
   end

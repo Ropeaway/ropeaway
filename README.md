@@ -358,7 +358,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Floral Tempest | Essentials v20.1 | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
 | Awakening | Essentials v17.2 | ◐ PARTLY: party, place; controller works | ◐ PARTLY: its language menu and title filling the screen, a new game onto its first map (the name typed on the phone's keyboard), a walk, the pause menu, a save, quitting and that save loaded back; `BAG`, `DEX` and `GUIDE` fill in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
 | Empire | Essentials v17.2 | ◐ PARTLY: party, place | ◐ PARTLY: a new game, a walk over its first two maps, the pause menu, a save, quitting and that save loaded back; the place, `BAG`, `DEX` and `GUIDE` fill in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
-| Bushido | Essentials v18.1 | ◐ PARTLY: party, place | ◐ PARTLY: a new game onto its first maps (the name typed on the phone's keyboard), a walk, the pause menu, a save and that save loaded back; the place and `GUIDE` fill in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
+| Bushido | Essentials v18.1 | ◐ PARTLY: party, place | ◐ PARTLY: a new game onto its first maps (the name typed on the phone's keyboard), a walk, the pause menu, a save and that save loaded back; the place, `GUIDE`, the battle and the party (the creatures its opening battle lends you) fill in (on an emulator, not yet a phone) | Run on copy |
 | Insurgence | Original RPG Maker XP player (runs on a newer one) | ◐ PARTLY: party, place, zoom, `WIDE VIEW` | ✅ a new game, a save and that save loaded back; party and place fill in (on an emulator, not yet a phone) | Run on copy |
 | GS Vitro | Essentials v16 | ◐ PARTLY: party, place (the companion panel fills on the handheld audit) | ◐ PARTLY: a new game, a walk over its first maps, the pause menu, a save and that save loaded back, filling the screen; the place, `BAG`, `DEX` and `GUIDE` fill in, the party not yet seen (on an emulator, not yet a phone) | Not yet |
 | Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game, a save and that save loaded back, in English, filling the screen; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
@@ -735,6 +735,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Opalo starts a new game on Android**: it writes a small file of its own beside the game as a new game begins, and
   where the game's folder can't be written that stopped it with an error. Such a file now goes to the game's save
   folder in the app, and the game reads it back from there.
+- **Bushido starts on more phones**: it closed a few seconds after starting, with no message, on a phone whose
+  graphics chip takes pictures up to 8192 pixels a side (many do, and so does the Android emulator), because the game
+  checks for 16384 and stops. The app now leaves that check out: the player draws bigger pictures a piece at a time.
 - **Bushido's name screen takes the phone's keyboard on Android**: it reads each key from Windows, so the touch
   buttons could only type a "c" and had no Enter to finish the name. The phone's keyboard now opens there, and its
   Enter and delete keys work as a computer's do. Bushido also no longer says, each time it starts, that it couldn't
