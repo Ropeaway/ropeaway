@@ -2,6 +2,7 @@ package com.pokedaisy.app.n3ds
 
 import android.content.res.Configuration
 import android.os.Bundle
+import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -14,12 +15,22 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -29,15 +40,20 @@ import com.pokedaisy.app.FeatureFlags
 import com.pokedaisy.app.GameVolume
 import com.pokedaisy.app.GbaControls
 import com.pokedaisy.app.GbaInput
+import com.pokedaisy.app.Hotkeys
 import com.pokedaisy.app.Prefs
 import com.pokedaisy.app.SavesLocation
 import com.pokedaisy.app.Screens
 import com.pokedaisy.app.TouchControlsView
-import com.pokedaisy.app.companion.DsLayout
 import com.pokedaisy.app.companion.TouchButton
 import com.pokedaisy.app.companion.TouchShow
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
+import com.pokedaisy.app.companion.ui.GbaTextMetrics
+import com.pokedaisy.app.companion.ui.N3dsFactsWing
+import com.pokedaisy.app.companion.ui.N3dsLayoutPicker
+import com.pokedaisy.app.companion.ui.N3dsPartyWing
+import com.pokedaisy.app.companion.ui.N3dsWingMon
 import com.pokedaisy.app.companion.ui.OptionColors
 import com.pokedaisy.app.companion.ui.OptionConfirm
 import com.pokedaisy.app.companion.ui.OptionSelector
@@ -47,10 +63,12 @@ import java.io.File
 
 /**
  * A 3DS game on Azahar ([N3dsSession]), started from the library. On a device with a second screen (the Thor, the
- * Retroid Pocket Duo) the top screen fills this one and the touch screen the other; on one screen both are drawn on it,
- * the way DS LAYOUT says (held upright, one over the other). The player's GAME BUTTONS (their DS map: X and Y), the left
- * stick as the circle pad, and the touch controls when no controller is there. BACK (or the touch controls' MENU) opens
- * the game's menu: RESUME, SAVE STATE, LOAD STATE, EXIT GAME.
+ * Retroid Pocket Duo) the top screen fills this one and the touch screen the other; on one screen each is on a surface
+ * of its own, placed where 3DS LAYOUT says ([N3dsPlacer], the desktop's layouts), with the party and the trainer's facts
+ * in the wings of WINGS and TOUCH IN WING ([N3dsGen6]). DISPLAY LAYOUT (R3) steps to the next layout, TOUCH SCREEN (L2)
+ * brings the touch screen in or out. The player's GAME BUTTONS (their DS map: X and Y), the left stick as the circle pad,
+ * and the touch controls when no controller is there. BACK (or the touch controls' MENU) opens the game's menu: RESUME,
+ * 3DS LAYOUT, SAVE STATE, LOAD STATE, EXIT GAME.
  *
  * The save is beside the game ([N3dsSaves]): handed to Azahar before the boot, taken back when the app goes to the
  * background and when the game ends.
@@ -66,6 +84,8 @@ class N3dsActivity : ComponentActivity() {
     private val input = GbaInput().apply { ds = true }
     private var touchControls: TouchControlsView? = null
     private var menu by mutableStateOf(false)
+    /** The game menu's 3DS LAYOUT pick-list is open. */
+    private var picker by mutableStateOf(false)
     private var notice by mutableStateOf<String?>(null)
     /** The take-backs, one at a time (one on pause may still be waiting when EXIT GAME's comes). */
     private val saves = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "pokedaisy-n3ds-save") }
@@ -104,25 +124,252 @@ class N3dsActivity : ComponentActivity() {
                 if (r.earlier == N3dsSaves.Out.BOTH_CHANGED) notice = bothChanged()
             }
         }
+        layout = prefs.n3dsLayout
+        hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir)
         val s = startSession()
         // Views, not Compose, under the menu: a touch the touch controls let through (passMisses) has to reach the game
-        // below, which only the view system's dispatch does. The menu's Compose view is there only while it shows.
+        // below, which only the view system's dispatch does. The menu's Compose view is there only while it shows; the
+        // wings' is under the screens (it takes no touches, and none of the screens' room).
         val over = ComposeView(this).apply { setContent { AppTheme { Overlay() } } }
         overlay = over
-        setContentView(FrameLayout(this).apply {
+        val view = FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
+            if (presentation == null) {
+                addView(ComposeView(this@N3dsActivity).apply { setContent { AppTheme { Wings() } } }.also { wingsView = it },
+                    FrameLayout.LayoutParams(-1, -1))
+            }
             addView(s.topView, FrameLayout.LayoutParams(-1, -1))
+            if (presentation == null) {
+                // Over the top screen's surface where they meet (PICTURE IN PICTURE, the floating touch screen).
+                s.touchView.setZOrderMediaOverlay(true)
+                (s.touchView.parent as? ViewGroup)?.removeView(s.touchView)
+                addView(s.touchView, FrameLayout.LayoutParams(N3dsPlacer.TOUCH_W, N3dsPlacer.TOUCH_H))
+                addView(N3dsFrameView(this@N3dsActivity).also { frame = it }, FrameLayout.LayoutParams(-1, -1))
+            }
             addView(touchControlsView(this@N3dsActivity), FrameLayout.LayoutParams(-1, -1))
             addView(over, FrameLayout.LayoutParams(-1, -1))
-        })
+            // A tap outside a floating touch screen puts it away.
+            setOnTouchListener { _, e -> outsideTouch(e) }
+            addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+                if (r - l != oldR - oldL || b - t != oldB - oldT) post { applyLayout() }
+            }
+        }
+        stage = view
+        s.touchFilter = ::touchScreenTouch
+        s.topTouch = ::outsideTouch
+        setContentView(view)
         syncOverlay()
     }
+
+    // ---- 3DS LAYOUT ------------------------------------------------------------------------------------------------
+
+    private var stage: FrameLayout? = null
+    private var frame: N3dsFrameView? = null
+    private var wingsView: ComposeView? = null
+    private lateinit var hotkeys: Hotkeys
+    private var layout = N3dsScreenLayout.DEFAULT
+    /** The touch screen asked for by hand (TOUCH SCREEN, a tap on ONE SCREEN's side panel). */
+    private var touchByHand = false
+    /** TOUCH IN WING's touch screen grown by a tap on it. */
+    private var wingGrown = false
+    private val peek = N3dsTouchPeek()
+    /** Where everything is now (the wings' panels read it). */
+    private var placement by mutableStateOf(N3dsPlacement())
+    /** A gesture on the touch screen's surface the activity took (its press grew the touch screen): its moves and its
+     * let-go are the activity's too. */
+    private var swallowing = false
+
+    /** The screens placed for [layout] on this screen, each surface moved there (one with no room is moved off the
+     * screen, never dropped: Azahar keeps drawing to it). */
+    private fun applyLayout() {
+        val view = stage ?: return
+        val s = session ?: return
+        if (presentation != null || view.width <= 0 || view.height <= 0) return
+        // Azahar holds its surfaces through the boot: a move now would hold the UI thread until it's done, so it waits.
+        if (placedOnce && s.started && !s.showing) {
+            if (!movePending) { movePending = true; view.postDelayed({ movePending = false; applyLayout() }, BOOT_WAIT_MS) }
+            return
+        }
+        val p = N3dsPlacer.place(
+            layout, view.width, view.height, swapped = false, touchWanted = touchByHand || wingGrown,
+            growBeside = prefs.dsTouchGrowsBeside, room = N3dsWingRoom.AUTO,
+        )
+        if (!p.used.winged) wingGrown = false
+        placement = p
+        moveTo(s.topView, p.top, view)
+        moveTo(s.touchView, if (p.touch.shown) p.touch else p.side, view)
+        frame?.show(p)
+        wingsView?.visibility = if (p.used.winged) View.VISIBLE else View.GONE
+        syncWingReads()
+        // The game boots once its surfaces are where the layout puts them (moved later, they'd wait on the boot).
+        if (!placedOnce) {
+            placedOnce = true
+            // A moment for the surfaces to take their new sizes first.
+            if (!menu && !leaving) view.postDelayed({ if (!menu && !leaving) s.start() }, FIRST_PLACE_MS)
+        }
+    }
+
+    /** The first [applyLayout] is done (the game may start); a move waits for the boot to end ([movePending]). */
+    private var placedOnce = false
+    private var movePending = false
+
+    private fun moveTo(v: View, b: N3dsBox, parent: View) {
+        val lp = v.layoutParams as? FrameLayout.LayoutParams ?: return
+        val box = if (b.shown) b else N3dsBox(parent.width + 16, 0, lp.width.takeIf { it > 0 } ?: N3dsPlacer.TOUCH_W,
+            lp.height.takeIf { it > 0 } ?: N3dsPlacer.TOUCH_H)
+        if (lp.gravity == Gravity.TOP or Gravity.START && lp.leftMargin == box.x && lp.topMargin == box.y &&
+            lp.width == box.w && lp.height == box.h) return
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.leftMargin = box.x
+        lp.topMargin = box.y
+        lp.width = box.w
+        lp.height = box.h
+        v.layoutParams = lp
+    }
+
+    /** DISPLAY LAYOUT (R3) or the pick-list: [next] from now on, kept for the next 3DS game too. */
+    private fun setLayout(next: N3dsScreenLayout, say: Boolean) {
+        if (next == layout) return
+        layout = next
+        prefs.n3dsLayout = next
+        touchByHand = false
+        wingGrown = false
+        session?.releaseTouch()
+        applyLayout()
+        if (say) toast(tr("3DS LAYOUT") + ": " + tr(next.label))
+    }
+
+    /** The touch screen in or out by hand (TOUCH SCREEN); TOUCH IN WING's grows instead. */
+    private fun setTouchIn(on: Boolean) {
+        if (placement.used == N3dsScreenLayout.TOUCH_IN_WING) wingGrown = on else touchByHand = on
+        if (!on) touchByHand = false
+        session?.releaseTouch()
+        applyLayout()
+    }
+
+    private val touchIn get() = touchByHand || wingGrown
+
+    /** A touch on the touch screen's surface: a press on TOUCH IN WING's small touch screen grows it, one on ONE
+     * SCREEN's side panel brings it in over the game; neither reaches the game. True: taken. */
+    private fun touchScreenTouch(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+            val p = placement
+            swallowing = when {
+                p.used == N3dsScreenLayout.TOUCH_IN_WING && !wingGrown -> { wingGrown = true; applyLayout(); true }
+                p.side.shown && !p.touch.shown -> { touchByHand = true; applyLayout(); true }
+                else -> false
+            }
+        }
+        val taken = swallowing
+        if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) swallowing = false
+        return taken
+    }
+
+    /** A touch outside the screens' surfaces or on the top screen: a press there puts a floating (or grown) touch
+     * screen away. */
+    private fun outsideTouch(e: MotionEvent): Boolean {
+        if (e.actionMasked != MotionEvent.ACTION_DOWN || !touchIn) return false
+        touchByHand = false
+        wingGrown = false
+        session?.releaseTouch()
+        applyLayout()
+        return true
+    }
+
+    // ---- the wings' panels -----------------------------------------------------------------------------------------
+
+    /** What the panels show, read from the game ([N3dsGen6]) every second or so while a wing layout is up. */
+    private class WingData(val read: Boolean = false, val party: List<N3dsWingMon> = emptyList(), val facts: List<Pair<String, String>> = emptyList())
+    private var wing by mutableStateOf(WingData())
+    @Volatile private var wingsOn = false
+    private var reader: Thread? = null
+
+    @Composable
+    private fun Wings() {
+        val p = placement
+        if (!p.used.winged) return
+        val w = wing
+        val m = rememberGbaTextMetrics()
+        val facts = w.facts.ifEmpty { listOf(tk("GAME") to (N3dsCart.title(titleId) ?: rom.nameWithoutExtension)) }
+        Box(Modifier.fillMaxSize()) {
+            if (p.party.shown) ScaledWing(p.party, m) { N3dsPartyWing(w.party, !w.read, m) }
+            if (p.facts.shown) ScaledWing(p.facts, m) { N3dsFactsWing(facts, m) }
+        }
+    }
+
+    /** A panel at [box] (the screen's pixels), drawn at the companion's size for 150 of its pixels across and scaled to
+     * the wing's width (as the desktop's wings), cut at the wing's edges. */
+    @Composable
+    private fun ScaledWing(box: N3dsBox, m: GbaTextMetrics, content: @Composable () -> Unit) {
+        val d = LocalDensity.current
+        val design = with(d) { (m.u * WING_DESIGN_W).toPx() }
+        val k = (box.w / design).coerceIn(0.25f, 2f)
+        Box(Modifier.offset { IntOffset(box.x, box.y) }.size(with(d) { box.w.toDp() }, with(d) { box.h.toDp() }).clipToBounds()) {
+            Box(
+                Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
+                    .requiredSize(with(d) { (box.w / k).toDp() }, with(d) { (box.h / k).toDp() })
+                    .graphicsLayer { scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0f) },
+            ) { content() }
+        }
+    }
+
+    /** The reads run while a wing layout is up on a game [N3dsGen6] knows, and stop with it. */
+    private fun syncWingReads() {
+        wingsOn = placement.used.winged && !leaving && N3dsGen6.configFor(titleId) != null
+        if (!wingsOn || reader?.isAlive == true) return
+        val config = N3dsGen6.configFor(titleId) ?: return
+        val cart = N3dsGen6.layoutFor(titleId) ?: return
+        val title = N3dsCart.title(titleId) ?: rom.nameWithoutExtension
+        val file = rom
+        reader = Thread({
+            var tables: N3dsGen6.Tables? = null
+            var language = -1
+            var icons: Array<IntArray?>? = null
+            var triedIcons = false
+            val ranges = N3dsGen6.ranges(config)
+            while (wingsOn) {
+                val s = session
+                if (s != null && s.started && !menu) {
+                    val sample = N3dsGen6.read(config, runCatching { N3dsNative.readMemory(ranges) }.getOrNull())
+                    if (sample.valid) {
+                        // The names come in the save's language: read again when it's another.
+                        if (tables == null || sample.language != language) {
+                            language = sample.language
+                            tables = N3dsGen6.loadTables(file, cart, language)
+                        }
+                        if (!triedIcons) { triedIcons = true; icons = N3dsGen6.loadIcons(file, cart) }
+                        val data = wingData(sample, tables, icons, cart, title)
+                        runOnUiThread { wing = data }
+                    }
+                }
+                try { Thread.sleep(WING_READ_MS) } catch (_: InterruptedException) { break }
+            }
+        }, "pokedaisy-n3ds-wings").also { it.isDaemon = true; it.start() }
+    }
+
+    private fun wingData(s: N3dsGen6.Sample, t: N3dsGen6.Tables?, icons: Array<IntArray?>?, cart: N3dsGen6.Layout, title: String) = WingData(
+        read = true,
+        party = s.party.map { m ->
+            N3dsWingMon(
+                name = m.nickname.ifEmpty { t?.species(m.species) ?: "#${m.species}" },
+                level = m.level, hp = m.hp, maxHp = m.maxHp, egg = m.egg,
+                icon = icons?.getOrNull(if (m.egg) cart.eggIcon else m.species),
+            )
+        },
+        facts = listOf(
+            tk("GAME") to title,
+            tk("TRAINER") to s.trainer.ifEmpty { "-" },
+            tk("PLACE") to (t?.place(s.zone) ?: "-"),
+            tk("PARTY") to s.party.size.toString(),
+            tk("BAG") to tr("{0} ITEMS", s.bagItems),
+        ),
+    )
 
     private var overlay: ComposeView? = null
 
     /** The menu or a notice over the game; nothing over it otherwise. */
     private fun syncOverlay() {
-        overlay?.visibility = if (menu || notice != null) View.VISIBLE else View.GONE
+        overlay?.visibility = if (menu || picker || notice != null) View.VISIBLE else View.GONE
     }
 
     /** Why this file can't play, or null when it can. */
@@ -154,16 +401,9 @@ class N3dsActivity : ComponentActivity() {
 
     private fun startSession(): N3dsSession {
         val second = Screens.second(this)
-        val upright = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-        val layout = when {
-            upright -> N3dsNative.LAYOUT_STACKED
-            else -> when (prefs.dsLayout) {
-                DsLayout.SIDE_BY_SIDE -> N3dsNative.LAYOUT_SIDE_BY_SIDE
-                DsLayout.STACKED -> N3dsNative.LAYOUT_STACKED
-                else -> N3dsNative.LAYOUT_LARGE_SMALL
-            }
-        }
-        val s = N3dsSession(this, rom, input, root, layout, wantsTouchSurface = { presentation != null }, onEnded = ::ended,
+        // The touch screen always on a surface of its own (the second display's, or one this screen places by 3DS LAYOUT);
+        // Azahar's own one-surface layout only if that surface never came.
+        val s = N3dsSession(this, rom, input, root, N3dsNative.LAYOUT_STACKED, wantsTouchSurface = { true }, onEnded = ::ended,
             healthDir = filesDir, version = version)
         session = s
         if (second != null) {
@@ -175,7 +415,8 @@ class N3dsActivity : ComponentActivity() {
                 }
             }.also { p -> runCatching { p.show() }.onFailure { presentation = null } }
         }
-        s.start()
+        // On one screen the game starts once 3DS LAYOUT has placed its surfaces ([applyLayout]).
+        if (presentation != null) s.start()
         return s
     }
 
@@ -189,6 +430,10 @@ class N3dsActivity : ComponentActivity() {
                     N3dsCart.title(titleId) ?: rom.nameWithoutExtension, MenuItem.entries, MenuItem.RESUME, { tr(it.label) }, m,
                     onPick = ::pick, onDismiss = ::closeMenu,
                 )
+            }
+            if (picker) {
+                BackHandler { closePicker() }
+                N3dsLayoutPicker(layout, m, onPick = { setLayout(it, say = false); closePicker() }, onDismiss = ::closePicker)
             }
             notice?.let { text ->
                 OptionConfirm(
@@ -204,7 +449,13 @@ class N3dsActivity : ComponentActivity() {
         syncOverlay()
     }
 
-    private enum class MenuItem(val label: String) { RESUME(tk("RESUME")), SAVE_STATE(tk("SAVE STATE")), LOAD_STATE(tk("LOAD STATE")), EXIT(tk("EXIT GAME")) }
+    private enum class MenuItem(val label: String) { RESUME(tk("RESUME")), LAYOUT(tk("3DS LAYOUT")), SAVE_STATE(tk("SAVE STATE")), LOAD_STATE(tk("LOAD STATE")), EXIT(tk("EXIT GAME")) }
+
+    /** The pick-list closed: back to the game. */
+    private fun closePicker() {
+        picker = false
+        closeMenu()
+    }
 
     private fun touchControlsView(ctx: android.content.Context): View = TouchControlsView(ctx).apply {
         touchControls = this
@@ -248,6 +499,8 @@ class N3dsActivity : ComponentActivity() {
         syncOverlay()
         when (item) {
             MenuItem.RESUME -> closeMenu()
+            // The pick-list over the paused game; the game goes on when it closes.
+            MenuItem.LAYOUT -> { picker = true; syncOverlay() }
             MenuItem.SAVE_STATE -> { saveState(); closeMenu() }
             MenuItem.LOAD_STATE -> { loadState(); closeMenu() }
             MenuItem.EXIT -> leave()
@@ -266,7 +519,7 @@ class N3dsActivity : ComponentActivity() {
     private fun closeMenu() {
         menu = false
         syncOverlay()
-        if (!leaving) session?.setPaused(false)
+        if (!leaving && !picker) session?.setPaused(false)
     }
 
     /** One state per game, kept with Azahar's files (a state holds the running game, never the save). */
@@ -325,13 +578,16 @@ class N3dsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         OptionColors.inGame = true
+        // TOUCH SCREEN (L2) is this game's while it shows, and DS LAYOUT steps 3DS LAYOUT as DISPLAY LAYOUT does.
+        Hotkeys.dsActive = { it == Hotkeys.Action.TOUCH_SCREEN || it == Hotkeys.Action.DS_LAYOUT }
         goImmersive()
         syncTouchControls()
-        if (!menu && !leaving) session?.start()
+        if (!menu && !leaving && (presentation != null || placedOnce)) session?.start()
     }
 
     override fun onPause() {
         super.onPause()
+        Hotkeys.dsActive = { false }
         input.releaseAll()
         session?.releaseTouch()
         if (leaving) return
@@ -351,6 +607,7 @@ class N3dsActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        wingsOn = false
         presentation?.dismiss()
         presentation = null
         // Closed without EXIT GAME (the recents list): stop the game; its save went back on pause, and a hand-off still
@@ -373,11 +630,34 @@ class N3dsActivity : ComponentActivity() {
             return true
         }
         if (down && event.repeatCount > 0) return input.buttonFor(event.keyCode) != null || super.dispatchKeyEvent(event)
+        if (layoutHotkey(event.keyCode, down)) return true
         if (input.onKey(event.keyCode, down)) {
             if (touchControls?.visibility == View.VISIBLE && prefs.touchControlsStyle.show == TouchShow.AUTO) syncTouchControls()
             return true
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /** HOTKEYS' DISPLAY LAYOUT (R3) and DS LAYOUT: the next 3DS LAYOUT; TOUCH SCREEN (L2): the touch screen in or out
+     * (a tap), or in while held (a hold). Only these: every other key goes on to the game as before. True: taken. */
+    private fun layoutHotkey(keyCode: Int, down: Boolean): Boolean {
+        if (!::hotkeys.isInitialized) return false
+        var taken = false
+        for (e in hotkeys.onKey(keyCode, down)) when (e.action) {
+            Hotkeys.Action.DISPLAY_LAYOUT, Hotkeys.Action.DS_LAYOUT -> {
+                taken = true
+                if (e.pressed && presentation == null) setLayout(layout.step(1), say = true)
+            }
+            Hotkeys.Action.TOUCH_SCREEN -> {
+                taken = true
+                if (presentation != null) continue
+                val now = android.os.SystemClock.uptimeMillis()
+                val next = if (e.pressed) peek.press(now, touchIn) else peek.release(now, touchIn)
+                if (next != touchIn) setTouchIn(next)
+            }
+            else -> Unit
+        }
+        return taken
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
@@ -396,6 +676,13 @@ class N3dsActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_ROM = "rom"
+        /** How often the wings' panels read the game. */
+        private const val WING_READ_MS = 1500L
+        /** How long a layout change waits for the boot before trying again. */
+        private const val BOOT_WAIT_MS = 500L
+        private const val FIRST_PLACE_MS = 120L
+        /** The wing panels' width at the companion's size, in its pixels (the desktop's). */
+        private const val WING_DESIGN_W = 150
         private const val PAUSE_SETTLE_MS = 300L
         private const val SAVE_STILL_MS = 1500L
         private const val SAVE_STILL_WAIT_MS = 6000L

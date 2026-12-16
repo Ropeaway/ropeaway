@@ -53,6 +53,10 @@ class N3dsSession(
     /** The game has shown a frame: the 3DS player works on this device ([N3dsHealth.started]). */
     @Volatile private var booted = false
 
+    /** Past the boot: Azahar no longer holds its surfaces' lock (a surface resized during the boot would wait seconds for
+     * it on the UI thread). */
+    val showing get() = booted
+
     /** Booted with [topView] alone: Azahar draws both screens on it and a touch there is the touch screen's. */
     @Volatile var oneSurface = false
         private set
@@ -60,9 +64,17 @@ class N3dsSession(
     init {
         topView.holder.addCallback(surfaceCallback(0) { topReady = it })
         touchView.holder.addCallback(surfaceCallback(1) { touchReady = it })
-        touchView.setOnTouchListener { _, e -> touch(e, 1); true }
-        topView.setOnTouchListener { _, e -> if (oneSurface) { touch(e, 0); true } else false }
+        touchView.setOnTouchListener { _, e -> if (!touchFilter(e)) touch(e, 1); true }
+        topView.setOnTouchListener { _, e -> if (oneSurface) { touch(e, 0); true } else topTouch(e) }
     }
+
+    /** A touch on [touchView] the activity takes for itself (3DS LAYOUT: a tap that grows TOUCH IN WING's touch screen
+     * or brings ONE SCREEN's side panel in): true, and the game doesn't get it. */
+    var touchFilter: (MotionEvent) -> Boolean = { false }
+
+    /** A touch on [topView] with the touch screen on its own surface (a tap outside a floating touch screen puts it
+     * away): true when taken. */
+    var topTouch: (MotionEvent) -> Boolean = { false }
 
     private fun surfaceCallback(which: Int, ready: (Boolean) -> Unit) = object : SurfaceHolder.Callback {
         override fun surfaceCreated(holder: SurfaceHolder) = Unit

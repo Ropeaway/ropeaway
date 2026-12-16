@@ -182,6 +182,8 @@ class SettingsActivity : ComponentActivity() {
     private var aspectPicker by mutableStateOf(false)
     /** SCREEN > DS LAYOUT's pick-list with its miniatures (DsLayoutPicker) is open. */
     private var dsLayoutPicker by mutableStateOf(false)
+    /** SCREEN > 3DS LAYOUT's pick-list (N3dsLayoutPicker) is open. */
+    private var n3dsLayoutPicker by mutableStateOf(false)
     /** SCREEN > COMPANION VIEW's pick-list with its miniatures (CompanionViewPicker) is open. */
     private var companionViewPicker by mutableStateOf(false)
 
@@ -338,6 +340,7 @@ class SettingsActivity : ComponentActivity() {
         BackHandler(enabled = tab && screen == Screen.HOME) { finishTab(com.pokedaisy.app.companion.ui.LibrarySection.GAMES) }
         BackHandler(enabled = aspectPicker) { aspectPicker = false }
         BackHandler(enabled = dsLayoutPicker) { dsLayoutPicker = false }
+        BackHandler(enabled = n3dsLayoutPicker) { n3dsLayoutPicker = false }
         BackHandler(enabled = companionViewPicker) { companionViewPicker = false }
         BackHandler(enabled = touchEditing) { touchBack.back() }
         BackHandler(enabled = hotkeyClash != null) { hotkeyClash = null }
@@ -549,6 +552,14 @@ class SettingsActivity : ComponentActivity() {
                     prefs.dsLayout, m,
                     onPick = { prefs.dsLayout = it; dsLayoutPicker = false; revision++ },
                     onDismiss = { dsLayoutPicker = false },
+                )
+            }
+
+            if (n3dsLayoutPicker) {
+                com.pokedaisy.app.companion.ui.N3dsLayoutPicker(
+                    prefs.n3dsLayout, m,
+                    onPick = { prefs.n3dsLayout = it; n3dsLayoutPicker = false; revision++ },
+                    onDismiss = { n3dsLayoutPicker = false },
                 )
             }
 
@@ -1490,6 +1501,11 @@ class SettingsActivity : ComponentActivity() {
                 tk("DS LAYOUT"), prefs.dsLayout.label, subtitle = "Where a DS game's two screens go",
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_WINGS),
             ) { dsLayoutPicker = true }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen },
+            // A 3DS game on one screen: where its two screens go (n3ds.N3dsScreenLayout), the desktop's eight.
+            SettingRow(
+                tk("3DS LAYOUT"), prefs.n3dsLayout.label, subtitle = "Where a 3DS game's two screens go",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.N3DS_LAYOUT),
+            ) { n3dsLayoutPicker = true }.takeIf { FeatureFlags.n3dsInApk() && !usesSecondScreen },
             // TOUCH IN WING: a tap on its touch screen grows it over the game (the floating window) or beside it.
             SettingRow(
                 tk("TOUCH GROWS"), if (prefs.dsTouchGrowsBeside) tk("BESIDE THE GAME") else tk("OVER THE GAME"),
@@ -1500,7 +1516,9 @@ class SettingsActivity : ComponentActivity() {
                 revision++
             }.takeIf {
                 com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen &&
-                    prefs.dsLayout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING
+                    prefs.dsLayout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
+                    FeatureFlags.n3dsInApk() && !usesSecondScreen &&
+                    prefs.n3dsLayout == com.pokedaisy.app.n3ds.N3dsScreenLayout.TOUCH_IN_WING
             },
             // The party, a minimap, the balls and BAG / WILD over the game on the field: its own page (layout, look, size, parts).
             SettingRow(tk("HUD"), onOff(prefs.fieldHud), labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.HUD), opensPage = true, subtitle = "Party, minimap and bag over the game") { screen = Screen.FIELD_HUD },
