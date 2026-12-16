@@ -502,8 +502,8 @@ would close at once. The app lets it go on, so you don't have to do anything.
 Bushido's name screen opens the phone's keyboard: type the name, take a
 letter back with its delete key, and press its Enter key to confirm. `B` opens
 the game's menu, with its save. The battle at the end of its opening uses
-creatures the story lends you, so your party shows in the companion once the
-story gives you your own. It doesn't ask to install its fonts on Android: the
+creatures the story lends you: the companion shows them as your party while
+you have them. It doesn't ask to install its fonts on Android: the
 game's own fonts are used.
 
 Awakening asks for its language (English or Spanish) the first time it
@@ -544,7 +544,7 @@ the companion read it.
 | Realidea | Plays: a new game onto its first map, in English, a save, and that save loaded back; the place fills in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | GS Vitro | Plays: a new game, a walk over its first maps, its menu, a save, and that save loaded back, filling the screen; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | Empire | Plays: a new game, a walk over its first two maps, its menu, a save, quitting, and that save loaded back; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
-| Bushido | Plays: a new game onto its first maps, a walk, its menu, a save, and that save loaded back; the place and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
+| Bushido | Plays: a new game onto its first maps, a walk, its menu, a save, and that save loaded back; the place, `GUIDE`, the battle and the party fill in. See [Older fan games on Android](#older-fan-games-on-android) |
 | Awakening | Plays: its language menu and title filling the screen, a new game onto its first map, a walk, its menu, a save, quitting, and that save loaded back; `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). Its name screen opens the phone's keyboard: see [Older fan games on Android](#older-fan-games-on-android) |
 | Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
