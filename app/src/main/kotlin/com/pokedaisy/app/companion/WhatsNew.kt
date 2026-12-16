@@ -915,6 +915,12 @@ object WhatsNew {
                     "Fan games on Android: WIDE VIEW fills the screen's room, and zoom out fits the picture as on the desktop.",
                 ),
             ),
+            Section(
+                FIXES,
+                listOf(
+                    "Fan games: a game's own pause menu stays at the game's size while it's open, not zoomed.",
+                ),
+            ),
         ),
     )
 
