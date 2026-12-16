@@ -48,7 +48,7 @@ module PokeDaisyCompanion
       nil
     end
 
-    attr_accessor :battle, :ff, :instantText, :fighting
+    attr_accessor :battle, :ff, :instantText, :fighting, :menuOpen
 
     # A Ruby 1.8 player has no monotonic clock: asked once, not by an exception at every call.
     MONO = defined?(Process::CLOCK_MONOTONIC) && Process.respond_to?(:clock_gettime)
@@ -1270,6 +1270,7 @@ module PokeDaisyCompanion
       return :scene unless $scene && $scene.class.to_s == 'Scene_Map'
       return :scene if in_battle?
       return :scene if $game_temp && $game_temp.respond_to?(:message_window_showing) && $game_temp.message_window_showing
+      return :scene if @menuOpen
       return :scene if $game_temp && $game_temp.respond_to?(:in_menu) && $game_temp.in_menu
       return :busy if $game_player && $game_player.respond_to?(:move_route_forcing) && $game_player.move_route_forcing
       it = $game_system && $game_system.respond_to?(:map_interpreter) ? $game_system.map_interpreter : nil
@@ -1574,9 +1575,19 @@ module PokeDaisyCompanion
     def hook_zoom
       @zoomHooked = true
       return unless defined?(::Scene_Map)
-      chain(::Scene_Map, :call_menu) do |obj, args, orig|
-        PokeDaisyCompanion.unzoom
-        orig.call(*args)
+      # The pause menu runs inside call_menu, so it counts as open until call_menu returns. Some games never set
+      # in_menu for it (Reminiscencia's own menu), or a script clears it while the menu is up (GS Vitro's
+      # follower): the zoom came back a second after the menu opened and the menu was drawn zoomed.
+      [:call_menu, :call_ItemMenu].each do |name|
+        chain(::Scene_Map, name) do |obj, args, orig|
+          PokeDaisyCompanion.unzoom
+          PokeDaisyCompanion.menuOpen = true
+          begin
+            orig.call(*args)
+          ensure
+            PokeDaisyCompanion.menuOpen = false
+          end
+        end
       end
     rescue Exception
       nil
