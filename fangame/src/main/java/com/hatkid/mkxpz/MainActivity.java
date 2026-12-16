@@ -97,6 +97,8 @@ public class MainActivity extends SDLActivity
     private OneshotBridge mOneshot;
     /** Ropeaway: the companion's panel, null when there is none (GameCompanion). */
     private GameCompanion mCompanion;
+    /** Ropeaway: the screen for the game's last error (patches/fan_error.rb), null before onCreate's layout. */
+    private ScriptErrorScreen mError;
 
     public static MainActivity instance()
     {
@@ -210,6 +212,8 @@ public class MainActivity extends SDLActivity
 
         buildOverlay();
 
+        mError = new ScriptErrorScreen(this, mLayout, this::hideControls);
+
         if (mIsOneShot) {
             mOneshot = new OneshotBridge(this, new File(sGameDir), (RelativeLayout) mLayout);
             // The drawer was built by buildOverlay() before the bridge existed:
@@ -279,7 +283,20 @@ public class MainActivity extends SDLActivity
                 conf.put("windowTitle", title);
             }
             JSONArray preload = new JSONArray();
-            // Ropeaway: text files read the way Windows reads them (CRLF line ends turned into LF), first, so a game
+            // Ropeaway: the game's saves in its own folder (the saves script below), and its last error beside them.
+            File saves = saveDirFor(new File(path), id);
+            // Ropeaway: first, so it is the last to run as the game ends: an error the game's scripts end in is written
+            // to <game>-error.log beside the saves and shown on the screen (ScriptErrorScreen) before the player closes.
+            File errorLog = new File(saves.getParentFile(), saves.getName() + "-error.log");
+            File errorEnv = writeRuntimeScript("fan_error_env.rb", "# Ropeaway: where patches/fan_error.rb writes\n"
+                + "module RopeawayFanError; LOG = " + rubyString(errorLog) + "; LOG_FALLBACK = "
+                + rubyString(new File(saves, saves.getName() + "-error.log")) + "; end\n");
+            File fanError = extractAsset("patches/fan_error.rb", "patch_fan_error.rb");
+            if (errorEnv != null && fanError != null) {
+                preload.put(errorEnv.getAbsolutePath());
+                preload.put(fanError.getAbsolutePath());
+            }
+            // Ropeaway: text files read the way Windows reads them (CRLF line ends turned into LF), early, so a game
             // that reads its own script list (Reborn, Rejuvenation, Desolation) finds its scripts.
             File windowsText = extractAsset("patches/windows_text.rb", "patch_windows_text.rb");
             if (windowsText != null)
@@ -330,7 +347,6 @@ public class MainActivity extends SDLActivity
             }
             // Ropeaway: the game's saves in its own folder. On Android SDL gives every game the same data folder
             // (the app's files/), so Essentials games that save in System.data_directory all wrote one Game.rxdata.
-            File saves = saveDirFor(new File(path), id);
             File saveScript = writeSaveDirScript(saves);
             if (saveScript != null)
                 preload.put(saveScript.getAbsolutePath());
@@ -394,6 +410,12 @@ public class MainActivity extends SDLActivity
             }
         } catch (Exception ignored) {}
         return AppPaths.saves(this, AppPaths.sanitizeName(id));
+    }
+
+    /** [f]'s path as a single-quoted Ruby string. */
+    private static String rubyString(File f)
+    {
+        return "'" + f.getAbsolutePath().replace("\\", "\\\\").replace("'", "\\'") + "'";
     }
 
     /** A preload script that answers System.data_directory (and MKXP's) with [dir]. */
@@ -594,6 +616,32 @@ public class MainActivity extends SDLActivity
             mTouch.setGameOrigin(x, y);
     }
 
+    /** Ropeaway: the game's own controls go away under the error screen (ScriptErrorScreen). */
+    private void hideControls()
+    {
+        if (mDrawer != null)
+            mDrawer.close();
+        if (mTouch != null)
+            mTouch.setVisibility(android.view.View.GONE);
+        if (mMenuButton != null)
+            mMenuButton.setVisibility(android.view.View.GONE);
+        if (mCompanion != null)
+            mCompanion.setControlsHidden(true);
+    }
+
+    /** Ropeaway: the bridge's "fan_error": shows the game's last error and returns once the player closes it. */
+    public String showScriptError(String text)
+    {
+        ScriptErrorScreen screen = mError;
+        return screen == null ? "" : screen.show(text);
+    }
+
+    /** The game's name, as the library shows it. */
+    public String gameTitle()
+    {
+        return mGameTitle;
+    }
+
     /** View id of the ☰ button, so other overlay buttons can sit next to it. */
     public int menuButtonId()
     {
@@ -663,6 +711,10 @@ public class MainActivity extends SDLActivity
      */
     private void onGameBack()
     {
+        if (mError != null && mError.isShowing()) {
+            mError.close();
+            return;
+        }
         long now = android.os.SystemClock.uptimeMillis();
         if (now - mLastBack < 400)
             return;
@@ -752,6 +804,8 @@ public class MainActivity extends SDLActivity
             mOneshot.onDestroy();
         if (mCompanion != null)
             mCompanion.detach();
+        if (mError != null)
+            mError.release(); // the game's thread may be waiting on the error screen
         super.onDestroy();
 
         // HACK: Exiting the JVM (process) since Ruby does not like being
@@ -773,6 +827,8 @@ public class MainActivity extends SDLActivity
     @Override
     public boolean dispatchKeyEvent(KeyEvent evt)
     {
+        if (mError != null && mError.isShowing() && mError.onKey(evt))
+            return true;
         int code = evt.getKeyCode();
         if (code == KeyEvent.KEYCODE_BACK) {
             // Pre-Android 13 back key: open the in-game menu instead of quitting

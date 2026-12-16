@@ -292,6 +292,10 @@ object NewFeatures {
      * one, and the party pick's APPLY TO ALL (ItemPartyPicker.kt). The tag sits on APPLY TO ALL. */
     const val BAG_APPLY_ALL = "bag_apply_all"
 
+    /** FAN GAMES on mkxp-z: a game that stops with an error says why on the screen and in <game>-error.log
+     * (fangame/src/main/assets/patches/fan_error.rb, ScriptErrorScreen). The tag sits on the library's FAN GAMES tool. */
+    const val FANGAME_ERRORS = "fangame_errors"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -338,6 +342,7 @@ object NewFeatures {
         FANGAME_WINGS,
         BAG_MACHINES,
         BAG_APPLY_ALL,
+        FANGAME_ERRORS,
     )
 
     private const val DAYS = 7

@@ -395,6 +395,9 @@ if(BUILD_TESTING)
     # ANDROID: Rejuvenation's own updater reports up to date and never downloads, rewrites the game or closes it.
     add_test(NAME fangame-game-updater COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_game_updater.rb
              ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/game_updater.rb)
+    # ANDROID: a game's scripts that end in an error nothing caught leave <game>-error.log and the app's error screen.
+    add_test(NAME fangame-fan-error COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_fan_error.rb
+             ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/fan_error.rb)
     # The input paths in a mock RGSS loop: one row a tap and a repeat by the clock through 'source' however often the
     # game runs Input.update, and each path's cost a frame (printed; ruby bench_companion_input.rb ... --full for more).
     add_test(NAME companion-bench COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/bench_companion_input.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)

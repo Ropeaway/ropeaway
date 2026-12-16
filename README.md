@@ -746,6 +746,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   install its fonts: the game's own fonts are used.
 - **Awakening's name screen takes the phone's keyboard on Android** too, as Bushido's does: no Enter button has to be
   added to the touch controls to finish the name.
+- **A fan game that stops with an error says why on Android** (NEW tag on `FAN GAMES`): when the game's own scripts end
+  in an error nothing caught, a screen over the game shows the error's kind, its message and the first lines of where
+  it happened, as the desktop's message box does, until `A`, a tap or Back closes the game. The same text goes to
+  `<game>-error.log` beside the game's saves. Before, the game just closed (Bushido's "your GPU is too old" check
+  looked like a silent exit).
 - **A controller plays every fan game on Android's mkxp-z player**: its buttons press the keys the desktop presses for
   that player (`A` Enter, `B` Esc, `X` Shift, `Y` the A key, `L` Q, `R` W, `START` the menu), and the D-pad (also when
   the controller sends it as a hat) and the left stick are the arrow keys. Before, no button reached the game, so a
