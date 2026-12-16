@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
+import com.pokedaisy.app.companion.CompanionViewLayout
 import com.pokedaisy.app.companion.ui.CompanionBack
 import com.pokedaisy.app.companion.ui.CompanionKeys
 import com.pokedaisy.app.companion.ui.LocalClickSound
@@ -39,7 +40,7 @@ import kotlin.math.roundToInt
  * ([menuKey]); the tab on its edge locks it open (it stays beside the game, which gets its buttons back, when BACK
  * would close it) and unlocks it again. Dragging that tab sideways
  * resizes the panel (the width is a fraction of the screen, snapped so the game
- * lands on a whole-number scale when it's close). Locked or not and the width
+ * lands on a whole-number scale when it's close; until then the desktop's share, [CompanionViewLayout.panelWidth]). Locked or not and the width
  * are remembered ([Prefs.sidePanelDocked], [Prefs.sidePanelWidth]); a locked
  * panel comes back with the game.
  *
@@ -94,7 +95,8 @@ class SidePanel(
     /** The COMPANION OPENS AS in use for the game running (LAYOUT FOR's levels and the AUTO layout, the activity's) and
      * PANEL LOOK's GLASS. */
     var opensNow: () -> Pair<com.pokedaisy.app.companion.OpensAs, Boolean> = { com.pokedaisy.app.companion.OpensAs.SIDE_RIGHT to prefs.panelGlass }
-    private var fraction = prefs.sidePanelWidth.coerceIn(MIN_FRACTION, MAX_FRACTION)
+    /** The width the player dragged the panel to, or null: COMPANION OPENS AS' own (42% of a wide screen, 46% else). */
+    private var fraction: Float? = prefs.sidePanelWidth?.coerceIn(MIN_FRACTION, MAX_FRACTION)
 
     /** On and closed: a tap could open it (the FIELD HUD's button for it shows then). Compose state. */
     val closed = mutableStateOf(false)
@@ -194,7 +196,8 @@ class SidePanel(
 
     private val rootWidth get() = root.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
     private val rootHeight get() = root.height.takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
-    private val panelWidth get() = book?.let { (rootWidth - it.last).coerceAtLeast(0) } ?: (rootWidth * fraction).roundToInt()
+    private val panelWidth get() = book?.let { (rootWidth - it.last).coerceAtLeast(0) } ?: fraction?.let { (rootWidth * it).roundToInt() }
+        ?: CompanionViewLayout.panelWidth(rootWidth, rootHeight)
 
     private val relayout = View.OnLayoutChangeListener { _, l, _, r, _, _, _, _, _ ->
         if (r - l != lastRootWidth) {
@@ -434,6 +437,11 @@ class SidePanel(
         return minOf(rootWidth / dm.xdpi, rootHeight / dm.ydpi)
     }
 
+    /** The game's picture (240 x 160, a Game Boy's 160 x 144) when it fits its area, so a solid side panel can leave it a
+     * whole-number scale, centred in what's left (as the desktop's layout); null when it fills (STRETCH, WIDE) or for a
+     * DS game. */
+    var frameNow: () -> Pair<Int, Int>? = { null }
+
     /** Lays everything out for the current state. */
     private fun apply() {
         syncWindow()
@@ -476,19 +484,25 @@ class SidePanel(
         // The game's margins are CompanionWings' in the views with wings, which step aside for a solid panel (onSide):
         // only an open solid panel's (or putting it back) here. GLASS leaves the game where it is.
         val gameMargin = if (side && (book != null || !glassPanel)) gameEdge else 0
+        // The largest whole scale in what the panel leaves, the rest split either side of the game.
+        val slack = if (gameMargin > 0 && book == null) frameNow()?.let { (fw, fh) ->
+            val area = rootWidth - gameMargin
+            val n = CompanionViewLayout.fitScale(area, rootHeight, fw, fh)
+            ((area - fw * n) / 2).coerceAtLeast(0)
+        } ?: 0 else 0
         if (gameMargin > 0 || gameMarginSet) {
-            setSideMargin(game, gameMargin)
+            setSideMargin(game, gameMargin + slack, slack)
             gameMarginSet = gameMargin > 0
         }
         setSideMargin(touchControls, if (side) gameEdge else 0)
         if (!solid && sideTold) { sideTold = false; onSide(false) }
     }
 
-    /** [v]'s margin on the panel's side ([left] or right), the other side's 0. */
-    private fun setSideMargin(v: View, margin: Int) {
+    /** [v]'s margin on the panel's side ([left] or right), the other side's [other]. */
+    private fun setSideMargin(v: View, margin: Int, other: Int = 0) {
         val lp = v.layoutParams as FrameLayout.LayoutParams
-        val l = if (left) margin else 0
-        val r = if (left) 0 else margin
+        val l = if (left) margin else other
+        val r = if (left) other else margin
         if (lp.leftMargin == l && lp.rightMargin == r) return
         lp.leftMargin = l
         lp.rightMargin = r

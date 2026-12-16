@@ -720,10 +720,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getBoolean("side_panel_docked", false)
         set(v) = p.edit().putBoolean("side_panel_docked", v).apply()
 
-    /** Single-screen devices: the side panel's width, as a fraction of the screen's (see [SidePanel]). */
-    var sidePanelWidth: Float
-        get() = p.getFloat("side_panel_width", 0.5f)
-        set(v) = p.edit().putFloat("side_panel_width", v).apply()
+    /** Single-screen devices: the side panel's width, as a fraction of the screen's (see [SidePanel]); null until the
+     * player drags it, when COMPANION OPENS AS' side panel takes the desktop's share (`CompanionViewLayout.panelWidth`). */
+    var sidePanelWidth: Float?
+        get() = if (p.contains("side_panel_width")) p.getFloat("side_panel_width", 0.5f) else null
+        set(v) = p.edit().apply { if (v == null) remove("side_panel_width") else putFloat("side_panel_width", v) }.apply()
 
     /**
      * One screen held sideways: SETTINGS > COMPANION VIEW, where the game, the companion and the wings go (the desktop's

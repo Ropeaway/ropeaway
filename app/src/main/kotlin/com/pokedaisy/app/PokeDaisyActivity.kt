@@ -2776,6 +2776,10 @@ class PokeDaisyActivity : Activity() {
             CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = panelBack, keys = panelKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort)
         })
         sidePanel.opensNow = { opensInUse() to Prefs(this).panelGlass } // LAYOUT FOR and AUTO: this game's opening
+        sidePanel.frameNow = {
+            if (romIsNds || !::stage.isInitialized || stage.stretch || stage.expand) null
+            else if (romIsGameBoy) 160 to 144 else 240 to 160
+        }
         portraitPanel = PortraitPanel(root, view, touchControls, Prefs(this), portraitBack, playClick) {
             dsOrCompanion {
                 val snap by telemetry.snapshot.collectAsState()
