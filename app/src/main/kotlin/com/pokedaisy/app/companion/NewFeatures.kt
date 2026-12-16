@@ -241,8 +241,8 @@ object NewFeatures {
      * sits on the library's FAN GAMES tool. */
     const val FANGAME_OLDER = "fangame_older"
 
-    /** FAN GAMES on mkxp-z: ZOOM (L2 / R2, the touch zoom buttons) and WIDE VIEW (fangame FanZoom.java). The tag sits on
-     * WIDE VIEW in the player's menu (MkxpCompanion.isNew). */
+    /** FAN GAMES on mkxp-z: ZOOM (L2 / R2, the touch zoom buttons; fangame FanZoom.java). The tag sits on `Zoom in` in
+     * the player's menu (MkxpCompanion.isNew). */
     const val FANGAME_ZOOM = "fangame_zoom"
 
     /** A 3DS cart's menu > PLAYER: NATIVE 3DS: X built into native code, played on Zakuro's console (native3ds/). */

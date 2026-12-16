@@ -38,6 +38,13 @@ public final class FanZoom
     /** A controller can send L2 both as a key and as a trigger axis: one press within this many ms is one step. */
     private static final long SAME_PRESS_MS = 150;
 
+    /**
+     * WIDE VIEW is off on Android for now: the companion widens the game, but this mkxp-z player keeps the picture box
+     * it laid out for the game's first size (4:3 in the middle of the screen), so the wider picture is cut off at its
+     * sides. Turn this on once the player lays its picture out again after Graphics.resize_screen.
+     */
+    public static final boolean WIDE_VIEW = false;
+
     private final Context ctx;
     private final String gameId;
     private final File asks;
@@ -57,7 +64,7 @@ public final class FanZoom
         asks = asksFile(dir);
         state = new File(dir, "state.json");
         zoom = clamp(Prefs.get(ctx).getInt(key("zoom"), 0));
-        wide = Prefs.get(ctx).getBoolean(key("wide"), false);
+        wide = WIDE_VIEW && Prefs.get(ctx).getBoolean(key("wide"), false);
         android.util.DisplayMetrics m = ctx.getResources().getDisplayMetrics();
         // Until the game's view is laid out: the screen in landscape (the player always is).
         roomW = Math.max(m.widthPixels, m.heightPixels);
@@ -115,6 +122,8 @@ public final class FanZoom
 
     public void setWide(boolean on)
     {
+        if (!WIDE_VIEW)
+            return;
         wide = on;
         Prefs.get(ctx).edit().putBoolean(key("wide"), on).apply();
         write();

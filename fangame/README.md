@@ -54,7 +54,10 @@ WIDE VIEW for each game and writes them to the asks file (`zoom=`, and `shape=` 
 WIDE VIEW); a controller's L2 / R2 (keys or trigger axes), the touch set's zoom buttons (`KEYCODE_ZOOM_OUT` / `_IN`,
 put in a game's set once) and the menu's View section change it. `linux/test_companion_android_zoom.rb` (ctest
 `companion-android-zoom`, and `-ruby18` with the Ruby 1.8 preload) feeds the script that file, made from
-`FanZoom.java`'s own format string.
+`FanZoom.java`'s own format string. WIDE VIEW is held off (`FanZoom.WIDE_VIEW`): the script widens the game, but this
+player keeps the picture box it laid out for the game's first size, so a wider picture is cut off at its sides (seen on
+the emulator, 2026-12-16; `Graphics.resize_window` doesn't move it either). It needs the player to lay its picture out
+again after `Graphics.resize_screen`.
 
 The app also lays the game out by the desktop's views (`app/.../fangame/FanLayout.kt`): after `attach`, MainActivity
 hands the companion a `GameCompanion.GameArea`, and the companion moves the player's surface there (between the wings,

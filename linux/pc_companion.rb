@@ -1337,13 +1337,30 @@ module PokeDaisyCompanion
       nil
     end
 
+    # The player's own Tilemap draws a fixed number of tiles around the camera, enough for RPG Maker XP's 640x480
+    # screen, whatever size the screen is: a bigger picture had the map's tiles stop part way, with black (and the
+    # events on it) beyond (Reborn, Desolation and Rejuvenation zoomed out, or wide). Games that draw their map with
+    # their own Ruby tilemap follow the size and aren't held.
+    NATIVE_TILES = [640, 480].freeze
+
     def set_screen(k, wide = nil)
       @baseSize = [Graphics.width, Graphics.height] unless @baseSize && zoomed?
       bw, bh = @baseSize
+      asked = k
+      cap = (k > 1.0 || wide) && native_tilemap? ? [[NATIVE_TILES[0], bw].max, [NATIVE_TILES[1], bh].max] : nil
+      k = [k, (cap[0] / 32 * 32) / bw.to_f, (cap[1] / 32 * 32) / bh.to_f].min if cap && k > 1.0
+      k = 1.0 if (k - 1.0).abs < 0.01
       # The game's own size exactly at 100% (rounded to 32, a 360 tall game would come back 352).
       h = k == 1.0 ? bh : ((bh * k) / 32).round * 32
       w = wide ? ((h * wide[0] / wide[1].to_f) / 8).round * 8 : (k == 1.0 ? bw : ((bw * k) / 32).round * 32)
       w = (k == 1.0 ? bw : ((bw * k) / 32).round * 32) if w < bw * k
+      w = [w, [cap[0], k == 1.0 ? bw : ((bw * k) / 32).round * 32].max].min if cap
+      if cap && [w, h] == [Graphics.width, Graphics.height]
+        # Held at the size it already has (a step past the tiles' 640x480): nothing to rebuild.
+        @zoomShown = asked
+        @wideShown = wide
+        return
+      end
       cam = camera_before
       Graphics.resize_screen(w, h)
       real_resize(w, h)
@@ -1359,7 +1376,7 @@ module PokeDaisyCompanion
         $scene.createSpritesets
       end
       camera_after(cam, w, h)
-      @zoomShown = k
+      @zoomShown = asked
       @wideShown = wide
     end
 
@@ -1511,6 +1528,32 @@ module PokeDaisyCompanion
     # Essentials v21 draws the map's tiles with one TilemapRenderer, sized from the screen when it's made, and
     # disposeSpritesets keeps it: createSpritesets makes a new one only when there's none. Dropped here, between the
     # two, it's made again at the new size (the old one stopped the tiles at the game's own width on WIDE).
+    # Whether the map is drawn by the player's own Tilemap (a class with no Ruby source), as the plain map's
+    # spritesets hold it now; a loader that wraps one (Essentials' TilemapLoader) is looked into.
+    def native_tilemap?
+      return false unless defined?(::Tilemap) && $scene
+      sets = $scene.instance_variable_defined?(:@spritesets) ? $scene.instance_variable_get(:@spritesets) : nil
+      sets = sets.values if sets.is_a?(Hash)
+      if (!sets || sets.empty?) && $scene.instance_variable_defined?(:@spriteset)
+        sets = [$scene.instance_variable_get(:@spriteset)]
+      end
+      Array(sets).compact.any? do |ss|
+        t = ss.instance_variable_defined?(:@tilemap) ? ss.instance_variable_get(:@tilemap) : nil
+        3.times { t = t.instance_variable_get(:@tilemap) if t && !t.is_a?(::Tilemap) && t.instance_variable_defined?(:@tilemap) }
+        t.is_a?(::Tilemap) && native_class?(t.class)
+      end
+    rescue Exception => e
+      note(:tiles, e)
+      false
+    end
+
+    def native_class?(c)
+      m = c.instance_method(:map_data=)
+      !m.respond_to?(:source_location) || m.source_location.nil?
+    rescue NameError
+      false
+    end
+
     def renew_map_renderer
       return unless $scene.instance_variable_defined?(:@map_renderer)
       r = $scene.instance_variable_get(:@map_renderer)
