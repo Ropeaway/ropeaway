@@ -48,6 +48,11 @@ screen (no ZOOM or WIDE VIEW). The app side reads those files on a timer; the pl
 nothing else is shared. `linux/test_companion_android.rb` (ctest `companion-android`) runs the script with this
 environment in a mock game.
 
+The app also lays the game out by the desktop's views (`app/.../fangame/FanLayout.kt`): after `attach`, MainActivity
+hands the companion a `GameCompanion.GameArea`, and the companion moves the player's surface there (between the wings,
+or the whole screen) and draws the wings in the room beside it, under the touch buttons. SDL hears the new size and
+the player draws its picture inside it; the touch buttons' mouse mode is told where the game starts.
+
 ## Ruby 1.8 games
 
 Older Essentials games (v15 to v18: Awakening, Bushido, Empire, GS Vitro, Insurgence, Opalo, Realidea, Africanvs) were

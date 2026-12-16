@@ -68,6 +68,8 @@ public class TouchOverlay extends FrameLayout
     private final SparseArray<TouchControl> held = new SparseArray<>();
     private final SparseArray<int[]> dpadKeys = new SparseArray<>();
     private int mousePointer = -1;
+    /** Ropeaway: where the game's surface starts on the screen (the companion's wings move it off the corner). */
+    private int gameX, gameY;
     private boolean mouseRight;
     private float dragDx, dragDy;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -99,6 +101,13 @@ public class TouchOverlay extends FrameLayout
     public TouchLayout getLayout() { return layout; }
 
     public boolean isMouseMode() { return layout.mouseMode; }
+
+    /** Ropeaway: the game's surface starts at [x, y] on the screen; mouse mode's points are the game's. */
+    public void setGameOrigin(int x, int y)
+    {
+        gameX = x;
+        gameY = y;
+    }
 
     public void setMouseMode(boolean on)
     {
@@ -310,9 +319,10 @@ public class TouchOverlay extends FrameLayout
 
     private void mouse(int action, float x, float y)
     {
-        // the SDL surface has the same size and position as this overlay
+        // The SDL surface starts at (gameX, gameY) of this overlay (Ropeaway: 0, 0 unless the companion's wings
+        // moved it), and SDL reads the point on the surface.
         int button = mouseRight ? 2 : 1;
-        SDLActivity.onNativeMouse(action == MotionEvent.ACTION_MOVE ? 0 : button, action, x, y, false);
+        SDLActivity.onNativeMouse(action == MotionEvent.ACTION_MOVE ? 0 : button, action, x - gameX, y - gameY, false);
     }
 
     @Override
