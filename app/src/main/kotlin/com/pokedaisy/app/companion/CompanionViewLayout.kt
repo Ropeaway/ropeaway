@@ -180,6 +180,17 @@ object CompanionViewLayout {
      */
     fun hudAllowed(p: ViewPlacement?): Boolean = p == null || p.hud
 
+    /**
+     * The two layouts to ease between when [before] becomes [after], as the desktop eases them: wings coming (a battle
+     * in BATTLE WINGS, STEP BACK opening) grow out of the layout without them, wings going shrink back into it. Null:
+     * nothing to ease (the wings off on either side, no wings on either side, or no change).
+     */
+    fun easeBetween(before: ViewPlacement?, after: ViewPlacement?): Pair<ViewPlacement, ViewPlacement>? {
+        if (before == null || after == null || before == after) return null
+        if (!before.hasWings && !after.hasWings) return null
+        return before to after
+    }
+
     /** The layout of [view] for [s]. */
     fun layout(view: CompanionView, s: ViewState): ViewPlacement {
         val sw = s.screenW

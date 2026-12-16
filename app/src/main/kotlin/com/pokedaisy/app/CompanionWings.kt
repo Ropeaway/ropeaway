@@ -1,5 +1,7 @@
 package com.pokedaisy.app
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.view.View
 import android.view.animation.LinearInterpolator
@@ -59,6 +61,8 @@ class CompanionWings(
     private val views = HashMap<WingPane, View>()
     private var shown: ViewPlacement? = null
     private var target: ViewPlacement? = null
+    /** The layout last worked out, wings or none (null: off): where a change of layout eases from. */
+    private var laid: ViewPlacement? = null
     private var animator: ValueAnimator? = null
     /** The game's margins are ours (set for a layout with wings): they go back to 0 when the wings go. */
     private var ownMargins = false
@@ -115,32 +119,44 @@ class CompanionWings(
     }
 
     private fun apply(animate: Boolean) {
+        val sameSize = root.width == lastW && root.height == lastH
         lastW = root.width
         lastH = root.height
-        val to = placement()?.takeIf { it.hasWings }
-        val from = shown
+        val now = placement()
+        val to = now?.takeIf { it.hasWings }
+        // Where the screen is now: the wings shown (part way, mid-ease), or the layout without them.
+        val from = shown ?: laid.takeIf { sameSize }
+        laid = now
         target = to
         hud = CompanionViewLayout.hudAllowed(to)
         animator?.cancel()
         animator = null
-        if (to == null) {
-            shown = null
-            for (v in views.values) v.visibility = View.GONE
-            if (ownMargins) {
-                ownMargins = false
-                setMargins(ViewRect.NONE, 0, 0)
-            }
-            return
-        }
-        if (!animate || from == null || from == to) {
-            show(to)
+        val ease = if (animate) CompanionViewLayout.easeBetween(from, now) else null
+        if (ease == null) {
+            if (to == null) clear() else show(to)
             return
         }
         animator = ValueAnimator.ofInt(0, 1000).apply {
             duration = CompanionViewLayout.ANIMATION_MS.toLong()
             interpolator = LinearInterpolator() // the layout's own ease (smoothstep)
-            addUpdateListener { show(CompanionViewLayout.lerp(from, to, it.animatedValue as Int)) }
+            addUpdateListener { show(CompanionViewLayout.lerp(ease.first, ease.second, it.animatedValue as Int)) }
+            // Wings going: once they have shrunk away, the game's place is the stage's own again.
+            if (to == null) addListener(object : AnimatorListenerAdapter() {
+                private var cancelled = false
+                override fun onAnimationCancel(animation: Animator) { cancelled = true }
+                override fun onAnimationEnd(animation: Animator) { if (!cancelled) clear() }
+            })
             start()
+        }
+    }
+
+    /** No wings: their views gone, the game's margins back to the stage's. */
+    private fun clear() {
+        shown = null
+        for (v in views.values) v.visibility = View.GONE
+        if (ownMargins) {
+            ownMargins = false
+            setMargins(ViewRect.NONE, 0, 0)
         }
     }
 
