@@ -84,8 +84,9 @@ private fun fanBook() = FanBook(
     ),
 )
 
-/** [short]: two in the party, so the shot reaches HERE, QUICK INFO and PARTY WEAK TO. */
-fun fanGameCompanion(look: RopeLook, tab: FanTab?, battle: Boolean = false, short: Boolean = false): () -> (@Composable () -> Unit) = {
+/** [short]: two in the party, so the shot reaches HERE, QUICK INFO and PARTY WEAK TO. [empty]: none yet, as early in a
+ *  game before the story gives the first one. */
+fun fanGameCompanion(look: RopeLook, tab: FanTab?, battle: Boolean = false, short: Boolean = false, empty: Boolean = false): () -> (@Composable () -> Unit) = {
     {
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
             // The game: a 4:3 picture in the middle (blocks, not a game frame).
@@ -114,7 +115,7 @@ fun fanGameCompanion(look: RopeLook, tab: FanTab?, battle: Boolean = false, shor
             } else {
                 val w = (maxWidth * 0.42f).coerceIn(260.dp, 440.dp)
                 FanGamePanel(
-                    look, look == RopeLook.NIGHT, fanState(battle).let { if (short) it.copy(party = it.party.take(2)) else it }, fanBook(), tab, {}, {},
+                    look, look == RopeLook.NIGHT, fanState(battle).let { if (empty) it.copy(party = emptyList()) else if (short) it.copy(party = it.party.take(2)) else it }, fanBook(), tab, {}, {},
                     Modifier.align(Alignment.CenterEnd).width(w).fillMaxHeight(),
                     views = listOf("WINGS", "FULL SCREEN", "PANEL ONLY"), view = 0,
                 )

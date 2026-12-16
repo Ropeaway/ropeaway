@@ -410,7 +410,9 @@ show on Windows, in a panel that slides over the right side of the game:
   your badges, money and play time, and the types your party is weak to. In a
   battle it starts with the foe's card, what the foe is weak to, your moves
   tagged `Strong`, `Weak` or `No effect`, and how many of a trainer's team are
-  still standing.
+  still standing. Before the story gives you your first one, it shows the place
+  you're in with its wild Pokemon and `No party yet`; `Waiting for the
+  game` is only for the moment before the game first reports.
 - `BAG`, `DEX` and `GUIDE`: the same pages as the `GAME MENU` on Windows, with
   the area you're in first in `GUIDE`. They fill in a few seconds after you
   load a save.
@@ -440,7 +442,8 @@ game doesn't get that button. The view you pick is kept for every fan game.
   your party, the right one shows where you are with its wild Pokemon, your
   badges, money and play time and the types your party is weak to, and in a
   battle the foe's card, your moves and how many of a trainer's team are
-  left. On a phone held sideways the game is as tall as the screen; on a
+  left. Until the story gives you your first one, the left wing says `No party
+  yet`. On a phone held sideways the game is as tall as the screen; on a
   tablet it gets a little smaller so the wings have room. Held upright there is
   no room for wings, and the game fills the width.
 - `Full screen`: on the map the game fills the screen, with no wings. In a
