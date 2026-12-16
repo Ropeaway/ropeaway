@@ -912,7 +912,8 @@ object WhatsNew {
             Section(
                 NEW,
                 listOf(
-                    "Fan games on Android get the Windows program's views: the game between the companion's wings, FULL SCREEN, or the panel only.",
+                    "Fan games on Android: the Windows program's views, the game between the companion's wings, FULL SCREEN, or the panel only.",
+                    "Fan game companion: it opens from a round button beside the menu button, faded over the game, in place of the white pill.",
                 ),
             ),
             Section(
