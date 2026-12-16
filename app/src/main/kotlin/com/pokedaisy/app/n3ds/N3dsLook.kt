@@ -79,6 +79,11 @@ object N3dsLook {
     fun edges(start: Int, length: Int, cells: Int): IntArray =
         IntArray(cells + 1) { i -> start + ((i.toLong() * length + cells / 2) / cells).toInt() }
 
+    /** A line [fraction] of a 3DS pixel wide on a screen of [cell] screen pixels to one, in whole screen pixels: at
+     * least one, and never the whole cell. */
+    fun lineWidth(cell: Float, fraction: Float): Int =
+        (cell * fraction).let { Math.round(it) }.coerceIn(1, maxOf(1, cell.toInt() - 1))
+
     /** The status bar's top for a top screen at [topY] and a bar [barH] tall: above the screen when there's room for it,
      * else over the screen's top edge. */
     fun statusBarY(topY: Int, barH: Int): Int = if (topY >= barH) topY - barH else topY

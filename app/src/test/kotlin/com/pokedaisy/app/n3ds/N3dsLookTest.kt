@@ -59,6 +59,17 @@ class N3dsLookTest {
         for (i in 1 until e.size) assertTrue(e[i] - e[i - 1] in 4..5)
     }
 
+    @Test fun linesAreWholePixels() {
+        // LCD's fifth of a pixel at 2.66x and 4.5x: one screen pixel, never the half-pixel that greyed two.
+        assertEquals(1, N3dsLook.lineWidth(2.66f, 0.2f))
+        assertEquals(1, N3dsLook.lineWidth(4.5f, 0.2f))
+        // SCANLINES' half row at 4.5x: two pixels; at 9x, five (rounded) but never the whole row.
+        assertEquals(2, N3dsLook.lineWidth(4.5f, 0.5f))
+        assertEquals(5, N3dsLook.lineWidth(9f, 0.5f))
+        assertEquals(1, N3dsLook.lineWidth(1f, 0.5f))
+        assertEquals(2, N3dsLook.lineWidth(3f, 0.9f))
+    }
+
     @Test fun statusBarAboveTheScreenWhenThereIsRoom() {
         assertEquals(40, N3dsLook.statusBarY(100, 60))
         assertEquals(0, N3dsLook.statusBarY(60, 60))

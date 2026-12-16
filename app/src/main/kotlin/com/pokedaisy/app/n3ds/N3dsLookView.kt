@@ -66,14 +66,15 @@ class N3dsLookView(context: Context) : View(context) {
         }
         if (p.scanAlpha > 0f) {
             line.color = Color.argb((p.scanAlpha * 255).toInt(), 0, 0, 0)
-            val band = maxOf(1f, cell * p.scanWidth)
-            for (i in 0 until N3dsLook.H) canvas.drawRect(b.x.toFloat(), ys[i + 1] - band, b.right.toFloat(), ys[i + 1].toFloat(), line)
+            val band = N3dsLook.lineWidth(cell, p.scanWidth)
+            for (i in 0 until N3dsLook.H) canvas.drawRect(b.x.toFloat(), (ys[i + 1] - band).toFloat(), b.right.toFloat(), ys[i + 1].toFloat(), line)
         }
         if (p.gridAlpha > 0f) {
             line.color = Color.argb((p.gridAlpha * 255).toInt(), 0, 0, 0)
-            val w = maxOf(1f, cell * p.gridWidth)
-            for (i in 1 until s.cols) canvas.drawRect(xs[i] - w / 2, b.y.toFloat(), xs[i] + w / 2, b.bottom.toFloat(), line)
-            for (i in 1 until N3dsLook.H) canvas.drawRect(b.x.toFloat(), ys[i] - w / 2, b.right.toFloat(), ys[i] + w / 2, line)
+            // Whole screen pixels, starting on the edge: a line half a pixel off would grey two (a darker cell than line).
+            val w = N3dsLook.lineWidth(cell, p.gridWidth)
+            for (i in 1 until s.cols) canvas.drawRect((xs[i] - w / 2).toFloat(), b.y.toFloat(), (xs[i] - w / 2 + w).toFloat(), b.bottom.toFloat(), line)
+            for (i in 1 until N3dsLook.H) canvas.drawRect(b.x.toFloat(), (ys[i] - w / 2).toFloat(), b.right.toFloat(), (ys[i] - w / 2 + w).toFloat(), line)
         }
         if (p.vignette > 0f) {
             val cx = b.x + b.w / 2f
