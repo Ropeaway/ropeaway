@@ -155,3 +155,21 @@ set_target_properties(pk_save3ds PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRE
 target_include_directories(pk_save3ds PRIVATE "${PD_LINUX_DIR}" "${PD_LINUX_DIR}/n3ds")
 target_compile_options(pk_save3ds PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(pk_save3ds log)
+
+# ---------------------------------------------------------------------------
+# EDIT SAVE for the GBA and DS games (saveedit/SaveEdit.kt): the desktop's editor (linux/save_edit.c, and
+# linux/dsperate/save_edit_ds.cpp for Platinum to Black 2 / White 2) with the tables it reads, built as they are so the
+# Android app and the desktop edit a save the same way. It needs no emulator, only the game file the save belongs to.
+# ---------------------------------------------------------------------------
+file(GLOB PK_SAVEEDIT_CORE CONFIGURE_DEPENDS "${PD_CORE_DIR}/*.c")
+add_library(pk_saveedit SHARED pk_saveedit_jni.cpp "${PD_LINUX_DIR}/save_edit.c" "${PD_LINUX_DIR}/pocket_os.c"
+    "${PD_LINUX_DIR}/dsperate/save_edit_ds.cpp" "${PD_LINUX_DIR}/dsperate/companion.cpp"
+    "${PD_LINUX_DIR}/dsperate/map_art.cpp" nds/pk_nds_field.cpp ${PK_SAVEEDIT_CORE})
+set_target_properties(pk_saveedit PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+target_include_directories(pk_saveedit PRIVATE "${PD_LINUX_DIR}" "${PD_LINUX_DIR}/dsperate" "${PD_CORE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/nds")
+# The whole shared core is compiled; only the JNI entry points are exported, so what the editor never reaches is
+# dropped at link time; the tables' pointers are relocations, packed (Android 6 on reads them).
+target_compile_options(pk_saveedit PRIVATE -ffunction-sections -fdata-sections -fvisibility=hidden)
+target_link_options(pk_saveedit PRIVATE -Wl,--gc-sections -Wl,--pack-dyn-relocs=android)
+target_link_libraries(pk_saveedit log)
