@@ -208,4 +208,43 @@ class CompanionViewLayoutTest {
         assertTrue(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.STEP_BACK, s)))
         assertTrue(CompanionViewLayout.hudAllowed(null))
     }
+
+    /** BATTLE WINGS on 16:10 tablets held sideways (with and without the system bars), every WING ROOM, STRETCH or not:
+     * walking, the game alone; in a battle, wings of at least 12% each side of a smaller, still whole-number game. */
+    @Test
+    fun `battle wings on sixteen by ten tablets`() {
+        for ((w, h) in listOf(1920 to 1200, 2560 to 1600, 2560 to 1504, 2944 to 1840, 3040 to 1904, 3000 to 1876)) {
+            for (room in WingRoom.entries) for (stretch in listOf(false, true)) {
+                val at = "${w}x$h $room stretch=$stretch"
+                val s = gba(w, h).copy(wingRoom = room, stretch = stretch)
+                val walking = CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s)
+                assertFalse(at, walking.hasWings)
+                assertTrue(at, walking.hud)
+                val l = CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s.copy(battle = true))
+                assertTrue(at, l.hasWings)
+                assertFalse(at, l.hud)
+                assertTrue(at, l.left.w * 100 >= w * CompanionViewLayout.WING_MIN_PERCENT && l.right.w * 100 >= w * CompanionViewLayout.WING_MIN_PERCENT)
+                assertTrue(at, l.left.h == h && l.right.h == h && inside(l.left, w, h) && inside(l.right, w, h) && inside(l.game, w, h))
+                assertTrue(at, l.scale >= 1 && l.scale < walking.scale)
+                if (!stretch) assertTrue(at, l.game.w == 240 * l.scale && l.game.h == 160 * l.scale && centred(l.game, w, h))
+                // The same wings as WINGS has all the time.
+                assertEquals(at, CompanionViewLayout.layout(CompanionView.WINGS, s.copy(battle = true)), l)
+                // A battle's wings ease in from the game alone, and back.
+                assertEquals(at, walking to l, CompanionViewLayout.easeBetween(walking, l))
+                assertEquals(at, l to walking, CompanionViewLayout.easeBetween(l, walking))
+            }
+        }
+    }
+
+    @Test
+    fun `nothing to ease without wings or with them off`() {
+        val s = gba(2560, 1600)
+        val walking = CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s)
+        val battle = CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s.copy(battle = true))
+        assertEquals(null, CompanionViewLayout.easeBetween(walking, walking))
+        assertEquals(null, CompanionViewLayout.easeBetween(battle, battle))
+        assertEquals(null, CompanionViewLayout.easeBetween(walking, CompanionViewLayout.layout(CompanionView.WINDOW, s)))
+        assertEquals(null, CompanionViewLayout.easeBetween(null, battle))
+        assertEquals(null, CompanionViewLayout.easeBetween(battle, null))
+    }
 }
