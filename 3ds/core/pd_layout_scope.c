@@ -16,9 +16,11 @@ static const char* const PROFILE_NAMES[PD_LPROFILES] = {"GBA", "GB/GBC", "NDS", 
 static const char* const LEVEL_IDS[PD_LEVELS] = {"global", "profile", "game"};
 static const struct {
     const char* id;
-    int count; // values 0 ... count - 1
+    int count;      // values 0 ... count - 1
+    bool autoAbove; // Global can follow AUTO
 } KEYS[PD_LAYOUT_KEYS] = {
-    [PD_LAYOUT_VIEW] = {"view", PD_COMPANION_VIEWS},
+    [PD_LAYOUT_VIEW] = {"view", PD_COMPANION_VIEWS, false},
+    [PD_LAYOUT_OPENS] = {"opens", PD_OPENS_AS, true},
 };
 
 const char* pd_layout_profile_id(int p) { return p >= 0 && p < PD_LPROFILES ? PROFILE_IDS[p] : ""; }
@@ -40,6 +42,15 @@ int pd_layout_profile_of_kind(int kind) {
 
 bool pd_layout_valid(int key, int v) { return key >= 0 && key < PD_LAYOUT_KEYS && v >= 0 && v < KEYS[key].count; }
 
+bool pd_layout_auto_above(int key) { return key >= 0 && key < PD_LAYOUT_KEYS && KEYS[key].autoAbove; }
+
+// What a layer file holds of a key: a value it can take; COMPANION VIEW's moved-away views come in as GAME ONLY (their
+// COMPANION OPENS AS is the host's one-time move).
+static int layer_value(int key, int v) {
+    if (key == PD_LAYOUT_VIEW && pd_layout_valid(key, v) && !pd_companion_view_listed(v)) return PD_VIEW_WINDOW;
+    return pd_layout_valid(key, v) ? v : PD_LAYOUT_FOLLOWS;
+}
+
 void pd_layout_layer_clear(struct pd_layout_layer* layer) {
     for (int k = 0; k < PD_LAYOUT_KEYS; k++) layer->v[k] = PD_LAYOUT_FOLLOWS;
     layer->moved = false;
@@ -53,7 +64,8 @@ bool pd_layout_layer_empty(const struct pd_layout_layer* layer) {
 
 void pd_layout_begin(struct pd_layout_scopes* s, const int global[PD_LAYOUT_KEYS], int profile, bool hasGame) {
     memset(s, 0, sizeof *s);
-    for (int k = 0; k < PD_LAYOUT_KEYS; k++) s->global[k] = pd_layout_valid(k, global[k]) ? global[k] : 0;
+    for (int k = 0; k < PD_LAYOUT_KEYS; k++)
+        s->global[k] = pd_layout_valid(k, global[k]) ? global[k] : KEYS[k].autoAbove ? PD_LAYOUT_FOLLOWS : 0;
     pd_layout_layer_clear(&s->profile);
     pd_layout_layer_clear(&s->game);
     s->profileId = profile >= 0 && profile < PD_LPROFILES ? profile : -1;
@@ -74,7 +86,9 @@ int pd_layout_next_level(const struct pd_layout_scopes* s) {
 }
 
 const char* pd_layout_level_name(const struct pd_layout_scopes* s, int level, char* buf, int size) {
-    if (level == PD_LEVEL_PROFILE && s->profileId >= 0)
+    if (level == PD_LEVEL_AUTO)
+        snprintf(buf, (size_t) size, "AUTO");
+    else if (level == PD_LEVEL_PROFILE && s->profileId >= 0)
         snprintf(buf, (size_t) size, "%s PROFILE", PROFILE_NAMES[s->profileId]);
     else
         snprintf(buf, (size_t) size, "%s", level == PD_LEVEL_GAME ? "THIS GAME" : "GLOBAL");
@@ -88,7 +102,7 @@ static const struct pd_layout_layer* layer_of(const struct pd_layout_scopes* s, 
 
 bool pd_layout_own(const struct pd_layout_scopes* s, int key, int level) {
     if (key < 0 || key >= PD_LAYOUT_KEYS) return false;
-    if (level == PD_LEVEL_GLOBAL) return true;
+    if (level == PD_LEVEL_GLOBAL) return !KEYS[key].autoAbove || pd_layout_valid(key, s->global[key]);
     const struct pd_layout_layer* l = layer_of(s, level);
     return l && pd_layout_valid(key, l->v[key]);
 }
@@ -100,7 +114,7 @@ int pd_layout_value_at(const struct pd_layout_scopes* s, int key, int level, int
             if (from) *from = l;
             return layer_of(s, l)->v[key];
         }
-    if (from) *from = PD_LEVEL_GLOBAL;
+    if (from) *from = pd_layout_own(s, key, PD_LEVEL_GLOBAL) ? PD_LEVEL_GLOBAL : PD_LEVEL_AUTO;
     return s->global[key];
 }
 
@@ -111,7 +125,7 @@ int pd_layout_in_use(const struct pd_layout_scopes* s, int key, int* from) {
 void pd_layout_set(struct pd_layout_scopes* s, int key, int level, int v) {
     if (key < 0 || key >= PD_LAYOUT_KEYS || !pd_layout_level_there(s, level)) return;
     if (level == PD_LEVEL_GLOBAL) {
-        if (pd_layout_valid(key, v)) s->global[key] = v;
+        if (pd_layout_valid(key, v) || (KEYS[key].autoAbove && v == PD_LAYOUT_FOLLOWS)) s->global[key] = v;
         return;
     }
     if (!pd_layout_valid(key, v)) v = PD_LAYOUT_FOLLOWS;
@@ -128,11 +142,19 @@ int pd_layout_start_level(const struct pd_layout_scopes* s) {
     return from;
 }
 
-bool pd_layout_move_in(struct pd_layout_scopes* s, int gameOnlyView) {
+int pd_layout_above(const struct pd_layout_scopes* s, int level) {
+    if (level == PD_LEVEL_GAME) return s->profileId >= 0 ? PD_LEVEL_PROFILE : PD_LEVEL_GLOBAL;
+    return level == PD_LEVEL_PROFILE ? PD_LEVEL_GLOBAL : PD_LEVEL_AUTO;
+}
+
+bool pd_layout_move_in(struct pd_layout_scopes* s, int gameOnlyView, int gameOnlyOpens) {
     if (!s->hasGame || s->game.moved || !pd_layout_valid(PD_LAYOUT_VIEW, gameOnlyView)) return false;
-    if (!pd_layout_own(s, PD_LAYOUT_VIEW, PD_LEVEL_GAME) &&
-        pd_layout_value_at(s, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE, NULL) != gameOnlyView)
-        s->game.v[PD_LAYOUT_VIEW] = gameOnlyView;
+    int view = layer_value(PD_LAYOUT_VIEW, gameOnlyView), opens = gameOnlyOpens;
+    if (!pd_layout_own(s, PD_LAYOUT_VIEW, PD_LEVEL_GAME) && pd_layout_value_at(s, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE, NULL) != view)
+        s->game.v[PD_LAYOUT_VIEW] = view;
+    if (pd_layout_valid(PD_LAYOUT_OPENS, opens) && !pd_layout_own(s, PD_LAYOUT_OPENS, PD_LEVEL_GAME) &&
+        pd_layout_value_at(s, PD_LAYOUT_OPENS, PD_LEVEL_PROFILE, NULL) != opens)
+        s->game.v[PD_LAYOUT_OPENS] = opens;
     s->game.moved = true;
     s->gameDirty = true;
     return true;
@@ -155,7 +177,7 @@ bool pd_layout_layer_load(const char* path, struct pd_layout_layer* layer) {
             continue;
         }
         for (int k = 0; k < PD_LAYOUT_KEYS; k++)
-            if (!strcmp(line, KEYS[k].id) && pd_layout_valid(k, (int) v)) layer->v[k] = (int) v;
+            if (!strcmp(line, KEYS[k].id)) layer->v[k] = layer_value(k, (int) v);
     }
     fclose(f);
     return true;

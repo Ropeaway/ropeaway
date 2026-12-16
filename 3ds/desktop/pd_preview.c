@@ -247,7 +247,8 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     host->batteryPct = -1;
     host->layouts = PREVIEW_LAYOUTS;
     host->layoutCount = (int)(sizeof PREVIEW_LAYOUTS / sizeof PREVIEW_LAYOUTS[0]);
-    settings->companionView = PD_VIEW_SIDE_PANEL;
+    settings->companionView = PD_VIEW_WINDOW;
+    settings->opensAs = PD_OPENS_SIDE_RIGHT;
     p->ui->settingsPage = PAGE_HOME;
     p->ui->settingsScroll = 0;
     tap(p, HIT_TAB + PD_TAB_PARTY, 0);
@@ -318,7 +319,7 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     if (has_hit(p, HIT_SETTING + SETTING_VIEW)) {
         tap(p, HIT_SETTING + SETTING_VIEW, 0);
         shot(p->out, p->name, "desktop-layout", p->c->px);
-        tap(p, HIT_OPTION + PD_VIEW_GLASS_DRAWER, 0);
+        tap(p, HIT_OPTION + 2, 0); // WINGS, the third listed view
         printf("companion view %d\n", settings->companionView);
     } else {
         printf("desktop: no COMPANION VIEW row on screen\n");

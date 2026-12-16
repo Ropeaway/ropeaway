@@ -45,7 +45,7 @@ const char* pd_aspect_name(int aspect) {
 }
 
 static const char* const VIEW_NAMES[PD_COMPANION_VIEWS] = {
-    "BATTLE WINGS", "WINDOW", "SIDE PANEL", "WINGS", "GLASS DRAWER", "STEP BACK", "FULL SCREEN",
+    "BATTLE WINGS", "GAME ONLY", "SIDE PANEL", "WINGS", "GLASS DRAWER", "STEP BACK", "FULL SCREEN",
 };
 // COMPANION VIEW as its row shows it: at the level LAYOUT FOR names, or the setting itself with no levels.
 int pd_ui_view_shown(const struct pd_ui* ui) {
@@ -66,6 +66,39 @@ void pd_ui_view_pick(struct pd_ui* ui, int view) {
 
 const char* pd_companion_view_name(int view) {
     return view >= 0 && view < PD_COMPANION_VIEWS ? VIEW_NAMES[view] : VIEW_NAMES[0];
+}
+
+const int pd_views_listed[PD_VIEWS_LISTED] = {PD_VIEW_BATTLE_WINGS, PD_VIEW_WINDOW, PD_VIEW_WINGS, PD_VIEW_FULL_SCREEN};
+
+bool pd_companion_view_listed(int view) {
+    for (int i = 0; i < PD_VIEWS_LISTED; i++)
+        if (pd_views_listed[i] == view) return true;
+    return false;
+}
+
+int pd_companion_view_next(int view) {
+    for (int i = 0; i < PD_VIEWS_LISTED; i++)
+        if (pd_views_listed[i] == view) return pd_views_listed[(i + 1) % PD_VIEWS_LISTED];
+    return PD_VIEW_WINDOW; // a moved-away view: the plain one
+}
+
+static const char* const OPENS_NAMES[PD_OPENS_AS] = {
+    "SIDE PANEL, RIGHT", "SIDE PANEL, LEFT", "OVERLAY", "FULL SCREEN", "SECOND SCREEN",
+};
+
+const char* pd_opens_as_name(int opens) { return opens >= 0 && opens < PD_OPENS_AS ? OPENS_NAMES[opens] : "AUTO"; }
+
+void pd_opens_move(int* view, int* opens, bool* glass) {
+    int to = -1;
+    switch (*view) {
+    case PD_VIEW_WINDOW: to = PD_OPENS_OVERLAY; break;
+    case PD_VIEW_SIDE_PANEL: to = PD_OPENS_SIDE_RIGHT; break;
+    case PD_VIEW_GLASS_DRAWER: to = PD_OPENS_SIDE_RIGHT; *glass = true; break;
+    case PD_VIEW_STEP_BACK: to = PD_OPENS_SIDE_RIGHT; break;
+    default: return;
+    }
+    *view = PD_VIEW_WINDOW;
+    if (*opens == PD_OPENS_AUTO) *opens = to;
 }
 
 const char* pd_screen_mode_name(int mode) {
@@ -134,34 +167,97 @@ static void muted_row(struct pd_canvas* c, int x, int* y, int w, const char* lab
     *y += ROW_H;
 }
 
-/* COMPANION VIEW's rows. With the host's levels (pd_layout_scope.h): LAYOUT FOR (the level these rows change),
- * COMPANION VIEW at that level, SET AT (where that value comes from: the level itself, or one above it it follows),
- * IN USE when a more specific level has its own, and FOLLOW ... AGAIN while the level has its own. */
+// COMPANION OPENS AS as its row shows it, picked, and in use (see pd_ui_internal.h).
+int pd_ui_opens_shown(const struct pd_ui* ui) {
+    return ui->layoutScopes ? pd_layout_value_at(ui->layoutScopes, PD_LAYOUT_OPENS, ui->layoutScopes->editing, NULL)
+                            : ui->settings->opensAs;
+}
+
+void pd_ui_opens_pick(struct pd_ui* ui, int opens) {
+    struct pd_layout_scopes* ls = ui->layoutScopes;
+    if (!ls) {
+        if (opens >= PD_OPENS_AUTO && opens < PD_OPENS_AS) ui->settings->opensAs = opens;
+        return;
+    }
+    pd_layout_set(ls, PD_LAYOUT_OPENS, ls->editing, opens);
+    ui->settings->opensAs = pd_layout_in_use(ls, PD_LAYOUT_OPENS, NULL);
+}
+
+int pd_ui_opens_count(const struct pd_ui* ui) { return ui->opensSecond ? PD_OPENS_AS : PD_OPENS_SECOND_SCREEN; }
+
+int pd_ui_opens_in_use(const struct pd_ui* ui) {
+    int v = ui->layoutScopes ? pd_layout_in_use(ui->layoutScopes, PD_LAYOUT_OPENS, NULL) : ui->settings->opensAs;
+    if (v < 0 || v >= PD_OPENS_AS) v = ui->opensAuto;
+    if (v == PD_OPENS_SECOND_SCREEN && !ui->opensSecond) v = PD_OPENS_SIDE_RIGHT; // no second display now
+    return v >= 0 && v < PD_OPENS_AS ? v : PD_OPENS_SIDE_RIGHT;
+}
+
+// A scoped setting's value as its row names it: AUTO's with what AUTO picks.
+static const char* scoped_name(int key, int v, int opensAuto, char* buf, int size) {
+    if (key == PD_LAYOUT_VIEW) return pd_tr(pd_companion_view_name(v));
+    if (v >= 0 && v < PD_OPENS_AS) return pd_tr(pd_opens_as_name(v));
+    snprintf(buf, (size_t) size, "%s: %s", pd_tr("AUTO"), pd_tr(pd_opens_as_name(opensAuto)));
+    return buf;
+}
+
+/* A scoped setting's rows at LAYOUT FOR's level: the value there, SET AT (where it comes from: the level itself, one
+ * above it it follows, or AUTO), IN USE when a more specific level has its own, and FOLLOW ... AGAIN while the level
+ * has its own (Global too, for a key that can follow AUTO). */
+static void scoped_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp, int iw, struct pd_layout_scopes* ls,
+                        int key, const char* label, enum setting_row valueRow, enum setting_row followRow,
+                        int opensAuto) {
+    char from[40], buf[160], name[80];
+    int at = PD_LEVEL_GLOBAL, used = PD_LEVEL_GLOBAL;
+    int v = pd_layout_value_at(ls, key, ls->editing, &at);
+    setting(ui, c, ix, yp, iw, valueRow, label, scoped_name(key, v, opensAuto, name, sizeof name));
+    muted_row(c, ix, yp, iw, "SET AT", pd_layout_level_name(ls, at, from, sizeof from));
+    int inUse = pd_layout_in_use(ls, key, &used);
+    if (used > ls->editing) {
+        snprintf(buf, sizeof buf, "%s: %s", pd_layout_level_name(ls, used, from, sizeof from),
+                 scoped_name(key, inUse, opensAuto, name, sizeof name));
+        muted_row(c, ix, yp, iw, "IN USE", buf);
+    }
+    if (pd_layout_own(ls, key, ls->editing) && (ls->editing != PD_LEVEL_GLOBAL || pd_layout_auto_above(key))) {
+        pd_layout_level_name(ls, pd_layout_above(ls, ls->editing), from, sizeof from);
+        snprintf(buf, sizeof buf, "FOLLOW %s AGAIN", from);
+        setting(ui, c, ix, yp, iw, followRow, buf, "");
+    }
+}
+
+/* COMPANION VIEW's rows, then COMPANION OPENS AS' (hosts with hasOpensAs) and PANEL LOOK with a side panel in use.
+ * With the host's levels (pd_layout_scope.h): LAYOUT FOR first, the level the rows below change. */
 static void companion_view_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp, int iw,
                                 const struct pd_host_info* host, const struct pd_settings* st) {
     struct pd_layout_scopes* ls = host->layoutScopes;
+    char name[80];
+    ui->opensAuto = host->opensAuto >= 0 && host->opensAuto < PD_OPENS_AS ? host->opensAuto : PD_OPENS_SIDE_RIGHT;
+    ui->opensSecond = host->opensSecond;
     if (!ls) {
         setting(ui, c, ix, yp, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
-        return;
+        if (host->hasOpensAs) {
+            int ry = *yp;
+            setting(ui, c, ix, yp, iw, SETTING_OPENS_AS, "COMPANION OPENS AS",
+                    scoped_name(PD_LAYOUT_OPENS, st->opensAs, ui->opensAuto, name, sizeof name));
+            if (host->newWide >> (PD_NEW_OPENS_AS - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "COMPANION OPENS AS");
+        }
+    } else {
+        if (!pd_layout_level_there(ls, ls->editing)) ls->editing = PD_LEVEL_GLOBAL;
+        char level[40];
+        int ry = *yp;
+        setting(ui, c, ix, yp, iw, SETTING_LAYOUT_FOR, "LAYOUT FOR", pd_layout_level_name(ls, ls->editing, level, sizeof level));
+        if (host->newWide >> (PD_NEW_LAYOUT_SCOPES - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "LAYOUT FOR");
+        scoped_rows(ui, c, ix, yp, iw, ls, PD_LAYOUT_VIEW, "COMPANION VIEW", SETTING_VIEW, SETTING_LAYOUT_FOLLOW, 0);
+        if (host->hasOpensAs) {
+            ry = *yp;
+            scoped_rows(ui, c, ix, yp, iw, ls, PD_LAYOUT_OPENS, "COMPANION OPENS AS", SETTING_OPENS_AS,
+                        SETTING_OPENS_FOLLOW, ui->opensAuto);
+            if (host->newWide >> (PD_NEW_OPENS_AS - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "COMPANION OPENS AS");
+        }
     }
-    if (!pd_layout_level_there(ls, ls->editing)) ls->editing = PD_LEVEL_GLOBAL;
-    char level[40], from[40], buf[80];
-    int ry = *yp;
-    setting(ui, c, ix, yp, iw, SETTING_LAYOUT_FOR, "LAYOUT FOR", pd_layout_level_name(ls, ls->editing, level, sizeof level));
-    if (host->newWide >> (PD_NEW_LAYOUT_SCOPES - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "LAYOUT FOR");
-    int at = PD_LEVEL_GLOBAL, used = PD_LEVEL_GLOBAL;
-    int v = pd_layout_value_at(ls, PD_LAYOUT_VIEW, ls->editing, &at);
-    setting(ui, c, ix, yp, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(v));
-    muted_row(c, ix, yp, iw, "SET AT", pd_layout_level_name(ls, at, from, sizeof from));
-    int inUse = pd_layout_in_use(ls, PD_LAYOUT_VIEW, &used);
-    if (used > ls->editing) {
-        snprintf(buf, sizeof buf, "%s: %s", pd_layout_level_name(ls, used, from, sizeof from), pd_tr(pd_companion_view_name(inUse)));
-        muted_row(c, ix, yp, iw, "IN USE", buf);
-    }
-    if (ls->editing != PD_LEVEL_GLOBAL && pd_layout_own(ls, PD_LAYOUT_VIEW, ls->editing)) {
-        pd_layout_level_name(ls, ls->editing == PD_LEVEL_GAME && ls->profileId >= 0 ? PD_LEVEL_PROFILE : PD_LEVEL_GLOBAL, from, sizeof from);
-        snprintf(buf, sizeof buf, "FOLLOW %s AGAIN", from);
-        setting(ui, c, ix, yp, iw, SETTING_LAYOUT_FOLLOW, buf, "");
+    if (host->hasOpensAs) {
+        int in = pd_ui_opens_in_use(ui);
+        if (in == PD_OPENS_SIDE_RIGHT || in == PD_OPENS_SIDE_LEFT)
+            setting(ui, c, ix, yp, iw, SETTING_PANEL_LOOK, "PANEL LOOK", st->panelGlass ? "GLASS" : "SOLID");
     }
 }
 
@@ -784,6 +880,8 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     ui->layoutHost = host ? host->layouts : NULL;
     ui->layoutHostCount = host ? host->layoutCount : 0;
     ui->layoutScopes = host ? host->layoutScopes : NULL;
+    ui->opensHost = host ? host->opensLayouts : NULL;
+    ui->opensHostCount = host ? host->opensLayoutCount : 0;
     int x = MARGIN, w = c->w - 2 * MARGIN;
     int f = pd_title_box(c, x, CONTENT_Y, w, TITLE_H, PD_TITLE_FILL);
     int ty = pd_text_y(CONTENT_Y, TITLE_H);
@@ -1332,24 +1430,48 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
         break;
     }
     case PD_OVERLAY_PICK_VIEW: {
-        static const char* names[PD_COMPANION_VIEWS];
-        for (int i = 0; i < PD_COMPANION_VIEWS; i++) names[i] = pd_companion_view_name(i);
-        pick_list(ui, c, "COMPANION VIEW", names, PD_COMPANION_VIEWS, pd_ui_view_shown(ui));
+        // The listed views only (pd_views_listed): option I is view pd_views_listed[I].
+        static const char* names[PD_VIEWS_LISTED];
+        int shown = 0;
+        for (int i = 0; i < PD_VIEWS_LISTED; i++) {
+            names[i] = pd_companion_view_name(pd_views_listed[i]);
+            if (pd_views_listed[i] == pd_ui_view_shown(ui)) shown = i;
+        }
+        pick_list(ui, c, "COMPANION VIEW", names, PD_VIEWS_LISTED, shown);
+        break;
+    }
+    case PD_OVERLAY_PICK_OPENS: {
+        static const char* names[PD_OPENS_AS];
+        int n = pd_ui_opens_count(ui), v = pd_ui_opens_shown(ui);
+        for (int i = 0; i < n; i++) names[i] = pd_opens_as_name(i);
+        pick_list(ui, c, "COMPANION OPENS AS", names, n, v >= 0 && v < n ? v : -1);
         break;
     }
     case PD_OVERLAY_LAYOUT:
-        if (ui->layoutHost && ui->layoutHostCount > 0) {
+    case PD_OVERLAY_OPENS: {
+        bool opens = ui->overlay == PD_OVERLAY_OPENS;
+        const struct pd_layout_option* options = opens ? ui->opensHost : ui->layoutHost;
+        int count = opens ? pd_ui_opens_count(ui) : ui->layoutHostCount;
+        if (options && count > 0) {
             static int tiles[PD_LAYOUT_OPTIONS][4];
-            int n = ui->layoutHostCount > PD_LAYOUT_OPTIONS ? PD_LAYOUT_OPTIONS : ui->layoutHostCount;
+            int n = count > PD_LAYOUT_OPTIONS ? PD_LAYOUT_OPTIONS : count;
             int sel = ui->pressedId >= HIT_OPTION && ui->pressedId < HIT_OPTION + n ? ui->pressedId - HIT_OPTION : -1;
-            int shown = pd_ui_view_shown(ui);
-            int focus = ui->focusId >= HIT_OPTION && ui->focusId < HIT_OPTION + n ? ui->focusId - HIT_OPTION : shown;
-            pd_layout_picker_draw(c, "COMPANION VIEW", ui->layoutHost, n, shown, focus, sel, &ui->layoutScroll, tiles);
-            ui->startId = HIT_OPTION + shown;
+            int shown = 0;
+            if (opens) shown = pd_ui_opens_shown(ui) >= 0 ? pd_ui_opens_shown(ui) : -1; // AUTO: no tile marked
+            else
+                for (int i = 0; i < n && i < PD_VIEWS_LISTED; i++)
+                    if (pd_views_listed[i] == pd_ui_view_shown(ui)) shown = i;
+            int focus = ui->focusId >= HIT_OPTION && ui->focusId < HIT_OPTION + n ? ui->focusId - HIT_OPTION
+                        : shown >= 0                                                ? shown
+                                                                                    : 0;
+            pd_layout_picker_draw(c, opens ? "COMPANION OPENS AS" : "COMPANION VIEW", options, n, shown, focus, sel,
+                                  &ui->layoutScroll, tiles);
+            ui->startId = HIT_OPTION + (shown >= 0 ? shown : 0);
             for (int i = 0; i < n; i++)
                 if (tiles[i][2]) ui_add_hit(ui, tiles[i][0], tiles[i][1], tiles[i][2], tiles[i][3], HIT_OPTION + i);
         }
         break;
+    }
     case PD_OVERLAY_PICK_VOLUME:
         pick_list(ui, c, "GAME VOLUME", VOLUMES, 5, ui->settings->gameVolume / 20 - 1);
         break;

@@ -250,6 +250,11 @@ struct pd_settings {
     // SIDE PANEL's lock (the panel kept beside the game).
     int companionView;
     bool panelLocked;
+    // ... COMPANION OPENS AS (enum pd_opens_as, PD_OPENS_AUTO: the AUTO layout's pick), its side panel's look (GLASS:
+    // see-through over the game, which then keeps its size) and whether COMPANION VIEW's old values moved over once.
+    int opensAs;
+    bool panelGlass;
+    bool opensMoved;
     bool updateCheck; // hosts with hasUpdateCheck: look for a newer release at start
     int language;     // hosts with hasLanguage: LANGUAGE, PD_LANG_AUTO or an enum pd_lang (pd_tr.h)
     int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ / PRESET) ...
@@ -313,6 +318,30 @@ enum pd_companion_view {
     PD_COMPANION_VIEWS,
 };
 const char* pd_companion_view_name(int view);
+// COMPANION VIEW's views in its picker and the DISPLAY LAYOUT hotkey: SIDE PANEL, GLASS DRAWER and STEP BACK are how
+// the companion opens now (COMPANION OPENS AS), so they're kept only to be moved. The listed ones in order, and the next.
+#define PD_VIEWS_LISTED 4
+extern const int pd_views_listed[PD_VIEWS_LISTED];
+bool pd_companion_view_listed(int view);
+int pd_companion_view_next(int view);
+
+// COMPANION OPENS AS: how the open companion shares the screen, in every COMPANION VIEW. The same numbers as
+// linux/auto_layout.h's AUTO_OPENS_* and the Android app's OpensAs (companion/OpensAs.kt).
+enum pd_opens_as {
+    PD_OPENS_SIDE_RIGHT,    // the game moves left at the largest whole size that fits, the companion on the right
+    PD_OPENS_SIDE_LEFT,     // the same, mirrored
+    PD_OPENS_OVERLAY,       // a 4:3 window over the dimmed game, 84% of the height (COMPANION VIEW's old WINDOW)
+    PD_OPENS_FULL_SCREEN,   // the whole screen; the game waits behind it
+    PD_OPENS_SECOND_SCREEN, // on a second display, all the time (offered only where there is one)
+    PD_OPENS_AS,
+};
+#define PD_OPENS_AUTO (-1)
+// "SIDE PANEL, RIGHT", ..., "AUTO" for PD_OPENS_AUTO.
+const char* pd_opens_as_name(int opens);
+// The one-time move of a COMPANION VIEW saved before COMPANION OPENS AS: WINDOW opens as OVERLAY, SIDE PANEL as
+// SIDE PANEL, RIGHT, and GLASS DRAWER and STEP BACK become that side panel's looks (GLASS, and the game stepping back,
+// which the side panel does anyway). The view left is a listed one; *opens is changed only from AUTO.
+void pd_opens_move(int* view, int* opens, bool* glass);
 
 enum pd_button { PD_BTN_X, PD_BTN_Y, PD_BTN_L2, PD_BTN_R2, PD_BTN_NONE, PD_BUTTONS };
 
@@ -468,6 +497,14 @@ struct pd_host_info {
     // ... and LAYOUT FOR (pd_layout_scope.h): the levels COMPANION VIEW is kept at (Global, the game's console profile,
     // this game), the host's own, which the rows change in place (NULL: the one Global row, as before) ...
     struct pd_layout_scopes* layoutScopes;
+    // Optional: COMPANION OPENS AS' rows (settings.opensAs, kept at LAYOUT FOR's levels too) and PANEL LOOK's under it
+    // with a side panel: the AUTO layout's pick for this game and screen (enum pd_opens_as), whether a second display is
+    // there (SECOND SCREEN is offered only then), and the drawn picker's options, one per choice in order (NULL: a list).
+    bool hasOpensAs;
+    int opensAuto;
+    bool opensSecond;
+    const struct pd_layout_option* opensLayouts;
+    int opensLayoutCount;
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
     bool hasLanguage;      // Optional: LANGUAGE's row in APP (settings.language; the host calls pd_look_apply)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
@@ -603,6 +640,8 @@ enum pd_overlay {
     PD_OVERLAY_ACH_FILTER,   // ACHIEVEMENTS' filter: SHOW ALL / LOCKED ONLY / UNLOCKED ONLY
     PD_OVERLAY_MIS_FILTER,   // MISSIONS' filter pick-list
     PD_OVERLAY_CONFIRM_SAFETY, // STATES' SAFETY NET: load the one picked (ui->actionSlot)?
+    PD_OVERLAY_PICK_OPENS, // COMPANION OPENS AS' pick-list
+    PD_OVERLAY_OPENS,      // COMPANION OPENS AS' drawn picker (host->opensLayouts)
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -916,6 +955,10 @@ struct pd_ui {
     int layoutScroll;   // LAYOUT's picker: its first row shown
     const struct pd_layout_option* layoutHost; // the host's layouts, kept from the last SETTINGS draw
     int layoutHostCount;
+    const struct pd_layout_option* opensHost; // ... and COMPANION OPENS AS' drawings
+    int opensHostCount;
+    int opensAuto;    // ... and its AUTO pick
+    bool opensSecond; // ... and whether SECOND SCREEN is offered
     struct pd_layout_scopes* layoutScopes; // ... and LAYOUT FOR's levels (pd_host_info.layoutScopes)
     struct pd_settings* settings;
     enum pd_action action;

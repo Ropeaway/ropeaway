@@ -22,6 +22,7 @@
 #include "pd_layout_pick.h"
 #include "battle_cards.h"
 #include "view_layout.h"
+#include "auto_layout.h"
 #include "challenges.h"
 #include "datapack.h"
 #include "discord_rpc.h"
@@ -1149,6 +1150,122 @@ static void tap_push(float nx, float ny, int phase) { // phase: 0 down, 1 moved,
   taps[tapCount++] = (struct tap){x, y, phase != 2};
   tapHeld = phase != 2;
 }
+/* COMPANION OPENS AS > SECOND SCREEN: the companion on the other display, in a borderless window filling it, all the
+ * time while a Game Boy or GBA game runs (the game keeps its own window). X, or a tap on it, gives it the buttons. Its
+ * taps go to the companion as the main window's do, in its own canvas place (secondAt). */
+static SDL_Window *secondWin;
+static SDL_Renderer *secondRen;
+static SDL_Texture *secondTex;
+static int secondTexW, secondTexH;
+static SDL_Rect secondAt;
+static bool secondTapped; // a tap on it this frame: the companion takes the buttons
+/* Another display than the game window's, or -1. */
+static int second_display(void) {
+  int n = SDL_GetNumVideoDisplays(), mine = window ? SDL_GetWindowDisplayIndex(window) : 0;
+  for (int i = 0; i < n; i++)
+    if (i != mine)
+      return i;
+  return -1;
+}
+static void second_close(void) {
+  if (secondTex)
+    SDL_DestroyTexture(secondTex);
+  if (secondRen)
+    SDL_DestroyRenderer(secondRen);
+  if (secondWin)
+    SDL_DestroyWindow(secondWin);
+  secondTex = NULL;
+  secondRen = NULL;
+  secondWin = NULL;
+  secondAt = (SDL_Rect){0, 0, 0, 0};
+}
+static bool second_open(void) {
+  if (secondWin)
+    return true;
+  int d = second_display();
+  SDL_Rect b;
+  if (d < 0 || SDL_GetDisplayBounds(d, &b) < 0)
+    return false;
+  secondWin = SDL_CreateWindow(POCKET_HOST_NAME " companion", b.x, b.y, b.w, b.h,
+                               SDL_WINDOW_BORDERLESS | SDL_WINDOW_SKIP_TASKBAR | SDL_WINDOW_ALLOW_HIGHDPI);
+  secondRen = secondWin ? SDL_CreateRenderer(secondWin, -1, SDL_RENDERER_ACCELERATED) : NULL; // no vsync: one wait a frame
+  if (!secondRen) {
+    fprintf(stderr, "pokedaisy: SECOND SCREEN window: %s\n", SDL_GetError());
+    second_close();
+    return false;
+  }
+  SDL_RaiseWindow(window); // the game keeps the keyboard
+  return true;
+}
+/* The companion's canvas (W x H pixels) on the second display, at the largest whole scale, on BACK. */
+static void second_present(const uint32_t *px, int w, int h, uint32_t back) {
+  if (!secondRen)
+    return;
+  if (!secondTex || secondTexW != w || secondTexH != h) {
+    if (secondTex)
+      SDL_DestroyTexture(secondTex);
+    secondTex = SDL_CreateTexture(secondRen, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING, w, h);
+    secondTexW = w;
+    secondTexH = h;
+  }
+  int ow = 0, oh = 0;
+  SDL_GetRendererOutputSize(secondRen, &ow, &oh);
+  SDL_SetRenderDrawColor(secondRen, back >> 16 & 0xFF, back >> 8 & 0xFF, back & 0xFF, 255);
+  SDL_RenderClear(secondRen);
+  if (secondTex && ow > 0 && oh > 0 && w > 0 && h > 0) {
+    SDL_UpdateTexture(secondTex, NULL, px, w * 4);
+    int scale = ow / w < oh / h ? ow / w : oh / h;
+    if (scale < 1)
+      scale = 1;
+    secondAt = (SDL_Rect){(ow - w * scale) / 2, (oh - h * scale) / 2, w * scale, h * scale};
+    SDL_RenderCopy(secondRen, secondTex, NULL, &secondAt);
+  }
+  SDL_RenderPresent(secondRen);
+}
+/* An event of the second window: its taps in its canvas place (the companion's), the rest dropped. True when it was. */
+static bool second_event(const SDL_Event *e) {
+  if (!secondWin)
+    return false;
+  Uint32 id = SDL_GetWindowID(secondWin);
+  int x, y, phase;
+  if ((e->type == SDL_MOUSEBUTTONDOWN || e->type == SDL_MOUSEBUTTONUP) && e->button.windowID == id) {
+    if (e->button.button != SDL_BUTTON_LEFT)
+      return true;
+    x = e->button.x;
+    y = e->button.y;
+    phase = e->type == SDL_MOUSEBUTTONDOWN ? 0 : 2;
+  } else if (e->type == SDL_MOUSEMOTION && e->motion.windowID == id) {
+    if (!(e->motion.state & SDL_BUTTON_LMASK) || !tapHeld)
+      return true;
+    x = e->motion.x;
+    y = e->motion.y;
+    phase = 1;
+  } else if (e->type == SDL_WINDOWEVENT && e->window.windowID == id) {
+    return true;
+  } else {
+    return false;
+  }
+  // Window points to the renderer's pixels (a high-DPI display has more of them).
+  int ww = 1, wh = 1, ow = 1, oh = 1;
+  SDL_GetWindowSize(secondWin, &ww, &wh);
+  SDL_GetRendererOutputSize(secondRen, &ow, &oh);
+  x = ww > 0 ? x * ow / ww : x;
+  y = wh > 0 ? y * oh / wh : y;
+  bool inside = secondAt.w > 0 && x >= secondAt.x && y >= secondAt.y && x < secondAt.x + secondAt.w &&
+                y < secondAt.y + secondAt.h;
+  if (phase == 0) {
+    secondTapped = true;
+    if (!inside)
+      return true;
+  } else if (!tapHeld) {
+    return true;
+  }
+  if (tapCount < (int)(sizeof taps / sizeof *taps) && secondAt.w > 0 && secondAt.h > 0)
+    taps[tapCount++] = (struct tap){(x - secondAt.x) * secondTexW / secondAt.w, (y - secondAt.y) * secondTexH / secondAt.h,
+                                    phase != 2};
+  tapHeld = phase != 2;
+  return true;
+}
 static bool window_to_canvas(int mx, int my, int *x, int *y) {
   int ww = 1, wh = 1;
   SDL_GetWindowSize(window, &ww, &wh);
@@ -1288,49 +1405,77 @@ static void tap_script(void) {
   }
 }
 /* The row a tap picked on a pick-list drawn as the canvas (or -1). */
-/* COMPANION VIEW's drawings for LAYOUT: each view worked out by view_layout() on a 16:9 screen, in the state that
- * shows it best (the companion open, BATTLE WINGS and WINGS in a battle). WINDOW and SIDE PANEL are the app's. */
-static const struct pd_layout_option *companion_layouts(void) {
-  static struct pd_layout_option options[POCKET_VIEWS];
-  static bool made;
-  if (made)
-    return options;
-  made = true;
-  const int sw = 1280, sh = 720;
-  for (int v = 0; v < POCKET_VIEWS; v++) {
-    struct view_state st = {.screenW = sw, .screenH = sh, .frameW = 240, .frameH = 160,
-                            .companionOpen = v != POCKET_VIEW_BATTLE_WINGS && v != POCKET_VIEW_WINGS &&
-                                             v != POCKET_VIEW_FULL_SCREEN,
-                            .battle = v == POCKET_VIEW_BATTLE_WINGS || v == POCKET_VIEW_WINGS ||
-                                      v == POCKET_VIEW_FULL_SCREEN,
-                            .panelLocked = v == POCKET_VIEW_SIDE_PANEL};
-    struct view_layout l;
-    view_layout(v, &st, &l);
-    struct pd_layout_option *o = &options[v];
-    o->name = pd_companion_view_name(v);
-    o->original = v == POCKET_VIEW_WINDOW || v == POCKET_VIEW_SIDE_PANEL;
+/* A drawing's boxes from a layout worked out on an SW x SH screen (pd_layout_pick.h). */
+static void layout_boxes(struct pd_layout_option *o, const struct view_layout *l, int sw, int sh) {
 #define BOX(r, p)                                                                                                      \
   do {                                                                                                                 \
     if ((r).w > 0 && (r).h > 0 && o->boxCount < PD_LAYOUT_BOXES)                                                       \
       o->box[o->boxCount++] = (struct pd_layout_box){(short)((r).x * 1000 / sw), (short)((r).y * 1000 / sh),          \
                                                      (short)((r).w * 1000 / sw), (short)((r).h * 1000 / sh), (p)};    \
   } while (0)
-    BOX(l.game, l.dim ? PD_PART_DIM : PD_PART_GAME);
-    BOX(l.left, PD_PART_PANEL);
-    BOX(l.right, PD_PART_PANEL);
-    BOX(l.top, PD_PART_PANEL);
-    BOX(l.bottom, PD_PART_PANEL);
-    BOX(l.companion, l.companionGlass ? PD_PART_GLASS : PD_PART_COMPANION);
-    if (l.cards) {
-      // FULL SCREEN's battle cards over the game's edges.
-      struct battle_cards_place p;
-      battle_cards_place(sw, sh, l.game, false, &p);
-      for (int k = 0; k < 2; k++) {
-        struct view_rect r = {(int)p.x[k], (int)p.y[k], (int)p.w, (int)(p.em * (k ? 6.8f : p.compact ? 3.2f : 4.8f))};
-        BOX(r, PD_PART_PANEL);
-      }
+  BOX(l->game, l->dim ? PD_PART_DIM : PD_PART_GAME);
+  BOX(l->left, PD_PART_PANEL);
+  BOX(l->right, PD_PART_PANEL);
+  BOX(l->top, PD_PART_PANEL);
+  BOX(l->bottom, PD_PART_PANEL);
+  BOX(l->companion, l->companionGlass ? PD_PART_GLASS : PD_PART_COMPANION);
+  if (l->cards) {
+    // FULL SCREEN's battle cards over the game's edges.
+    struct battle_cards_place p;
+    battle_cards_place(sw, sh, l->game, false, &p);
+    for (int k = 0; k < 2; k++) {
+      struct view_rect r = {(int)p.x[k], (int)p.y[k], (int)p.w, (int)(p.em * (k ? 6.8f : p.compact ? 3.2f : 4.8f))};
+      BOX(r, PD_PART_PANEL);
     }
+  }
 #undef BOX
+}
+/* COMPANION VIEW's drawings for LAYOUT: each listed view (pd_views_listed, in its order) worked out by view_layout() on
+ * a 16:9 screen with the companion closed, BATTLE WINGS, WINGS and FULL SCREEN in a battle. GAME ONLY is the app's. */
+static const struct pd_layout_option *companion_layouts(void) {
+  static struct pd_layout_option options[PD_VIEWS_LISTED];
+  static bool made;
+  if (made)
+    return options;
+  made = true;
+  const int sw = 1280, sh = 720;
+  for (int i = 0; i < PD_VIEWS_LISTED; i++) {
+    int v = pd_views_listed[i];
+    struct view_state st = {.screenW = sw, .screenH = sh, .frameW = 240, .frameH = 160,
+                            .battle = v != POCKET_VIEW_WINDOW, .opensAs = VIEW_OPENS_OVERLAY};
+    struct view_layout l;
+    view_layout(v, &st, &l);
+    struct pd_layout_option *o = &options[i];
+    o->name = pd_companion_view_name(v);
+    o->original = v == POCKET_VIEW_WINDOW;
+    layout_boxes(o, &l, sw, sh);
+  }
+  return options;
+}
+/* COMPANION OPENS AS' drawings: each choice with the companion open over GAME ONLY on a 16:9 screen; SECOND SCREEN as
+ * the game's screen beside a second one holding the companion. SIDE PANEL, RIGHT and OVERLAY are the app's. */
+static const struct pd_layout_option *opens_layouts(void) {
+  static struct pd_layout_option options[PD_OPENS_AS];
+  static bool made;
+  if (made)
+    return options;
+  made = true;
+  const int sw = 1280, sh = 720;
+  for (int i = 0; i < PD_OPENS_AS; i++) {
+    struct pd_layout_option *o = &options[i];
+    o->name = pd_opens_as_name(i);
+    o->original = i == PD_OPENS_SIDE_RIGHT || i == PD_OPENS_OVERLAY;
+    if (i == PD_OPENS_SECOND_SCREEN) {
+      o->boxCount = 2;
+      o->box[0] = (struct pd_layout_box){0, 170, 600, 660, PD_PART_GAME};
+      o->box[1] = (struct pd_layout_box){660, 220, 340, 560, PD_PART_COMPANION};
+      continue;
+    }
+    struct view_state st = {.screenW = sw, .screenH = sh, .frameW = 240, .frameH = 160, .companionOpen = true,
+                            .opensAs = i};
+    struct view_layout l;
+    view_layout(POCKET_VIEW_WINDOW, &st, &l);
+    layout_boxes(o, &l, sw, sh);
   }
   return options;
 }
@@ -1556,6 +1701,7 @@ static void events(void) {
  pressed = 0;
   tapCount = 0;
   wingClicked = false;
+  secondTapped = false;
   tap_script();
   key_script();
   hk_tap_tick();
@@ -1568,6 +1714,8 @@ static void events(void) {
       wingActivity = lastInputAt = SDL_GetTicks();
     controller_device_event(&e);
     if (!pad_unstuck(&e))
+      continue;
+    if (second_event(&e)) // the SECOND SCREEN window's own (taps for the companion)
       continue;
     if (click_point(&e, &wingClickX, &wingClickY))
       wingClicked = true;
@@ -3291,6 +3439,24 @@ static bool battleCardsHidden; // FULL SCREEN: R3 put the battle cards away (unt
 static bool cardsOff;          // FULL SCREEN: HIDE CARDS (SELECT + L3) put every card away, until it's pressed again
 static uint32_t viewSince;
 static bool viewReady;
+/* COMPANION OPENS AS' AUTO for the running Game Boy or GBA game (auto_layout.h, the same table as the app's): side
+ * panel on the right, under the game in a window taller than wide, an overlay over a game the companion can't read. A
+ * second monitor isn't AUTO's: on the desktop SECOND SCREEN is the player's own pick. */
+static bool opensReads = true; // the companion reads the running game (a config of its own)
+static bool opensGb;           // the running game is a Game Boy one (AUTO's table)
+static int opens_auto(int ow, int oh) {
+  struct auto_device_signals d = {.w = ow, .h = oh};
+  struct auto_support su = {.companionReads = opensReads};
+  return auto_layout_resolve(opensGb ? AUTO_GAME_GB : AUTO_GAME_GBA, auto_device_detect(d), su).opensAs;
+}
+/* COMPANION OPENS AS in use: the setting, AUTO's pick when it follows AUTO, SIDE PANEL, RIGHT for SECOND SCREEN with
+ * one display. */
+static int opens_in_use(const struct pd_settings *st, int ow, int oh) {
+  int o = st->opensAs >= 0 && st->opensAs < PD_OPENS_AS ? st->opensAs : opens_auto(ow, oh);
+  if (o == PD_OPENS_SECOND_SCREEN && SDL_GetNumVideoDisplays() < 2)
+    o = PD_OPENS_SIDE_RIGHT;
+  return o;
+}
 static void view_update(const struct pd_settings *st, bool companionOpen, bool battle, unsigned fw, unsigned fh) {
   int ow = W, oh = H;
   if (SDL_GetRendererOutputSize(renderer, &ow, &oh) < 0 || ow <= 0 || oh <= 0)
@@ -3298,7 +3464,7 @@ static void view_update(const struct pd_settings *st, bool companionOpen, bool b
   if (!battle)
     battleCardsHidden = false; // R3's put-away lasts one battle
   struct view_state vs = {ow, oh, (int)fw, (int)fh, companionOpen, battle, st->panelLocked, st->wingRoom, st->stretch,
-                          battleCardsHidden || cardsOff};
+                          battleCardsHidden || cardsOff, opens_in_use(st, ow, oh), st->panelGlass};
   struct view_layout to;
   view_layout(st->companionView, &vs, &to);
   uint32_t now = SDL_GetTicks();
@@ -3308,10 +3474,13 @@ static void view_update(const struct pd_settings *st, bool companionOpen, bool b
     viewReady = true;
   } else if (memcmp(&to, &viewTo, sizeof to)) {
     viewFrom = viewShown;
-    // A panel or drawer slides in from its edge instead of growing from its middle.
+    // A side panel slides in from its edge (the companion under the game from the bottom) instead of growing from its
+    // middle.
     if (to.companionSlides && to.companion.w && !viewTo.companion.w) {
       viewFrom.companion = to.companion;
-      if (to.companion.h >= oh)
+      if (to.companionFrom == VIEW_FROM_LEFT)
+        viewFrom.companion.x = -to.companion.w;
+      else if (to.companionFrom == VIEW_FROM_RIGHT)
         viewFrom.companion.x = ow;
       else
         viewFrom.companion.y = oh;
@@ -4357,6 +4526,13 @@ static void present_view_companion(const struct pd_game *g, const struct pd_snap
   }
   if (!render_game(gw, gh))
     return;
+  if (viewTo.companionSecond) { // SECOND SCREEN: the game here as it was, the companion on the other display
+    draw_panels(&viewShown, g, s, battle, true);
+    canvas_at((SDL_Rect){0, 0, 0, 0}, canvasW, canvasH); // the main window's taps are the game's
+    timed_present();
+    second_present(pixels, canvasW, canvasH, panel_back());
+    return;
+  }
   struct view_rect target = view_companion(&viewTo), shown = view_companion(&viewShown);
   draw_panels(&viewShown, g, s, battle, !viewShown.companion.w);
   SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
@@ -5495,6 +5671,9 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->challenges = src->challenges; // and WEEKLY CHALLENGES
   dst->dataPacks = src->dataPacks; // and DATA PACKS
   dst->companionView = src->companionView; // COMPANION VIEW: Global here, a game's own is LAYOUT FOR's (layout_begin)
+  dst->opensAs = src->opensAs;             // and COMPANION OPENS AS
+  dst->panelGlass = src->panelGlass;       // and its PANEL LOOK
+  dst->opensMoved = src->opensMoved;
 }
 static char gameConfig[1100]; // the running game's own settings file, "" while it uses settings.ini
 /* LOOK: THIS GAME (game_look.h): the running game's own SHADER, COLORS, FILTER, GRID and BRIGHTNESS, "" while it has
@@ -5539,23 +5718,24 @@ static void layout_save(struct pd_layout_scopes *ls, const char *profileFile, co
  * ST. GAME_ONLY_VIEW: the COMPANION VIEW in its THIS GAME ONLY file, -1 with none. That file's own view moves into the
  * game's level once (it used to be kept there; it now follows Global like the other program-wide rows). */
 static void layout_load(struct pd_layout_scopes *ls, int profile, const char *game, const struct pd_settings *st,
-                        int gameOnlyView, char *profileFile, size_t ps, char *gameFile, size_t gs) {
-  int global[PD_LAYOUT_KEYS] = {[PD_LAYOUT_VIEW] = st->companionView};
+                        int gameOnlyView, int gameOnlyOpens, char *profileFile, size_t ps, char *gameFile, size_t gs) {
+  int global[PD_LAYOUT_KEYS] = {[PD_LAYOUT_VIEW] = st->companionView, [PD_LAYOUT_OPENS] = st->opensAs};
   pd_layout_begin(ls, global, profile, game && *game);
   layout_paths(profile, game, profileFile, ps, gameFile, gs);
   if (*profileFile)
     pd_layout_layer_load(profileFile, &ls->profile);
   if (*gameFile)
     pd_layout_layer_load(gameFile, &ls->game);
-  if (pd_layout_move_in(ls, gameOnlyView))
+  if (pd_layout_move_in(ls, gameOnlyView, gameOnlyOpens))
     layout_save(ls, profileFile, gameFile);
   ls->editing = pd_layout_start_level(ls);
 }
-/* The running game's levels: settings.companionView becomes the one in use. */
-static void layout_begin(int kind, const char *game, struct pd_settings *st, int gameOnlyView) {
-  layout_load(&layoutScopes, pd_layout_profile_of_kind(kind), game, st, gameOnlyView, layoutProfileFile, sizeof layoutProfileFile, layoutGameFile,
-              sizeof layoutGameFile);
+/* The running game's levels: settings.companionView and opensAs become the ones in use (opensAs may be AUTO). */
+static void layout_begin(int kind, const char *game, struct pd_settings *st, int gameOnlyView, int gameOnlyOpens) {
+  layout_load(&layoutScopes, pd_layout_profile_of_kind(kind), game, st, gameOnlyView, gameOnlyOpens, layoutProfileFile,
+              sizeof layoutProfileFile, layoutGameFile, sizeof layoutGameFile);
   st->companionView = pd_layout_in_use(&layoutScopes, PD_LAYOUT_VIEW, NULL);
+  st->opensAs = pd_layout_in_use(&layoutScopes, PD_LAYOUT_OPENS, NULL);
   layoutOn = true;
 }
 static void layout_end(void) { layoutOn = false; }
@@ -5563,7 +5743,7 @@ static void layout_end(void) { layoutOn = false; }
 static int layout_view_for(int kind, const char *game, const struct pd_settings *st) {
   struct pd_layout_scopes ls;
   char pf[1100], gf[1100];
-  layout_load(&ls, pd_layout_profile_of_kind(kind), game, st, -1, pf, sizeof pf, gf, sizeof gf);
+  layout_load(&ls, pd_layout_profile_of_kind(kind), game, st, -1, PD_OPENS_AUTO, pf, sizeof pf, gf, sizeof gf);
   return pd_layout_in_use(&ls, PD_LAYOUT_VIEW, NULL);
 }
 /* Before S is written: a COMPANION VIEW changed outside the levels (R3, the DISPLAY LAYOUT hotkey) goes to LAYOUT FOR's
@@ -5578,6 +5758,7 @@ static void layout_take(struct pd_settings *s, struct pd_settings *out) {
   }
   layout_save(&layoutScopes, layoutProfileFile, layoutGameFile);
   out->companionView = layoutScopes.global[PD_LAYOUT_VIEW];
+  out->opensAs = layoutScopes.global[PD_LAYOUT_OPENS]; // PD_LAYOUT_FOLLOWS is PD_OPENS_AUTO
 }
 /* SHADER > PRESET: the picked .slangp (a path under DATA/shaders) as a full path for slang.h, "" for none. */
 static void preset_full(char *out, size_t size, const char *rel) {
@@ -8462,7 +8643,13 @@ static void pc_autosave_start(const char *path, int maxFrames, const char *shot)
     fprintf(stderr, "autosave: playing from the save\n");
   }
 }
+static void run_game_in(const char *path, int maxFrames, const char *shot);
+/* A Game Boy or GBA game, then SECOND SCREEN's window put away with it. */
 static void run_game(const char *path, int maxFrames, const char *shot) {
+  run_game_in(path, maxFrames, shot);
+  second_close();
+}
+static void run_game_in(const char *path, int maxFrames, const char *shot) {
   layout_end(); // the last game's levels (layout_begin starts this one's)
   bool cameBySwitch = switchedIn;
   switchedIn = false;
@@ -8736,15 +8923,16 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   struct pd_settings settings;
   pd_settings_load(&settings, config);
   snprintf(gameConfig, sizeof gameConfig, "%s/game-settings/%s.ini", root, name);
-  int gameOnlyView = -1; // THIS GAME ONLY's own COMPANION VIEW, moved into LAYOUT FOR's THIS GAME once
+  int gameOnlyView = -1, gameOnlyOpens = PD_OPENS_AUTO; // THIS GAME ONLY's own, moved into LAYOUT FOR's THIS GAME once
   if (pocket_exists(gameConfig)) {
     struct pd_settings global = settings;
     pd_settings_load(&settings, gameConfig);
     gameOnlyView = settings.companionView;
+    gameOnlyOpens = settings.opensAs;
     settings_host_wide(&settings, &global);
   } else
     gameConfig[0] = 0;
-  layout_begin(c->platform(c) == mPLATFORM_GB ? PD_SCREEN_GB : PD_SCREEN_GBA, name, &settings, gameOnlyView);
+  layout_begin(c->platform(c) == mPLATFORM_GB ? PD_SCREEN_GB : PD_SCREEN_GBA, name, &settings, gameOnlyView, gameOnlyOpens);
   game_look_path(gameLook, sizeof gameLook, root, name);
   if (pocket_exists(gameLook))
     look_apply(&settings);
@@ -8846,7 +9034,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                               .hasDisplayFilter = pd_screen_row_shown(PD_SROW_FILTER, gameKind), .hasHud = c->platform(c) == mPLATFORM_GBA,
                               .expandGame = wideSupported, .hasCompanionView = true, .layoutScopes = &layoutScopes, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = pd_screen_row_shown(PD_SROW_GAME_TOUCH, gameKind), .count = 1, .labels = {"HOST"},
                               .fullSettings = true, .androidMenus = true, .hasRewind = true, .hasFfMusic = true,
-                              .hasSlow = true, .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
+                              .hasSlow = true, .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = PD_VIEWS_LISTED,
+                              .hasOpensAs = true, .opensLayouts = opens_layouts(), .opensLayoutCount = PD_OPENS_AS};
   snprintf(host.values[0], 40, POCKET_HOST_NAME);
   host.hasStates = true; // STATES: slot 0 (the old one state file) is picked to begin with
   if (partyItemsOk) {
@@ -8899,6 +9088,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   host.sceneKnown[PD_SCENE_BATTLE] = true;
   host.sceneKnown[PD_SCENE_TEXT] = fieldKnown;
   host.sceneKnown[PD_SCENE_MENU] = wideSupported;
+  opensGb = c->platform(c) == mPLATFORM_GB;
+  opensReads = game.cfg != NULL;
   double paceAcc = 0;
   sceneFieldSeen = false;
   host.tradeEvoFits = tradeOk;
@@ -9382,7 +9573,13 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       if (r3 && r3Since && !r3Picked && !stickChord && SDL_GetTicks() - r3Since >= R3_HOLD_MS) {
         r3Picked = true;
         c->setKeys(c, 0);
-        int v = layout_pick("PICK A VIEW", companion_layouts(), POCKET_VIEWS, settings.companionView);
+        int now = 0;
+        for (int i = 0; i < PD_VIEWS_LISTED; i++)
+          if (pd_views_listed[i] == settings.companionView)
+            now = i;
+        int v = layout_pick("PICK A VIEW", companion_layouts(), PD_VIEWS_LISTED, now);
+        if (v >= 0)
+          v = pd_views_listed[v];
         if (v >= 0) {
           settings.companionView = v;
           settings_put(&settings, config);
@@ -9408,7 +9605,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       cardsOff = !cardsOff;
       notice(cardsOff ? "CARDS HIDDEN" : "CARDS SHOWN");
     }
-    if (down(X) || host_action(HA_COMPANION)) {
+    if (down(X) || host_action(HA_COMPANION) || (secondTapped && !companion)) { // SECOND SCREEN: a tap there too
       menuOpen = 0;
       companion = !companion;
       c->setKeys(c, 0);
@@ -9951,7 +10148,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       } else {
         if (down(B) && !map_cursor_back(&ui) && !pd_ui_back(&ui))
           companion = false;
-        if (down(L3) && settings.companionView == PD_VIEW_SIDE_PANEL) {
+        if (down(L3) && (viewTo.companionFrom == VIEW_FROM_LEFT || viewTo.companionFrom == VIEW_FROM_RIGHT)) {
           settings.panelLocked = !settings.panelLocked;
           notice(settings.panelLocked ? "Side panel locked" : "Side panel unlocked");
           settings_put(&settings, config);
@@ -10992,6 +11189,33 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // With the companion open the game stands still, so the view keeps a companion open only while it is drawn.
     view_update(&settings, companion && (!menuOpen || menuOpen == 4), viewBattle, gw, gh);
     gameView = &viewShown;
+    // SECOND SCREEN: its window is up while it's the companion's place (the last companion frame stays on it while
+    // the game plays, refreshed twice a second), away otherwise.
+    if (viewTo.companionSecond && second_open()) {
+      static uint32_t secondDrawn;
+      if (!companion && !menuOpen && snap.valid && SDL_GetTicks() - secondDrawn >= 500) {
+        secondDrawn = SDL_GetTicks();
+        int keepW = canvasW, keepH = canvasH, sw2 = 0, sh2 = 0;
+        SDL_GetRendererOutputSize(secondRen, &sw2, &sh2);
+        companion_canvas_for(sw2, sh2);
+        pd_ui_update(&ui, &snap);
+        pd_ui_draw(&ui, &canvas, &game, &snap, &host);
+        second_present(pixels, canvasW, canvasH, panel_back());
+        if (keepW != canvasW || keepH != canvasH) { // back to the main window's size for what draws on it
+          int ow = W, oh = H;
+          if (SDL_GetRendererOutputSize(renderer, &ow, &oh) == 0)
+            companion_canvas_for(ow, oh);
+        }
+      }
+    } else if (secondWin) {
+      second_close();
+    }
+    host.opensSecond = second_display() >= 0;
+    {
+      int ow = W, oh = H;
+      SDL_GetRendererOutputSize(renderer, &ow, &oh);
+      host.opensAuto = opens_auto(ow, oh);
+    }
     bbOn = false;
     // WHERE WAS I: built the first time the game stands on the field (nothing to tell without a party), then up
     // until a button or RECAP_SECONDS; the companion or a menu over it closes it.
@@ -11106,6 +11330,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     } else if (companion) {
       {
         struct view_rect cr = view_companion(&viewTo);
+        int sw2 = 0, sh2 = 0;
+        if (viewTo.companionSecond && secondRen && SDL_GetRendererOutputSize(secondRen, &sw2, &sh2) == 0)
+          cr = (struct view_rect){0, 0, sw2, sh2}; // SECOND SCREEN: the companion sized for the other display
         if (cr.w > 0 && cr.h > 0)
           companion_canvas_for(cr.w, cr.h);
       }
@@ -12641,11 +12868,15 @@ static bool get_started_in(void) {
     }
     case SETUP_VIEW: {
       snprintf(hint, hintSize, "COMPANION VIEW (STEP %d OF %d)", number, steps);
-      int v = layout_pick(hint, companion_layouts(), POCKET_VIEWS, st.companionView);
+      int now = 1; // GAME ONLY for a view that moved to COMPANION OPENS AS
+      for (int i = 0; i < PD_VIEWS_LISTED; i++)
+        if (pd_views_listed[i] == st.companionView)
+          now = i;
+      int v = layout_pick(hint, companion_layouts(), PD_VIEWS_LISTED, now);
       if (v < 0)
         step = SETUP_FULL;
       else {
-        st.companionView = v;
+        st.companionView = pd_views_listed[v];
         pd_settings_save(&st, path);
         step = SETUP_DS;
       }
@@ -12782,6 +13013,9 @@ enum {
   ROW_VIEW = 1,
   ROW_LAYOUT_FOR,    // LAYOUT FOR: GLOBAL or a console profile, the level COMPANION VIEW's row changes
   ROW_LAYOUT_FOLLOW, // FOLLOW GLOBAL AGAIN: the profile lets go of its own COMPANION VIEW
+  ROW_OPENS,         // COMPANION OPENS AS, at LAYOUT FOR's level
+  ROW_OPENS_FOLLOW,  // FOLLOW GLOBAL / AUTO AGAIN: the level lets go of its own COMPANION OPENS AS
+  ROW_PANEL_LOOK,    // PANEL LOOK: the side panel SOLID or GLASS
   ROW_APP_VIEW,
   ROW_DS,
   ROW_DS_SIDE,
@@ -13869,10 +14103,24 @@ static int settings_page_in(bool *foldersChanged) {
     static int layoutFor; // an index in LAYOUT_PROFILES
     struct pd_layout_scopes ls;
     char lpf[1100], lgf[1100], lname[40], lfrom[40];
-    layout_load(&ls, LAYOUT_PROFILES[layoutFor], NULL, &st, -1, lpf, sizeof lpf, lgf, sizeof lgf);
+    layout_load(&ls, LAYOUT_PROFILES[layoutFor], NULL, &st, -1, PD_OPENS_AUTO, lpf, sizeof lpf, lgf, sizeof lgf);
     ls.editing = layoutFor ? PD_LEVEL_PROFILE : PD_LEVEL_GLOBAL;
     int lfromLevel = PD_LEVEL_GLOBAL;
     const int lview = pd_layout_value_at(&ls, PD_LAYOUT_VIEW, ls.editing, &lfromLevel);
+    int lviewAt = 0; // its place in the listed views (an old one: GAME ONLY)
+    for (int i = 0; i < PD_VIEWS_LISTED; i++)
+      if (pd_views_listed[i] == lview || (i == 1 && !pd_companion_view_listed(lview)))
+        lviewAt = i;
+    int lopensFrom = PD_LEVEL_GLOBAL;
+    const int lopens = pd_layout_value_at(&ls, PD_LAYOUT_OPENS, ls.editing, &lopensFrom);
+    char lopensName[64];
+    if (lopensFrom == PD_LEVEL_AUTO) { // AUTO's pick for this screen, as the game would make it
+      int ow = W, oh = H;
+      if (renderer)
+        SDL_GetRendererOutputSize(renderer, &ow, &oh);
+      snprintf(lopensName, sizeof lopensName, "AUTO: %s", pd_opens_as_name(opens_auto(ow, oh)));
+    } else
+      snprintf(lopensName, sizeof lopensName, "%s", pd_opens_as_name(lopens));
     int dsCount = 0, dsLayout = 0;
     bool dsWingLeft = false, dsPopout = false;
     const struct pd_layout_option *dsLayouts = NULL;
@@ -13914,11 +14162,31 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_MY_LOOK, "%sMY LOOK" PD_MENU_PAGE, menu_new(PD_NEW_MY_LOOK) ? PD_MENU_NEW : "");
       ROW(ROW_LAYOUT_FOR, "%sLAYOUT FOR\t%s", menu_new(PD_NEW_LAYOUT_SCOPES) ? PD_MENU_NEW : "",
           pd_layout_level_name(&ls, ls.editing, lname, sizeof lname));
-      ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s", menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "", views[lview].name);
+      ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s", menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "", views[lviewAt].name);
       if (layoutFor) {
         ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lfromLevel, lfrom, sizeof lfrom));
         if (lfromLevel == PD_LEVEL_PROFILE)
           ROW(ROW_LAYOUT_FOLLOW, "FOLLOW GLOBAL AGAIN");
+      }
+      ROW(ROW_OPENS, "%sCOMPANION OPENS AS\t%s", menu_new(PD_NEW_OPENS_AS) ? PD_MENU_NEW : "", lopensName);
+      if (layoutFor || lopensFrom != PD_LEVEL_GLOBAL) {
+        char ofrom[40];
+        ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lopensFrom, ofrom, sizeof ofrom));
+      }
+      if (lopensFrom == ls.editing) {
+        char above[40];
+        ROW(ROW_OPENS_FOLLOW, "FOLLOW %s AGAIN", pd_layout_level_name(&ls, pd_layout_above(&ls, ls.editing), above, sizeof above));
+      }
+      {
+        int inUse = lopensFrom == PD_LEVEL_AUTO ? PD_OPENS_SIDE_RIGHT : lopens;
+        if (lopensFrom == PD_LEVEL_AUTO) {
+          int ow = W, oh = H;
+          if (renderer)
+            SDL_GetRendererOutputSize(renderer, &ow, &oh);
+          inUse = opens_auto(ow, oh);
+        }
+        if (inUse == PD_OPENS_SIDE_RIGHT || inUse == PD_OPENS_SIDE_LEFT)
+          ROW(ROW_PANEL_LOOK, "PANEL LOOK\t%s", st.panelGlass ? "GLASS" : "SOLID");
       }
       if (dsLayouts) {
         // While DOCKED the row is the TV's own pick (docked.h).
@@ -14210,7 +14478,9 @@ static int settings_page_in(bool *foldersChanged) {
     bool save = true;
     switch (id) {
     case ROW_VIEW: {
-      int v = layout_pick("COMPANION VIEW", views, POCKET_VIEWS, lview);
+      int v = layout_pick("COMPANION VIEW", views, PD_VIEWS_LISTED, lviewAt);
+      if (v >= 0)
+        v = pd_views_listed[v];
       if (v < 0)
         save = false;
       else if (!layoutFor)
@@ -14232,6 +14502,36 @@ static int settings_page_in(bool *foldersChanged) {
       layout_save(&ls, lpf, lgf);
       focusId = ROW_VIEW;
       save = false;
+      break;
+    case ROW_OPENS: {
+      int count = second_display() >= 0 ? PD_OPENS_AS : PD_OPENS_SECOND_SCREEN; // SECOND SCREEN with one found
+      int o = layout_pick("COMPANION OPENS AS", opens_layouts(), count,
+                          lopensFrom == ls.editing && lopens >= 0 && lopens < count ? lopens : -1);
+      if (o < 0)
+        save = false;
+      else if (!layoutFor)
+        st.opensAs = o;
+      else {
+        pd_layout_set(&ls, PD_LAYOUT_OPENS, PD_LEVEL_PROFILE, o);
+        layout_save(&ls, lpf, lgf);
+        save = false;
+      }
+      focusId = id;
+      break;
+    }
+    case ROW_OPENS_FOLLOW:
+      if (!layoutFor)
+        st.opensAs = PD_OPENS_AUTO;
+      else {
+        pd_layout_set(&ls, PD_LAYOUT_OPENS, PD_LEVEL_PROFILE, PD_LAYOUT_FOLLOWS);
+        layout_save(&ls, lpf, lgf);
+        save = false;
+      }
+      focusId = ROW_OPENS;
+      break;
+    case ROW_PANEL_LOOK:
+      st.panelGlass = !st.panelGlass;
+      focusId = id;
       break;
     case ROW_DS:
 #ifdef POCKET_DS
