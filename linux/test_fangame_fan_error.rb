@@ -130,6 +130,121 @@ Dir.mktmpdir do |dir|
   check('a game that quits with a code', [log, seen], [nil, nil])
   _, log, seen = game.call('$scene = nil')
   check('a game that ends', [log, seen], [nil, nil])
+
+  # An Essentials game that catches its own error: Main's pbCriticalCode rescues it and pbPrintException logs and
+  # prints it (mkxp-z's print is the message box), then the game waits for F12 forever (Reborn, Rejuvenation). Here
+  # that wait gives up after a while and says so, the way the frozen picture never would.
+  caught = lambda do |play, wait_for_f12: true|
+    log = File.join(dir, 'FanGames', 'Pokemon Test-error.log')
+    seen = File.join(dir, 'bridge.txt')
+    box = File.join(dir, 'box.txt')
+    errorlog = File.join(dir, 'errorlog.txt')
+    frozen = File.join(dir, 'frozen.txt')
+    [log, seen, box, errorlog, frozen].each { |f| File.delete(f) if File.exist?(f) }
+    handlers = <<~SECTION
+      class Array; def first; self[0]; end; end
+      module Kernel; def at_exit(&b); (@@later ||= []) << b; end; end
+      def pbPrintException(e)
+        message = "Exception: \#{e.class}\\nMessage: \#{e.message}\\n"
+        File.open(#{errorlog.inspect}, 'ab') { |f| f.write(message) }
+        print("\#{message}\#{e.backtrace[0, 10].join("\\n")}\\nThis exception was logged in errorlog.txt.")
+      end
+      def pbCriticalCode
+        ret = 0
+        begin
+          yield
+          ret = 1
+        rescue Exception
+          e = $!
+          if e.is_a?(Reset) || e.is_a?(SystemExit)
+            raise
+          else
+            pbPrintException(e)
+            raise Reset.new if e.is_a?(Hangup)
+          end
+        end
+        return ret
+      end
+    SECTION
+    scenes = <<~SECTION
+      class Scene_Map
+        def main
+          #{play}
+        end
+      end
+      def pbMapEditor
+        pbCriticalCode { raise ArgumentError, 'editor' }
+      end
+    SECTION
+    main = <<~SECTION
+      def mainFunctionDebug
+        $scene = Scene_Map.new
+        $scene.main
+      end
+      def mainFunction
+        pbCriticalCode { mainFunctionDebug }
+        return 1
+      end
+      loop do
+        retval = mainFunction
+        break if retval == 1
+      end
+      #{wait_for_f12 ? "200.times { }\nFile.write(#{frozen.inspect}, 'frozen')\nexit 3" : ''}
+    SECTION
+    script = File.join(dir, 'caught.rb')
+    File.write(script, <<~RUBY)
+      module RopeawayFanError; LOG = #{log.inspect}; end
+      load #{PATCH.inspect}
+      class Reset < Exception; end
+      class Hangup < Exception; end
+      module Android
+        def self.bridge(cmd, arg)
+          File.write(#{seen.inspect}, cmd + "\\n" + arg)
+          ''
+        end
+      end
+      def print(*args)
+        File.write(#{box.inspect}, args.join)
+      end
+      $RGSS_SCRIPTS = #{SCRIPTS.inspect}
+      eval(#{handlers.inspect}, nil, 'Section000')
+      eval(#{scenes.inspect}, nil, 'Section001')
+      eval(#{main.inspect}, nil, 'Section002')
+    RUBY
+    ok = system(RbConfig.ruby, script, err: File::NULL)
+    read = ->(f) { File.exist?(f) ? File.read(f) : nil }
+    { ok: ok, log: read[log], seen: read[seen], box: read[box], errorlog: read[errorlog], frozen: read[frozen] }
+  end
+
+  r = caught.call("x = 1\nraise TypeError, 'no implicit conversion of nil into Integer'")
+  check("the game's own handler still logs it", r[:errorlog], "Exception: TypeError\nMessage: no implicit conversion of nil into Integer\n")
+  check_has("and still shows its own box", r[:box], 'This exception was logged in errorlog.txt.')
+  check_has("with the game's own backtrace", r[:box], "Section002:3:in ")
+  check("without Ropeaway's steps in it", r[:box].to_s.include?('fan_error.rb'), false)
+  check_has('then the screen, as an error nothing caught', r[:seen], "fan_error\nScript 'Scene_Map' line 4: TypeError occurred.\n\nno implicit conversion of nil into Integer\n\nScene_Map:4:in ")
+  check_has('with its backtrace', r[:seen], "\nfrom Main:3:in ")
+  check('without Ropeaway in it', r[:seen].to_s.include?('fan_error.rb'), false)
+  check_has('and where the log is', r[:seen], 'Saved in FanGames/Pokemon Test-error.log.')
+  check_has('the log', r[:log], "Script 'Scene_Map' line 4: TypeError occurred.")
+  check('the game ends instead of waiting on its picture', [r[:ok], r[:frozen]], [true, nil])
+
+  r = caught.call("x = 1\nraise TypeError, 'late'", wait_for_f12: false)
+  check('a game that closes after its box gets the screen too', [r[:ok], r[:seen].to_s.include?('late')], [true, true])
+
+  r = caught.call("pbMapEditor\n$scene = nil", wait_for_f12: false)
+  check("an error the game's editor catches is left to the game", [r[:ok], r[:box].to_s.include?('editor'), r[:seen], r[:log]], [true, true, nil, nil])
+
+  r = caught.call('raise Reset', wait_for_f12: false)
+  check("mkxp-z's reset goes on as before", [r[:box], r[:seen], r[:log]], [nil, nil, nil])
+
+  r = caught.call("raise Hangup, 'slow'", wait_for_f12: false)
+  check('a hang the game resets after is left to the game', [r[:seen], r[:log]], [nil, nil])
+
+  r = caught.call('exit', wait_for_f12: false)
+  check('a quit inside the handled Main', [r[:ok], r[:box], r[:seen], r[:log]], [true, nil, nil, nil])
+
+  r = caught.call('$scene = nil')
+  check('a game that ends well waits as it always did', [r[:seen], r[:log], r[:frozen]], [nil, nil, 'frozen'])
 end
 
 if $fails.zero?

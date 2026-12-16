@@ -100,6 +100,18 @@ ends as before and the player closes. A quit (`exit`, the app's Quit, mkxp-z's r
 plain indexing on arrays: the games replace core methods (GS Vitro's `Array#first` takes no count), and a failure there
 would hide the error again. `linux/test_fangame_fan_error.rb` (ctest `fangame-fan-error`) checks it.
 
+Many Essentials games catch that error themselves: Main's `pbCriticalCode { mainFunctionDebug }` (always in GS Vitro,
+Rejuvenation, Indigo and Itinerant; only with `$DEBUG` in the others) rescues it and `pbPrintException` writes the
+game's `errorlog.txt` and prints it. On a PC the print is the game's message box, then the game closes, or Reborn and
+Rejuvenation sit on the last picture until F12. On Android the box shows too, then GS Vitro just closed and Rejuvenation
+froze on that picture, with no screen or log of ours. So `fan_error.rb` also prepends a
+`pbCriticalCode` to `Object`: the game's own (a top-level method, so Object's) comes after it through `super`. Only
+for the call from `mainFunction` it wraps the game's block to see the error leave it, lets the game's handler run as
+before, then shows the same screen and log and ends the game (`SystemExit`, which the `at_exit` above leaves quiet).
+Its frames are taken out of the error's backtrace before the game's handler prints it, so the game's box reads as it
+always did. A `pbCriticalCode` anywhere else (the debug editors), F12's `Reset` and a
+game that ends well go on as before; the same test checks those with a game that catches its own error.
+
 ## Ropeaway's patches to the player
 
 `player-patches/*.patch` are applied to the port, in name order, before it is built (paths from the port's root,
