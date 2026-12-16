@@ -38,7 +38,7 @@ phones, tablets and handhelds, and any PC or TV with a controller.
 | **Game Boy / Color** | ✅ | ✅ | ✅ |
 | **Game Boy Advance** | ✅ | ✅ | ✅ |
 | **Nintendo DS** | ✅ (melonDS) | ✅ (melonDS) | ✅ (melonDS) |
-| **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ▶ beta (Azahar, play only), not yet checked on a device |
+| **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ▶ beta (Azahar, in the release APK; the party and trainer in `WINGS`), not yet checked on a device |
 | **RPG Maker fan games** | ✅ with the companion's wings | ❌ | Beta: they play, with the companion's wings beside the game, full screen, or a panel |
 | **Switch** | ❌ | ❌ | ❌ |
 | **Release** | `ropeaway-v` pre-releases | Same zip set | `android-v` releases, dev APKs between them |
@@ -121,7 +121,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, Game Boy Advance (Ruby to Emerald) | ✅ English carts; ◐ other languages (no GUIDE on Japanese carts) | ✅ |
 | Main series, DS (Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2) | ✅ every language (Japanese and Korean names blank) | ✅ / ◐ |
 | Diamond and Pearl (DS) | ◐ party, bag, dex, battle, guide, map, trainer, place | ◐ party, bag, dex, battle, guide, map, trainer, place |
-| Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
+| Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ▶ beta: plays on Azahar in the release APK, with the eight `3DS LAYOUT`s, the party and trainer in `WINGS` and `SAVE EDITOR`; no companion tabs yet, not yet checked on a device |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
 | GBA ROM hacks (81 builds) | 31 ✅, 50 ◐ | 81 ✅ / ◐ |
 | DS ROM hacks (8) | 6 ✅, 2 ◐ | ✅ Renegade Platinum, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2; ◐ Origin HeartGold, HeartFelt Gold, Blaze Black / Volt White, Boundless Black 2; ▶ the rest |
@@ -181,9 +181,10 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 
 3DS games play on Azahar inside Ropeaway, from your own **decrypted** `.3ds` / `.cci` dump of a US cart (a US cart holds
 every language). They have the companion's PARTY (with summaries) and BAG so far; DEX, MAP, GUIDE, BATTLE and the HUD
-come later. The Linux zip has 3DS games too, untested. On Android the release APK plays them on Azahar as a beta (no
-companion yet, not yet checked on a device), and X plays as native code in an APK built with NATIVE 3DS (not in the
-release).
+come later. The Linux zip has 3DS games too, untested. On Android the release APK plays them on Azahar as a beta,
+with the desktop's eight `3DS LAYOUT`s, the party and trainer in `WINGS` and `SAVE EDITOR` for their saves (no
+companion tabs yet, not yet checked on a device), and X plays as native code in an APK built with NATIVE 3DS (not in
+the release).
 
 | Game | Version | Windows | Linux | Android | Checked on desktop |
 | --- | --- | --- | --- | :-: | --- |
@@ -377,7 +378,7 @@ game exists yet, so treat the wings' tags as expected, not proven.
 ### What doesn't work yet
 
 - **Switch games** don't play anywhere.
-- **3DS games** play on Android only in an APK built with them (Azahar, or X as native code with NATIVE 3DS) and haven't been run on a phone there, haven't been tried on Linux, and need a decrypted dump on Windows (an encrypted one says `Encrypted`
+- **3DS games** play on Android in the release APK on Azahar (X as native code only in an APK built with NATIVE 3DS) but haven't been run on a phone there, haven't been tried on Linux, and need a decrypted dump on Windows (an encrypted one says `Encrypted`
   in the game list). Their DEX, MAP, GUIDE and BATTLE tabs aren't there yet.
 - **Japanese and Korean DS carts** play, but names you gave (yours and your creatures') show blank in the companion.
 - **GUIDE** is thin (wild creatures and the next boss only) on many GBA hacks; their rows say so.
@@ -396,7 +397,7 @@ upstream PokeDaisy was built on the AYN Thor and Retroid Pocket Duo.
 | Game Boy, Game Boy Color, GBA (mGBA) | Almost any arm64 phone | Any phone from the last five years | With under 3 GB of memory, or no CPU core faster than 2.3 GHz, the app turns on `LIGHT COMPANION` by itself to stay smooth. |
 | Nintendo DS (melonDS) | A mid-range chip with fast big cores (Snapdragon 845 class and up) | Snapdragon 865 / 8 Gen 1 class and up, or a Dimensity 1200 class | DS is the heaviest thing the app runs. Higher `DS RESOLUTION` and fast forward need more. Handhelds with only little cores (RK3568 class) struggle. |
 | RPG Maker fan games (mkxp-z / Susanoo) | A recent mid-range phone with 4 GB of memory | Snapdragon 8 Gen 1 class and up, 6 GB or more | The game's Ruby scripts run on one core, so one fast core matters most. Big Essentials games (Reborn, Rejuvenation) are the heaviest. Beta. |
-| Nintendo 3DS (Azahar) | Android 10 and a flagship chip (Snapdragon 8 Gen 2 class and up), untested | | In an APK built with them only, so far. An APK built with NATIVE 3DS plays X as native code, not tried on a phone yet. |
+| Nintendo 3DS (Azahar) | Android 10 and a flagship chip (Snapdragon 8 Gen 2 class and up), untested | | In the release APK, as a beta, not tried on a phone yet. An APK built with NATIVE 3DS plays X as native code. |
 
 `FPS / CPU` (Settings, `SCREEN`) shows whether a game keeps up on your device. A device whose GPU is weak for its class
 (the Pixel 10's is, for emulation) may need a lower `DS RESOLUTION`.
