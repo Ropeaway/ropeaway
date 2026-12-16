@@ -450,6 +450,13 @@ struct pd_config {
     int flyGenderMapsec, flyMaleHeal, flyFemaleHeal; // the home town: by the player's gender
     bool flySaveBlock2Static; // flySaveBlock2Ptr is gSaveBlock2 itself (Ruby / Sapphire)
     uint32_t flyMapHeader; // set: SetUpFieldMove_Fly takes gMapHeader.mapType (+0x17) as its argument (Ruby / Sapphire)
+    // FLASH from the QUICK MENU (linux/flash.c, the app's Flash.kt FlashFns): FlagGet, the field move's badge flag, the
+    // lit-cave flag, SetUpFieldMove_Flash, the party menu's two callbacks (put back after the check) and the post-menu
+    // ones it may set, gPartyMenu.slotId, gMapHeader (its cave byte at flashCaveOff); flashCrcs = CRC32 of the first 32
+    // bytes of FlagGet, SetUpFieldMove_Flash and each callback. flashFlagGet 0 = no FLASH.
+    uint32_t flashFlagGet, flashSetUp, flashMenuCb, flashPostCb, flashSlot, flashMapHeader;
+    int flashBadgeFlag, flashLitFlag, flashCaveOff;
+    uint32_t flashCallbacks[2], flashCrcs[4];
 
     // REPEL and PC anywhere (the app's FieldItemFns / PcFns, FieldItems.kt / Pc.kt): VarGet, VarSet,
     // CheckBagHasItem, RemoveBagItem and ArePlayerFieldControlsLocked (fieldCrcs, in that order), VAR_REPEL_STEP_COUNT

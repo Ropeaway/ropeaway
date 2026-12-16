@@ -206,6 +206,8 @@ On Windows and Linux the quick menu opens with Y (or the `QUICK MENU` hotkey) an
 - `QUICK MENU` > `ACTIONS` lists every action with `ON` or `OFF`: press A on one to switch it.
 - `REWIND` also works with `REWIND` off while a button is given `REWIND HOLD`.
 - `SLOW` and `SCREENSHOT` do what the `SLOW TOGGLE` and `SCREENSHOT` hotkeys do, and the picture goes where the `SCREENSHOT` hotkey puts it.
+- The actions come in the same order as on Android. `FLASH` works in FireRed, LeafGreen, Ruby, Sapphire and Emerald (not yet in the fan games), and `ROD` wherever `BIKE` does.
+- There's no `HUD` action: the HUD has its own hotkey.
 - A DS game's quick menu has `COMPANION`, `SAVE STATE`, `LOAD STATE`, `MUTE` and `LEAVE GAME`.
 
 ## Touch controls

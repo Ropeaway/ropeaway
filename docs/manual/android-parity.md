@@ -27,7 +27,7 @@ the fork's README.
   big enough window its `HIDDEN` ability, `GENDER` ratio, `CATCH RATE` and stat
   `TOTAL`, as on Android.
 - **The field**: `ASPECT` `EXPAND` with zoom, `AUTO ZOOM IN` and `LOOK AROUND`, the `HUD`, and
-  the `QUICK MENU` with PC, FLY, the keep-away spray, `BIKE`, `WILD ENCOUNTERS`,
+  the `QUICK MENU` with PC, FLY, `FLASH`, the keep-away spray, `BIKE`, `ROD`, `WILD ENCOUNTERS`,
   states, `REWIND`, fast forward, `SLOW`, `SCREENSHOT`, the companion and its
   `PARTY`, `BAG`, `MAP` and `GUIDE` tabs, and `OPEN` (`PRESS` or `HOLD`).
 - **Speed**: `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `FF MODE`, and `SCENE SPEEDS`

@@ -12,6 +12,7 @@
 const int repel_kinds[REPEL_KINDS][2] = {{86, 100}, {83, 200}, {84, 250}};
 // FireRed / LeafGreen's BICYCLE; Ruby / Sapphire / Emerald's MACH and ACRO BIKE (KeyItems.BIKES).
 static const int BIKES[] = {360, 259, 272};
+static const int RODS[] = {264, 263, 262}; // SUPER, GOOD, OLD ROD: the best first
 
 static const uint8_t *rom_at(const uint8_t *rom, size_t len, uint32_t addr, size_t n) {
   if (addr < GBA_ROM || addr - GBA_ROM > len || len - (addr - GBA_ROM) < n)
@@ -75,6 +76,13 @@ int bag_bike(const struct pd_snapshot *snap) {
   for (size_t i = 0; i < sizeof BIKES / sizeof *BIKES; i++)
     if (bag_count(snap, BIKES[i]) > 0)
       return BIKES[i];
+  return 0;
+}
+
+int bag_rod(const struct pd_snapshot *snap) {
+  for (size_t i = 0; i < sizeof RODS / sizeof *RODS; i++)
+    if (bag_count(snap, RODS[i]) > 0)
+      return RODS[i];
   return 0;
 }
 
