@@ -147,7 +147,7 @@ Dir.mktmpdir do |dir|
       def pbPrintException(e)
         message = "Exception: \#{e.class}\\nMessage: \#{e.message}\\n"
         File.open(#{errorlog.inspect}, 'ab') { |f| f.write(message) }
-        print("\#{message}This exception was logged in errorlog.txt.")
+        print("\#{message}\#{e.backtrace[0, 10].join("\\n")}\\nThis exception was logged in errorlog.txt.")
       end
       def pbCriticalCode
         ret = 0
@@ -219,6 +219,8 @@ Dir.mktmpdir do |dir|
   r = caught.call("x = 1\nraise TypeError, 'no implicit conversion of nil into Integer'")
   check("the game's own handler still logs it", r[:errorlog], "Exception: TypeError\nMessage: no implicit conversion of nil into Integer\n")
   check_has("and still shows its own box", r[:box], 'This exception was logged in errorlog.txt.')
+  check_has("with the game's own backtrace", r[:box], "Section002:3:in ")
+  check("without Ropeaway's steps in it", r[:box].to_s.include?('fan_error.rb'), false)
   check_has('then the screen, as an error nothing caught', r[:seen], "fan_error\nScript 'Scene_Map' line 4: TypeError occurred.\n\nno implicit conversion of nil into Integer\n\nScene_Map:4:in ")
   check_has('with its backtrace', r[:seen], "\nfrom Main:3:in ")
   check('without Ropeaway in it', r[:seen].to_s.include?('fan_error.rb'), false)

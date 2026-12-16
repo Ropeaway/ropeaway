@@ -158,6 +158,21 @@ module RopeawayFanError
     false
   end
 
+  # This file's own steps in a backtrace (the pbCriticalCode below and its block).
+  MINE = %r{[/\\](?:patch_)?fan_error\.rb:\d+:}
+
+  # [e]'s backtrace without this file's steps, before the game's handler prints it in its own box.
+  def unseen(e)
+    bt = e.backtrace
+    return nil unless bt.is_a?(Array)
+    kept = []
+    bt.each { |b| kept.push(b) unless b.to_s =~ MINE }
+    e.set_backtrace(kept) if kept.size != bt.size
+    nil
+  rescue Exception
+    nil
+  end
+
   # The game's handler around its Main has reported [e] its own way: the screen and the log follow, then the game
   # ends (once the screen was shown; else, with no app to show it, the game goes on as it would have).
   def handled(e)
@@ -180,6 +195,7 @@ module RopeawayFanError
           blk.call(*a)
         rescue Exception => e
           caught = e
+          RopeawayFanError.unseen(e)
           raise
         end
       end
