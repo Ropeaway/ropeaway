@@ -24,7 +24,7 @@ The button settings live in the `CONTROLS` group, on both screens: the top scree
 | `GBA AND GAME BOY` | `START 2` and `SELECT 2` | X and Y |
 | | `TO COMPANION` | X |
 
-`X` and `Y` are the DS games' own X and Y. The GBA and Game Boy games have no X or Y, so the same buttons get rows of their own there: `START 2` and `SELECT 2` are a second START and SELECT, so X opens the menu and Y uses your registered item, like in the DS games. On a handheld with two screens, `TO COMPANION` does one more thing on the field: see [X takes your buttons to the companion](#x-takes-your-buttons-to-the-companion). Each GBA button also has a keyboard key (Z, X, A, S, Enter and so on) for when you play with one.
+`X` and `Y` are the DS games' own X and Y. The GBA and Game Boy games have no X or Y, so the same buttons get rows of their own there: `START 2` and `SELECT 2` are a second START and SELECT, so X opens the menu and Y uses your registered item, like in the DS games. On the field, `TO COMPANION` does one more thing: see [X takes your buttons to the companion](#x-takes-your-buttons-to-the-companion). Each GBA button also has a keyboard key (Z, X, A, S, Enter and so on) for when you play with one.
 
 Since a DS game and a GBA game never run at the same time, a button can be in both groups at once: X is the DS games' `X` and the other games' `START 2`. Change one and the other stays as it was. So you can keep X for the companion in the GBA games and put `START 2` on another button, or clear `TO COMPANION` to have X be only a second START.
 
@@ -45,12 +45,16 @@ The D-pad and the analog stick always move; they can't be remapped. First-time s
 
 On a handheld with two screens, or a phone held upright with a controller, press `X` (the `TO COMPANION` button in `GAME BUTTONS`) while you walk around in a GBA or Game Boy game and your buttons move down to the companion, like the menu on a DS game's touch screen. A silver strip slides up along the bottom of the game with an arrow pointing down at the companion, and `L` and `R` slide in at the ends of the companion's tab bar.
 
+On one screen held sideways, the same `X` opens the companion over the game with your buttons on it, as `L3` does (the `COMPANION` hotkey). This works with every `COMPANION VIEW` that opens as a window, a drawer or a wing; `SIDE PANEL` stays a touch panel. `X` again closes it.
+
+With a controller connected, a row along the companion's bottom names the buttons while they're on it: `L R` tabs, `D-PAD` move, `A` pick, `B` back, and `X` close (or `X` game, on a second screen).
+
 While your buttons are down there, the game keeps running but doesn't see them:
 
 - The D-pad moves the cursor and `A` picks what it's on.
 - `L` and `R` move between the tabs.
 - `B` goes back, and when there's nothing left to go back from, it gives your buttons back to the game.
-- `X` or `START` give them back from anywhere. So does a tap on the silver strip.
+- `X` or `START` give them back from anywhere. So does a tap on the silver strip, or on one screen a tap beside the companion.
 
 They also come back by themselves when the game needs them: a battle starts, or something you picked on the companion opens on the game, like the PC or a flight.
 

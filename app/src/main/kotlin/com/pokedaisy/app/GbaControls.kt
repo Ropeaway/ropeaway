@@ -42,9 +42,9 @@ object GbaControls {
         }
         /** Its row's name in GAME BUTTONS: the GBA's own buttons say so, the others are their own. */
         val title get() = if (group == Group.ALL) "GBA $label" else label
-        /** START 2 / SELECT 2 / TO COMPANION are new rows (they were all X / Y once); TO COMPANION keeps X's tag. */
+        /** START 2 / SELECT 2 are new rows (they were X / Y once); TO COMPANION is tagged for reaching one screen too. */
         val badge: String? get() = when (this) {
-            TO_COMPANION -> com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.X_COMPANION)
+            TO_COMPANION -> com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_BUTTONS)
             START_2, SELECT_2 -> com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.GBA_BUTTONS)
             else -> null
         }
@@ -85,6 +85,22 @@ object GbaControls {
 
     /** Above every GBA key bit: a [load] value with it is a turbo button for the bits below. */
     const val TURBO = 1 shl 16
+
+    /** Where a TO COMPANION press takes the game's buttons: the companion on the other screen (or under an upright phone's
+     * game), the companion's window over the game on one screen, or nowhere (the key stays the game's, START 2). */
+    enum class Reach { OTHER_SCREEN, WINDOW, NONE }
+
+    /**
+     * TO COMPANION pressed with the game on the field and its controls free ([fieldFree]): to the companion on the other
+     * screen when there is one ([otherScreen]), else to the one-screen window when COMPANION VIEW opens one that isn't up
+     * yet ([window]; the side panel takes no buttons), as the desktop's X opens its companion.
+     */
+    fun reach(fieldFree: Boolean, otherScreen: Boolean, window: Boolean): Reach = when {
+        !fieldFree -> Reach.NONE
+        otherScreen -> Reach.OTHER_SCREEN
+        window -> Reach.WINDOW
+        else -> Reach.NONE
+    }
 
     /** TO COMPANION's mark in the GBA / Game Boy map ([Btn.TO_COMPANION]): never a game button. */
     const val COMPANION = 1 shl 17

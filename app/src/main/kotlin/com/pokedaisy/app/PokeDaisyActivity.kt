@@ -5127,6 +5127,8 @@ class PokeDaisyActivity : Activity() {
 
     /** Show the on-screen controls per SETTINGS > TOUCH CONTROLS > SHOW (AUTO: only with no controller), in its style. */
     private fun syncTouchControls() {
+        // The companion's button hints show once a controller is here (its keys drive the window).
+        com.pokedaisy.app.companion.ui.ControllerHints.inUse = physicalPadUsed || Controllers.anyConnected()
         if (!::touchControls.isInitialized) return
         val style = Prefs(this).touchControlsStyle
         val show = touchEditor == null && when (style.show) {
@@ -5426,10 +5428,21 @@ class PokeDaisyActivity : Activity() {
 
     /** TO COMPANION can take the buttons down now: a GBA / Game Boy game on the field with its controls free (no text box, script or
      * START menu, where the field read knows), the companion on the other screen, nothing else holding the buttons. */
-    private fun canFocusBottom(): Boolean {
+    private fun canFocusBottom(): Boolean = companionReach() == GbaControls.Reach.OTHER_SCREEN
+
+    /** Where TO COMPANION takes the buttons now ([GbaControls.reach]): the other screen's companion (or the one under the
+     * game on a phone held upright, GitHub discussion #308), or on one screen held sideways the companion's window over
+     * the game (COMPANION VIEW's window, drawer or STEP BACK). */
+    private fun companionReach(): GbaControls.Reach = GbaControls.reach(
+        fieldFree = fieldFreeForCompanion(),
+        otherScreen = presentation?.isShowing == true || (::portraitPanel.isInitialized && portraitPanel.enabled),
+        window = ::sidePanel.isInitialized && sidePanel.enabled && sidePanel.windowMode && !sidePanel.windowOpen,
+    )
+
+    /** A GBA / Game Boy game on the field with its controls free (no text box, script or START menu, where the field read
+     * knows), no battle, nothing else holding the buttons. */
+    private fun fieldFreeForCompanion(): Boolean {
         if (romIsNds || debugMirror || companionClosed || companionOverGame.value) return false
-        // The other screen, or the companion under the game on a phone held upright (GitHub discussion #308).
-        if (presentation?.isShowing != true && !(::portraitPanel.isInitialized && portraitPanel.enabled)) return false
         if (!::engine.isInitialized || !engine.onField.value || engine.fieldLocked) return false
         if (quickMenu.open || touchEditor != null || keyCapture.request != null) return false
         if (::sidePanel.isInitialized && sidePanel.windowOpen) return false
@@ -5458,8 +5471,13 @@ class PokeDaisyActivity : Activity() {
         val down = event.action == KeyEvent.ACTION_DOWN
         if (code == KeyEvent.KEYCODE_BACK) return null
         if (!bottomFocus.value) {
-            if (!down || event.repeatCount != 0 || !input.isCompanion(code) || !canFocusBottom()) return null
-            setBottomFocus(true)
+            if (!down || event.repeatCount != 0 || !input.isCompanion(code)) return null
+            when (companionReach()) {
+                GbaControls.Reach.OTHER_SCREEN -> setBottomFocus(true)
+                // One screen: the window comes up over the game and the buttons are its (menuKeyTakes); X again closes it.
+                GbaControls.Reach.WINDOW -> sidePanel.openPanel()
+                GbaControls.Reach.NONE -> return null
+            }
             menuHeld.add(code)
             return true
         }
@@ -5564,7 +5582,9 @@ class PokeDaisyActivity : Activity() {
             if (!down && !event.isCanceled) companionBackTap()
             return true
         }
-        val key = menuKeyFor(input.buttonFor(code) ?: 0) ?: return super.dispatchKeyEvent(event)
+        // TO COMPANION's key (X by default) closes the window it opens, whatever it presses in the game (START 2).
+        val toCompanion = input.isCompanion(code)
+        val key = if (toCompanion) MenuKey.START else menuKeyFor(input.buttonFor(code) ?: 0) ?: return super.dispatchKeyEvent(event)
         if (!down) {
             menuHeld.remove(code)
             return true

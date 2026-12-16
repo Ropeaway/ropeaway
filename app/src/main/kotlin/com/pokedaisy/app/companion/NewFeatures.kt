@@ -299,6 +299,11 @@ object NewFeatures {
      * an open machine's facts. */
     const val BAG_MACHINES = "bag_machines"
 
+    /** GAME BUTTONS' TO COMPANION (X) on one screen too: on the field it opens the companion's window with the buttons
+     * and closes it again, a row along the companion's bottom naming each button (ControllerHintRow). The tag sits on
+     * TO COMPANION's row. */
+    const val COMPANION_BUTTONS = "companion_buttons"
+
     /** The companion BAG's healing items: USE on Platinum, HeartGold and SoulSilver too, greyed when nobody needs
      * one, and the party pick's APPLY TO ALL (ItemPartyPicker.kt). The tag sits on APPLY TO ALL. */
     const val BAG_APPLY_ALL = "bag_apply_all"
@@ -360,6 +365,7 @@ object NewFeatures {
         N3DS_LOOK,
         FANGAME_WINGS,
         BAG_MACHINES,
+        COMPANION_BUTTONS,
         BAG_APPLY_ALL,
         FANGAME_ERRORS,
         SAVE_EDITOR_FULL,

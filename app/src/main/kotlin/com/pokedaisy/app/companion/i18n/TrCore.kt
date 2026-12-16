@@ -14,6 +14,8 @@ internal val trCore: Map<String, Tr> = mapOf(
     "NO" to Tr(ja = "いいえ", fr = "NON", de = "NEIN", it = "NO", es = "NO", br = "NÃO", pt = "NÃO", ko = "아니요"),
     "OK" to Tr(ja = "OK", fr = "OK", de = "OK", it = "OK", es = "OK", br = "OK", pt = "OK", ko = "확인"),
     "BACK" to Tr(ja = "もどる", fr = "RETOUR", de = "ZURÜCK", it = "INDIETRO", es = "ATRÁS", br = "VOLTAR", pt = "VOLTAR", ko = "뒤로"),
+    // The companion's button hints (ControllerHintRow): L / R step the TABS.
+    "TABS" to Tr(ja = "タブ", fr = "ONGLETS", de = "REITER", it = "SCHEDE", es = "PESTAÑAS", br = "ABAS", pt = "SEPARADORES", ko = "탭"),
     "CLOSE" to Tr(ja = "とじる", fr = "FERMER", de = "SCHLIESSEN", it = "CHIUDI", es = "CERRAR", br = "FECHAR", pt = "FECHAR", ko = "닫기"),
     "DELETE" to Tr(ja = "けす", fr = "SUPPRIMER", de = "LÖSCHEN", it = "ELIMINA", es = "BORRAR", br = "EXCLUIR", pt = "ELIMINAR", ko = "삭제"),
     "NONE" to Tr(ja = "なし", fr = "AUCUN", de = "KEINE", it = "NESSUNO", es = "NINGUNO", br = "NENHUM", pt = "NENHUM", ko = "없음"),
