@@ -245,6 +245,10 @@ object NewFeatures {
      * the player's menu (MkxpCompanion.isNew). */
     const val FANGAME_ZOOM = "fangame_zoom"
 
+    /** FAN GAMES on mkxp-z: WIDE VIEW, the game's picture in the shape of its room on the screen (fangame FanZoom.java,
+     * patches/android_screen.rb). The tag sits on `Wide view` in the player's menu (MkxpCompanion.isNew). */
+    const val FANGAME_WIDE = "fangame_wide"
+
     /** A 3DS cart's menu > PLAYER: NATIVE 3DS: X built into native code, played on Zakuro's console (native3ds/). */
     const val NATIVE3DS_ANDROID = "native3ds_android"
     /** 3DS games on Azahar (n3ds/N3dsActivity): the tag sits on a 3DS game's card in the library. Its id changed when
@@ -331,6 +335,7 @@ object NewFeatures {
         FANGAME_COMPANION,
         FANGAME_OLDER,
         FANGAME_ZOOM,
+        FANGAME_WIDE,
         NATIVE3DS_ANDROID,
         N3DS_GAMES,
         SAVE_EDITOR_3DS,

@@ -4,8 +4,10 @@
 # the companion can't read fails here. In a mock game on the map: LT zooms out once the map is quiet, a message and a
 # battle get the game's own size back, WIDE VIEW takes the phone screen's shape (more map, not a stretch), RT with WIDE
 # VIEW zooms in in that shape, and the state file says what the player shows (zoom_pct, wide_shown, the game's own
-# size for its layout). Turning both off gives the game its own size back.
-# Usage: ruby test_companion_android_zoom.rb pc_companion.rb FanZoom.java
+# size for its layout). Turning both off gives the game its own size back. With the player's screen patch
+# (android_screen.rb, loaded before the companion as on Android), the player's picture box follows each resize: WIDE
+# VIEW fills the screen's width instead of the 4:3 box the game started in.
+# Usage: ruby test_companion_android_zoom.rb pc_companion.rb FanZoom.java [android_screen.rb]
 require 'json'
 require 'tmpdir'
 
@@ -42,15 +44,26 @@ module Graphics
   @w = 512
   @h = 384
   @resizes = []
+  @win = [2400, 1080]
   class << self
     attr_accessor :frame_count
-    attr_reader :resizes
+    attr_reader :resizes, :box
     def frame_rate; 40; end
     def width; @w; end
     def height; @h; end
     def update; @frame_count += 1; end
+    # As on Android: the game's size changes, the picture box (mkxp-z's, the game's shape in the surface) doesn't.
     def resize_screen(w, h); @w = w; @h = h; @resizes << [w, h]; end
+    def fixed_aspect_ratio; true; end
+    def fixed_aspect_ratio=(_on); fit; end
+    def surface(w, h); @win = [w, h]; fit; end
+    def fit
+      ww, wh = @win
+      k = [ww.to_f / @w, wh.to_f / @h].min
+      @box = [(@w * k).to_i, (@h * k).to_i]
+    end
   end
+  fit
 end
 module Input
   C = 13; B = 12; A = 11; DOWN = 2; UP = 8; LEFT = 4; RIGHT = 6
@@ -66,6 +79,8 @@ $scene = Scene_Map.new
 $game_system = MockSystem.new
 $game_temp = MockTemp.new
 
+SCREEN_PATCH = ARGV[2]
+load SCREEN_PATCH if SCREEN_PATCH
 load ARGV[0]
 C = PokeDaisyCompanion
 clock = [100.0]
@@ -98,6 +113,7 @@ check.call('no zoom asked: own size', [size.call, Graphics.resizes.size], [[512,
 asks(-1, false)
 play.call(0.5)
 check.call('zoom out', size.call, [640, 480])
+check.call('zoom out, 4:3 box', Graphics.box, [1440, 1080]) if SCREEN_PATCH
 s = state.call
 check.call('zoom shown', [s['zoom_pct'], s['screen_w'], s['screen_h'], s['wide_shown']], [80, 512, 384, nil])
 
@@ -121,6 +137,7 @@ check.call('zoom back after the battle', size.call, [640, 480])
 asks(0, true)
 play.call(2)
 check.call('wide view', size.call, [856, 384])
+check.call('wide view fills the screen', Graphics.box, [2400, 1076]) if SCREEN_PATCH
 s = state.call
 check.call('wide shown, own size for the layout', [s['wide_shown'], s['screen_w'], s['screen_h'], s['zoom_pct']],
            [1, 512, 384, 100])
@@ -129,6 +146,7 @@ check.call('wide shown, own size for the layout', [s['wide_shown'], s['screen_w'
 $game_temp.message_window_showing = true
 play.call(0.25)
 check.call('menu in its own shape', [size.call, state.call['wide_shown']], [[512, 384], nil])
+check.call('menu in the 4:3 box', Graphics.box, [1440, 1080]) if SCREEN_PATCH
 $game_temp.message_window_showing = false
 play.call(2)
 
@@ -136,11 +154,14 @@ play.call(2)
 asks(1, true)
 play.call(2)
 check.call('zoom in, wide', [size.call, state.call['zoom_pct']], [[640, 288], 133])
+check.call('zoom in, wide, fills the screen', Graphics.box, [2400, 1080]) if SCREEN_PATCH
 
 # The room changed (another screen shape): WIDE VIEW follows it.
+Graphics.surface(2000, 1200)
 asks(1, true, 2000, 1200)
 play.call(2)
 check.call('wide follows the room', size.call, [480, 288])
+check.call('wide fills the new room', Graphics.box, [2000, 1200]) if SCREEN_PATCH
 
 # Both off: the game's own size.
 asks(0, false)

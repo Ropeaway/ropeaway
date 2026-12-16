@@ -310,8 +310,9 @@ class MkxpCompanion : GameCompanion {
 
     override fun isOpen(): Boolean = view != null && open.value
 
-    /** The player's own features' NEW tags (its menu's Zoom in: "fangame_zoom"). */
-    override fun isNew(id: String): Boolean = id == NewFeatures.FANGAME_ZOOM && NewFeatures.isNew(id)
+    /** The player's own features' NEW tags (its menu's Zoom in: "fangame_zoom", Wide view: "fangame_wide"). */
+    override fun isNew(id: String): Boolean =
+        (id == NewFeatures.FANGAME_ZOOM || id == NewFeatures.FANGAME_WIDE) && NewFeatures.isNew(id)
 
     override fun onBack(): Boolean {
         if (!open.value) return false

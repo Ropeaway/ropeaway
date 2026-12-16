@@ -480,7 +480,7 @@ Windows (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instan
   (the menu's `Edit touch controls`). Deleted, they stay away; `Add` brings
   them back (`Zoom out` and `Zoom in` in its list).
 - The menu (the button at the top of the screen) has a `View` part with
-  `Zoom in` and `Zoom out`.
+  `Wide view`, `Zoom in` and `Zoom out`.
 - The zoom is used on the map only. A message, a menu or a battle shows at the
   game's own size, and your zoom comes back a second after it ends. If a game's
   own events keep taking the zoom off, the app turns zoom off for the rest of
@@ -489,8 +489,16 @@ Windows (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instan
   (`ZOOM 133%`).
 - As on Windows, Reborn, Desolation and Rejuvenation zoom out to 80% at most.
 
-Your zoom is kept for each game for next time. `WIDE VIEW` isn't on Android
-yet: the player keeps the game's own shape on the screen.
+- `Wide view` (in the menu's `View` part) widens the game on the map to the
+  shape of its room on the screen: between the wings, or the whole screen in
+  `Full screen`. You see more of the map left and right, where the game's own
+  4:3 picture had black bars beside it. Menus, messages and battles keep the
+  game's own shape in the middle. For a moment after you turn it on, the zoom
+  shows under the menu button with `WIDE` beside it (`ZOOM 100% WIDE`).
+- As on Windows, Reborn, Desolation and Rejuvenation widen only as far as an
+  RPG Maker XP screen, with black bars beside it.
+
+Your zoom and `Wide view` are kept for each game for next time.
 
 ### Older fan games on Android
 
