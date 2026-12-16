@@ -17,8 +17,8 @@ namespace {
 
 // A Pokemon as kMonInts ints: species, level, nature, held, ability, moves[4], ivs[6], evs[6], shiny, egg, hp, maxHp
 // (the 3DS bridge's 25, pk_save3ds_jni.cpp), then extras, friendship, ppUps[4], exp, origin, tid, metGame, metLevel,
-// noIvs. Its nickname and OT name come from nMonText.
-constexpr int kMonInts = 37;
+// noIvs, ball. Its nickname and OT name come from nMonText.
+constexpr int kMonInts = 38;
 
 save_edit *edit(jlong h) { return reinterpret_cast<save_edit *>(static_cast<intptr_t>(h)); }
 
@@ -72,7 +72,7 @@ void put(const se_mon &m, jint *v) {
   v[i++] = m.extras, v[i++] = m.friendship;
   for (int k = 0; k < 4; k++) v[i++] = m.ppUps[k];
   v[i++] = static_cast<jint>(m.exp), v[i++] = m.origin, v[i++] = static_cast<jint>(static_cast<uint32_t>(m.tid));
-  v[i++] = m.metGame, v[i++] = m.metLevel, v[i++] = m.noIvs;
+  v[i++] = m.metGame, v[i++] = m.metLevel, v[i++] = m.noIvs, v[i++] = m.ball;
 }
 
 // The fields the editor changes, from V; the read-only ones (hp, maxHp, extras, origin and where it came from, noIvs)
@@ -88,6 +88,8 @@ void take(const jint *v, se_mon &m) {
   m.friendship = v[i++];
   for (int k = 0; k < 4; k++) m.ppUps[k] = v[i++];
   m.exp = v[i++];
+  i += 5;  // origin, tid, metGame, metLevel, noIvs
+  m.ball = v[i++];
 }
 
 }  // namespace
@@ -368,5 +370,17 @@ JNIEXPORT jstring JNICALL FN(nVerify)(JNIEnv *env, jobject, jlong h, jbyteArray 
   env->ReleaseByteArrayElements(bytes, b, JNI_ABORT);
   return result(env, ok, why);
 }
+
+// The balls a Pokemon in this game can be in, in the order to offer them (empty: its ball isn't changed here).
+JNIEXPORT jintArray JNICALL FN(nBalls)(JNIEnv *env, jobject, jlong h) {
+  int list[32];
+  int k = se_balls(edit(h), list, 32);
+  jintArray out = env->NewIntArray(k);
+  env->SetIntArrayRegion(out, 0, k, list);
+  return out;
+}
+
+// A ball's name by its number.
+JNIEXPORT jstring JNICALL FN(nBallName)(JNIEnv *env, jobject, jint ball) { return str(env, se_ball_name(ball)); }
 
 }  // extern "C"

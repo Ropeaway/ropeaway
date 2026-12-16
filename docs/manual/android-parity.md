@@ -110,7 +110,7 @@ the fork's README.
 ## Only on the desktop
 
 `RUMBLE`, `THIS GAME ONLY` (settings per game),
-`EDIT SAVE`'s `PRESETS` and `PASTE SET` (battle sets filled into a Pokemon),
+`EDIT SAVE`'s `PRESETS` and `PASTE SET` (battle sets filled into a Pokemon) and `BALL`,
 ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
 the DS time of day and Berry Pots in the DS wings, the `DEX` tab in Modern Emerald, and the quick menu's `ACTIONS`
 page (on Android the actions are listed on the `QUICK MENU` page itself),

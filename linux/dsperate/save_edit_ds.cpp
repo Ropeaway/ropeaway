@@ -249,7 +249,35 @@ struct Mon {
   uint8_t *A() { return data; }
   uint8_t *B() { return data + 32; }
   uint8_t *C() { return data + 64; }
+  uint8_t *D() { return data + 96; }
 };
+// BALL: the record's 0x83 (block D's 0x1B), and HeartGold / SoulSilver's 0x86 (D's 0x1E) for their own balls (the Apricorn
+// ones and the SPORT BALL, 17 to 24), with 0x83 a POKé BALL then so Platinum reads one (pokeheartgold's
+// MON_DATA_POKEBALL / MON_DATA_EGG_MET_LOCATION's neighbours; PKHeX's PK4.Ball).
+constexpr int BALL_POKE = 4, BALL_HGSS_FIRST = 17;
+int ball_in(Mon &m, bool johto) {
+  int hgss = johto ? m.D()[0x1E] : 0;
+  return hgss ? hgss : m.D()[0x1B];
+}
+void set_ball(Mon &m, bool johto, int ball) {
+  m.D()[0x1B] = uint8_t(johto && ball >= BALL_HGSS_FIRST ? BALL_POKE : ball);
+  if (johto)
+    m.D()[0x1E] = uint8_t(ball);
+}
+int ball_list(int last, int *out, int cap) {
+  static const int order[] = {4, 3, 2, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+                              17, 18, 19, 20, 21, 22, 23, 24, 25};
+  int k = 0;
+  for (int b : order)
+    if (b <= last && k < cap)
+      out[k++] = b;
+  return k;
+}
+bool ball_offered(save_edit *e, int ball) {
+  int list[32];
+  int k = se_balls(e, list, 32);
+  return std::find(list, list + k, ball) != list + k;
+}
 uint16_t sum128(const uint8_t *p) {
   uint16_t s = 0;
   for (int i = 0; i < 128; i += 2)
@@ -412,6 +440,7 @@ bool get_mon(save_edit *e, int box, int slot, se_mon *out) {
   out->nature = int(pid % 25);
   out->shiny = is_shiny(pid, rd32(m.A() + 4));
   std::snprintf(out->nick, sizeof out->nick, "%s", nick_text(m.C()).c_str());
+  out->ball = ball_in(m, g->lay->game == DsGame::Johto);
   if (box == SE_PARTY) {
     out->hp = rd16(m.party + 6);
     out->maxHp = rd16(m.party + 8);
@@ -461,6 +490,8 @@ bool set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, siz
     return say(err, n, "Levels go from 1 to 100"), false;
   if (want->nature < 0 || want->nature > 24)
     return say(err, n, "That isn't a nature"), false;
+  if (want->ball && want->ball != now.ball && !ball_offered(e, want->ball))
+    return say(err, n, "That ball isn't one this game has"), false;
   int evTotal = 0;
   for (int i = 0; i < 6; i++) {
     if (want->ivs[i] < 0 || want->ivs[i] > 31)
@@ -542,6 +573,8 @@ bool set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, siz
   wr32(m.head, pid);
   wr16(m.A(), unsigned(want->species));
   wr16(m.A() + 2, unsigned(want->held));
+  if (want->ball && want->ball != now.ball)
+    set_ball(m, g->lay->game == DsGame::Johto, want->ball);
   if (want->level != now.level || want->species != now.species || level_for(rate, rd32(m.A() + 8)) != want->level)
     wr32(m.A() + 8, uint32_t(pd_exp_at(rate, want->level)));
   m.A()[13] = want->ability ? b[23] : b[22];
@@ -769,12 +802,15 @@ bool base_six(save_edit *e, int species, int out[6]) {
   return true;
 }
 
+// Diamond, Pearl and Platinum: retail's twelve and Gen 4's four (DUSK to CHERISH); HeartGold / SoulSilver add theirs.
+int balls(save_edit *e, int *out, int cap) { return ball_list(G(e)->lay->game == DsGame::Johto ? 24 : 16, out, cap); }
+
 const se_ops G4_OPS = {
     title,         money,      money_max,    set_money,    coins,     set_coins,  pockets,
     pocket_name,   pocket_slots, pocket_item, pocket_locked, set_item, item_max_count, boxes,
     box_slots,     get_mon,    set_mon,      heal,         species_name, species_max, move_name,
     move_max,      item_name,  item_max,     abilities,    build,     verify,     free_edit, item_pocket,
-    nullptr /* learnable */, base_six,
+    nullptr /* learnable */, base_six, balls,
 };
 
 // ---- Black / White and Black 2 / White 2 ----
@@ -1033,6 +1069,7 @@ bool g5_mon(save_edit *e, int box, int slot, se_mon *out) {
   out->nature = m.B()[25] < 25 ? m.B()[25] : int(pid % 25);
   out->shiny = is_shiny(pid, rd32(m.A() + 4));
   std::snprintf(out->nick, sizeof out->nick, "%s", g5_nick(m.C()).c_str());
+  out->ball = m.D()[0x1B];
   if (box == SE_PARTY) {
     out->hp = rd16(m.party + 6);
     out->maxHp = rd16(m.party + 8);
@@ -1054,6 +1091,8 @@ bool g5_set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, 
     return say(err, n, "Levels go from 1 to 100"), false;
   if (want->nature < 0 || want->nature > 24)
     return say(err, n, "That isn't a nature"), false;
+  if (want->ball && want->ball != now.ball && !ball_offered(e, want->ball))
+    return say(err, n, "That ball isn't one this game has"), false;
   int evTotal = 0;
   for (int i = 0; i < 6; i++) {
     if (want->ivs[i] < 0 || want->ivs[i] > 31)
@@ -1140,6 +1179,8 @@ bool g5_set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, 
   wr32(m.head, pid);
   wr16(m.A(), unsigned(want->species));
   wr16(m.A() + 2, unsigned(want->held));
+  if (want->ball && want->ball != now.ball)
+    set_ball(m, false, want->ball);
   if (want->level != now.level || !sameSpecies || level_for(rate, rd32(m.A() + 8)) != want->level)
     wr32(m.A() + 8, uint32_t(pd_exp_at(rate, want->level)));
   // The ability: kept (a hidden one too) unless the species or the pick changes.
@@ -1355,13 +1396,16 @@ bool g5_base_six(save_edit *e, int species, int out[6]) {
   return true;
 }
 
+// Black / White on: every ball to the DREAM BALL.
+int g5_balls(save_edit *, int *out, int cap) { return ball_list(25, out, cap); }
+
 const se_ops G5_OPS = {
     g5_title,         g5_money,          g5_money_max,     g5_set_money,       coins,          set_coins,
     g5_pockets,       g5_pocket_name,    g5_pocket_slots,  g5_pocket_item,     g5_pocket_locked, g5_set_item,
     g5_item_max_count, g5_boxes,         box_slots,        g5_mon,             g5_set_mon,     g5_heal,
     g5_species_name,  g5_species_max,    g5_move_name,     g5_move_max,        g5_item_name,   g5_item_max,
     g5_abilities,     g5_build,          g5_verify,        g5_free,            nullptr /* item_pocket */,
-    nullptr /* learnable */, g5_base_six,
+    nullptr /* learnable */, g5_base_six,    g5_balls,
 };
 
 save_edit *open_gen5(const uint8_t *save, size_t saveSize, const uint8_t *rom, size_t romSize, const char *code,

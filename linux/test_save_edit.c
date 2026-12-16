@@ -204,6 +204,24 @@ static void round_trip(const char *spec, const char *scratch) {
   bad.level = 101;
   CHECK(!o->set_mon(e, SE_PARTY, 0, &bad, err, sizeof err));
 
+  /* BALL: the lead moved to the game's last ball and back; one the game doesn't have is refused. */
+  {
+    int balls[32], k = se_balls(e, balls, 32);
+    if (k && again.ball) {
+      struct se_mon ball = again, back;
+      ball.ball = balls[k - 1] == again.ball ? balls[0] : balls[k - 1];
+      CHECK(o->set_mon(e, SE_PARTY, 0, &ball, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
+      CHECK(o->mon(e, SE_PARTY, 0, &back) && back.ball == ball.ball && back.species == again.species);
+      CHECK(back.metLevel == again.metLevel && back.metGame == again.metGame && back.nature == again.nature);
+      bad = back;
+      bad.ball = 26;
+      CHECK(!o->set_mon(e, SE_PARTY, 0, &bad, err, sizeof err));
+      CHECK(o->set_mon(e, SE_PARTY, 0, &again, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
+      CHECK(o->mon(e, SE_PARTY, 0, &back) && back.ball == again.ball);
+      printf("  ball %s to %s and back (%d balls)\n", se_ball_name(again.ball), se_ball_name(ball.ball), k);
+    }
+  }
+
   /* DS games and R.O.W.E.: the second Pokemon made shiny (or not), its nature and gender kept. */
   if (se_generation(e) >= 4 || m.noIvs) { /* and R.O.W.E., whose shininess is a flag */
     struct se_mon two, back;
@@ -894,6 +912,10 @@ int main(void) {
   remove(rom);
   remove(save);
   puts("PASS save editor refuses what it doesn't know");
+  CHECK(!strcmp(se_ball_name(1), "MASTER BALL") && !strcmp(se_ball_name(12), "PREMIER BALL"));
+  CHECK(!strcmp(se_ball_name(16), "CHERISH BALL") && !strcmp(se_ball_name(25), "DREAM BALL"));
+  CHECK(!strcmp(se_ball_name(0), "?") && !strcmp(se_ball_name(26), "?") && se_balls(NULL, NULL, 0) == 0);
+  puts("PASS the balls' names by the games' numbers");
   check_round();
   pockets_numbering();
   {

@@ -48,6 +48,10 @@ interface SaveEditor {
     fun learnable(species: Int, level: Int): Learnable?
     /** [species]' base stats in [STATS]' order, or null when the game's table isn't known. */
     fun baseStats(species: Int): List<Int>?
+    /** The balls a Pokemon here can be in, in the order to offer them; empty when this game's ball isn't changed. */
+    fun balls(): List<Int>
+    /** A ball's name by its number ("?" when it isn't one). */
+    fun ballName(ball: Int): String
     /** [species]' National Dex number, 0 when not known (a hack's own species). */
     fun national(species: Int): Int
 
@@ -107,7 +111,8 @@ interface SaveEditor {
     /**
      * A Pokemon. [ivs] / [evs] in [STATS]' order. Where [extras] is set (Gen 3) [friendship], [ppUps] and [exp] (within
      * the level) are read and changed; where [origin] is set its [ot], [tid], [metGame] and [metLevel] are read (never
-     * changed). [noIvs]: the game keeps none, so they stay 0.
+     * changed). [noIvs]: the game keeps none, so they stay 0. [ball]: the ball it was caught in (the games' own number,
+     * [SaveEditor.ballName]), 0 when the game's isn't read; changed to one of [SaveEditor.balls].
      */
     data class Mon(
         val species: Int, val level: Int, val nature: Int, val held: Int, val ability: Int,
@@ -115,21 +120,21 @@ interface SaveEditor {
         val hp: Int, val maxHp: Int,
         val extras: Boolean = false, val friendship: Int = 0, val ppUps: List<Int> = listOf(0, 0, 0, 0), val exp: Long = 0,
         val origin: Boolean = false, val tid: Long = 0, val metGame: Int = 0, val metLevel: Int = 0, val noIvs: Boolean = false,
-        val nick: String = "", val ot: String = "",
+        val ball: Int = 0, val nick: String = "", val ot: String = "",
     ) {
-        /** The 37 ints pk_saveedit_jni.cpp reads and writes, in its order. */
+        /** The 38 ints pk_saveedit_jni.cpp reads and writes, in its order. */
         internal fun ints(): IntArray = (listOf(species, level, nature, held, ability) + moves + ivs + evs +
             listOf(b(shiny), b(egg), hp, maxHp, b(extras), friendship) + ppUps +
-            listOf(exp.toInt(), b(origin), tid.toInt(), metGame, metLevel, b(noIvs))).toIntArray()
+            listOf(exp.toInt(), b(origin), tid.toInt(), metGame, metLevel, b(noIvs), ball)).toIntArray()
 
         companion object {
-            const val INTS = 37
+            const val INTS = 38
             private fun b(v: Boolean) = if (v) 1 else 0
 
             internal fun of(v: IntArray, nick: String, ot: String) = Mon(
                 v[0], v[1], v[2], v[3], v[4], v.slice(5..8), v.slice(9..14), v.slice(15..20), v[21] != 0, v[22] != 0,
                 v[23], v[24], v[25] != 0, v[26], v.slice(27..30), v[31].toLong(), v[32] != 0,
-                v[33].toLong() and 0xFFFFFFFFL, v[34], v[35], v[36] != 0, nick, ot,
+                v[33].toLong() and 0xFFFFFFFFL, v[34], v[35], v[36] != 0, v[37], nick, ot,
             )
         }
     }
@@ -214,6 +219,8 @@ private class NativeSaveEdit(private var h: Long) : SaveEditor {
     override fun learnable(species: Int, level: Int): SaveEditor.Learnable? =
         n.nLearnable(h, species, level)?.let { SaveEditor.Learnable(it.dropLast(1), it.last() != 0) }
     override fun baseStats(species: Int): List<Int>? = n.nBaseStats(h, species)?.toList()
+    override fun balls(): List<Int> = n.nBalls(h).toList()
+    override fun ballName(ball: Int): String = n.nBallName(ball) ?: "?"
     override fun national(species: Int) = n.nNational(h, species)
 
     override val moveReady: Boolean = n.nMoveReady(h)
@@ -294,6 +301,8 @@ internal object SaveEditNative {
     external fun nAbilities(h: Long, species: Int): Array<String?>
     external fun nLearnable(h: Long, species: Int, level: Int): IntArray?
     external fun nBaseStats(h: Long, species: Int): IntArray?
+    external fun nBalls(h: Long): IntArray
+    external fun nBallName(ball: Int): String?
     external fun nNational(h: Long, species: Int): Int
     external fun nGameName(game: Int): String?
     external fun nMoveReady(h: Long): Boolean
