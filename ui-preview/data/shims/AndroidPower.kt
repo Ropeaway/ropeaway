@@ -24,4 +24,7 @@ class Looper private constructor() {
     }
 }
 
-class Handler(val looper: Looper)
+class Handler(val looper: Looper) {
+    /** On the desktop the UI thread is Swing's. */
+    fun post(r: Runnable): Boolean { javax.swing.SwingUtilities.invokeLater(r); return true }
+}

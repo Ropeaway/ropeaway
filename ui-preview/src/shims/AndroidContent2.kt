@@ -2,9 +2,14 @@ package android.content
 
 import android.net.Uri
 
-class ClipData { companion object { fun newPlainText(l: String, t: String) = ClipData() } }
+class ClipData {
+    class Item { fun coerceToText(c: Context): CharSequence = "" }
+    val itemCount: Int get() = 0
+    fun getItemAt(i: Int): Item = Item()
+    companion object { fun newPlainText(l: String, t: String) = ClipData() }
+}
 
-class ClipboardManager { fun setPrimaryClip(c: ClipData) {} }
+class ClipboardManager { val primaryClip: ClipData? get() = null; fun setPrimaryClip(c: ClipData) {} }
 
 class ContentResolver {
     fun openInputStream(u: Uri): java.io.InputStream? = null
