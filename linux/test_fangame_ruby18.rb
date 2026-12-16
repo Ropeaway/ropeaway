@@ -91,6 +91,32 @@ kbs = "\0" * 256
 Win32API.new('user32', 'GetKeyboardState', 'p', 'i').call(kbs)
 check('GetKeyboardState marks the keys down', kbs.getbyte(0x25) == 0x80 && kbs.getbyte(0x43) == 0)
 check('other calls keep the stand-in', Win32API.new('user32', 'GetCursorPos', 'p', 'i').call('') == 0)
+# The game's own key table by button (Awakening: X is E, Y is F, Z is T; Empire: R is S or Page Down, Y unused).
+module Input
+  A, B, C, X, Y, Z, L, R = 11, 12, 13, 14, 15, 16, 17, 18
+  def self.buttonToKey(button)
+    case button
+    when A then [0x5A, 0x10]
+    when B then [0x58, 0x1B]
+    when C then [0x43, 0x0D, 0x20]
+    when X then [0x45]
+    when Z then [0x54]
+    when L then [0x51, 0x21]
+    when R then [0x53, 0x22]
+    else []
+    end
+  end
+end
+Graphics.tick
+key.call(0x25)
+check("a button the game names other keys for takes the controller's key", Input.buttonToKey(Input::X) == [0x45, 0x41] &&
+      Input.buttonToKey(Input::Z) == [0x54, 0x44] && Input.buttonToKey(Input::R) == [0x53, 0x22, 0x57])
+check("a key another button has isn't added (S is the game's R)", Input.buttonToKey(Input::Y) == [])
+check('a button that has its key keeps its list', Input.buttonToKey(Input::A) == [0x5A, 0x10] &&
+      Input.buttonToKey(Input::L) == [0x51, 0x21])
+Graphics.tick
+key.call(0x25)
+check('its keys are added once', Input.buttonToKey(Input::X) == [0x45, 0x41])
 
 broken = sections.keys.index('broken')
 $RGSS_SCRIPTS.each_with_index do |s, i|
