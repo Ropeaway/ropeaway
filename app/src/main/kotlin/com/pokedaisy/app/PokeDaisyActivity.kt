@@ -2784,11 +2784,14 @@ class PokeDaisyActivity : Activity() {
         companionWings = CompanionWings(root, view, view, playClick) { pane ->
             val snap by telemetry.snapshot.collectAsState()
             val split = owWings.value
+            val bar = ::companionWings.isInitialized && companionWings.barUnder.value
             val details = when {
                 split == null || snap.inBattle -> null
                 pane == com.pokedaisy.app.companion.ui.WingPane.LEFT -> split.left
                 pane == com.pokedaisy.app.companion.ui.WingPane.RIGHT -> split.right
                 else -> null
+            }?.let { ds -> // the strip under the game shows the money, badges and time already, as on the desktop
+                if (bar) ds.filter { it != com.pokedaisy.app.companion.OwDetail.MONEY && it != com.pokedaisy.app.companion.OwDetail.CARD } else ds
             }
             com.pokedaisy.app.companion.ui.CompanionWingPane(
                 pane, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() },
