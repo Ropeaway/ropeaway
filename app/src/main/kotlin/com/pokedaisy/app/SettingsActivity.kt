@@ -775,14 +775,13 @@ class SettingsActivity : ComponentActivity() {
             .filter { it.isFile && it.name.matches(Regex("ss\\d+\\.png")) }
             .maxByOrNull { it.lastModified() }
 
-    /** A pick-one list for a multi-choice setting; [options] are display labels. */
     /** DOCKED's AUTO for a game started now (companion.Docked): its picture on a TV and a controller connected. */
     private fun dockedForGame(): Boolean {
-        val second = Screens.forGame(this, prefs)?.takeIf { Screens.swapped(this, prefs, it) }
-        val signals = com.pokedaisy.app.companion.DockSignals(Screens.gameOnExternal(this, second), Controllers.anyConnected())
+        val signals = com.pokedaisy.app.companion.DockSignals(Screens.gameOnExternalNow(this, prefs), Controllers.anyConnected())
         return com.pokedaisy.app.companion.Docked.resolve(prefs.docked, signals)
     }
 
+    /** A pick-one list for a multi-choice setting; [options] are display labels. */
     private class Selector(
         val title: String,
         val options: List<String>,

@@ -143,6 +143,11 @@ object Screens {
         return ui?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
     }
 
+    /** [gameOnExternal] for a game started now from [activity]: its picture goes to the second screen when SWAP SCREENS
+     * puts it there (a TV's is on by default). */
+    fun gameOnExternalNow(activity: Activity, prefs: Prefs): Boolean =
+        gameOnExternal(activity, forGame(activity, prefs)?.takeIf { swapped(activity, prefs, it) })
+
     /** Display.getType(), or null where it can't be read. */
     fun typeOf(display: Display): Int? = runCatching { displayType?.invoke(display) as? Int }.getOrNull()
 
