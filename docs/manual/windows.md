@@ -1713,6 +1713,9 @@ draws each choice as a small picture of the screen:
 on the spray, `WILD HERE`, `BAG`, `PC BOX`, `MONEY` and `TRAINER CARD` (your
 badges and play time), each on or off. The same details show in the HUD's
 corners and in the wings, and the HUD's own part switches change them too.
+Where the window leaves room for a bar above the game, your money, badges and
+play time show in that bar, so `MONEY` and `TRAINER CARD` don't repeat them in
+a wing.
 
 With `WINGS`, the details share the two wings so that neither side is much
 fuller than the other: the party counts the most, then the minimap, then the
