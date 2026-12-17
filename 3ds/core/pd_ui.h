@@ -1118,7 +1118,9 @@ enum { PD_WING_SAVE_STATE, PD_WING_CLOSE_GAME, PD_WING_BUTTONS };
 enum pd_wing_section {
     PD_WS_MAP, PD_WS_BADGES, PD_WS_PLAY_TIME, PD_WS_NEXT_BOSS, PD_WS_CAUGHT_HERE, PD_WS_CAUGHT_SEEN, PD_WS_MONEY,
     PD_WS_HERE, PD_WS_QUICK_BAG, PD_WS_BUTTONS, PD_WS_BOSS_TEAM, PD_WS_ITEMS_HERE, PD_WS_NUZLOCKE, PD_WS_TIP,
-    PD_WS_PARTY_TYPES, PD_WS_EVOLVE, PD_WS_TMS_HERE, PD_WS_TIP_OR_WEAK, PD_WING_SECTIONS
+    PD_WS_PARTY_TYPES, PD_WS_EVOLVE, PD_WS_TMS_HERE, PD_WS_TIP_OR_WEAK,
+    PD_WS_REPEL, PD_WS_PC_BOX, // OVERWORLD's REPEL STEPS and PC BOX details
+    PD_WING_SECTIONS
 };
 extern const char* const pd_wing_section_names[PD_WING_SECTIONS];
 extern const int pd_wing_default[];
@@ -1151,6 +1153,8 @@ extern bool pd_ui_wing_buttons_on;
 extern struct pd_ui_rect pd_ui_wing_buttons[PD_WING_BUTTONS];
 // REPEL's steps left as the host reads them (QUICK BAG's line): 0 = none working, -1 = unknown.
 extern int pd_ui_repel_steps;
+// PC BOX's count, the Pokemon kept in the PC as the host reads it (-1: unknown, the section left out).
+extern int pd_ui_wing_pc;
 extern bool pd_ui_panel_moving;
 // The same, each slot's icon drawn by ICON (false: a Poke Ball stands in) for a host whose species aren't the GBA's
 // (the DS games); the game may be NULL, then the names are the snapshot's nicknames.
@@ -1161,6 +1165,13 @@ void pd_ui_party_panel_icons(struct pd_canvas*, const struct pd_game*, const str
 void pd_ui_facts_panel(struct pd_canvas*, const char* title, const char* const* rows, int count);
 void pd_ui_battle_panel(struct pd_canvas*, const struct pd_game*, const struct pd_snapshot*, const struct pd_battle_source*);
 void pd_ui_map_panel(struct pd_canvas*, const struct pd_game*, const struct pd_snapshot*, bool blink);
+// OVERWORLD's WINGS: one wing of the details pd_ow_split gave it (enum pd_ow_detail, in order), top to bottom: the
+// party in its share of the height when it's here, then the others as the map wing's sections (the minimap first),
+// then EXTRA (the RIGHT WING sections that aren't details, for the right wing). SCRATCH holds a canvas as big as C.
+void pd_ui_ow_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s, const int* details, int n,
+                   const int* extra, int extraN, uint32_t* scratch);
+// The wing section a detail shows as (PD_OWD_CARD: BADGES and PLAY TIME), into OUT; returns how many (0: the party).
+int pd_ow_detail_sections(int detail, int* out);
 void pd_ui_strip(struct pd_canvas*, const char* left, const char* middle, const char* right);
 
 const char* pd_screen_mode_name(int mode);

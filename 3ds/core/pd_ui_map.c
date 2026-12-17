@@ -493,7 +493,8 @@ struct pd_map_viewport pd_ui_map_view(struct pd_canvas* c, const struct pd_map_s
 // foot. What the save doesn't give, and what the host's bars already show (pd_ui_bar_facts), is left out.
 const char* const pd_wing_section_names[PD_WING_SECTIONS] = {
     "MAP", "BADGES", "PLAY TIME", "BOSS AND CAP", "CAUGHT HERE", "CAUGHT / SEEN", "MONEY", "HERE", "QUICK BAG",
-    "STATE BUTTONS", "NEXT BOSS", "ITEMS HERE", "NUZLOCKE", "TIP", "PARTY WEAKNESSES", "READY TO EVOLVE", "TMS HERE", "TIP OR WEAKNESSES"};
+    "STATE BUTTONS", "NEXT BOSS", "ITEMS HERE", "NUZLOCKE", "TIP", "PARTY WEAKNESSES", "READY TO EVOLVE", "TMS HERE", "TIP OR WEAKNESSES",
+    "REPEL STEPS", "PC BOX"};
 const int pd_wing_default[] = {PD_WS_MAP,       PD_WS_BOSS_TEAM,   PD_WS_HERE,
                                PD_WS_QUICK_BAG, PD_WS_TIP_OR_WEAK, PD_WS_BUTTONS};
 const int pd_wing_default_count = sizeof pd_wing_default / sizeof pd_wing_default[0];
@@ -513,6 +514,7 @@ static bool hereAsList;
 bool pd_ui_wing_buttons_on;
 struct pd_ui_rect pd_ui_wing_buttons[PD_WING_BUTTONS];
 int pd_ui_repel_steps = -1;
+int pd_ui_wing_pc = -1;
 
 // The guide's (a walk over the boss teams, this area's wild sets and things): worked out twice a second at most.
 static char boss[40], itemNames[ITEMS_SHOWN][32], tmNames[ITEMS_SHOWN][32], tip[160];
@@ -554,6 +556,16 @@ static bool wing_fact(const struct pd_game* g, const struct pd_snapshot* s, int 
         row->pips = badges;
         return true;
     }
+    case PD_WS_REPEL:
+        if (pd_ui_repel_steps <= 0) return false;
+        snprintf(row->label, sizeof(row->label), "REPEL STEPS");
+        snprintf(row->value, sizeof(row->value), "%d", pd_ui_repel_steps);
+        return true;
+    case PD_WS_PC_BOX:
+        if (pd_ui_wing_pc < 0) return false;
+        snprintf(row->label, sizeof(row->label), "PC BOX");
+        snprintf(row->value, sizeof(row->value), "%d %s", pd_ui_wing_pc, pd_tr("STORED"));
+        return true;
     case PD_WS_PLAY_TIME:
         if (!(s->playHours || s->playMinutes) || (bars & PD_BAR_TIME)) return false;
         snprintf(row->label, sizeof(row->label), "PLAY TIME");
@@ -1035,7 +1047,7 @@ static int wing_section(struct pd_canvas* c, int sec, const struct pd_game* g, c
     struct wing_fact row;
     switch (sec) {
     case PD_WS_BADGES: case PD_WS_PLAY_TIME: case PD_WS_NEXT_BOSS: case PD_WS_CAUGHT_HERE: case PD_WS_CAUGHT_SEEN:
-    case PD_WS_MONEY:
+    case PD_WS_MONEY: case PD_WS_REPEL: case PD_WS_PC_BOX:
         if (!wing_fact(g, s, sec, &row)) return 0;
         if (c) draw_fact(c, &row, x, y, w);
         return fact_height(&row);
@@ -1171,6 +1183,75 @@ void pd_ui_map_panel(struct pd_canvas* c, const struct pd_game* g, const struct 
     for (int i = 0; i < n; i++)
         cursor_pixels(c, rects[i].x * 8, rects[i].y * 8, rects[i].w * 8, rects[i].h * 8, blink,
                       g->kind == PD_GAME_GB ? PD_GB_INK : CURSOR);
+}
+
+int pd_ow_detail_sections(int detail, int* out) {
+    switch (detail) {
+    case PD_OWD_MINIMAP: out[0] = PD_WS_MAP; return 1;
+    case PD_OWD_REPEL: out[0] = PD_WS_REPEL; return 1;
+    case PD_OWD_WILD: out[0] = PD_WS_HERE; return 1;
+    case PD_OWD_BAG: out[0] = PD_WS_QUICK_BAG; return 1;
+    case PD_OWD_PC: out[0] = PD_WS_PC_BOX; return 1;
+    case PD_OWD_MONEY: out[0] = PD_WS_MONEY; return 1;
+    case PD_OWD_CARD: out[0] = PD_WS_BADGES; out[1] = PD_WS_PLAY_TIME; return 2;
+    default: return 0;
+    }
+}
+
+// SUB drawn into C at row Y, and the marks and buttons it left moved with it.
+static void ow_paste(struct pd_canvas* c, const struct pd_canvas* sub, int y, int marks0, bool buttons) {
+    for (int r = 0; r < sub->h && y + r < c->h; r++)
+        memcpy(c->px + (size_t) (y + r) * c->w, sub->px + (size_t) r * sub->w, (size_t) sub->w * sizeof(uint32_t));
+    for (int i = marks0; pd_icon_marks && i < pd_icon_mark_count; i++) {
+        pd_icon_marks[i].y += y;
+        pd_icon_marks[i].cy0 += y;
+        pd_icon_marks[i].cy1 += y;
+    }
+    for (int i = 0; buttons && i < PD_WING_BUTTONS; i++)
+        if (pd_ui_wing_buttons[i].w) pd_ui_wing_buttons[i].y += y;
+}
+
+void pd_ui_ow_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s, const int* details, int n,
+                   const int* extra, int extraN, uint32_t* scratch) {
+    int list[PD_WING_LIST_MAX], count = 0, wParty = 0, wAll = 0;
+    for (int i = 0; i < n; i++) {
+        wAll += pd_ow_weight(details[i]);
+        if (details[i] == PD_OWD_PARTY) wParty = pd_ow_weight(details[i]);
+        int secs[2], k = pd_ow_detail_sections(details[i], secs);
+        for (int j = 0; j < k && count < PD_WING_LIST_MAX; j++) list[count++] = secs[j];
+    }
+    for (int i = 0; i < extraN && count < PD_WING_LIST_MAX; i++) {
+        bool dup = false;
+        for (int j = 0; j < count; j++) dup |= list[j] == extra[i];
+        if (!dup) list[count++] = extra[i];
+    }
+    const int* savedList = pd_ui_wing_list;
+    int savedCount = pd_ui_wing_count;
+    pd_ui_wing_list = list;
+    pd_ui_wing_count = count;
+    memset(pd_ui_wing_buttons, 0, sizeof(pd_ui_wing_buttons));
+    if (!wParty) {
+        if (count) pd_ui_map_panel(c, g, s, false);
+        else pd_fill(c, 0, 0, c->w, c->h, PD_TITLE_FILL);
+    } else if (!count) {
+        pd_ui_party_panel(c, g, s);
+    } else {
+        // The party gets its weight's share of the height, never under 45% (six rows) nor over 75%.
+        int ph = c->h * wParty / (wAll > 0 ? wAll : 1);
+        if (ph < c->h * 45 / 100) ph = c->h * 45 / 100;
+        if (ph > c->h * 75 / 100) ph = c->h * 75 / 100;
+        struct pd_canvas sub;
+        int marks0 = pd_icon_mark_count;
+        pd_canvas_init(&sub, c->w, ph, scratch);
+        pd_ui_party_panel(&sub, g, s);
+        ow_paste(c, &sub, 0, marks0, false);
+        marks0 = pd_icon_mark_count;
+        pd_canvas_init(&sub, c->w, c->h - ph, scratch);
+        pd_ui_map_panel(&sub, g, s, false);
+        ow_paste(c, &sub, ph, marks0, true);
+    }
+    pd_ui_wing_list = savedList;
+    pd_ui_wing_count = savedCount;
 }
 
 // HOME's MAP card (the app's MiniMapPicture, wholeIfFits): the whole region at the largest whole scale that fits, else a

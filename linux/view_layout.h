@@ -54,7 +54,12 @@ struct view_state {
   bool cardsHidden;     // FULL SCREEN: R3 put the battle cards away
   int opensAs;          // COMPANION OPENS AS: a VIEW_OPENS_*
   bool panelGlass;      // a side panel's GLASS look: see-through over the game, which keeps its size
+  bool owSet;           // OVERWORLD decides what shows off a battle (else COMPANION VIEW does, as before) ...
+  int overworld;        // ... a VIEW_OW_*: GAME ONLY (no HUD), DETAILS (the HUD), WINGS, BOTH (as DETAILS here)
 };
+
+/* OVERWORLD, in enum pd_overworld's order (pd_overworld.h). Battles keep COMPANION VIEW's look. */
+enum view_overworld { VIEW_OW_GAME_ONLY, VIEW_OW_DETAILS, VIEW_OW_WINGS, VIEW_OW_BOTH, VIEW_OW_COUNT };
 
 struct view_layout {
   struct view_rect game; // the game's own picture (EXPAND's window, when on, is centred on it at `scale`)

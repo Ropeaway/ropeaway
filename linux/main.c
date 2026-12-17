@@ -106,6 +106,7 @@
 #include "pd_new.h"
 #include "pd_screen_rows.h"
 #include "pd_layout_scope.h"
+#include "pd_boxes.h"
 #include "hotkeys.h"
 #include "pd_tips.h"
 #include "pd_share.h"
@@ -1449,6 +1450,39 @@ static const struct pd_layout_option *companion_layouts(void) {
     o->name = pd_companion_view_name(v);
     o->original = v == POCKET_VIEW_WINDOW;
     layout_boxes(o, &l, sw, sh);
+  }
+  return options;
+}
+/* OVERWORLD's drawings: each look while walking on a 16:9 screen (SINGLE SCREEN WITH DETAILS with two details in the
+ * game's top corners, BOTH SCREENS as a DS game's two screens stacked). SINGLE SCREEN WITH DETAILS is the app's. */
+static const struct pd_layout_option *overworld_layouts(void) {
+  static struct pd_layout_option options[PD_OVERWORLDS];
+  static bool made;
+  if (made)
+    return options;
+  made = true;
+  const int sw = 1280, sh = 720;
+  for (int i = 0; i < PD_OVERWORLDS; i++) {
+    struct pd_layout_option *o = &options[i];
+    o->name = pd_overworld_name(i);
+    o->original = i == PD_OW_DETAILS;
+    if (i == PD_OW_BOTH) {
+      o->boxCount = 3;
+      o->box[0] = (struct pd_layout_box){333, 20, 333, 470, PD_PART_GAME};
+      o->box[1] = (struct pd_layout_box){333, 510, 333, 470, PD_PART_TOUCH};
+      o->box[2] = (struct pd_layout_box){700, 40, 160, 200, PD_PART_PANEL};
+      continue;
+    }
+    struct view_state st = {.screenW = sw, .screenH = sh, .frameW = 240, .frameH = 160, .opensAs = VIEW_OPENS_OVERLAY,
+                            .owSet = true, .overworld = i};
+    struct view_layout l;
+    view_layout(POCKET_VIEW_WINDOW, &st, &l);
+    layout_boxes(o, &l, sw, sh);
+    if (i == PD_OW_DETAILS && o->boxCount + 2 <= PD_LAYOUT_BOXES) {
+      struct pd_layout_box g = o->box[0];
+      o->box[o->boxCount++] = (struct pd_layout_box){(short)(g.x + 20), (short)(g.y + 30), 170, 230, PD_PART_PANEL};
+      o->box[o->boxCount++] = (struct pd_layout_box){(short)(g.x + g.w - 190), (short)(g.y + 30), 170, 130, PD_PART_PANEL};
+    }
   }
   return options;
 }
@@ -3457,14 +3491,22 @@ static int opens_in_use(const struct pd_settings *st, int ow, int oh) {
     o = PD_OPENS_SIDE_RIGHT;
   return o;
 }
+/* OVERWORLD's WINGS this frame (off a battle): where each shown detail goes (pd_ow_split), for draw_panel. */
+static bool owWingsNow;
+static struct pd_ow_split owSplitNow;
+static uint32_t owKeyNow;
 static void view_update(const struct pd_settings *st, bool companionOpen, bool battle, unsigned fw, unsigned fh) {
+  owWingsNow = !battle && pd_overworld_in_use(st->overworld, false) == PD_OW_WINGS;
+  pd_ow_split(st->owDetails, st->owSides, &owSplitNow);
+  owKeyNow = owWingsNow ? ((uint32_t)st->owDetails * 65599u + (uint32_t)st->owSides) * 2654435761u | 1u : 0;
   int ow = W, oh = H;
   if (SDL_GetRendererOutputSize(renderer, &ow, &oh) < 0 || ow <= 0 || oh <= 0)
     ow = W, oh = H;
   if (!battle)
     battleCardsHidden = false; // R3's put-away lasts one battle
   struct view_state vs = {ow, oh, (int)fw, (int)fh, companionOpen, battle, st->panelLocked, st->wingRoom, st->stretch,
-                          battleCardsHidden || cardsOff, opens_in_use(st, ow, oh), st->panelGlass};
+                          battleCardsHidden || cardsOff, opens_in_use(st, ow, oh), st->panelGlass, true,
+                          pd_overworld_in_use(st->overworld, false)};
   struct view_layout to;
   view_layout(st->companionView, &vs, &to);
   uint32_t now = SDL_GetTicks();
@@ -3901,7 +3943,8 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
   }
   uint32_t key = panelGen * 2654435761u ^ (uint32_t)(w * 65599 + h) ^ (battle ? 0x80000000u : 0) ^ (uint32_t)scale << 20 ^
                  (uint32_t)background << 28 ^ (uint32_t)bezelStyle << 24 ^
-                 (strip ? textKey : pd_ui_bar_facts * 2246822519u) ^ (pocket_shader_smooth_sprites() ? 0x00100000u : 0);
+                 (strip ? textKey : pd_ui_bar_facts * 2246822519u) ^ (pocket_shader_smooth_sprites() ? 0x00100000u : 0) ^
+                 (strip ? 0 : owKeyNow);
   // The bars' see-through texture (GLOW: only the text is drawn over the glow).
   static SDL_Texture *bezelTexture[PANELS];
   if (bezel && !bezelTexture[which]) {
@@ -4003,7 +4046,34 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
         pd_icon_mark_count = 0;
       }
     }
-    if (which == PANEL_LEFT) {
+    if (wing && owWingsNow && !battle) {
+      // OVERWORLD's WINGS: each wing its own details; the right one also keeps RIGHT WING's sections that aren't
+      // details (the boss, the tip, the state buttons).
+      static uint32_t owScratch[CANVAS_MAX_W * PANEL_MAX_H];
+      int extra[PD_WING_LIST_MAX], extraN = 0;
+      if (which == PANEL_RIGHT) {
+        const int *list = wingSectionCount >= 0 ? wingSections : pd_wing_default;
+        int count = wingSectionCount >= 0 ? wingSectionCount : pd_wing_default_count;
+        for (int i = 0; i < count; i++) {
+          bool detail = false;
+          for (int d = 0; d < PD_OW_DETAIL_COUNT && !detail; d++) {
+            int secs[2], k = pd_ow_detail_sections(d, secs);
+            for (int j = 0; j < k; j++)
+              detail |= secs[j] == list[i];
+          }
+          if (!detail && list[i] != PD_WS_CAUGHT_HERE && extraN < PD_WING_LIST_MAX)
+            extra[extraN++] = list[i];
+        }
+      }
+      pd_ui_wing_buttons_on = which == PANEL_RIGHT;
+      pd_ui_repel_steps = hudRepelSteps;
+      pd_ui_wing_nuzlocke = &nuzlocke;
+      pd_ui_switch_slot = -1;
+      if (which == PANEL_LEFT)
+        pd_ui_ow_wing(&pc, g, s, owSplitNow.left, owSplitNow.nLeft, NULL, 0, owScratch);
+      else
+        pd_ui_ow_wing(&pc, g, s, owSplitNow.right, owSplitNow.nRight, extra, extraN, owScratch);
+    } else if (which == PANEL_LEFT) {
       // In a battle, the card SWITCH TO names gets a green rim.
       pd_ui_switch_slot = battle && wingBattleInfo ? pd_ui_switch_pick(g, s) : -1;
       pd_ui_party_panel(&pc, g, s);
@@ -4021,7 +4091,7 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
       pd_ui_map_panel(&pc, g, s, false);
     }
     if (which == PANEL_RIGHT)
-      rightTextureMap = !(battle && wingBattleInfo);
+      rightTextureMap = !(battle && wingBattleInfo) && !(owWingsNow && !battle && !pd_ui_wing_buttons[0].w);
     else if (strip) // the party's wing is its own: a bar's strip never goes over it
       pd_ui_strip(&pc, a, b, c);
     if (wing && pd_icon_marks) {
@@ -5719,7 +5789,9 @@ static void layout_save(struct pd_layout_scopes *ls, const char *profileFile, co
  * game's level once (it used to be kept there; it now follows Global like the other program-wide rows). */
 static void layout_load(struct pd_layout_scopes *ls, int profile, const char *game, const struct pd_settings *st,
                         int gameOnlyView, int gameOnlyOpens, char *profileFile, size_t ps, char *gameFile, size_t gs) {
-  int global[PD_LAYOUT_KEYS] = {[PD_LAYOUT_VIEW] = st->companionView, [PD_LAYOUT_OPENS] = st->opensAs};
+  int global[PD_LAYOUT_KEYS] = {[PD_LAYOUT_VIEW] = st->companionView, [PD_LAYOUT_OPENS] = st->opensAs,
+                               [PD_LAYOUT_OVERWORLD] = st->overworld, [PD_LAYOUT_OW_DETAILS] = st->owDetails,
+                               [PD_LAYOUT_OW_SIDES] = st->owSides};
   pd_layout_begin(ls, global, profile, game && *game);
   layout_paths(profile, game, profileFile, ps, gameFile, gs);
   if (*profileFile)
@@ -5730,12 +5802,20 @@ static void layout_load(struct pd_layout_scopes *ls, int profile, const char *ga
     layout_save(ls, profileFile, gameFile);
   ls->editing = pd_layout_start_level(ls);
 }
+/* OVERWORLD's values in use from the running game's levels, and the HUD with them. */
+static void layout_overworld_in_use(struct pd_settings *st) {
+  st->overworld = pd_layout_in_use(&layoutScopes, PD_LAYOUT_OVERWORLD, NULL);
+  st->owDetails = pd_layout_in_use(&layoutScopes, PD_LAYOUT_OW_DETAILS, NULL);
+  st->owSides = pd_layout_in_use(&layoutScopes, PD_LAYOUT_OW_SIDES, NULL);
+  pd_ow_to_hud(st);
+}
 /* The running game's levels: settings.companionView and opensAs become the ones in use (opensAs may be AUTO). */
 static void layout_begin(int kind, const char *game, struct pd_settings *st, int gameOnlyView, int gameOnlyOpens) {
   layout_load(&layoutScopes, pd_layout_profile_of_kind(kind), game, st, gameOnlyView, gameOnlyOpens, layoutProfileFile,
               sizeof layoutProfileFile, layoutGameFile, sizeof layoutGameFile);
   st->companionView = pd_layout_in_use(&layoutScopes, PD_LAYOUT_VIEW, NULL);
   st->opensAs = pd_layout_in_use(&layoutScopes, PD_LAYOUT_OPENS, NULL);
+  layout_overworld_in_use(st);
   layoutOn = true;
 }
 static void layout_end(void) { layoutOn = false; }
@@ -5759,6 +5839,10 @@ static void layout_take(struct pd_settings *s, struct pd_settings *out) {
   layout_save(&layoutScopes, layoutProfileFile, layoutGameFile);
   out->companionView = layoutScopes.global[PD_LAYOUT_VIEW];
   out->opensAs = layoutScopes.global[PD_LAYOUT_OPENS]; // PD_LAYOUT_FOLLOWS is PD_OPENS_AUTO
+  out->overworld = layoutScopes.global[PD_LAYOUT_OVERWORLD];
+  out->owDetails = layoutScopes.global[PD_LAYOUT_OW_DETAILS];
+  out->owSides = layoutScopes.global[PD_LAYOUT_OW_SIDES];
+  pd_ow_to_hud(out); // the HUD as Global's OVERWORLD has it
 }
 /* SHADER > PRESET: the picked .slangp (a path under DATA/shaders) as a full path for slang.h, "" for none. */
 static void preset_full(char *out, size_t size, const char *rel) {
@@ -9035,7 +9119,8 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
                               .expandGame = wideSupported, .hasCompanionView = true, .layoutScopes = &layoutScopes, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = pd_screen_row_shown(PD_SROW_GAME_TOUCH, gameKind), .count = 1, .labels = {"HOST"},
                               .fullSettings = true, .androidMenus = true, .hasRewind = true, .hasFfMusic = true,
                               .hasSlow = true, .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = PD_VIEWS_LISTED,
-                              .hasOpensAs = true, .opensLayouts = opens_layouts(), .opensLayoutCount = PD_OPENS_AS};
+                              .hasOpensAs = true, .opensLayouts = opens_layouts(), .opensLayoutCount = PD_OPENS_AS,
+                              .hasOverworld = true, .owLayouts = overworld_layouts(), .owLayoutCount = PD_OVERWORLDS};
   snprintf(host.values[0], 40, POCKET_HOST_NAME);
   host.hasStates = true; // STATES: slot 0 (the old one state file) is picked to begin with
   if (partyItemsOk) {
@@ -10395,6 +10480,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
             pd_settings_load(&global, config);
             settings = global;
             settings.companionView = pd_layout_in_use(&layoutScopes, PD_LAYOUT_VIEW, NULL); // LAYOUT FOR's stays
+            layout_overworld_in_use(&settings);
             look_apply(&settings); // LOOK: THIS GAME stays
             if (wildSwitch)
               pk_field_wild(wildSwitch, settings.wildOff);
@@ -10664,6 +10750,15 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       pd_snapshot_read(&snap, &game, read_memory, c);
       panelGen++;
       second_screen_feed(&game, &snap);
+      // OVERWORLD's PC BOX in the wings: the Pokemon kept in the PC, every few seconds while it shows.
+      if (owWingsNow && settings.owDetails >> PD_OWD_PC & 1 && pd_boxes_supported(&game) && frames % 180 == 0) {
+        static struct pd_boxes pcBoxes;
+        pd_boxes_read(&pcBoxes, &game, read_memory, c, 0);
+        int kept = 0;
+        for (int b = 0; pcBoxes.ok && b < pcBoxes.boxCount && b < PD_MAX_BOXES; b++)
+          kept += pcBoxes.count[b];
+        pd_ui_wing_pc = pcBoxes.ok ? kept : -1;
+      }
       if (missionsOk && snap.valid) { // a read that fails keeps the last one
         static struct pd_mis_log fresh;
         if (pd_mis_read(&game, read_memory, c, &fresh)) missionLog = fresh;
