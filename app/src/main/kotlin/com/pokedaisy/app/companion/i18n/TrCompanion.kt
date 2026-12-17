@@ -196,6 +196,7 @@ internal val trCompanion: Map<String, Tr> = mapOf(
     "Medicine" to Tr(ja = "くすり", fr = "Soins", de = "Medizin", it = "Medicine", es = "Medicinas", br = "Remédios", pt = "Remédios", ko = "회복약"),
     "Battle Items" to Tr(ja = "せんとうよう", fr = "Objets combat", de = "Kampf-Items", it = "Strum. lotta", es = "Obj. batalla", br = "Itens batalha", pt = "Itens batalha", ko = "배틀용 도구"),
     "Mega Stones" to Tr(ja = "メガストーン", fr = "Méga-Gemmes", de = "Mega-Steine", it = "Megapietre", es = "Megapiedras", br = "Megapedras", pt = "Megapedras", ko = "메가스톤"),
+    "This tab isn't read in 3DS games yet." to Tr(ja = "この タブは 3DSの ゲームでは まだ よめません", fr = "Cet onglet n'est pas encore lu dans les jeux 3DS.", de = "Dieser Tab wird in 3DS-Spielen noch nicht gelesen.", it = "Questa scheda non è ancora letta nei giochi 3DS.", es = "Esta pestaña aún no se lee en los juegos de 3DS.", br = "Esta aba ainda não é lida nos jogos de 3DS.", pt = "Este separador ainda não é lido nos jogos de 3DS.", ko = "이 탭은 아직 3DS 게임에서 읽지 못해요."),
     "MEDICINE" to Tr(ja = "くすり", fr = "SOINS", de = "MEDIZIN", it = "MEDICINE", es = "MEDICINAS", br = "REMÉDIOS", pt = "REMÉDIOS", ko = "회복약"),
     "BATTLE ITEMS" to Tr(ja = "せんとうよう", fr = "OBJETS COMBAT", de = "KAMPF-ITEMS", it = "STRUM. LOTTA", es = "OBJ. BATALLA", br = "ITENS BATALHA", pt = "ITENS BATALHA", ko = "배틀용 도구"),
     "MEGA STONES" to Tr(ja = "メガストーン", fr = "MÉGA-GEMMES", de = "MEGA-STEINE", it = "MEGAPIETRE", es = "MEGAPIEDRAS", br = "MEGAPEDRAS", pt = "MEGAPEDRAS", ko = "메가스톤"),

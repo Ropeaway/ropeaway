@@ -231,6 +231,14 @@ class N3dsSession(
         return true
     }
 
+    /** The circle pad and the D-pad hat back to rest: the companion panel took the stick, which would stay pushed in
+     * the game. */
+    fun releaseStick() {
+        stickX = 0f
+        stickY = 0f
+        hatBits = 0
+    }
+
     /** A finger left down on the touch screen when it went away would stay down in the game. */
     fun releaseTouch() {
         if (started) N3dsNative.touch(if (oneSurface) 0 else 1, 0, 0, N3dsNative.TOUCH_UP)

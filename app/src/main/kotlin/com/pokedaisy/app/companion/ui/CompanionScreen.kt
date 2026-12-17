@@ -1235,7 +1235,7 @@ internal fun TabChip(label: String, selected: Boolean, modifier: Modifier = Modi
  * showing only a pixel-art [icon] (the gear, MORE's nine squares) rather than a word. Same
  * height as the text tabs (the tab row stretches it). */
 @Composable
-private fun IconTabChip(icon: List<String>, description: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, slot: Int = 0) {
+internal fun IconTabChip(icon: List<String>, description: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, slot: Int = 0) {
     val m = rememberTabMetrics()
     val rainbow = OptionColors.rainbow(slot)
     TabChipShell(selected, m, modifier.width(SETTINGS_CHIP_WIDTH).fillMaxHeight().semantics { contentDescription = description }, onClick, rainbow = rainbow) {

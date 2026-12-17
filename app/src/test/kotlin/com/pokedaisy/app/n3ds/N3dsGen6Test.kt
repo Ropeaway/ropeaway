@@ -223,7 +223,7 @@ class N3dsGen6Test {
         putText(b, status + c.nameAt, "SERENA")
         val bag = status + lengths[1]
         // Three items in the first pocket, one in the second.
-        for (i in 0 until 3) put32(b, bag + i * 4, 0x0001_0000 or (10 + i))
+        for (i in 0 until 3) put32(b, bag + i * 4, ((i + 1) shl 16) or (10 + i))
         put32(b, bag + lengths[2], 0x0001_0000 or 400)
         val zone = b.size - 2
         put16(b, zone, 42)
@@ -236,7 +236,25 @@ class N3dsGen6Test {
         assertEquals("SERENA", s.trainer)
         assertEquals(5, s.language)
         assertEquals(4, s.bagItems)
+        // The companion panel's BAG: each entry's id, count and pocket (the first pocket items, the second key items).
+        assertEquals(
+            listOf(N3dsGen6.Item(10, 1, 0), N3dsGen6.Item(11, 2, 0), N3dsGen6.Item(12, 3, 0), N3dsGen6.Item(400, 1, 1)),
+            s.bag,
+        )
         assertEquals(42, s.zone)
+    }
+
+    @Test fun tablesNameItemsAndLeaveUnknownOnesOut() {
+        val t = N3dsGen6.Tables(listOf("", "ONE"), emptyList(), IntArray(0), items = listOf("", "BALL", ""))
+        assertEquals("BALL", t.item(1))
+        assertNull(t.item(0))
+        assertNull(t.item(2))
+        assertNull(t.item(99))
+        assertNull(N3dsGen6.Tables(emptyList(), emptyList(), IntArray(0)).item(1))
+    }
+
+    @Test fun everyGameKnowsItsItemNames() {
+        for (l in listOf(N3dsGen6.XY, N3dsGen6.ORAS, N3dsGen6.SM, N3dsGen6.USUM)) assertTrue(l.itemsFile >= 0)
     }
 
     @Test fun shortBytesAreNoSample() {

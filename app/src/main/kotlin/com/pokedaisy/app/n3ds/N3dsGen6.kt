@@ -34,6 +34,8 @@ object N3dsGen6 {
         val zonePlaceMask: Int,
         /** The icon table by species (0 the egg's); null: no icons yet. */
         val icons: IntArray?,
+        /** The item names' text file (the companion's BAG; the desktop's itemsFile); -1 none. */
+        val itemsFile: Int = -1,
     ) {
         val gen7 get() = family == Family.SM
 
@@ -46,16 +48,18 @@ object N3dsGen6 {
         }
     }
 
-    val XY = Layout(Family.XY, intArrayOf(-1, 3, 4, 5, 6, 7, -1, 8, 9), 80, 72, "a/0/1/2", -1, 721, "a/0/9/3", "a/0/7/", 0x38, 0x1FF, N3dsIconTables.XY)
-    val ORAS = Layout(Family.ORAS, intArrayOf(-1, 2, 3, 4, 5, 6, -1, 7, 8), 98, 90, "a/0/1/3", -2, 721, "a/0/9/1", "a/0/7/", 0x38, 0x1FF, N3dsIconTables.ORAS)
+    val XY = Layout(Family.XY, intArrayOf(-1, 3, 4, 5, 6, 7, -1, 8, 9), 80, 72, "a/0/1/2", -1, 721, "a/0/9/3", "a/0/7/", 0x38, 0x1FF, N3dsIconTables.XY, itemsFile = 96)
+    val ORAS = Layout(Family.ORAS, intArrayOf(-1, 2, 3, 4, 5, 6, -1, 7, 8), 98, 90, "a/0/1/3", -2, 721, "a/0/9/1", "a/0/7/", 0x38, 0x1FF, N3dsIconTables.ORAS, itemsFile = 114)
     /** Sun / Moon: text a/0/3/<n> (Chinese has no archive here, English stands in), 0x54-byte zone records, BFLIM icons. */
-    val SM = Layout(Family.SM, intArrayOf(-1, 1, 2, 3, 4, 5, -1, 6, 7), 55, 67, "a/0/7/7", 0, 807, "a/0/6/2", "a/0/3/", 0x54, 0xFFFF, N3dsIconTables.SM)
+    val SM = Layout(Family.SM, intArrayOf(-1, 1, 2, 3, 4, 5, -1, 6, 7), 55, 67, "a/0/7/7", 0, 807, "a/0/6/2", "a/0/3/", 0x54, 0xFFFF, N3dsIconTables.SM, itemsFile = 36)
     /** Ultra Sun / Ultra Moon: Sun / Moon's paths with their own text files; zones and icons not mapped yet. */
-    val USUM = Layout(Family.SM, intArrayOf(-1, 1, 2, 3, 4, 5, -1, 6, 7), 60, 72, null, 0, 807, "a/0/6/2", "a/0/3/", 0x54, 0xFFFF, null)
+    val USUM = Layout(Family.SM, intArrayOf(-1, 1, 2, 3, 4, 5, -1, 6, 7), 60, 72, null, 0, 807, "a/0/6/2", "a/0/3/", 0x54, 0xFFFF, null, itemsFile = 40)
 
     // ---- where the running game keeps the party, the trainer, the bag and the zone ----
 
-    class Pocket(val offset: Int, val capacity: Int)
+    /** A bag pocket in memory; [pocket] the companion's (0 items, 1 key items, 2 TMs / HMs, 3 medicine, 4 berries: the
+     * desktop's Gen6Pocket ids). */
+    class Pocket(val offset: Int, val capacity: Int, val pocket: Int = 0)
 
     class Config(
         val party: Int, val partyStride: Int, val partyStatsAt: Int, val myStatus: Int, val bag: Int, val zone: Int,
@@ -65,19 +69,19 @@ object N3dsGen6 {
         val bagGen7: Boolean = false,
     )
 
-    private val POCKETS_XY = listOf(Pocket(0x400, 400), Pocket(0xA40, 96), Pocket(0xBC0, 106), Pocket(0xD68, 64), Pocket(0xE68, 64))
+    private val POCKETS_XY = listOf(Pocket(0x400, 400, 0), Pocket(0xA40, 96, 1), Pocket(0xBC0, 106, 2), Pocket(0xD68, 64, 3), Pocket(0xE68, 64, 4))
     val CONFIG_X = Config(0x08CE1CE8, 0x1E4, 0x158, 0x08C79C2C, 0x08C67154, 0x08C6709E, POCKETS_XY)
     /** X / Y Legacy 1.0: X's update 1.5 code, the save's blocks 0x10 later. */
     val CONFIG_X_LEGACY = Config(0x08CE1CF8, 0x1E4, 0x158, 0x08C79C3C, 0x08C67164, 0x08C670AE, POCKETS_XY)
     val CONFIG_ORAS = Config(0x08CF727C, 0x1E4, 0x158, 0x08C7D350, 0x08C6A880, 0x08C6A7B2, POCKETS_XY)
     val CONFIG_SM = Config(
         0x34195E10, 0x1E4, 0x158, 0x330D67D0, 0x330D5934, 0x300019AC,
-        listOf(Pocket(0x000, 430), Pocket(0x6B8, 184), Pocket(0x998, 108), Pocket(0xB48, 64), Pocket(0xC48, 72), Pocket(0xD68, 30)),
+        listOf(Pocket(0x000, 430, 0), Pocket(0x6B8, 184, 1), Pocket(0x998, 108, 2), Pocket(0xB48, 64, 3), Pocket(0xC48, 72, 4), Pocket(0xD68, 30, 1)),
         languageAt = 0x35, nameAt = 0x38, bagGen7 = true,
     )
     val CONFIG_USUM = Config(
         0x33F7FA44, 0x1E4, 0x158, 0x33012818, 0x33011934, 0x300019CC,
-        listOf(Pocket(0x000, 427), Pocket(0x6AC, 198), Pocket(0x9C4, 108), Pocket(0xB74, 60), Pocket(0xC64, 67), Pocket(0xD70, 35)),
+        listOf(Pocket(0x000, 427, 0), Pocket(0x6AC, 198, 1), Pocket(0x9C4, 108, 2), Pocket(0xB74, 60, 3), Pocket(0xC64, 67, 4), Pocket(0xD70, 35, 1)),
         languageAt = 0x35, nameAt = 0x38, bagGen7 = true,
     )
 
@@ -110,9 +114,14 @@ object N3dsGen6 {
         val egg: Boolean, val female: Boolean, val genderless: Boolean, val shiny: Boolean, val heldItem: Int, val form: Int,
     )
 
+    /** A bag entry: the item's id, how many, and its pocket ([Pocket.pocket]). */
+    data class Item(val id: Int, val count: Int, val pocket: Int)
+
     data class Sample(
         val party: List<Mon> = emptyList(), val bagItems: Int = 0, val trainer: String = "", val language: Int = 2,
         val zone: Int = -1, val valid: Boolean = false,
+        /** Every bag entry, pocket by pocket ([bagItems] of them). */
+        val bag: List<Item> = emptyList(),
     )
 
     /** The memory [read] takes, as [N3dsNative.readMemory]'s (address, length) pairs: the party, MyStatus, each pocket
@@ -145,19 +154,19 @@ object N3dsGen6 {
         val language = bytes[at + c.languageAt].toInt() and 0xFF
         val trainer = utf16(bytes, at + c.nameAt, 13)
         at += STATUS_BYTES
-        var items = 0
+        val bag = ArrayList<Item>()
         for (p in c.pockets) {
             for (i in 0 until p.capacity) {
                 val v = le32(bytes, at + i * 4)
                 val id = if (c.bagGen7) v and 0x3FF else v and 0xFFFF
                 if (id == 0) break
-                items++
+                bag += Item(id, if (c.bagGen7) (v ushr 10) and 0x3FF else v ushr 16, p.pocket)
             }
             at += p.capacity * 4
         }
         var zone = le16(bytes, at)
         if (c.bagGen7 && zone == 0) zone = -1   // Gen 7's live zone reads 0 in cutscenes
-        return Sample(party, items, trainer, language, zone, valid = true)
+        return Sample(party, bag.size, trainer, language, zone, valid = true, bag = bag)
     }
 
     private val ORDERS = arrayOf(
@@ -217,8 +226,9 @@ object N3dsGen6 {
     // ---- the cart ----
 
     /** The names the panels use, from the cart in the save's language: species and places, and each zone's place. */
-    class Tables(val species: List<String>, val places: List<String>, val zonePlaces: IntArray) {
+    class Tables(val species: List<String>, val places: List<String>, val zonePlaces: IntArray, val items: List<String> = emptyList()) {
         fun species(id: Int): String? = species.getOrNull(id)?.takeIf { it.isNotEmpty() }
+        fun item(id: Int): String? = items.getOrNull(id)?.takeIf { it.isNotEmpty() }
         fun place(zone: Int): String? = zonePlaces.getOrNull(zone)?.let { places.getOrNull(it) }?.takeIf { it.isNotEmpty() }
     }
 
@@ -239,7 +249,7 @@ object N3dsGen6 {
                         zones = IntArray(all.size / layout.zoneRecord) { z -> le16(all, z * layout.zoneRecord + 0x1C) and layout.zonePlaceMask }
                 }
             }
-            Tables(species, lines(layout.placesFile), zones)
+            Tables(species, lines(layout.placesFile), zones, if (layout.itemsFile >= 0) lines(layout.itemsFile) else emptyList())
         }
     }.getOrNull()
 
