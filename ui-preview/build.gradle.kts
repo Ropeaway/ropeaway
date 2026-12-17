@@ -23,6 +23,9 @@ val prepSrc = tasks.register<Sync>("prepSrc") {
     // PC BOXES' demo save is built with the save tests' own writer.
     from(rootDir.resolve("../app/src/test/kotlin/com/pokedaisy/app/companion/data/save")) { include("SyntheticSave.kt"); into("synthetic") }
     into(layout.buildDirectory.dir("appsrc"))
+    // The filter reads each line in this charset: the JVM's default is cp1252 on a Windows JDK 17, which mangled the
+    // sources' UTF-8 (GbaPartySlot.kt's accented letters no longer compiled).
+    filteringCharset = "UTF-8"
     filter { line: String ->
         line.replace("Icons.AutoMirrored.Filled.", "Icons.Filled.")
             .replace("icons.automirrored.filled.", "icons.filled.")

@@ -1,5 +1,6 @@
 package com.pokedaisy.app.companion.data
 
+import com.pokedaisy.app.moveOver
 import java.io.File
 
 /**
@@ -599,7 +600,7 @@ object BestEffortStore {
             tmp.writeText(entries.values.joinToString("") { e ->
                 "${e.sha1}\t${e.id}\t${if (e.full) "FULL" else "PARTIAL"}\t${e.off.joinToString(",") { it.name }}\t${e.source.name}\t${if (e.verified) 1 else 0}\n"
             })
-            tmp.renameTo(f)
+            if (!tmp.moveOver(f)) tmp.delete()
         }
     }
 

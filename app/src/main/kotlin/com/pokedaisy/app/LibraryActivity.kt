@@ -3742,7 +3742,7 @@ class LibraryActivity : ComponentActivity() {
         val folders = prefs.romsFolders
         val s = setup
         RomFolder.coveredBy(folders, path)?.let { already ->
-            Toast.makeText(this, if (already == File(path).absolutePath) tr("That folder is already linked") else tr("Already linked through {0}", already), Toast.LENGTH_LONG).show()
+            Toast.makeText(this, if (already == RomFolder.folderPath(path)) tr("That folder is already linked") else tr("Already linked through {0}", already), Toast.LENGTH_LONG).show()
             return
         }
         prefs.romsFolders = RomFolder.withFolder(folders, path)

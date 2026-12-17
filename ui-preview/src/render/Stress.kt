@@ -35,8 +35,29 @@ private object Budget {
     const val RETAINED_GROWTH = 16L shl 20
     /** Wall time per switch (composition + the frames between taps), on average. */
     const val MS_PER_SWITCH = 400.0
-    /** UI-thread time for a battle sample that changed nothing on screen. */
+    /** UI-thread time for a battle sample that changed nothing on screen, on GitHub's runner ([battleBudget]). */
     const val MS_PER_BATTLE_SAMPLE = 50.0
+    /** A frame with nothing new on the BATTLE tab on GitHub's runner (ubuntu-latest, 2026-11 to 12: 12.0 to 16.4 ms;
+     * LIGHT 10.8 to 14.5): the highest seen, what [MS_PER_BATTLE_SAMPLE] was set against. */
+    const val CI_QUIET_FRAME_MS = 16.4
+    const val CI_QUIET_FRAME_MS_LIGHT = 14.5
+    /** The most another host's slower drawing adds to the battle budget. */
+    const val MAX_HOST_EXTRA_MS = 100.0
+}
+
+/**
+ * The battle sample's budget on this host. [Budget.MS_PER_BATTLE_SAMPLE] was set on GitHub's runner, and a host whose
+ * Skia draws every frame slower misses it with nothing wrong in the app: on a Windows PC (an i5-14600KF, quiet, pinned
+ * to its P-cores or not) a frame with nothing new took 47 ms against the runner's 16, all of it in Skia's drawPicture,
+ * and the sample's own work ~3 ms against the runner's ~5. So off GitHub Actions the budget grows by how much slower
+ * this host draws that frame than the runner did ([quietFrameMs], measured in this same run), never shrinking and at
+ * most [Budget.MAX_HOST_EXTRA_MS]. What a sample costs beyond a quiet frame (what this check is for) keeps the
+ * runner's allowance. On GitHub Actions it stays [Budget.MS_PER_BATTLE_SAMPLE].
+ */
+private fun battleBudget(quietFrameMs: Double, light: Boolean): Double {
+    if (System.getenv("GITHUB_ACTIONS") == "true") return Budget.MS_PER_BATTLE_SAMPLE
+    val runner = if (light) Budget.CI_QUIET_FRAME_MS_LIGHT else Budget.CI_QUIET_FRAME_MS
+    return Budget.MS_PER_BATTLE_SAMPLE + (quietFrameMs - runner).coerceIn(0.0, Budget.MAX_HOST_EXTRA_MS)
 }
 
 /** Bar layouts to cycle: the default, then the tabs off it by default. */
@@ -181,12 +202,13 @@ private fun battleSamples(light: Boolean): List<String> {
             }
         }
         val quiet = (1..20).map { frames(1) }
+        val budget = battleBudget(quiet.average(), light)
         println(
-            "stress [$tag]: %.2f ms a frame with nothing new, %.2f ms a sample (nothing changed), %.1f ms a menu flip (15 frames)"
-                .format(quiet.average(), idle.average(), flips.average()),
+            "stress [$tag]: %.2f ms a frame with nothing new, %.2f ms a sample (nothing changed), %.1f ms a menu flip (15 frames); sample budget %.1f ms"
+                .format(quiet.average(), idle.average(), flips.average(), budget),
         )
-        if (idle.average() > Budget.MS_PER_BATTLE_SAMPLE) failures += "[$tag] %.1f ms per unchanged sample (budget %.0f)"
-            .format(idle.average(), Budget.MS_PER_BATTLE_SAMPLE)
+        if (idle.average() > budget) failures += "[$tag] %.1f ms per unchanged sample (budget %.1f)"
+            .format(idle.average(), budget)
     }
     return failures
 }

@@ -70,7 +70,7 @@ object RomAdded {
             val f = file(context)
             val tmp = File(f.parentFile, "${f.name}.tmp")
             tmp.writeText(entries.entries.joinToString("") { (path, e) -> "$path\t${e.millis}\t${if (e.initial) 1 else 0}\n" })
-            tmp.renameTo(f)
+            if (!tmp.moveOver(f)) tmp.delete()
         }
     }
 }

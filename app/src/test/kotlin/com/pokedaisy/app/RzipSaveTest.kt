@@ -93,6 +93,17 @@ class RzipSaveTest {
         assertArrayEquals(flash, save.readBytes())
     }
 
+    /** The backup comes first: where none can be made, the compressed save is left exactly as it was. */
+    @Test fun noBackupNoUnpack() {
+        val packed = rzip(flash)
+        val save = File(tmp.root, "Unbound.srm").apply { writeBytes(packed) }
+        // A file where the backups' folder would go: nothing can be backed up beside this save.
+        File(tmp.root, SaveBackups.DIR_NAME).writeText("not a folder")
+        assertNotNull(RzipSave.unpackForPlay(save))
+        assertArrayEquals(packed, save.readBytes())
+        assertEquals(listOf("Unbound.srm", SaveBackups.DIR_NAME), tmp.root.list()!!.sorted())
+    }
+
     @Test fun anUnreadableOneIsNeverTouched() {
         val zstd = rzip(flash, version = 2)
         val save = File(tmp.root, "Unbound.srm").apply { writeBytes(zstd) }

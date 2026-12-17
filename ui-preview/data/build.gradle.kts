@@ -9,7 +9,7 @@ plugins {
 
 val app = rootDir.resolve("../app/src/main/kotlin/com/pokedaisy/app")
 val appSrc = fileTree(app) {
-    listOf("companion/data/**", "companion/*.kt", "companion/i18n/**", "companion/coop/**", "FeatureFlags.kt", "MgbaCore.kt", "Prefs.kt", "n3ds/N3dsScreenLayout.kt", "cheats/Cheats.kt", "GbaControls.kt", "Hotkeys.kt", "GameVolume.kt", "SafetyNet.kt", "Autosave.kt", "PowerWatcher.kt")
+    listOf("companion/data/**", "companion/*.kt", "companion/i18n/**", "companion/coop/**", "FeatureFlags.kt", "MgbaCore.kt", "Prefs.kt", "n3ds/N3dsScreenLayout.kt", "cheats/Cheats.kt", "GbaControls.kt", "Hotkeys.kt", "GameVolume.kt", "SafetyNet.kt", "Autosave.kt", "PowerWatcher.kt", "FileMoves.kt")
         .forEach { include(it) }
 }
 sourceSets["main"].kotlin.srcDir("shims")

@@ -133,7 +133,7 @@ object RomPatcher {
     private fun isUnder(f: File, root: File): Boolean {
         val p = f.absolutePath
         val r = root.absolutePath
-        return p == r || p.startsWith("$r/")
+        return p == r || p.startsWith(r + File.separator)
     }
 
     /** [base]'s kind, from its header (the ROM inside, for an archive): what the patched ROM will be too. */

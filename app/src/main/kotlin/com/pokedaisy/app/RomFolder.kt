@@ -197,16 +197,21 @@ object RomFolder {
     private fun under(path: String, root: String) =
         path.startsWith("$root/") || (File.separatorChar != '/' && path.startsWith(root + File.separatorChar))
 
+    /** A picked folder's path ([StorageAccess.treePath]: absolute, with '/') as it's kept: no doubled or trailing '/'.
+     * The same as `File(path).absolutePath` on the device, done on the string so a JVM on Windows (the unit tests)
+     * doesn't turn `/storage/...` into a drive path. */
+    fun folderPath(path: String): String = path.replace(Regex("/{2,}"), "/").trimEnd('/').ifEmpty { "/" }
+
     /** The linked folder [path] is already part of (itself, or one it sits in), else null: linking it again
      * would only look through the same files twice. */
     fun coveredBy(folders: List<String>, path: String): String? {
-        val p = File(path).absolutePath
+        val p = folderPath(path)
         return folders.firstOrNull { p == it || under(p, it) }
     }
 
     /** [folders] with [path] linked too (not [coveredBy] one of them): the folders inside it go, it covers them now. */
     fun withFolder(folders: List<String>, path: String): List<String> {
-        val p = File(path).absolutePath
+        val p = folderPath(path)
         return folders.filterNot { under(it, p) } + p
     }
 
