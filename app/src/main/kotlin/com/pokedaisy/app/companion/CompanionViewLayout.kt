@@ -139,6 +139,8 @@ data class ViewState(
     val opensAs: OpensAs = OpensAs.OVERLAY,
     /** PANEL LOOK: GLASS (a side panel see-through over the game, which keeps its place). */
     val panelGlass: Boolean = false,
+    /** OVERWORLD in use: what shows off a battle (null: COMPANION VIEW decides, as before). A battle keeps the view's. */
+    val overworld: Overworld? = null,
 )
 
 /** The edge the open companion comes in from. */
@@ -258,7 +260,9 @@ object CompanionViewLayout {
         val upright = s.screenH > s.screenW
         // Held upright the companion sits under the game, whatever the setting says (but on the second screen).
         if (upright && s.opensAs != OpensAs.SECOND_SCREEN) {
-            return if (s.companionOpen) underGame(s) else closed(CompanionView.WINDOW, s)
+            // No wings upright: OVERWORLD's WINGS shows the game with its details over it.
+            val shown = s.copy(overworld = s.overworld?.let { if (it == Overworld.WINGS) Overworld.DETAILS else it })
+            return if (s.companionOpen) underGame(s) else closed(CompanionView.WINDOW, shown)
         }
         val p = closed(view, s).copy(companionSecond = s.opensAs == OpensAs.SECOND_SCREEN)
         if (!s.companionOpen && !(s.opensAs.side && s.panelLocked)) return p
@@ -272,8 +276,14 @@ object CompanionViewLayout {
         }
     }
 
-    // What shows while the companion is closed: VIEW's game, wings and cards.
-    private fun closed(view: CompanionView, s: ViewState): ViewPlacement = when (view) {
+    // What shows while the companion is closed: OVERWORLD's off a battle, else VIEW's game, wings and cards.
+    private fun closed(view: CompanionView, s: ViewState): ViewPlacement {
+        val ow = s.overworld
+        if (ow != null && !s.battle) return (if (ow == Overworld.WINGS) wings(s) else full(s)).copy(hud = ow.hud)
+        return closedView(view, s)
+    }
+
+    private fun closedView(view: CompanionView, s: ViewState): ViewPlacement = when (view) {
         CompanionView.BATTLE_WINGS -> if (s.battle) wings(s) else full(s)
         CompanionView.WINGS -> wings(s)
         // The game never moves; a battle's cards come up over its edges.

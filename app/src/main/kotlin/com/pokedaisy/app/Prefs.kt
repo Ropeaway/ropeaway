@@ -14,6 +14,7 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
 
     init {
         if (!p.getBoolean("opens_moved", false)) moveOpens()
+        if (!p.getBoolean("overworld_moved", false)) moveOverworld()
     }
 
     var lastRomPath: String?
@@ -525,7 +526,14 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     /** FIELD HUD (companion.ui.FieldHud): the party, minimap, Poké Balls, BAG and WILD buttons over the overworld. */
     var fieldHud: Boolean
         get() = p.getBoolean("field_hud", true)
-        set(v) = p.edit().putBoolean("field_hud", v).apply()
+        set(v) {
+            // OVERWORLD follows the switch (the desktop's pd_ow_from_hud): on, the details; off, GAME ONLY.
+            val ow = com.pokedaisy.app.companion.Overworld.of(overworld)
+            val e = p.edit().putBoolean("field_hud", v)
+            if (v && !ow.hud) e.putInt("overworld", com.pokedaisy.app.companion.Overworld.DETAILS.id)
+            if (!v && ow.hud) e.putInt("overworld", com.pokedaisy.app.companion.Overworld.GAME_ONLY.id)
+            e.apply()
+        }
 
     /** The QUICK MENU's actions the player keeps (SETTINGS > QUICK MENU), by name; every one by default but
      * [com.pokedaisy.app.companion.QuickAction.OFF_AT_FIRST] (see [com.pokedaisy.app.companion.quickShownFrom]). */
@@ -566,16 +574,29 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
                 layout = pick(com.pokedaisy.app.companion.FieldHudLayout.values(), "field_hud_layout", d.layout),
                 look = pick(com.pokedaisy.app.companion.FieldHudLook.values(), "field_hud_look", d.look),
                 size = pick(com.pokedaisy.app.companion.FieldHudSize.values(), "field_hud_size", d.size),
-                hidden = p.getString("field_hud_hidden", null).orEmpty().split(',')
-                    .mapNotNull { n -> com.pokedaisy.app.companion.FieldHudPart.values().firstOrNull { it.name == n } }.toSet(),
+                hidden = hudHidden(),
             )
         }
-        set(v) = p.edit()
-            .putString("field_hud_layout", v.layout.name)
-            .putString("field_hud_look", v.look.name)
-            .putString("field_hud_size", v.size.name)
-            .putString("field_hud_hidden", v.hidden.joinToString(",") { it.name })
-            .apply()
+        set(v) {
+            putHudHidden(
+                p.edit().putString("field_hud_layout", v.layout.name).putString("field_hud_look", v.look.name)
+                    .putString("field_hud_size", v.size.name),
+                v.hidden,
+            ).putInt("overworld_details", v.details).apply() // OVERWORLD's details follow the parts
+        }
+
+    // The HUD's hidden parts: field_hud_hidden for the parts on at first, field_hud_on (the ones turned on) for
+    // FieldHudPart.OFF_AT_FIRST, so a part added later starts as it should.
+    private fun hudHidden(): Set<com.pokedaisy.app.companion.FieldHudPart> {
+        fun parts(key: String) = p.getString(key, null).orEmpty().split(',')
+            .mapNotNull { n -> com.pokedaisy.app.companion.FieldHudPart.entries.firstOrNull { it.name == n } }.toSet()
+        val off = com.pokedaisy.app.companion.FieldHudPart.OFF_AT_FIRST
+        return (parts("field_hud_hidden") - off) + (off - parts("field_hud_on"))
+    }
+
+    private fun putHudHidden(e: android.content.SharedPreferences.Editor, hidden: Set<com.pokedaisy.app.companion.FieldHudPart>) = e
+        .putString("field_hud_hidden", (hidden - com.pokedaisy.app.companion.FieldHudPart.OFF_AT_FIRST).joinToString(",") { it.name })
+        .putString("field_hud_on", (com.pokedaisy.app.companion.FieldHudPart.OFF_AT_FIRST - hidden).joinToString(",") { it.name })
 
     /** Whether the game has a status bar on top (game, location, money, clock, battery). */
     var statusBar: Boolean
@@ -622,6 +643,12 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     var dsLayout: com.pokedaisy.app.companion.DsLayout
         get() = com.pokedaisy.app.companion.DsLayout.of(p.getInt("ds_layout", 0))
         set(v) = p.edit().putInt("ds_layout", v.id).apply()
+
+    /** SETTINGS > DS WING SIDE (the desktop's, ds-settings.ini wingside): TOUCH LEFT turns DS LAYOUT's wing layouts
+     * round ([com.pokedaisy.app.companion.DsLayouts.arrange]); TOUCH RIGHT, the default, as before. */
+    var dsWingLeft: Boolean
+        get() = p.getBoolean("ds_wing_left", false)
+        set(v) = p.edit().putBoolean("ds_wing_left", v).apply()
 
     /** SCREEN > 3DS LAYOUT: where a 3DS game's top and touch screens go on one screen
      * ([com.pokedaisy.app.n3ds.N3dsScreenLayout] id, the desktop's numbers; BOTH SCREENS, the desktop's default). */
@@ -795,6 +822,88 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     ) {
         if (level == com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL) companionOpensAs = v ?: com.pokedaisy.app.companion.OpensAs.AUTO
         else com.pokedaisy.app.companion.LayoutScopes.set(this, com.pokedaisy.app.companion.LayoutScopes.Key.OPENS, level, where, v)
+    }
+
+    /**
+     * SETTINGS > OVERWORLD, Global's ([com.pokedaisy.app.companion.Overworld] by id): what shows while you walk. Its
+     * details ([overworldDetails]) and the wings' pins ([overworldSides]) go with it; a profile's or a game's own are
+     * LAYOUT FOR's (overworld_<id>, overworld_details_<id>, overworld_sides_<id>). The HUD's switch and parts follow
+     * Global's, and change it back.
+     */
+    var overworld: Int
+        get() = p.getInt("overworld", com.pokedaisy.app.companion.Overworld.DEFAULT.id)
+        set(v) {
+            val ow = com.pokedaisy.app.companion.Overworld.of(v)
+            p.edit().putInt("overworld", ow.id).putBoolean("field_hud", ow.hud).apply()
+        }
+
+    var overworldDetails: Int
+        get() = p.getInt("overworld_details", com.pokedaisy.app.companion.OwDetail.DEFAULT) and com.pokedaisy.app.companion.OwDetail.ALL
+        set(v) {
+            val d = v and com.pokedaisy.app.companion.OwDetail.ALL
+            putHudHidden(p.edit().putInt("overworld_details", d), hudHiddenWith(d)).apply()
+        }
+
+    var overworldSides: Int
+        get() = p.getInt("overworld_sides", 0) and 0xFFFF
+        set(v) = p.edit().putInt("overworld_sides", v and 0xFFFF).apply()
+
+    private fun hudHiddenWith(details: Int) =
+        com.pokedaisy.app.companion.FieldHudStyle(hidden = hudHidden()).withDetails(details).hidden
+
+    private fun owGlobal(key: com.pokedaisy.app.companion.LayoutScopes.Key) = when (key) {
+        com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS -> overworldDetails
+        com.pokedaisy.app.companion.LayoutScopes.Key.OW_SIDES -> overworldSides
+        else -> overworld
+    }
+
+    /** OVERWORLD's [key] (the look, its details or the pins) at [level] for [where], and the level it comes from. */
+    fun overworldAt(
+        key: com.pokedaisy.app.companion.LayoutScopes.Key, level: com.pokedaisy.app.companion.LayoutScopes.Level,
+        where: com.pokedaisy.app.companion.LayoutScopes.Where,
+    ): Pair<Int, com.pokedaisy.app.companion.LayoutScopes.Level> =
+        com.pokedaisy.app.companion.LayoutScopes.valueAt(this, key, level, where, owGlobal(key))
+
+    /** The OVERWORLD value of [key] a game of [where] uses. */
+    fun overworldFor(key: com.pokedaisy.app.companion.LayoutScopes.Key, where: com.pokedaisy.app.companion.LayoutScopes.Where) =
+        overworldAt(key, com.pokedaisy.app.companion.LayoutScopes.Level.GAME, where).first
+
+    /** Sets OVERWORLD's [key] at [level] (null on a profile or game: it follows the level above again). */
+    fun setOverworldAt(
+        key: com.pokedaisy.app.companion.LayoutScopes.Key, level: com.pokedaisy.app.companion.LayoutScopes.Level,
+        where: com.pokedaisy.app.companion.LayoutScopes.Where, v: Int?,
+    ) {
+        if (level != com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL) {
+            com.pokedaisy.app.companion.LayoutScopes.set(this, key, level, where, v)
+            return
+        }
+        if (v == null) return
+        when (key) {
+            com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS -> overworldDetails = v
+            com.pokedaisy.app.companion.LayoutScopes.Key.OW_SIDES -> overworldSides = v
+            else -> overworld = v
+        }
+    }
+
+    /** The HUD a game of [where] shows, OVERWORLD's: on with SINGLE SCREEN WITH DETAILS (and BOTH SCREENS), its parts the
+     * details there. */
+    fun fieldHudFor(where: com.pokedaisy.app.companion.LayoutScopes.Where): Pair<Boolean, com.pokedaisy.app.companion.FieldHudStyle> {
+        val ow = com.pokedaisy.app.companion.Overworld.of(overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, where))
+        return ow.hud to fieldHudStyle.withDetails(overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS, where))
+    }
+
+    /** The one-time move to OVERWORLD ([com.pokedaisy.app.companion.Overworld.move], the desktop's pd_overworld_move):
+     * WINGS from COMPANION VIEW's WINGS, else the HUD's switch; the details from the HUD's parts. */
+    private fun moveOverworld() {
+        val e = p.edit()
+        if (!p.contains("overworld")) {
+            val ow = com.pokedaisy.app.companion.Overworld.move(companionView, p.getBoolean("field_hud", true))
+            e.putInt("overworld", ow.id).putBoolean("field_hud", ow.hud) // the HUD's switch follows, as on the desktop
+        }
+        if (!p.contains("overworld_details")) {
+            e.putInt("overworld_details", com.pokedaisy.app.companion.FieldHudStyle(hidden = hudHidden()).details)
+        }
+        e.putBoolean("overworld_moved", true).apply()
     }
 
     /** COMPANION OPENS AS' side panels: PANEL LOOK > GLASS, see-through over the game, which keeps its place (SOLID: the

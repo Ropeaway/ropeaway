@@ -324,4 +324,34 @@ class CompanionViewLayoutTest {
         assertEquals(null, CompanionViewLayout.easeBetween(null, battle))
         assertEquals(null, CompanionViewLayout.easeBetween(battle, null))
     }
+
+    /** OVERWORLD off a battle (the desktop's overworld() check): WINGS beside the game at a whole size, DETAILS the game
+     * with the HUD, GAME ONLY with nothing; a battle keeps COMPANION VIEW's; held upright WINGS shows as DETAILS. */
+    @Test
+    fun `overworld decides off a battle`() {
+        for ((w, h) in listOf(1920 to 1080, 1920 to 1200, 1280 to 800)) {
+            val at = "${w}x$h"
+            val s = gba(w, h)
+            val wings = CompanionViewLayout.layout(CompanionView.SIDE_PANEL, s.copy(overworld = Overworld.WINGS))
+            assertTrue(at, wings.hasWings)
+            assertFalse(at, wings.hud)
+            assertTrue(at, wings.game.w == 240 * wings.scale && wings.game.h == 160 * wings.scale && centred(wings.game, w, h))
+            assertTrue(at, inside(wings.left, w, h) && inside(wings.right, w, h))
+            assertEquals(at, CompanionViewLayout.layout(CompanionView.WINGS, s), wings)
+            val details = CompanionViewLayout.layout(CompanionView.WINGS, s.copy(overworld = Overworld.DETAILS))
+            assertFalse(at, details.hasWings)
+            assertTrue(at, details.hud)
+            val alone = CompanionViewLayout.layout(CompanionView.WINGS, s.copy(overworld = Overworld.GAME_ONLY))
+            assertFalse(at, alone.hasWings)
+            assertFalse(at, alone.hud)
+            // A battle: COMPANION VIEW's look (SIDE PANEL: the game alone).
+            val battle = CompanionViewLayout.layout(CompanionView.SIDE_PANEL, s.copy(overworld = Overworld.WINGS, battle = true))
+            assertFalse(at, battle.hasWings)
+            assertEquals(at, CompanionViewLayout.layout(CompanionView.SIDE_PANEL, s.copy(battle = true)), battle)
+            // Held upright: no wings, the details over the game.
+            val upright = CompanionViewLayout.layout(CompanionView.SIDE_PANEL, ViewState(h, w, 240, 160, overworld = Overworld.WINGS))
+            assertFalse(at, upright.hasWings)
+            assertTrue(at, upright.hud)
+        }
+    }
 }

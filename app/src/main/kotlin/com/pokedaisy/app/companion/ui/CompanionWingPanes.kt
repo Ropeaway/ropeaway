@@ -11,8 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import com.pokedaisy.app.companion.OwDetail
+import com.pokedaisy.app.companion.OwSide
+import com.pokedaisy.app.companion.data.GuideRomSource
+import com.pokedaisy.app.companion.data.wildSetOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -46,7 +54,13 @@ private const val STRIP_MIN_DP = 22f
  * them room ([WING_MIN_DP]), like the side panel's companion.
  */
 @Composable
-fun CompanionWingPane(pane: WingPane, snapshot: SnapshotView, onOpen: () -> Unit) {
+fun CompanionWingPane(
+    pane: WingPane, snapshot: SnapshotView, onOpen: () -> Unit,
+    /** OVERWORLD's WINGS off a battle: this wing's details, top to bottom (null: the party, or the map, as before). */
+    details: List<OwDetail>? = null,
+    /** A detail dragged across toward the other wing: it stays there. */
+    onMove: (OwDetail, OwSide) -> Unit = { _, _ -> },
+) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val outer = LocalDensity.current
         val strip = pane == WingPane.TOP || pane == WingPane.BOTTOM
@@ -55,12 +69,91 @@ fun CompanionWingPane(pane: WingPane, snapshot: SnapshotView, onOpen: () -> Unit
         val game = snapshot.game
         if (game != null && !strip) GameBackdrop(game)
         CompositionLocalProvider(LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale)) {
-            when (pane) {
+            if (details != null && (pane == WingPane.LEFT || pane == WingPane.RIGHT)) {
+                OwWing(details, snapshot, if (pane == WingPane.LEFT) OwSide.RIGHT else OwSide.LEFT, onOpen, onMove)
+            } else when (pane) {
                 WingPane.LEFT -> WingParty(snapshot.party, onOpen)
                 WingPane.RIGHT -> if (snapshot.inBattle) WingBattle(snapshot, onOpen) else WingMap(snapshot)
                 WingPane.TOP, WingPane.BOTTOM -> WingStrip(stripText(pane, snapshot))
             }
         }
+    }
+}
+
+/** How far (dp) a detail is dragged toward the other wing before it goes there. */
+private const val OW_DRAG_DP = 48f
+
+/** Dragging this toward the other wing ([toward] +1 right, -1 left) far enough calls [onMove]. */
+@Composable
+private fun Modifier.dragAcross(key: Any, toward: Float, onMove: () -> Unit): Modifier {
+    val far = with(LocalDensity.current) { OW_DRAG_DP.dp.toPx() }
+    val moved = remember { floatArrayOf(0f) }
+    return pointerInput(key, toward) {
+        detectHorizontalDragGestures(
+            onDragStart = { moved[0] = 0f },
+            onDragEnd = { if (moved[0] * toward >= far) onMove() },
+            onHorizontalDrag = { _, dx -> moved[0] += dx },
+        )
+    }
+}
+
+/**
+ * OVERWORLD's WINGS: one wing's details, as the desktop's pd_ui_ow_wing stacks them: the party in its share of the
+ * height, the minimap in what's left, the rest a line each. Dragging a detail toward the game (to [other], the other
+ * wing) moves it there and keeps it there.
+ */
+@Composable
+private fun OwWing(details: List<OwDetail>, snapshot: SnapshotView, other: OwSide, onOpen: () -> Unit, onMove: (OwDetail, OwSide) -> Unit) {
+    val m = rememberGbaTextMetrics(1f)
+    val u = m.u
+    val toward = if (other == OwSide.RIGHT) 1f else -1f
+    val facts = details.filter { it != OwDetail.PARTY && it != OwDetail.MINIMAP }.mapNotNull { d -> owFact(d, snapshot)?.let { d to it } }
+    Column(Modifier.fillMaxSize()) {
+        if (OwDetail.PARTY in details) {
+            Box(Modifier.fillMaxWidth().weight(OwDetail.PARTY.weight.toFloat()).dragAcross(OwDetail.PARTY, toward) { onMove(OwDetail.PARTY, other) }) {
+                WingParty(snapshot.party, onOpen)
+            }
+        }
+        if (OwDetail.MINIMAP in details) {
+            Box(Modifier.fillMaxWidth().weight(OwDetail.MINIMAP.weight.toFloat()).dragAcross(OwDetail.MINIMAP, toward) { onMove(OwDetail.MINIMAP, other) }) {
+                WingMap(snapshot)
+            }
+        }
+        if (facts.isNotEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(u * 4).soundClickable(onClick = onOpen), verticalArrangement = Arrangement.spacedBy(u * 2)) {
+                facts.forEach { (d, value) ->
+                    OptionListWindow(m, Modifier.fillMaxWidth().dragAcross(d, toward) { onMove(d, other) }) {
+                        Row(Modifier.padding(u * 4), verticalAlignment = Alignment.CenterVertically) {
+                            GbaText(tr(d.label), OptionColors.muted, OptionColors.mutedShadow, m)
+                            Spacer(Modifier.width(u * 4))
+                            GbaText(value, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f), maxLines = 2)
+                        }
+                    }
+                }
+            }
+        }
+        if (OwDetail.PARTY !in details && OwDetail.MINIMAP !in details) Spacer(Modifier.weight(1f))
+    }
+}
+
+/** A detail's line in the wing (null: nothing to say now, so it's left out): the steps left, the kinds here, the bag's
+ * items, the PC's count, the money, the badges and time played. */
+@Composable
+private fun owFact(d: OwDetail, snapshot: SnapshotView): String? {
+    val card = snapshot.trainerCard
+    return when (d) {
+        OwDetail.REPEL -> snapshot.repelSteps?.takeIf { it > 0 }?.let { tr("{0} steps", it) }
+        OwDetail.WILD -> {
+            val live = snapshot.guideTables
+            val set = live?.wildSetOf(snapshot.mapGroup, snapshot.mapNum, snapshot.progress) ?: 0
+            val enc = live?.let { GuideRomSource.cachedEncounters(it, snapshot.mapGroup, snapshot.mapNum, set) }
+            hudWild(enc, snapshot.pokedex).map { it.species }.distinct().size.takeIf { it > 0 }?.toString()
+        }
+        OwDetail.BAG -> snapshot.items.size.takeIf { it > 0 }?.toString()
+        OwDetail.PC -> snapshot.pcBoxes?.boxes?.sumOf { it.count }?.let { "$it ${tr("STORED")}" }
+        OwDetail.MONEY -> (snapshot.money ?: card?.money)?.let { "$it" }
+        OwDetail.CARD -> card?.let { "${Integer.bitCount(it.badges)} ${tr("BADGES")}  ${it.hours}:${it.minutes.toString().padStart(2, '0')}" }
+        else -> null
     }
 }
 

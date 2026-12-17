@@ -103,6 +103,9 @@ interface CompanionSettings {
     /** DS LAYOUT ([com.pokedaisy.app.Prefs.dsLayout]): null when there's no row (not a DS game, or one on two screens). */
     val dsLayout: DsLayout? get() = null
     fun setDsLayout(layout: DsLayout) {}
+    /** DS WING SIDE ([com.pokedaisy.app.Prefs.dsWingLeft]): shown with [dsLayout] when it has wings. */
+    val dsWingLeft: Boolean get() = false
+    fun setDsWingLeft(left: Boolean) {}
 
     /** WILD PIN ([WildPins]): the PIN on GUIDE > HERE's and the HUD's wild rows; [wildPinSupported] = a game of its
      * slice ([com.pokedaisy.app.companion.data.WildPin.offered]). OFF hides every PIN. */
@@ -530,6 +533,16 @@ interface CompanionSettings {
     /** PANEL LOOK ([com.pokedaisy.app.Prefs.panelGlass]): GLASS, with a side panel in use. */
     val panelGlass: Boolean get() = false
     fun setPanelGlass(on: Boolean) {}
+
+    /**
+     * OVERWORLD ([com.pokedaisy.app.Prefs.overworld]): [key]'s value (the look, its details or the wings' pins) at a
+     * level (its own, or the one above's) and the level it comes from; null: no rows.
+     */
+    fun overworldAt(key: LayoutScopes.Key, level: LayoutScopes.Level): Pair<Int, LayoutScopes.Level>? = null
+    /** ... set at [layoutLevel] (null: that level follows the one above again), and the screen follows at once ... */
+    fun setOverworld(key: LayoutScopes.Key, v: Int?) {}
+    /** ... BOTH SCREENS offered: a game with two screens (a DS game). */
+    val overworldTwoScreens: Boolean get() = false
 
     /** COMPANION VIEW's WING ROOM ([com.pokedaisy.app.Prefs.wingRoom]): shown with [companionView] when its wings can
      * show ([wingsShown]), or with a DS LAYOUT that has wings. */

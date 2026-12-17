@@ -5,7 +5,7 @@
 // The wings arrange themselves: each detail weighs what it takes up (PARTY 5, MINIMAP 3, WILD HERE 2, the rest 1), and
 // the heaviest go first onto the lighter side. A detail the player moves to the other wing stays there (a pin); the
 // others stay put and only the fewest, smallest moves even the sides out again. BALANCE ALL AUTOMATICALLY lets go of
-// every pin. The Android app has the same ids, weights and rules in companion/OverworldLayout.kt.
+// every pin. The Android app has the same ids, weights and rules in companion/Overworld.kt.
 #pragma once
 
 #include <stdbool.h>

@@ -51,6 +51,28 @@ enum class FieldHudPart(val label: String) {
     PC(tk("PC")),
     BAG(tk("BAG")),
     WILD(tk("WILD POKéMON")),
+    /** Your money, a line in a small window by the steps left (OVERWORLD's MONEY detail). */
+    MONEY(tk("MONEY")),
+    /** Your badges and the time played, a line in the same window (OVERWORLD's TRAINER CARD detail). */
+    CARD(tk("TRAINER CARD")),
+    ;
+
+    companion object {
+        /** Parts that start switched off (kept as the ones turned on, field_hud_on): the rest start on. */
+        val OFF_AT_FIRST = setOf(MONEY, CARD)
+
+        /** The part that shows OVERWORLD's [d] in the HUD (the desktop's pd_hud_part_of_detail). */
+        fun of(d: OwDetail) = when (d) {
+            OwDetail.PARTY -> PARTY
+            OwDetail.MINIMAP -> MAP
+            OwDetail.REPEL -> REPEL
+            OwDetail.WILD -> WILD
+            OwDetail.BAG -> BAG
+            OwDetail.PC -> PC
+            OwDetail.MONEY -> MONEY
+            OwDetail.CARD -> CARD
+        }
+    }
 }
 
 /** The player's choices for the HUD (SETTINGS > HUD). */
@@ -58,7 +80,15 @@ data class FieldHudStyle(
     val layout: FieldHudLayout = FieldHudLayout.CORNERS,
     val look: FieldHudLook = FieldHudLook.GLASS,
     val size: FieldHudSize = FieldHudSize.NORMAL,
-    val hidden: Set<FieldHudPart> = emptySet(),
+    val hidden: Set<FieldHudPart> = FieldHudPart.OFF_AT_FIRST,
 ) {
     fun shows(part: FieldHudPart) = part !in hidden
+
+    /** OVERWORLD's details as these parts show them (a bit per [OwDetail]; POKé BALLS is the HUD's own). */
+    val details get() = OwDetail.entries.filter { shows(FieldHudPart.of(it)) }.fold(0) { a, d -> a or d.bit }
+
+    /** These parts with OVERWORLD's [details] (the desktop's pd_ow_to_hud): POKé BALLS stays as it is. */
+    fun withDetails(details: Int) = copy(
+        hidden = OwDetail.entries.fold(hidden) { h, d -> if (details and d.bit != 0) h - FieldHudPart.of(d) else h + FieldHudPart.of(d) },
+    )
 }

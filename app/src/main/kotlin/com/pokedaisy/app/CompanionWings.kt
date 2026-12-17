@@ -8,6 +8,7 @@ import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import com.pokedaisy.app.companion.CompanionView
 import com.pokedaisy.app.companion.CompanionViewLayout
@@ -54,11 +55,14 @@ class CompanionWings(
     private var companionOpen = false
     private var stretch = false
     private var wingRoom = com.pokedaisy.app.companion.WingRoom.AUTO
+    private var overworld: com.pokedaisy.app.companion.Overworld? = null
     private var frameW = 240
     private var frameH = 160
 
     private val views = HashMap<WingPane, View>()
     private var shown: ViewPlacement? = null
+    /** The strip under the game is up (it shows the money, badges and time, so OVERWORLD's wings leave them out). */
+    val barUnder = mutableStateOf(false)
     private var target: ViewPlacement? = null
     /** The layout last worked out, wings or none (null: off): where a change of layout eases from. */
     private var laid: ViewPlacement? = null
@@ -79,10 +83,12 @@ class CompanionWings(
     /** What the layout depends on; [animate] eases into the new one. */
     fun update(
         view: CompanionView, battle: Boolean, companionOpen: Boolean, frameW: Int, frameH: Int,
-        stretch: Boolean, wingRoom: com.pokedaisy.app.companion.WingRoom, animate: Boolean = true,
+        stretch: Boolean, wingRoom: com.pokedaisy.app.companion.WingRoom,
+        overworld: com.pokedaisy.app.companion.Overworld? = null, animate: Boolean = true,
     ) {
         if (view == this.view && battle == this.battle && companionOpen == this.companionOpen && frameW == this.frameW &&
-            frameH == this.frameH && stretch == this.stretch && wingRoom == this.wingRoom) return
+            frameH == this.frameH && stretch == this.stretch && wingRoom == this.wingRoom && overworld == this.overworld) return
+        this.overworld = overworld
         this.view = view
         this.battle = battle
         this.companionOpen = companionOpen
@@ -99,7 +105,7 @@ class CompanionWings(
         val w = root.width
         val h = root.height
         if (w <= 0 || h <= 0) return null
-        return CompanionViewLayout.layout(view, ViewState(w, h, frameW, frameH, open, battle, wingRoom = wingRoom, stretch = stretch))
+        return CompanionViewLayout.layout(view, ViewState(w, h, frameW, frameH, open, battle, wingRoom = wingRoom, stretch = stretch, overworld = overworld))
     }
 
     /** The FIELD HUD may show over the game: false while the wings are up (they show the party already). */
@@ -145,6 +151,7 @@ class CompanionWings(
     /** No wings: their views gone, the game's margins back to the stage's. */
     private fun clear() {
         shown = null
+        barUnder.value = false
         for (v in views.values) v.visibility = View.GONE
         if (ownMargins) {
             ownMargins = false
@@ -154,6 +161,7 @@ class CompanionWings(
 
     private fun show(p: ViewPlacement) {
         shown = p
+        barUnder.value = !p.bottom.empty
         ownMargins = true
         setMargins(p.game, root.width, root.height)
         place(WingPane.LEFT, p.left)

@@ -274,6 +274,8 @@ class PokeDaisyActivity : Activity() {
     private val dsWindowManual = androidx.compose.runtime.mutableStateOf(false)
     private val hudOn = androidx.compose.runtime.mutableStateOf(true)
     private val hudStyle = androidx.compose.runtime.mutableStateOf(com.pokedaisy.app.companion.FieldHudStyle())
+    /** OVERWORLD's WINGS off a battle: the details each wing shows (null: the wings show as COMPANION VIEW has them). */
+    private val owWings = androidx.compose.runtime.mutableStateOf<com.pokedaisy.app.companion.OwSplit.Split?>(null)
     /** The QUICK MENU (companion.ui.QuickMenu, the QUICK MENU hotkey) and the actions it shows (SETTINGS > QUICK MENU). */
     private val quickMenu = com.pokedaisy.app.companion.ui.QuickMenuState().also { q ->
         q.onRun = { runQuickAction(it) }
@@ -2084,6 +2086,11 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).dsLayout = layout
             runOnUiThread { syncGameScreen() }
         }
+        override val dsWingLeft get() = Prefs(this@PokeDaisyActivity).dsWingLeft
+        override fun setDsWingLeft(left: Boolean) {
+            Prefs(this@PokeDaisyActivity).dsWingLeft = left
+            runOnUiThread { syncGameScreen() }
+        }
         override val wildPinSupported get() = telemetry.snapshot.value.let { !it.unsupported && com.pokedaisy.app.companion.data.WildPin.offered(it.guideTables) }
         override val levelCapSupported get() = telemetry.snapshot.value.let { !it.unsupported && it.guideTables != null }
         override val nuzlockeSupported get() = telemetry.snapshot.value.let { !it.unsupported && com.pokedaisy.app.companion.Nuzlocke.supports(it.game) }
@@ -2264,8 +2271,8 @@ class PokeDaisyActivity : Activity() {
         }
         override val fieldHud get() = Prefs(this@PokeDaisyActivity).fieldHud
         override fun setFieldHud(on: Boolean) {
-            Prefs(this@PokeDaisyActivity).fieldHud = on
-            runOnUiThread { syncGameScreen() }
+            Prefs(this@PokeDaisyActivity).fieldHud = on // Global's OVERWORLD follows
+            runOnUiThread { syncGameScreen(); syncWings() }
         }
         override val battleButtons get() = Prefs(this@PokeDaisyActivity).battleButtons
         override fun setBattleButtons(on: Boolean) {
@@ -2274,8 +2281,8 @@ class PokeDaisyActivity : Activity() {
         }
         override val fieldHudStyle get() = Prefs(this@PokeDaisyActivity).fieldHudStyle
         override fun setFieldHudStyle(style: com.pokedaisy.app.companion.FieldHudStyle) {
-            Prefs(this@PokeDaisyActivity).fieldHudStyle = style
-            runOnUiThread { syncGameScreen() }
+            Prefs(this@PokeDaisyActivity).fieldHudStyle = style // Global's OVERWORLD details follow
+            runOnUiThread { syncGameScreen(); syncWings() }
         }
         override val quickMenuActions get() = Prefs(this@PokeDaisyActivity).quickMenuActions
         override fun setQuickMenuActions(actions: Set<com.pokedaisy.app.companion.QuickAction>) {
@@ -2442,6 +2449,13 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).panelGlass = on
             runOnUiThread { if (::sidePanel.isInitialized) sidePanel.refreshOpens(); syncWings() }
         }
+        override fun overworldAt(key: com.pokedaisy.app.companion.LayoutScopes.Key, level: com.pokedaisy.app.companion.LayoutScopes.Level) =
+            Prefs(this@PokeDaisyActivity).overworldAt(key, level, this@PokeDaisyActivity.layoutWhere)
+        override fun setOverworld(key: com.pokedaisy.app.companion.LayoutScopes.Key, v: Int?) {
+            Prefs(this@PokeDaisyActivity).setOverworldAt(key, layoutLevel, this@PokeDaisyActivity.layoutWhere, v)
+            runOnUiThread { syncGameScreen(); syncWings() }
+        }
+        override val overworldTwoScreens get() = romIsNds
         override val wingRoom get() = Prefs(this@PokeDaisyActivity).wingRoom
         override val wingsShown get() = wingsCanShow()
         override fun setWingRoom(room: com.pokedaisy.app.companion.WingRoom) {
@@ -2769,7 +2783,20 @@ class PokeDaisyActivity : Activity() {
         // COMPANION VIEW's wings: right above the game, under the HUD, the touch controls and the companion.
         companionWings = CompanionWings(root, view, view, playClick) { pane ->
             val snap by telemetry.snapshot.collectAsState()
-            com.pokedaisy.app.companion.ui.CompanionWingPane(pane, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() })
+            val split = owWings.value
+            val bar = ::companionWings.isInitialized && companionWings.barUnder.value
+            val details = when {
+                split == null || snap.inBattle -> null
+                pane == com.pokedaisy.app.companion.ui.WingPane.LEFT -> split.left
+                pane == com.pokedaisy.app.companion.ui.WingPane.RIGHT -> split.right
+                else -> null
+            }?.let { ds -> // the strip under the game shows the money, badges and time already, as on the desktop
+                if (bar) ds.filter { it != com.pokedaisy.app.companion.OwDetail.MONEY && it != com.pokedaisy.app.companion.OwDetail.CARD } else ds
+            }
+            com.pokedaisy.app.companion.ui.CompanionWingPane(
+                pane, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() },
+                details = details, onMove = ::moveWingDetail,
+            )
         }.also { it.onHud = { allowed -> hudUnderWings.value = !allowed } }
         sidePanel = SidePanel(root, view, touchControls, Prefs(this), panelBack, panelKeys, playClick, under = fieldHud, onWindow = ::onCompanionWindow, onSide = { syncWings() }, companion = {
             val snap by telemetry.snapshot.collectAsState()
@@ -4377,8 +4404,10 @@ class PokeDaisyActivity : Activity() {
         statusBar.visibility = if (prefs.statusBar && !prefs.statusBarOnCompanion) View.VISIBLE else View.GONE
         performance.visibility = if (prefs.showPerformance) View.VISIBLE else View.GONE
         performanceShown.value = prefs.showPerformance
-        hudOn.value = prefs.fieldHud
-        hudStyle.value = prefs.fieldHudStyle
+        // The HUD as this game's OVERWORLD has it (the HUD's own switch and parts are Global's OVERWORLD).
+        val (hudShown, style) = prefs.fieldHudFor(layoutWhere)
+        hudOn.value = hudShown
+        hudStyle.value = style
         quickShown.value = prefs.quickMenuActions
         battleButtonsOn.value = prefs.battleButtons
         battleCardsOn.value = prefs.companionViewFor(layoutWhere) == com.pokedaisy.app.companion.CompanionView.FULL_SCREEN
@@ -4456,10 +4485,28 @@ class PokeDaisyActivity : Activity() {
         companionWings.active = wingsCanShow() && !debugMirror && !companionOverGame.value &&
             !(::sidePanel.isInitialized && sidePanel.solidOpen)
         val gb = romIsGameBoy
+        val ow = com.pokedaisy.app.companion.Overworld.inUse(
+            prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutWhere), twoScreens = false,
+        )
+        owWings.value = if (ow != com.pokedaisy.app.companion.Overworld.WINGS) null else com.pokedaisy.app.companion.OwSplit.split(
+            prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS, layoutWhere),
+            prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OW_SIDES, layoutWhere),
+        )
         companionWings.update(
             prefs.companionViewFor(layoutWhere), wingsBattle, ::sidePanel.isInitialized && sidePanel.windowOpen,
-            if (gb) 160 else 240, if (gb) 144 else 160, prefs.gameAspect == GameAspect.STRETCH, prefs.wingRoom,
+            if (gb) 160 else 240, if (gb) 144 else 160, prefs.gameAspect == GameAspect.STRETCH, prefs.wingRoom, ow,
         )
+    }
+
+    /** A wing's detail dragged across to the other wing: it stays there, at LAYOUT FOR's level. */
+    private fun moveWingDetail(d: com.pokedaisy.app.companion.OwDetail, side: com.pokedaisy.app.companion.OwSide) {
+        runOnUiThread {
+            val prefs = Prefs(this)
+            val key = com.pokedaisy.app.companion.LayoutScopes.Key.OW_SIDES
+            val sides = prefs.overworldAt(key, layoutLevel, layoutWhere).first
+            prefs.setOverworldAt(key, layoutLevel, layoutWhere, com.pokedaisy.app.companion.OwSplit.move(sides, d, side))
+            syncWings()
+        }
     }
 
     /** SETTINGS > COMPANION VIEW or the DISPLAY LAYOUT hotkey picked [v] (null: FOLLOW ... AGAIN): saved at [level]
@@ -4537,7 +4584,7 @@ class PokeDaisyActivity : Activity() {
         dsWing.value = wing
         val room = Prefs(this).wingRoom
         val pieces = com.pokedaisy.app.companion.DsPieces.game(romCode)
-        stage.dsArrange = if (on) dsArranger(layout, fill, beside, room, pieces) else null
+        stage.dsArrange = if (on) dsArranger(layout, fill, beside, room, pieces, Prefs(this).dsWingLeft) else null
         // The wings: the companion's panels (TOUCH IN WING, WINGS) and TOUCH PIECES' touch screen.
         dsWingsView.game = pieces
         dsWingsView.visibility = if (on && (layout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
@@ -4570,16 +4617,17 @@ class PokeDaisyActivity : Activity() {
         view.post { view.reportGamePixel() }
     }
 
-    /** One arranger per (layout, fill, grown beside, WING ROOM, pieces): the stage lays out again only when it changes. */
+    /** One arranger per (layout, fill, grown beside, WING ROOM, pieces, DS WING SIDE): the stage lays out again only when
+     * it changes. */
     private var dsArrangerKey: List<Any?>? = null
     private var dsArrangerFn: ((Int, Int) -> com.pokedaisy.app.companion.DsArrangement)? = null
     private fun dsArranger(
         layout: com.pokedaisy.app.companion.DsLayout, fill: Boolean, beside: Boolean,
-        room: com.pokedaisy.app.companion.WingRoom, pieces: com.pokedaisy.app.companion.DsPieceGame?,
+        room: com.pokedaisy.app.companion.WingRoom, pieces: com.pokedaisy.app.companion.DsPieceGame?, wingLeft: Boolean,
     ): (Int, Int) -> com.pokedaisy.app.companion.DsArrangement {
-        val key = listOf(layout, fill, beside, room, pieces)
+        val key = listOf(layout, fill, beside, room, pieces, wingLeft)
         dsArrangerFn?.takeIf { dsArrangerKey == key }?.let { return it }
-        val fn = { w: Int, h: Int -> com.pokedaisy.app.companion.DsLayouts.arrange(layout, w, h, fill, beside, room, pieces) }
+        val fn = { w: Int, h: Int -> com.pokedaisy.app.companion.DsLayouts.arrange(layout, w, h, fill, beside, room, pieces, wingLeft) }
         dsArrangerKey = key
         dsArrangerFn = fn
         return fn

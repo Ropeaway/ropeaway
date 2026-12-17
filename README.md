@@ -1059,6 +1059,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   and `TRAINER CARD`, also in the HUD). The wings share the details by weight, the party heaviest; drag one to the
   other wing (or press Left or Right on its row) to keep it there, and `BALANCE ALL AUTOMATICALLY` lets them all go.
   Battles keep `COMPANION VIEW`'s look.
+- **OVERWORLD** on Android too, with the same rows, words and ids as the desktop: the four looks, `DETAILS` and
+  `BALANCE ALL AUTOMATICALLY`, kept per level by `LAYOUT FOR`. In `WINGS` a finger drags a detail to the other wing;
+  on the `OVERWORLD DETAILS` page a tap steps a detail through off, shown and kept on the other wing. The HUD gains
+  `MONEY` and `TRAINER CARD`. `WINGS` from `COMPANION VIEW` moves over once. **DS WING SIDE** comes over from the
+  desktop: `TOUCH LEFT` turns `TOUCH IN WING`, `WINGS` and `TOUCH PIECES` round.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `GAME ONLY`, `WINGS` and `FULL SCREEN`: the game stays full screen in a battle and two cards in the look come up over its
   edges (or in the side bars when they're wide enough), the foe's (name, level, HP rope, kinds, a wild one's catch
   chance) and your moves' (`Strong`, `Weak` or `No effect` against it). `R3` puts them away for that battle.

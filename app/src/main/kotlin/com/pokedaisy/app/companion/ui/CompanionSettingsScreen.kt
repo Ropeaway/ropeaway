@@ -56,7 +56,7 @@ internal val STATUS_BAR_PLACES = listOf(tk("OFF"), tk("GAME"), tk("COMPANION"))
 
 internal fun statusBarLabel(on: Boolean, onCompanion: Boolean) = STATUS_BAR_PLACES[if (!on) 0 else if (onCompanion) 2 else 1]
 
-internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), CHEATS(tk("CHEATS")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")), POWER(tk("EDIT PROFILES")) }
+internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), CHEATS(tk("CHEATS")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")), POWER(tk("EDIT PROFILES")), OVERWORLD(tk("OVERWORLD DETAILS")) }
 
 /** Where BACK from a page goes: SHADERS opens from DISPLAY OPTIONS, the rest from HOME. */
 internal val Page.parent: Page get() = if (this == Page.SHADERS) Page.DISPLAY else Page.HOME
@@ -256,6 +256,7 @@ fun CompanionSettingsScreen(
                         }
                     } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     Page.SHADERS -> shaderRows(settings) { tick++ } + SettingRow(tk("CANCEL"), null) { page = Page.DISPLAY }
+                    Page.OVERWORLD -> overworldDetailRows(settings) { tick++ } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     Page.FIELD_HUD -> fieldHudRows(
                         settings.fieldHud, settings.fieldHudStyle,
                         setOn = { settings.setFieldHud(it); tick++ },
@@ -558,6 +559,92 @@ private fun companionViewRows(s: CompanionSettings, changed: () -> Unit, select:
                 subtitle = "Let go of this level's own COMPANION VIEW") { s.followAboveAgain(); changed() }
         },
     ) + opensRows(s, level, changed, select)
+}
+
+/**
+ * OVERWORLD's rows: the look at LAYOUT FOR's level with where it is set, FOLLOW ... AGAIN while the level has its own,
+ * and DETAILS (how many are on), which opens OVERWORLD DETAILS. The desktop's SETTINGS has the same rows
+ * (3ds/core/pd_ui_settings.c, linux/main.c ROW_OVERWORLD).
+ */
+private fun overworldRows(s: CompanionSettings, changed: () -> Unit, navigate: (Page) -> Unit, select: (Selector) -> Unit): List<SettingRow> {
+    val key = com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD
+    val where = s.layoutWhere ?: com.pokedaisy.app.companion.LayoutScopes.Where.GLOBAL
+    val level = if (com.pokedaisy.app.companion.LayoutScopes.there(s.layoutLevel, where)) s.layoutLevel
+    else com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL
+    val (v, at) = s.overworldAt(key, level) ?: return emptyList()
+    val (used, usedFrom) = s.overworldAt(key, com.pokedaisy.app.companion.LayoutScopes.Level.GAME) ?: (v to at)
+    fun name(l: com.pokedaisy.app.companion.LayoutScopes.Level) = com.pokedaisy.app.companion.LayoutScopes.levelName(l, where)
+    val shown = com.pokedaisy.app.companion.Overworld.of(v)
+    val subtitle = when {
+        s.layoutWhere == null -> "What shows while you walk"
+        usedFrom.ordinal > level.ordinal -> "Set at ${name(at)}. In use: ${name(usedFrom)}, ${com.pokedaisy.app.companion.Overworld.of(used).label}"
+        else -> "Set at ${name(at)}"
+    }
+    val offered = com.pokedaisy.app.companion.Overworld.entries.filter { com.pokedaisy.app.companion.Overworld.offered(it, s.overworldTwoScreens) }
+    val details = s.overworldAt(com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS, level)?.first ?: 0
+    return listOfNotNull(
+        SettingRow(tk("OVERWORLD"), shown.label, labelBadge = NewFeatures.badge(NewFeatures.OVERWORLD), subtitle = subtitle) {
+            select(Selector(
+                tk("OVERWORLD"), offered.map { it.label }, shown.label,
+                detail = { l -> offered.firstOrNull { it.label == l }?.subtitle },
+            ) { l -> s.setOverworld(key, offered.first { it.label == l }.id) })
+        },
+        SettingRow(
+            "FOLLOW ${name(com.pokedaisy.app.companion.LayoutScopes.above(level, where, key))} AGAIN", null,
+            subtitle = "Let go of this level's own OVERWORLD",
+        ) { s.setOverworld(key, null); changed() }.takeIf { level != com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL && at == level },
+        SettingRow(
+            tk("DETAILS"), "${Integer.bitCount(details)} ${tr("ON")}", opensPage = true,
+            subtitle = "Which details show, and on which wing",
+        ) { navigate(Page.OVERWORLD) },
+    )
+}
+
+/**
+ * OVERWORLD DETAILS: each detail OFF or the wing it's on (KEPT: it stays there). A tap steps OFF, shown, kept on the
+ * other wing, OFF (the desktop's ROW_OW_DETAIL0 rows); BALANCE ALL AUTOMATICALLY lets every kept one go.
+ */
+internal fun overworldDetailRows(s: CompanionSettings, changed: () -> Unit): List<SettingRow> {
+    val dKey = com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS
+    val sKey = com.pokedaisy.app.companion.LayoutScopes.Key.OW_SIDES
+    val where = s.layoutWhere ?: com.pokedaisy.app.companion.LayoutScopes.Where.GLOBAL
+    val level = if (com.pokedaisy.app.companion.LayoutScopes.there(s.layoutLevel, where)) s.layoutLevel
+    else com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL
+    val details = s.overworldAt(dKey, level)?.first ?: return emptyList()
+    val sides = s.overworldAt(sKey, level)?.first ?: 0
+    val split = com.pokedaisy.app.companion.OwSplit.split(details, sides)
+    fun wingName(side: com.pokedaisy.app.companion.OwSide) = if (side == com.pokedaisy.app.companion.OwSide.LEFT) tk("LEFT") else tk("RIGHT")
+    val rows = com.pokedaisy.app.companion.OwDetail.entries.map { d ->
+        val on = details and d.bit != 0
+        val kept = com.pokedaisy.app.companion.OwSplit.sideOf(sides, d)
+        val wing = split.sideOf(d)
+        val value = when {
+            !on -> tk("OFF")
+            kept != com.pokedaisy.app.companion.OwSide.AUTO -> "${tr(wingName(wing))}, ${tr("KEPT")}"
+            else -> wingName(wing)
+        }
+        SettingRow(d.label, value) {
+            when {
+                !on -> {
+                    s.setOverworld(sKey, com.pokedaisy.app.companion.OwSplit.withSide(sides, d, com.pokedaisy.app.companion.OwSide.AUTO))
+                    s.setOverworld(dKey, details or d.bit)
+                }
+                kept == com.pokedaisy.app.companion.OwSide.AUTO -> {
+                    val other = if (wing == com.pokedaisy.app.companion.OwSide.LEFT) com.pokedaisy.app.companion.OwSide.RIGHT else com.pokedaisy.app.companion.OwSide.LEFT
+                    s.setOverworld(sKey, com.pokedaisy.app.companion.OwSplit.move(sides, d, other))
+                }
+                else -> {
+                    s.setOverworld(sKey, com.pokedaisy.app.companion.OwSplit.withSide(sides, d, com.pokedaisy.app.companion.OwSide.AUTO))
+                    s.setOverworld(dKey, details and d.bit.inv())
+                }
+            }
+            changed()
+        }
+    }
+    val balance = SettingRow(tk("BALANCE ALL AUTOMATICALLY"), null, subtitle = "Pick a detail again to keep it on the other wing") {
+        s.setOverworld(sKey, com.pokedaisy.app.companion.OwSplit.BALANCE_ALL); changed()
+    }.takeIf { com.pokedaisy.app.companion.OwSplit.anyPinned(details, sides) }
+    return rows + listOfNotNull(balance)
 }
 
 /** COMPANION OPENS AS' value as its row names it: AUTO's with what AUTO picks ("AUTO: SIDE PANEL, RIGHT"). */
@@ -866,6 +953,15 @@ private fun homeRows(
                 })
             }
         },
+        // DS WING SIDE (the desktop's row): the touch screen, the party or the left half in the left wing.
+        s.dsLayout?.takeIf { it.hasWingSide }?.let {
+            SettingRow(
+                tk("DS WING SIDE"), if (s.dsWingLeft) tk("TOUCH LEFT") else tk("TOUCH RIGHT"),
+                labelBadge = NewFeatures.badge(NewFeatures.OVERWORLD), subtitle = "Which wing the touch screen goes in",
+            ) { s.setDsWingLeft(!s.dsWingLeft); changed() }
+        },
+        // OVERWORLD: what shows while you walk (the game alone, the HUD's details, the wings), and which details.
+        *overworldRows(s, changed, navigate, select).toTypedArray<SettingRow?>(),
         // The party, a minimap, the balls and BAG / WILD over the game on the field: its own page (layout, look, size, parts).
         SettingRow(tk("HUD"), onOff(s.fieldHud), labelBadge = NewFeatures.badge(NewFeatures.HUD), opensPage = true, subtitle = "Party, minimap and bag over the game") { navigate(Page.FIELD_HUD) },
         // One screen: FIGHT, POKéMON and RUN in the room beside a battle (BattleButtons).
