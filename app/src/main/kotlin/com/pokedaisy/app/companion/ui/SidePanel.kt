@@ -65,7 +65,8 @@ private const val SIDE_PANEL_MIN_WIDTH_DP = 500f
 fun SidePanelCompanion(compactText: Boolean = false, content: @Composable () -> Unit) {
     BoxWithConstraints {
         val outer = LocalDensity.current
-        val d = sidePanelDensity(constraints.maxWidth, constraints.maxHeight)
+        // UI SIZE ON TV while docked (companion.Docked).
+        val d = (sidePanelDensity(constraints.maxWidth, constraints.maxHeight) * com.pokedaisy.app.companion.Docked.uiScale).coerceAtLeast(1f)
         CompositionLocalProvider(
             LocalDensity provides Density(d, outer.fontScale),
             // A big screen ([compactText]): the main text a step smaller ([LocalTextStep]).

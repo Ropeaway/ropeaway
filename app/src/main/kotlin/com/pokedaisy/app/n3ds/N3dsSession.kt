@@ -157,6 +157,10 @@ class N3dsSession(
     // ---- input ---------------------------------------------------------------------------------------------------
 
     @Volatile private var hatBits = 0
+    /** The 3DS touch screen's own pixels, the stylus's (companion.Stylus). */
+    private val STYLUS_W = 320
+    private val STYLUS_H = 240
+
     @Volatile private var stickX = 0f
     @Volatile private var stickY = 0f
 
@@ -215,6 +219,16 @@ class N3dsSession(
             else -> return
         }
         N3dsNative.touch(which, e.x.toInt(), e.y.toInt(), action)
+    }
+
+    /** DOCKED's controller stylus on the touch screen at ([x], [y]) of its 320 x 240 pixels ([action] as [touch]'s), on
+     * the touch screen's own surface (none when Azahar draws both screens on one: false then). */
+    fun stylusTouch(x: Int, y: Int, action: Int): Boolean {
+        if (!started || oneSurface || touchView.width <= 0 || touchView.height <= 0) return false
+        val vx = ((x + 0.5f) * touchView.width / STYLUS_W).toInt()
+        val vy = ((y + 0.5f) * touchView.height / STYLUS_H).toInt()
+        N3dsNative.touch(1, vx, vy, action)
+        return true
     }
 
     /** A finger left down on the touch screen when it went away would stay down in the game. */

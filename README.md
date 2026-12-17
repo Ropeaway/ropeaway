@@ -1017,6 +1017,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   with), and in every DS game the right stick moves a stylus pointer over the touch screen, floating it in where the
   layout hides it, with R3 to tap and drag. Docked, `UI SIZE` has its own pick for the TV (`LARGE` to begin with) and
   `TV SAFE AREA` keeps everything clear of a TV's cropped edges.
+- **DOCKED** on Android (`SETTINGS` > `SCREEN` on both screens): `AUTO` turns it on when the game is on a TV or monitor
+  (plugged in, a USB-C dock or cast to) and a controller is connected. A docked DS game then plays whole on the TV with
+  `DS LAYOUT ON TV` (`WINGS` to begin with) while the phone keeps the companion, a 3DS game on a TV takes `3DS LAYOUT ON
+  TV` (`ONE SCREEN`), `UI SIZE ON TV` (`LARGE` to begin with) sizes the wings, HUD and side panel, and the right stick
+  moves a stylus pointer with R3 to tap and drag. R3 taps only while the pointer shows, so a stylus tap never switches
+  the layout.
 - **SWITCH GAME and instant resume** on the desktop host: `RESUME GAMES` is `ASK` (the old `ON`), `INSTANT` (straight
   back to the frame you left, no question) or `OFF`; the `GAME` menu's `SWITCH GAME` (also a `HOTKEYS` action) lists
   the six games played last and hops to one, keeping the game you leave exactly where it was.

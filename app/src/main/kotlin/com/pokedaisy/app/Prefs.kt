@@ -657,6 +657,35 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = com.pokedaisy.app.n3ds.N3dsScreenLayout.of(p.getInt("n3ds_layout", com.pokedaisy.app.n3ds.N3dsScreenLayout.DEFAULT.id))
         set(v) = p.edit().putInt("n3ds_layout", v.id).apply()
 
+    /** SETTINGS > SCREEN > DOCKED ([com.pokedaisy.app.companion.DockedSetting], the desktop's numbers): AUTO, ON, OFF. */
+    var docked: com.pokedaisy.app.companion.DockedSetting
+        get() = com.pokedaisy.app.companion.DockedSetting.of(p.getInt("docked", 0))
+        set(v) = p.edit().putInt("docked", v.id).apply()
+
+    /** UI SIZE ON TV ([com.pokedaisy.app.companion.UiSizeTv]): the companion's size while docked, LARGE to begin with. */
+    var uiSizeTv: com.pokedaisy.app.companion.UiSizeTv
+        get() = com.pokedaisy.app.companion.UiSizeTv.of(p.getInt("ui_size_docked", com.pokedaisy.app.companion.UiSizeTv.LARGE.id))
+        set(v) = p.edit().putInt("ui_size_docked", v.id).apply()
+
+    /** DS LAYOUT ON TV: DOCKED's own DS LAYOUT, so the TV and the handheld each keep their pick (the desktop's
+     * dockedlayout); WINGS to begin with, the top screen as large as it goes, the touch screen when the game wants it. */
+    var dsLayoutTv: com.pokedaisy.app.companion.DsLayout
+        get() = com.pokedaisy.app.companion.DsLayout.of(p.getInt("ds_layout_docked", com.pokedaisy.app.companion.DsLayout.WINGS.id))
+        set(v) = p.edit().putInt("ds_layout_docked", v.id).apply()
+
+    /** 3DS LAYOUT ON TV: DOCKED's own 3DS LAYOUT (the desktop's dockedlayout), ONE SCREEN to begin with. */
+    var n3dsLayoutTv: com.pokedaisy.app.n3ds.N3dsScreenLayout
+        get() = com.pokedaisy.app.n3ds.N3dsScreenLayout.of(p.getInt("n3ds_layout_docked", com.pokedaisy.app.n3ds.N3dsScreenLayout.ONE_SCREEN.id))
+        set(v) = p.edit().putInt("n3ds_layout_docked", v.id).apply()
+
+    /** DS LAYOUT, or DS LAYOUT ON TV while [docked]. */
+    fun dsLayoutFor(docked: Boolean) = if (docked) dsLayoutTv else dsLayout
+    fun setDsLayoutFor(docked: Boolean, v: com.pokedaisy.app.companion.DsLayout) { if (docked) dsLayoutTv = v else dsLayout = v }
+
+    /** 3DS LAYOUT, or 3DS LAYOUT ON TV while [docked]. */
+    fun n3dsLayoutFor(docked: Boolean) = if (docked) n3dsLayoutTv else n3dsLayout
+    fun setN3dsLayoutFor(docked: Boolean, v: com.pokedaisy.app.n3ds.N3dsScreenLayout) { if (docked) n3dsLayoutTv = v else n3dsLayout = v }
+
     /** SCREEN > TOUCH GROWS: how a tap grows DS LAYOUT TOUCH IN WING's touch screen: false OVER THE GAME (the floating
      * touch window, the default), true BESIDE THE GAME (the game a little smaller, the touch screen larger beside it). */
     var dsTouchGrowsBeside: Boolean
