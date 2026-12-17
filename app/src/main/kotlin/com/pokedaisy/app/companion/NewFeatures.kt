@@ -333,6 +333,10 @@ object NewFeatures {
      * and its DETAILS, balanced across the wings. The tag sits on OVERWORLD (the desktop's PD_NEW_OVERWORLD, "overworld"). */
     const val OVERWORLD = "overworld"
 
+    /** BATTLE ([Battle]): BATTLE WINGS with their details dragged between the wings, FULL SCREEN CARDS in four of six
+     * places, SAME AS OVERWORLD. The tag sits on BATTLE (the desktop's PD_NEW_BATTLE, "battle"). */
+    const val BATTLE = "battle"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -389,6 +393,7 @@ object NewFeatures {
         LAYOUT_SCOPES,
         OPENS_AS,
         OVERWORLD,
+        BATTLE,
     )
 
     private const val DAYS = 7

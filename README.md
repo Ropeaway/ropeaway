@@ -1076,6 +1076,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   to the wings, the rest to `SAME AS OVERWORLD`) and stays only for PC fan games. `R3`'s tap switches `OVERWORLD`
   between `WINGS` and `SINGLE SCREEN WITH DETAILS`, or in a battle `BATTLE` between its wings and cards, and a hold
   opens that setting's picker.
+- **BATTLE** on Android too, with the same rows, words and ids as the desktop: `BATTLE WINGS` with `BATTLE DETAILS`
+  dragged between the wings, `FULL SCREEN CARDS` (the four DS style cards on GBA and Game Boy games too, dragged to
+  any of six places, their buttons pressing the game's own) with `CARD PLACES`, and `SAME AS OVERWORLD`, kept per level
+  by `LAYOUT FOR`. DS games get the battle wings in `DS LAYOUT` `WINGS`, and the cards in `ONE SCREEN`. The old two card
+  design is gone; `COMPANION VIEW` moved over once and stays only for PC fan games. `R3`'s tap and hold work as on the
+  desktop.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `GAME ONLY`, `WINGS` and `FULL SCREEN`: the game stays full screen in a battle and two cards in the look come up over its
   edges (or in the side bars when they're wide enough), the foe's (name, level, HP rope, kinds, a wild one's catch
   chance) and your moves' (`Strong`, `Weak` or `No effect` against it). `R3` puts them away for that battle.

@@ -139,8 +139,10 @@ data class ViewState(
     val opensAs: OpensAs = OpensAs.OVERLAY,
     /** PANEL LOOK: GLASS (a side panel see-through over the game, which keeps its place). */
     val panelGlass: Boolean = false,
-    /** OVERWORLD in use: what shows off a battle (null: COMPANION VIEW decides, as before). A battle keeps the view's. */
+    /** OVERWORLD in use: what shows off a battle (null: COMPANION VIEW decides, as before). */
     val overworld: Overworld? = null,
+    /** BATTLE in use: what shows in a battle (null: COMPANION VIEW decides, as fan games still do). */
+    val battleLook: Battle? = null,
 )
 
 /** The edge the open companion comes in from. */
@@ -173,7 +175,7 @@ data class ViewPlacement(
     val companionFrom: ViewFrom = ViewFrom.MIDDLE,
     /** COMPANION OPENS AS > SECOND SCREEN: the companion is on the other screen, all the time. */
     val companionSecond: Boolean = false,
-    /** FULL SCREEN: the battle cards show. */
+    /** FULL SCREEN CARDS (or COMPANION VIEW's FULL SCREEN): the battle cards show. */
     val cards: Boolean = false,
 ) {
     /** Any wing or strip on screen. */
@@ -260,8 +262,11 @@ object CompanionViewLayout {
         val upright = s.screenH > s.screenW
         // Held upright the companion sits under the game, whatever the setting says (but on the second screen).
         if (upright && s.opensAs != OpensAs.SECOND_SCREEN) {
-            // No wings upright: OVERWORLD's WINGS shows the game with its details over it.
-            val shown = s.copy(overworld = s.overworld?.let { if (it == Overworld.WINGS) Overworld.DETAILS else it })
+            // No wings upright: OVERWORLD's WINGS shows the game with its details over it, BATTLE WINGS as the field.
+            val shown = s.copy(
+                overworld = s.overworld?.let { if (it == Overworld.WINGS) Overworld.DETAILS else it },
+                battleLook = s.battleLook?.let { if (it == Battle.WINGS) Battle.SAME else it },
+            )
             return if (s.companionOpen) underGame(s) else closed(CompanionView.WINDOW, shown)
         }
         val p = closed(view, s).copy(companionSecond = s.opensAs == OpensAs.SECOND_SCREEN)
@@ -276,8 +281,17 @@ object CompanionViewLayout {
         }
     }
 
-    // What shows while the companion is closed: OVERWORLD's off a battle, else VIEW's game, wings and cards.
+    // What shows while the companion is closed: BATTLE's in a battle, OVERWORLD's off one, else VIEW's game, wings and
+    // cards (the desktop's closed()).
     private fun closed(view: CompanionView, s: ViewState): ViewPlacement {
+        val bt = s.battleLook
+        if (bt != null && s.battle) return when (bt) {
+            Battle.WINGS -> wings(s)
+            // The game never moves; four cards come up over it, each in its place.
+            Battle.CARDS -> full(s).copy(cards = !s.cardsHidden)
+            // SAME AS OVERWORLD: the battle looks like the field.
+            Battle.SAME -> closed(view, s.copy(battle = false))
+        }
         val ow = s.overworld
         if (ow != null && !s.battle) return (if (ow == Overworld.WINGS) wings(s) else full(s)).copy(hud = ow.hud)
         return closedView(view, s)

@@ -15,6 +15,7 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     init {
         if (!p.getBoolean("opens_moved", false)) moveOpens()
         if (!p.getBoolean("overworld_moved", false)) moveOverworld()
+        if (!p.getBoolean("battle_moved", false)) moveBattle()
     }
 
     var lastRomPath: String?
@@ -904,6 +905,81 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
             e.putInt("overworld_details", com.pokedaisy.app.companion.FieldHudStyle(hidden = hudHidden()).details)
         }
         e.putBoolean("overworld_moved", true).apply()
+    }
+
+    /**
+     * SETTINGS > BATTLE, Global's ([com.pokedaisy.app.companion.Battle] by id): what shows around the game in a battle.
+     * BATTLE WINGS' details ([battleDetails]) and pins ([battleSides]) and FULL SCREEN CARDS' places ([battleCards]) go
+     * with it; a profile's or a game's own are LAYOUT FOR's (battle_<id>, battle_details_<id>, ...).
+     */
+    var battle: Int
+        get() = com.pokedaisy.app.companion.Battle.of(p.getInt("battle", com.pokedaisy.app.companion.Battle.DEFAULT.id)).id
+        set(v) = p.edit().putInt("battle", com.pokedaisy.app.companion.Battle.of(v).id).apply()
+
+    var battleDetails: Int
+        get() = p.getInt("battle_details", com.pokedaisy.app.companion.BtDetail.DEFAULT) and com.pokedaisy.app.companion.BtDetail.ALL
+        set(v) = p.edit().putInt("battle_details", v and com.pokedaisy.app.companion.BtDetail.ALL).apply()
+
+    var battleSides: Int
+        get() = p.getInt("battle_sides", 0) and (com.pokedaisy.app.companion.BtDetail.SIDES_COUNT - 1)
+        set(v) = p.edit().putInt("battle_sides", v and (com.pokedaisy.app.companion.BtDetail.SIDES_COUNT - 1)).apply()
+
+    var battleCards: Int
+        get() = p.getInt("battle_cards", 0).takeIf { it in 0 until com.pokedaisy.app.companion.BtCards.COUNT } ?: 0
+        set(v) = p.edit().putInt("battle_cards", if (v in 0 until com.pokedaisy.app.companion.BtCards.COUNT) v else 0).apply()
+
+    private fun btGlobal(key: com.pokedaisy.app.companion.LayoutScopes.Key) = when (key) {
+        com.pokedaisy.app.companion.LayoutScopes.Key.BT_DETAILS -> battleDetails
+        com.pokedaisy.app.companion.LayoutScopes.Key.BT_SIDES -> battleSides
+        com.pokedaisy.app.companion.LayoutScopes.Key.BT_CARDS -> battleCards
+        else -> battle
+    }
+
+    /** BATTLE's [key] (the look, the details, the pins or the card places) at [level] for [where], and its level. */
+    fun battleAt(
+        key: com.pokedaisy.app.companion.LayoutScopes.Key, level: com.pokedaisy.app.companion.LayoutScopes.Level,
+        where: com.pokedaisy.app.companion.LayoutScopes.Where,
+    ): Pair<Int, com.pokedaisy.app.companion.LayoutScopes.Level> =
+        com.pokedaisy.app.companion.LayoutScopes.valueAt(this, key, level, where, btGlobal(key))
+
+    /** The BATTLE value of [key] a game of [where] uses. */
+    fun battleFor(key: com.pokedaisy.app.companion.LayoutScopes.Key, where: com.pokedaisy.app.companion.LayoutScopes.Where) =
+        battleAt(key, com.pokedaisy.app.companion.LayoutScopes.Level.GAME, where).first
+
+    /** Sets BATTLE's [key] at [level] (null on a profile or game: it follows the level above again). */
+    fun setBattleAt(
+        key: com.pokedaisy.app.companion.LayoutScopes.Key, level: com.pokedaisy.app.companion.LayoutScopes.Level,
+        where: com.pokedaisy.app.companion.LayoutScopes.Where, v: Int?,
+    ) {
+        if (level != com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL) {
+            com.pokedaisy.app.companion.LayoutScopes.set(this, key, level, where, v)
+            return
+        }
+        if (v == null) return
+        when (key) {
+            com.pokedaisy.app.companion.LayoutScopes.Key.BT_DETAILS -> battleDetails = v
+            com.pokedaisy.app.companion.LayoutScopes.Key.BT_SIDES -> battleSides = v
+            com.pokedaisy.app.companion.LayoutScopes.Key.BT_CARDS -> battleCards = v
+            else -> battle = v
+        }
+    }
+
+    /**
+     * The one-time move to BATTLE ([com.pokedaisy.app.companion.Battle.move], the desktop's pd_battle_move): Global's
+     * COMPANION VIEW gives Global's BATTLE, and a profile's or a game's own view gives that level's own BATTLE. COMPANION
+     * VIEW itself stays (fan games still use it).
+     */
+    private fun moveBattle() {
+        val e = p.edit()
+        if (!p.contains("battle") && (p.contains("companion_view") || p.contains("companion_window") || p.contains("companion_full_screen"))) {
+            e.putInt("battle", com.pokedaisy.app.companion.Battle.move(companionView).id)
+        }
+        for ((k, v) in p.all) {
+            if (!k.startsWith("companion_view_") || v !is Int) continue
+            val level = k.removePrefix("companion_view_")
+            if (!p.contains("battle_$level")) e.putInt("battle_$level", com.pokedaisy.app.companion.Battle.move(com.pokedaisy.app.companion.CompanionView.of(v)).id)
+        }
+        e.putBoolean("battle_moved", true).apply()
     }
 
     /** COMPANION OPENS AS' side panels: PANEL LOOK > GLASS, see-through over the game, which keeps its place (SOLID: the

@@ -276,6 +276,8 @@ class PokeDaisyActivity : Activity() {
     private val hudStyle = androidx.compose.runtime.mutableStateOf(com.pokedaisy.app.companion.FieldHudStyle())
     /** OVERWORLD's WINGS off a battle: the details each wing shows (null: the wings show as COMPANION VIEW has them). */
     private val owWings = androidx.compose.runtime.mutableStateOf<com.pokedaisy.app.companion.OwSplit.Split?>(null)
+    /** BATTLE WINGS in a battle: the details each wing shows (null: BATTLE has another look). */
+    private val btWings = androidx.compose.runtime.mutableStateOf<com.pokedaisy.app.companion.BtSplit.Split?>(null)
     /** The QUICK MENU (companion.ui.QuickMenu, the QUICK MENU hotkey) and the actions it shows (SETTINGS > QUICK MENU). */
     private val quickMenu = com.pokedaisy.app.companion.ui.QuickMenuState().also { q ->
         q.onRun = { runQuickAction(it) }
@@ -337,17 +339,23 @@ class PokeDaisyActivity : Activity() {
     /** BATTLE BUTTONS (same view as the HUD): SETTINGS' switch, BATTLE HINTS, one screen (no second one), and where the
      * GBA's own picture is (EXPAND: the battle's middle, which [hudFrame] leaves out). */
     private val battleButtonsOn = androidx.compose.runtime.mutableStateOf(true)
-    /** COMPANION VIEW > FULL SCREEN: the look's battle cards over the game ([Prefs.companionView]). */
+    /** BATTLE > FULL SCREEN CARDS: the look's four cards over the game in a battle ([battleLookNow]). */
     private val battleCardsOn = androidx.compose.runtime.mutableStateOf(false)
-    /** FULL SCREEN's cards put away: for this battle (a tap on one, or R3), or every card until HIDE CARDS again. */
+    /** FULL SCREEN CARDS put away for this battle (no longer set: R3 switches BATTLE instead), or every card until HIDE
+     * CARDS again ([cardsOff]). */
     private val battleCardsHidden = androidx.compose.runtime.mutableStateOf(false)
     private val cardsOff = androidx.compose.runtime.mutableStateOf(false)
+    /** FULL SCREEN CARDS' places for this game ([com.pokedaisy.app.companion.BtCards]). */
+    private val battleCardsAt = androidx.compose.runtime.mutableIntStateOf(0)
     /** A DS battle's foe card for the battle strip ([com.pokedaisy.app.companion.ui.DsBattleMenu]), null: none. */
     private val dsFoeCard = androidx.compose.runtime.mutableStateOf<com.pokedaisy.app.companion.ui.look.BattleCardInfo?>(null)
     private val battleHints = androidx.compose.runtime.mutableStateOf(true)
     private val hudSingleScreen = androidx.compose.runtime.mutableStateOf(false)
     private val coreFrame = androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     private val battlePicking = androidx.compose.runtime.mutableStateOf(false)
+    /** FULL SCREEN CARDS up over a battle: the touch controls' input windows stand down so a press on a card is the
+     * card's (the drawn pad, under the HUD, still takes the fingers that miss the cards). */
+    private val battleSlotsUp = androidx.compose.runtime.mutableStateOf(false)
     /** The companion beside the game when there's no second screen (see [SidePanel]). */
     private lateinit var sidePanel: SidePanel
     /** COMPANION VIEW's wings beside the game, one screen held sideways (BATTLE WINGS, WINGS, STEP BACK). */
@@ -2456,6 +2464,12 @@ class PokeDaisyActivity : Activity() {
             runOnUiThread { syncGameScreen(); syncWings() }
         }
         override val overworldTwoScreens get() = romIsNds
+        override fun battleAt(key: com.pokedaisy.app.companion.LayoutScopes.Key, level: com.pokedaisy.app.companion.LayoutScopes.Level) =
+            Prefs(this@PokeDaisyActivity).battleAt(key, level, this@PokeDaisyActivity.layoutWhere)
+        override fun setBattle(key: com.pokedaisy.app.companion.LayoutScopes.Key, v: Int?) {
+            Prefs(this@PokeDaisyActivity).setBattleAt(key, layoutLevel, this@PokeDaisyActivity.layoutWhere, v)
+            runOnUiThread { syncGameScreen(); syncWings() }
+        }
         override val wingRoom get() = Prefs(this@PokeDaisyActivity).wingRoom
         override val wingsShown get() = wingsCanShow()
         override fun setWingRoom(room: com.pokedaisy.app.companion.WingRoom) {
@@ -2793,9 +2807,17 @@ class PokeDaisyActivity : Activity() {
             }?.let { ds -> // the strip under the game shows the money, badges and time already, as on the desktop
                 if (bar) ds.filter { it != com.pokedaisy.app.companion.OwDetail.MONEY && it != com.pokedaisy.app.companion.OwDetail.CARD } else ds
             }
+            val bt = btWings.value?.let { sp ->
+                when (pane) {
+                    com.pokedaisy.app.companion.ui.WingPane.LEFT -> sp.left
+                    com.pokedaisy.app.companion.ui.WingPane.RIGHT -> sp.right
+                    else -> null
+                }
+            }
             com.pokedaisy.app.companion.ui.CompanionWingPane(
                 pane, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() },
                 details = details, onMove = ::moveWingDetail,
+                battleDetails = bt, onBattleMove = ::moveBattleDetail,
             )
         }.also { it.onHud = { allowed -> hudUnderWings.value = !allowed } }
         sidePanel = SidePanel(root, view, touchControls, Prefs(this), panelBack, panelKeys, playClick, under = fieldHud, onWindow = ::onCompanionWindow, onSide = { syncWings() }, companion = {
@@ -3129,7 +3151,7 @@ class PokeDaisyActivity : Activity() {
                 // BATTLE WINGS: the wings come with a battle and go with it.
                 if (snap.inBattle != wingsBattle) {
                     wingsBattle = snap.inBattle
-                    runOnUiThread { syncWings() }
+                    runOnUiThread { if (romIsNds) syncGameScreen() else syncWings() }
                 }
                 if (!playing && snap.connected) {
                     val moved = synchronized(playPositions) {
@@ -4410,7 +4432,8 @@ class PokeDaisyActivity : Activity() {
         hudStyle.value = style
         quickShown.value = prefs.quickMenuActions
         battleButtonsOn.value = prefs.battleButtons
-        battleCardsOn.value = prefs.companionViewFor(layoutWhere) == com.pokedaisy.app.companion.CompanionView.FULL_SCREEN
+        battleCardsOn.value = battleLookNow() == com.pokedaisy.app.companion.Battle.CARDS
+        battleCardsAt.intValue = prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BT_CARDS, layoutWhere)
         battleHints.value = prefs.showHints && prefs.battleInfo
         hudUpright.value = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
         com.pokedaisy.app.companion.ui.CompanionStatusBar.shown = prefs.statusBar && prefs.statusBarOnCompanion
@@ -4492,10 +4515,50 @@ class PokeDaisyActivity : Activity() {
             prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS, layoutWhere),
             prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OW_SIDES, layoutWhere),
         )
+        val bt = battleLookNow()
+        btWings.value = if (bt != com.pokedaisy.app.companion.Battle.WINGS) null else com.pokedaisy.app.companion.BtSplit.split(
+            prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BT_DETAILS, layoutWhere),
+            prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BT_SIDES, layoutWhere),
+        )
+        battleCardsOn.value = bt == com.pokedaisy.app.companion.Battle.CARDS
         companionWings.update(
             prefs.companionViewFor(layoutWhere), wingsBattle, ::sidePanel.isInitialized && sidePanel.windowOpen,
             if (gb) 160 else 240, if (gb) 144 else 160, prefs.gameAspect == GameAspect.STRETCH, prefs.wingRoom, ow,
+            battleLook = bt,
         )
+    }
+
+    /**
+     * BATTLE in use for this game (LAYOUT FOR's levels): a DS game gets its wings only in DS LAYOUT WINGS, which shows one
+     * screen with room either side; every other DS LAYOUT shows both screens, so BATTLE WINGS is the cards there
+     * ([com.pokedaisy.app.companion.Battle.inUse], the desktop's pd_battle_in_use).
+     */
+    private fun battleLookNow(): com.pokedaisy.app.companion.Battle {
+        val prefs = Prefs(this)
+        val twoShown = romIsNds && prefs.dsLayout != com.pokedaisy.app.companion.DsLayout.WINGS
+        return com.pokedaisy.app.companion.Battle.inUse(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), twoShown)
+    }
+
+    /** A battle wing's detail dragged across to the other wing: it stays there, at LAYOUT FOR's level. */
+    private fun moveBattleDetail(d: com.pokedaisy.app.companion.BtDetail, side: com.pokedaisy.app.companion.OwSide) {
+        runOnUiThread {
+            val prefs = Prefs(this)
+            val key = com.pokedaisy.app.companion.LayoutScopes.Key.BT_SIDES
+            val sides = prefs.battleAt(key, layoutLevel, layoutWhere).first
+            prefs.setBattleAt(key, layoutLevel, layoutWhere, com.pokedaisy.app.companion.BtSplit.move(sides, d, side))
+            syncWings()
+        }
+    }
+
+    /** A FULL SCREEN CARDS card dropped on [slot]: it goes there (a card already there swaps), at LAYOUT FOR's level. */
+    private fun putBattleCard(card: com.pokedaisy.app.companion.BtCard, slot: com.pokedaisy.app.companion.BtSlot) {
+        runOnUiThread {
+            val prefs = Prefs(this)
+            val key = com.pokedaisy.app.companion.LayoutScopes.Key.BT_CARDS
+            val cards = prefs.battleAt(key, layoutLevel, layoutWhere).first
+            prefs.setBattleAt(key, layoutLevel, layoutWhere, com.pokedaisy.app.companion.BtCards.put(cards, card, slot))
+            battleCardsAt.intValue = prefs.battleFor(key, layoutWhere)
+        }
     }
 
     /** A wing's detail dragged across to the other wing: it stays there, at LAYOUT FOR's level. */
@@ -4514,8 +4577,6 @@ class PokeDaisyActivity : Activity() {
     private fun applyCompanionView(v: com.pokedaisy.app.companion.CompanionView?, level: com.pokedaisy.app.companion.LayoutScopes.Level) {
         val prefs = Prefs(this)
         prefs.setCompanionViewAt(level, layoutWhere, v)
-        val now = prefs.companionViewFor(layoutWhere)
-        battleCardsOn.value = now == com.pokedaisy.app.companion.CompanionView.FULL_SCREEN
         syncWings()
     }
 
@@ -4573,7 +4634,11 @@ class PokeDaisyActivity : Activity() {
         val chosen = Prefs(this).dsLayout.forGame(com.pokedaisy.app.companion.DsLayout.followed(romCode) || romOrigin)
         // A menu screen (the party, the bag, the Pokédex...) has something to say on both screens: side by side then, not
         // the touch screen over the top one (whose 4:3 left bars beside it in EXPAND).
-        val layout = if (dsMenuUp && chosen.floats) com.pokedaisy.app.companion.DsLayout.SIDE_BY_SIDE else chosen
+        // FULL SCREEN CARDS: a battle plays in ONE SCREEN (the battle strip, the foe's card), and the layout comes back
+        // after it, as on the desktop.
+        val cardsBattle = wingsBattle && battleLookNow() == com.pokedaisy.app.companion.Battle.CARDS
+        val layout = if (dsMenuUp && chosen.floats) com.pokedaisy.app.companion.DsLayout.SIDE_BY_SIDE
+        else if (cardsBattle) com.pokedaisy.app.companion.DsLayout.ONE_SCREEN else chosen
         // EXPAND / STRETCH fill the screen only where EXPAND has the scene to widen; elsewhere the backdrop's beside it.
         val fill = aspect != GameAspect.ORIGINAL && (dsWide || aspect == GameAspect.STRETCH)
         // TOUCH IN WING: a tap on its touch screen grows it, over the game (the floating window, opened by hand) or
@@ -4633,24 +4698,82 @@ class PokeDaisyActivity : Activity() {
         return fn
     }
 
-    /** The DISPLAY LAYOUT hotkey (R3 by default), as the desktop's: a DS game on one screen steps DS LAYOUT, one screen
-     * steps COMPANION VIEW through all seven views (BATTLE WINGS, WINDOW, SIDE PANEL, WINGS, GLASS DRAWER, STEP BACK,
-     * FULL SCREEN), two screens swap the game and the companion. */
+    /** R3 (DISPLAY LAYOUT) went down at this uptime; its hold has gone off. */
+    private var r3Down = 0L
+    private var r3Held = false
+    private var r3IsDown = false
+    private val r3Hold = Runnable {
+        r3Held = true
+        openLayoutPicker()
+    }
+
+    /** The DISPLAY LAYOUT hotkey (R3 by default) went down or up: a tap or a hold, timed as the desktop's ([com.pokedaisy.app.companion.R3]). */
+    private fun r3(pressed: Boolean) {
+        val handler = window.decorView.handler ?: return
+        if (pressed) {
+            // A held key repeats its down: only the first one starts the timing.
+            if (r3IsDown) return
+            r3IsDown = true
+            r3Down = android.os.SystemClock.uptimeMillis()
+            r3Held = false
+            handler.removeCallbacks(r3Hold)
+            handler.postDelayed(r3Hold, com.pokedaisy.app.companion.R3.HOLD_MS)
+            return
+        }
+        if (!r3IsDown) return
+        r3IsDown = false
+        handler.removeCallbacks(r3Hold)
+        if (r3Held) return
+        val held = android.os.SystemClock.uptimeMillis() - r3Down
+        when (com.pokedaisy.app.companion.R3.press(held, stillDown = false)) {
+            com.pokedaisy.app.companion.R3.Press.TAP -> nextDisplayLayout()
+            com.pokedaisy.app.companion.R3.Press.HOLD -> openLayoutPicker()
+            com.pokedaisy.app.companion.R3.Press.NOTHING -> {}
+        }
+    }
+
+    /** R3 held: BATTLE's pick-list in a battle, OVERWORLD's off one (one screen held sideways; else a tap's job). */
+    private val layoutPick = androidx.compose.runtime.mutableIntStateOf(0)
+
+    private fun openLayoutPicker() {
+        if (!(::sidePanel.isInitialized && sidePanel.enabled) && !dsStageOn) return nextDisplayLayout()
+        layoutPick.intValue = if (telemetry.snapshot.value.inBattle) 1 else 2
+    }
+
+    /** The level R3 changes [key] at: LAYOUT FOR's, or the more specific one the value comes from (so it's seen at once). */
+    private fun r3Level(from: com.pokedaisy.app.companion.LayoutScopes.Level) = if (from.ordinal > layoutLevel.ordinal) from else layoutLevel
+
+    /** BATTLE ([battle] true) or OVERWORLD set to [id] from R3, saved at [r3Level], and said over the game. */
+    private fun setLayoutFromR3(battle: Boolean, id: Int) {
+        val prefs = Prefs(this)
+        if (battle) {
+            val key = com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE
+            prefs.setBattleAt(key, r3Level(prefs.battleAt(key, com.pokedaisy.app.companion.LayoutScopes.Level.GAME, layoutWhere).second), layoutWhere, id)
+            showHud(tr("BATTLE") + ": " + tr(com.pokedaisy.app.companion.Battle.of(id).label))
+        } else {
+            val key = com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD
+            prefs.setOverworldAt(key, r3Level(prefs.overworldAt(key, com.pokedaisy.app.companion.LayoutScopes.Level.GAME, layoutWhere).second), layoutWhere, id)
+            showHud(tr("OVERWORLD") + ": " + tr(com.pokedaisy.app.companion.Overworld.of(id).label))
+        }
+        syncGameScreen()
+        syncWings()
+    }
+
+    /** R3 tapped, as the desktop's: one screen (a DS game's too) switches BATTLE between BATTLE WINGS and FULL SCREEN
+     * CARDS in a battle, OVERWORLD between WINGS and SINGLE SCREEN WITH DETAILS off one (a DS game on its stage steps DS
+     * LAYOUT there instead); two screens swap the game and the companion. */
     private fun nextDisplayLayout() {
         val prefs = Prefs(this)
+        val battle = telemetry.snapshot.value.inBattle
         when {
-            dsStageOn -> nextDsLayout()
-            // FULL SCREEN in a battle: the battle cards away or back, as the desktop's R3 there (the view stays).
-            ::sidePanel.isInitialized && sidePanel.enabled && battleCardsOn.value && telemetry.snapshot.value.inBattle -> {
-                battleCardsHidden.value = !battleCardsHidden.value
-                showHud(tr(if (battleCardsHidden.value) "Battle cards hidden" else "Battle cards shown"))
+            (dsStageOn || ::sidePanel.isInitialized && sidePanel.enabled) && battle -> {
+                val now = com.pokedaisy.app.companion.Battle.of(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere))
+                setLayoutFromR3(true, com.pokedaisy.app.companion.R3.tapBattle(now).id)
             }
+            dsStageOn -> nextDsLayout()
             ::sidePanel.isInitialized && sidePanel.enabled -> {
-                // The next view where it is seen at once: LAYOUT FOR's level, or the more specific one the view comes from.
-                val (now, from) = prefs.companionViewAt(com.pokedaisy.app.companion.LayoutScopes.Level.GAME, layoutWhere)
-                val v = now.next()
-                applyCompanionView(v, if (from.ordinal > layoutLevel.ordinal) from else layoutLevel)
-                showHud(tr("COMPANION VIEW") + ": " + tr(v.label))
+                val now = com.pokedaisy.app.companion.Overworld.of(prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutWhere))
+                setLayoutFromR3(false, com.pokedaisy.app.companion.R3.tapOverworld(now).id)
             }
             secondScreen() != null -> {
                 val on = !Screens.swapped(this, prefs)
@@ -4787,7 +4910,9 @@ class PokeDaisyActivity : Activity() {
         dsWingsView = DsWingsView(this, arrangement = { if (::stage.isInitialized) stage.dsArrangement else null }) { i ->
             val snap by telemetry.snapshot.collectAsState()
             androidx.compose.runtime.CompositionLocalProvider(com.pokedaisy.app.companion.ui.LocalClickSound provides playClick) {
-                com.pokedaisy.app.companion.ui.DsWingPanel(i, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() })
+                // BATTLE WINGS in a battle: the battle's details, the left share in the first panel, the right in the second.
+                val bt = btWings.value?.takeIf { snap.inBattle }?.let { if (i == 0) it.left else it.right }
+                com.pokedaisy.app.companion.ui.DsWingPanel(i, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() }, battleDetails = bt, onBattleMove = ::moveBattleDetail)
             }
         }.apply { visibility = View.GONE }
         dsWingTap = View(this).apply {
@@ -5060,7 +5185,15 @@ class PokeDaisyActivity : Activity() {
             val dsWindowUp = dsFloats.value && (dsWanted || dsWindowManual.value)
             val buttonsWanted = battleButtonsOn.value && hudSingleScreen.value && !hudUpright.value && snap.hasData && !snap.unsupported &&
                 snap.inBattle && !snap.isDoubleBattle && (!romIsNds || dsFloats.value && !dsPip.value)
-            val buttons = buttonsWanted && battleRead && !dsWindowUp
+            androidx.compose.runtime.LaunchedEffect(snap.inBattle) { if (!snap.inBattle) battleCardsHidden.value = false }
+            val cardLook = if (battleCardsOn.value) ropeLook() else null
+            val windowShut = !::sidePanel.isInitialized || sidePanel.closed.value
+            val cardInfo = if (cardLook != null && hudSingleScreen.value && !hudUpright.value && windowShut && !battleCardsHidden.value &&
+                !cardsOff.value && !snap.unsupported && !snap.isDoubleBattle && (!romIsNds || dsFloats.value && !dsPip.value))
+                com.pokedaisy.app.companion.ui.look.battleCardInfo(snap) else null
+            // FULL SCREEN CARDS up (a GBA or Game Boy game): their commands and moves stand in for BATTLE BUTTONS.
+            val slotsUp = cardInfo != null && !romIsNds
+            val buttons = buttonsWanted && battleRead && !dsWindowUp && !slotsUp
             // Where BATTLE BUTTONS can't stand in for a DS battle's command panel, that panel floats in too.
             androidx.compose.runtime.SideEffect { engine?.dsBattleMenuFloats = dsFloats.value && !dsPip.value && !buttonsWanted }
             androidx.compose.runtime.CompositionLocalProvider(
@@ -5101,23 +5234,44 @@ class PokeDaisyActivity : Activity() {
                     clearTop = hudClear.value.first, clearBottom = hudClear.value.second,
                     onWindow = { battlePicking.value = it },
                 )
-                // COMPANION VIEW > FULL SCREEN: the look's foe and moves cards over the game's edges in a battle (the
-                // desktop's FULL SCREEN). BATTLE BUTTONS up already list the moves on the right: the foe's card alone then.
-                // A tap on a card puts them away until the next battle.
-                // A DS game (DS LAYOUT floating its touch screen): the foe's card at the battle strip's left end, in the
-                // message's room; the strip's move cards already say how each move does. R3 or HIDE CARDS put them away.
-                androidx.compose.runtime.LaunchedEffect(snap.inBattle) { if (!snap.inBattle) battleCardsHidden.value = false }
-                val cardLook = if (battleCardsOn.value) ropeLook() else null
-                val windowShut = !::sidePanel.isInitialized || sidePanel.closed.value
-                val cardInfo = if (cardLook != null && hudSingleScreen.value && !hudUpright.value && windowShut && !battleCardsHidden.value &&
-                    !cardsOff.value && !snap.unsupported && !snap.isDoubleBattle && (!romIsNds || dsFloats.value && !dsPip.value))
-                    com.pokedaisy.app.companion.ui.look.battleCardInfo(snap) else null
-                androidx.compose.runtime.SideEffect { dsFoeCard.value = if (romIsNds) cardInfo else null }
-                if (cardLook != null && cardInfo != null && !romIsNds) com.pokedaisy.app.companion.ui.look.LookBattleCards(
-                    cardLook, com.pokedaisy.app.companion.ui.theme.DarkMode.on, cardInfo, coreFrame.value ?: hudFrame.value,
-                    showMoves = !buttons, onHide = { battleCardsHidden.value = true },
+                // BATTLE > FULL SCREEN CARDS: the look's four cards over the game in a battle, each in its place (the
+                // desktop's battle_cards_draw_slots); FIGHT / BAG / PARTY / RUN and the moves press the game's battle menu,
+                // so BATTLE BUTTONS stay away meanwhile. A card dragged onto another place goes there.
+                // A DS game (ONE SCREEN in the battle): the foe's card at the battle strip's left end, in the message's
+                // room; the strip's move cards already say how each move does. HIDE CARDS puts them away.
+                androidx.compose.runtime.SideEffect {
+                    dsFoeCard.value = if (romIsNds) cardInfo else null
+                    battleSlotsUp.value = slotsUp && cardLook != null
+                }
+                if (slotsUp && cardLook != null && cardInfo != null) com.pokedaisy.app.companion.ui.look.LookBattleSlots(
+                    cardLook, com.pokedaisy.app.companion.ui.theme.DarkMode.on, cardInfo, battleCardsAt.intValue,
+                    onAction = if (battleRead) ({ k -> if (!(k == 3 && cardInfo.trainer)) battleInput.selectAction(k) }) else null,
+                    onMove = if (battleRead) ({ k -> battleInput.selectMove(k) }) else null,
+                    onPut = ::putBattleCard,
                 )
                 com.pokedaisy.app.companion.ui.QuickMenu(quickMenu, snap, quickActions, quickShown.value, hudStyle.value.look)
+                // R3 held: BATTLE's or OVERWORLD's looks to pick from, over the game.
+                when (layoutPick.intValue) {
+                    1 -> {
+                        val now = com.pokedaisy.app.companion.Battle.of(Prefs(this@PokeDaisyActivity).battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere))
+                        com.pokedaisy.app.companion.ui.LayoutPickList(
+                            tr("BATTLE"), com.pokedaisy.app.companion.Battle.entries.map { tr(it.label) to tr(it.subtitle) }, now.ordinal,
+                            com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(),
+                            onPick = { i -> layoutPick.intValue = 0; setLayoutFromR3(true, com.pokedaisy.app.companion.Battle.entries[i].id) },
+                            onDismiss = { layoutPick.intValue = 0 },
+                        )
+                    }
+                    2 -> {
+                        val looks = com.pokedaisy.app.companion.Overworld.entries.filter { com.pokedaisy.app.companion.Overworld.offered(it, romIsNds) }
+                        val now = com.pokedaisy.app.companion.Overworld.of(Prefs(this@PokeDaisyActivity).overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutWhere))
+                        com.pokedaisy.app.companion.ui.LayoutPickList(
+                            tr("OVERWORLD"), looks.map { tr(it.label) to tr(it.subtitle) }, looks.indexOf(now),
+                            com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(),
+                            onPick = { i -> layoutPick.intValue = 0; setLayoutFromR3(false, looks[i].id) },
+                            onDismiss = { layoutPick.intValue = 0 },
+                        )
+                    }
+                }
                 // The GAME menu's side sheet (Ropeaway's looks), over the game and its HUD.
                 GameSheetLayer()
                 // Co-op joined battles: the join prompt, the waits, the notices - over the game, HUD on or off.
@@ -5391,7 +5545,7 @@ class PokeDaisyActivity : Activity() {
     private fun touchWindowsAllowed(): Boolean {
         // HOLD from the touch controls' QUICK MENU button: its finger stays with them until it lifts.
         if (quickTouchHold && quickMenu.held) return true
-        if (touchEditor != null || keyCapture.request != null || quickMenu.open || hudPanelOpen.value || battlePicking.value ||
+        if (touchEditor != null || keyCapture.request != null || quickMenu.open || hudPanelOpen.value || battlePicking.value || battleSlotsUp.value ||
             autosaveCard.value != null) return false
         if (::sidePanel.isInitialized && sidePanel.overGame) return false
         if (coopOverlay.takesKeys || coopOverlay.linkWait != null) return false
@@ -5528,12 +5682,9 @@ class PokeDaisyActivity : Activity() {
         quickMenuTakes(event)?.let { return it }
         dsBattleTakes(event)?.let { return it }
         if (hotkeyTakes(event.keyCode, down)) return true
-        // COMPANION VIEW > FULL SCREEN: R3 (no hotkey of its own) puts the battle cards away for this battle, or back.
+        // FULL SCREEN CARDS in a battle, R3 with no hotkey of its own: still DISPLAY LAYOUT's tap and hold there.
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR && battleCardsOn.value && telemetry.snapshot.value.inBattle) {
-            if (down && event.repeatCount == 0) {
-                battleCardsHidden.value = !battleCardsHidden.value
-                showHud(com.pokedaisy.app.companion.i18n.tr(if (battleCardsHidden.value) "Battle cards hidden" else "Battle cards shown"))
-            }
+            if (event.repeatCount == 0) r3(down)
             return true
         }
         if (input.onKey(event.keyCode, down)) {
@@ -6060,7 +6211,7 @@ class PokeDaisyActivity : Activity() {
             Hotkeys.Action.MUTE -> if (e.pressed) toggleMute()
             Hotkeys.Action.TOUCH_SCREEN -> if (e.pressed) { com.pokedaisy.app.companion.FeatureTips.used(TipId.DS_TRIGGERS); toggleDsTouch() }
             Hotkeys.Action.DS_LAYOUT -> if (e.pressed) { com.pokedaisy.app.companion.FeatureTips.used(TipId.DS_TRIGGERS); nextDsLayout() }
-            Hotkeys.Action.DISPLAY_LAYOUT -> if (e.pressed) nextDisplayLayout()
+            Hotkeys.Action.DISPLAY_LAYOUT -> r3(e.pressed)
             Hotkeys.Action.FF_FASTER, Hotkeys.Action.FF_SLOWER -> if (e.pressed) ffStep(if (e.action == Hotkeys.Action.FF_FASTER) 1 else -1)
             Hotkeys.Action.ZOOM_IN, Hotkeys.Action.ZOOM_OUT, Hotkeys.Action.ZOOM_TOGGLE -> if (e.pressed) zoomHotkey(e.action)
         }
@@ -6131,7 +6282,8 @@ class PokeDaisyActivity : Activity() {
     }
 
     /** A hotkey that works while held ([Hotkeys.holds]): the QUICK MENU on OPEN's HOLD. */
-    private fun hotkeyHolds(a: Hotkeys.Action) = a == Hotkeys.Action.QUICK_MENU && Prefs(this).quickMenuHold
+    private fun hotkeyHolds(a: Hotkeys.Action) = a == Hotkeys.Action.QUICK_MENU && Prefs(this).quickMenuHold ||
+        a == Hotkeys.Action.DISPLAY_LAYOUT // timed from its press: a tap or a hold ([r3])
 
     /**
      * The QUICK MENU's key went down ([pressed]) or up: it opens or closes (OPEN's HOLD: letting go uses the aimed tile).

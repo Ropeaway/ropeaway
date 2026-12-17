@@ -544,6 +544,14 @@ interface CompanionSettings {
     /** ... BOTH SCREENS offered: a game with two screens (a DS game). */
     val overworldTwoScreens: Boolean get() = false
 
+    /**
+     * BATTLE ([com.pokedaisy.app.Prefs.battle]): [key]'s value (the look, BATTLE WINGS' details or pins, FULL SCREEN
+     * CARDS' places) at a level (its own, or the one above's) and the level it comes from; null: no rows.
+     */
+    fun battleAt(key: LayoutScopes.Key, level: LayoutScopes.Level): Pair<Int, LayoutScopes.Level>? = null
+    /** ... set at [layoutLevel] (null: that level follows the one above again), and the screen follows at once. */
+    fun setBattle(key: LayoutScopes.Key, v: Int?) {}
+
     /** COMPANION VIEW's WING ROOM ([com.pokedaisy.app.Prefs.wingRoom]): shown with [companionView] when its wings can
      * show ([wingsShown]), or with a DS LAYOUT that has wings. */
     val wingRoom: WingRoom get() = WingRoom.AUTO

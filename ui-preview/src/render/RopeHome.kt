@@ -102,8 +102,9 @@ fun ropeSheet(look: RopeLook, ask: String? = null, selected: SheetItem? = SheetI
     content
 }
 
-/** COMPANION VIEW > FULL SCREEN's battle cards over a stand-in battle (blocks where a GBA battle keeps its boxes, no
- * game frames), the game's picture scaled up in the middle as the desktop's FULL SCREEN puts it. */
+/** BATTLE > FULL SCREEN CARDS' four cards in their first places over a stand-in battle (blocks where a GBA battle keeps
+ * its boxes, no game frames), the game's picture scaled up in the middle as the desktop's puts it. [buttons] no longer
+ * changes them (the command and move cards are always there). */
 fun ropeBattleCards(look: RopeLook, buttons: Boolean = false): () -> (@Composable () -> Unit) = {
     {
         androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize().background(Color(0xFF304830))) {
@@ -127,9 +128,10 @@ fun ropeBattleCards(look: RopeLook, buttons: Boolean = false): () -> (@Composabl
             val info = BattleCardInfo(
                 "Emberpup", 23, 17, 52, listOf("Fire"), catchHint(17, 52, ""),
                 listOf("Water Jet" to 200, "Quick Tackle" to 100, "Leaf Blade" to 50, "Mud Splash" to 200),
+                you = "Bubblefin", youLevel = 25, youHp = 61, youMaxHp = 70,
             )
-            @Suppress("UNUSED_VARIABLE") val unused = d
-            LookBattleCards(look, look == RopeLook.NIGHT, info, game, showMoves = !buttons, onHide = {})
+            @Suppress("UNUSED_VARIABLE") val unused = d to game to buttons
+            LookBattleSlots(look, look == RopeLook.NIGHT, info, 0, onAction = null, onMove = null, onPut = { _, _ -> })
         }
     }
 }
