@@ -318,8 +318,9 @@ public class MainActivity extends SDLActivity
             File windowsText = extractAsset("patches/windows_text.rb", "patch_windows_text.rb");
             if (windowsText != null)
                 preload.put(windowsText.getAbsolutePath());
-            // Ropeaway: System.uptime in seconds, as on the desktop (this player gives whole microseconds), so Essentials
-            // v21 games (Eon Guardians, Indigo) move on the map and keep their waits and play time.
+            // Ropeaway: System.uptime and Graphics.delta in seconds, as on the desktop (this player gives whole
+            // microseconds), so Essentials v21 games (Eon Guardians, Indigo) move on the map and keep their waits and
+            // play time.
             File uptime = extractAsset("patches/system_uptime.rb", "patch_system_uptime.rb");
             if (uptime != null)
                 preload.put(uptime.getAbsolutePath());
