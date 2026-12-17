@@ -114,6 +114,25 @@ class LayoutScopesTest {
         assertEquals(wings to Level.GLOBAL, LayoutScopes.inUse(store, Key.VIEW, game, wings))
     }
 
+    /** OVERWORLD and BATTLE: Global follows AUTO until one is picked (FOLLOW AUTO AGAIN lets it go), and a profile or
+     * a game with its own wins over AUTO. */
+    @Test fun overworldAndBattleFollowAutoAboveGlobal() {
+        for (key in listOf(Key.OVERWORLD, Key.BATTLE)) {
+            val store = MapStore()
+            val auto = LayoutScopes.AUTO
+            assertEquals(auto to Level.AUTO, LayoutScopes.inUse(store, key, game, auto))
+            assertEquals(auto to Level.AUTO, LayoutScopes.valueAt(store, key, Level.GLOBAL, game, auto))
+            assertEquals(Level.AUTO, LayoutScopes.above(Level.GLOBAL, game, key))
+            assertEquals(1 to Level.GLOBAL, LayoutScopes.inUse(store, key, game, 1))
+            LayoutScopes.set(store, key, Level.PROFILE, game, 2)
+            assertEquals(2 to Level.PROFILE, LayoutScopes.inUse(store, key, game, auto))
+            LayoutScopes.set(store, key, Level.PROFILE, game, null)
+            assertEquals(auto to Level.AUTO, LayoutScopes.inUse(store, key, game, auto))
+        }
+        // The details follow Global as before: they're never AUTO's.
+        assertEquals(5 to Level.GLOBAL, LayoutScopes.inUse(MapStore(), Key.OW_DETAILS, game, 5))
+    }
+
     @Test fun idsMatchTheDesktops() {
         val dir = listOf(File("../3ds/core"), File("3ds/core")).first { it.isDirectory }
         val source = File(dir, "pd_layout_scope.c").readText()
@@ -124,6 +143,10 @@ class LayoutScopesTest {
         for (key in Key.entries) assertTrue(key.id, source.contains("{\"${key.id}\", "))
         // COMPANION OPENS AS: the count and AUTO above Global, as the desktop's table says.
         assertTrue(source.contains("[PD_LAYOUT_OPENS] = {\"opens\", PD_OPENS_AS, true}"))
+        // OVERWORLD and BATTLE follow AUTO above Global too; their details, pins and card places don't.
+        assertTrue(source.contains("[PD_LAYOUT_OVERWORLD] = {\"overworld\", PD_OVERWORLDS, true}"))
+        assertTrue(source.contains("[PD_LAYOUT_BATTLE] = {\"battle\", PD_BATTLES, true}"))
+        assertEquals(listOf(Key.OPENS, Key.OVERWORLD, Key.BATTLE), Key.entries.filter { it.autoAbove })
         assertEquals(5, Key.OPENS.count)
         assertTrue(header.contains("PD_LPROFILE_GBA, PD_LPROFILE_GB, PD_LPROFILE_NDS, PD_LPROFILE_3DS, PD_LPROFILE_FAN"))
         // Both apps number COMPANION VIEW the same (the values a level keeps).

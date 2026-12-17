@@ -272,6 +272,9 @@ struct pd_settings {
     int btSides;
     int btCards;
     bool btMoved;
+    // OVERWORLD and BATTLE follow AUTO (PD_LAYOUT_FOLLOWS) until one is picked: whether their old defaults moved to
+    // AUTO once (pd_auto_move).
+    bool autoMoved;
     bool updateCheck; // hosts with hasUpdateCheck: look for a newer release at start
     int language;     // hosts with hasLanguage: LANGUAGE, PD_LANG_AUTO or an enum pd_lang (pd_tr.h)
     int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ / PRESET) ...
@@ -362,6 +365,9 @@ void pd_opens_move(int* view, int* opens, bool* glass);
 // OVERWORLD from before it: WINGS from COMPANION VIEW's WINGS, else the HUD's switch (SINGLE SCREEN WITH DETAILS or
 // GAME ONLY), and the details from the HUD's parts.
 void pd_overworld_move(struct pd_settings* s);
+// OVERWORLD and BATTLE from before AUTO, once: SINGLE SCREEN WITH DETAILS and BATTLE WINGS were the defaults, not picks,
+// so they follow AUTO (PD_LAYOUT_FOLLOWS); any other look stays the player's.
+void pd_auto_move(struct pd_settings* s);
 // The HUD as OVERWORLD has it: on with SINGLE SCREEN WITH DETAILS (or BOTH SCREENS), and its detail parts as the
 // details; and back (the HUD page's switch and parts change OVERWORLD).
 void pd_ow_to_hud(struct pd_settings* s);
@@ -540,6 +546,10 @@ struct pd_host_info {
     bool owTwoScreens;
     const struct pd_layout_option* owLayouts;
     int owLayoutCount;
+    // Optional: what the AUTO layout goes by for this game on this screen ("TABLET SIDEWAYS", "TV": auto_layout.h's
+    // auto_device_name), for the AUTO LAYOUT row while OVERWORLD, BATTLE or COMPANION OPENS AS follows AUTO (NULL: no
+    // row). The host sets AUTO's picks themselves with pd_layout_set_auto.
+    const char* autoDevice;
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
     bool hasLanguage;      // Optional: LANGUAGE's row in APP (settings.language; the host calls pd_look_apply)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)

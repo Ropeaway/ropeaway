@@ -82,6 +82,7 @@ enum pd_new_feature {
     PD_NEW_OPENS_AS,    // SETTINGS > SCREEN > COMPANION OPENS AS: a side panel, an overlay, full screen or a second display
     PD_NEW_OVERWORLD,   // SETTINGS > SCREEN > OVERWORLD: game only, details, wings you arrange, both screens (pd_overworld.h)
     PD_NEW_BATTLE,      // SETTINGS > SCREEN > BATTLE: battle wings you arrange, full screen cards you place (pd_battle.h)
+    PD_NEW_AUTO_LAYOUT, // SETTINGS > SCREEN: OVERWORLD and BATTLE follow AUTO, which goes by the game and the screen
     PD_NEW_COUNT
 };
 

@@ -48,7 +48,8 @@ const char* pd_ow_detail_name(int detail);
 int pd_ow_weight(int detail);
 // BOTH SCREENS needs two screens (a DS or 3DS game).
 bool pd_overworld_offered(int look, bool twoScreens);
-// The look in use: BOTH SCREENS on a one-screen game shows SINGLE SCREEN WITH DETAILS.
+// The look in use: BOTH SCREENS on a one-screen game shows SINGLE SCREEN WITH DETAILS. A look that follows AUTO
+// (PD_LAYOUT_FOLLOWS) is AUTO's pick (pd_layout_auto).
 int pd_overworld_in_use(int look, bool twoScreens);
 
 int pd_ow_side_of(int sides, int detail);

@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1006] = {
+const struct pd_tr_entry pd_tr_table[1012] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -75,6 +75,7 @@ const struct pd_tr_entry pd_tr_table[1006] = {
     { "ATK", { "ATK", "ATQ", "ANG", "ATT", "ATQ", "ATQ", "ATQ" } },
     { "ATTACK", { "ATTACK", "ATTAQUE", "ANGRIFF", "ATTACCO", "ATAQUE", "ATAQUE", "ATAQUE" } },
     { "AUTO", { "AUTO", NULL, NULL, NULL, NULL, NULL, NULL } },
+    { "AUTO LAYOUT", { "AUTO LAYOUT", "DISPOSITION AUTO", NULL, "LAYOUT AUTO", "DISEÑO AUTO", "LAYOUT AUTO", "DISPOSIÇÃO AUTO" } },
     { "AUTO ZOOM IN", { "AUTO ZOOM IN", "ZOOM AUTO", "AUTOZOOM", "ZOOM AUTO", "ZOOM AUTO", "ZOOM AUTO", "ZOOM AUTO" } },
     { "AUTO, DOCKED", { "AUTO, DOCKED", "AUTO, SUR DOCK", "AUTO, ANGEDOCKT", "AUTO, SU DOCK", "AUTO, EN BASE", "AUTO, NA BASE", "AUTO, NA BASE" } },
     { "AUTO, ON BATTERY", { "AUTO, ON BATTERY", "AUTO, SUR BATTERIE", "AUTO, AUF AKKU", "AUTO, A BATTERIA", "AUTO, CON BATERÍA", "AUTO, NA BATERIA", "AUTO, NA BATERIA" } },
@@ -611,6 +612,7 @@ const struct pd_tr_entry pd_tr_table[1006] = {
     { "PEOPLE", { "PEOPLE", "GENS", "LEUTE", "PERSONE", "GENTE", "PESSOAS", "PESSOAS" } },
     { "PER HOUR", { "PER HOUR", "PAR HEURE", "PRO STUNDE", "ALL'ORA", "POR HORA", "POR HORA", "POR HORA" } },
     { "PHASES", { "PHASES", NULL, "PHASEN", "FASI", "FASES", "FASES", "FASES" } },
+    { "PHONE SIDEWAYS", { "PHONE SIDEWAYS", "TÉLÉPHONE HORIZONTAL", "HANDY QUER", "TELEFONO ORIZZONTALE", "MÓVIL HORIZONTAL", "CELULAR DEITADO", "TELEMÓVEL HORIZONTAL" } },
     { "PHYSICAL", { "PHYSICAL", "PHYSIQUE", "PHYSISCH", "FISICA", "FÍSICO", "FÍSICO", "FÍSICO" } },
     { "PICK A DETAIL AGAIN TO KEEP IT ON THE OTHER WING.", { "PICK A DETAIL AGAIN TO KEEP IT ON THE OTHER WING.", "CHOISISSEZ À NOUVEAU UN DÉTAIL POUR LE GARDER SUR L'AUTRE AILE.", "WÄHLE EIN DETAIL NOCHMAL, UM ES AUF DEM ANDEREN FLÜGEL ZU HALTEN.", "SCEGLI DI NUOVO UN DETTAGLIO PER TENERLO SULL'ALTRA ALA.", "ELIGE DE NUEVO UN DETALLE PARA DEJARLO EN LA OTRA ALA.", "ESCOLHA UM DETALHE DE NOVO PARA MANTÊ-LO NA OUTRA ASA.", "ESCOLHA UM DETALHE DE NOVO PARA O MANTER NA OUTRA ASA." } },
     { "PICK A LEVEL", { "PICK A LEVEL", "CHOISIR UN NIV.", "LEVEL WÄHLEN", "SCEGLI UN LV", "ELEGIR NIVEL", "ESCOLHER NÍVEL", "ESCOLHER NÍVEL" } },
@@ -846,6 +848,7 @@ const struct pd_tr_entry pd_tr_table[1006] = {
     { "Swap %s with which POKéMON?", { "Swap %s with which POKéMON?", "Échanger %s avec quel POKéMON ?", "%s mit welchem POKéMON tauschen?", "Scambiare %s con quale POKéMON?", "¿Cambiar %s por qué POKéMON?", "Trocar %s com qual POKéMON?", "Trocar %s com qual POKéMON?" } },
     { "Switch wild encounters off for a while. Fishing and story battles still happen.", { "Switch wild encounters off for a while. Fishing and story battles still happen.", "Coupez les POKéMON SAUVAGES un moment. La pêche et les combats de l'histoire restent.", "Schalte WILDE POKéMON eine Weile ab. Angeln und Storykämpfe bleiben.", "Spegni i POKéMON SELVATICI per un po'. Pesca e lotte della storia restano.", "Apaga los POKéMON SALVAJES un rato. La pesca y los combates de la historia siguen.", "Desligue os POKéMON SELVAGENS por um tempo. Pesca e batalhas da história continuam.", "Desligue os POKéMON SELVAGENS por um tempo. Pesca e batalhas da história continuam." } },
     { "TAB BAR", { "TAB BAR", "BARRE D'ONGLETS", "TAB-LEISTE", "BARRA SCHEDE", "BARRA PESTAÑAS", "BARRA DE ABAS", "BARRA DE SEPARADORES" } },
+    { "TABLET SIDEWAYS", { "TABLET SIDEWAYS", "TABLETTE HORIZONTALE", "TABLET QUER", "TABLET ORIZZONTALE", "TABLETA HORIZONTAL", "TABLET DEITADO", "TABLET HORIZONTAL" } },
     { "TAKE", { "TAKE", "PRENDRE", "NEHMEN", "PRENDI", "QUITAR", "TIRAR", "TIRAR" } },
     { "TALL GRASS", { "TALL GRASS", "HAUTES HERBES", "HOHES GRAS", "ERBA ALTA", "HIERBA ALTA", "GRAMA ALTA", "ERVA ALTA" } },
     { "TAP TO FLIP THE CARD", { "TAP TO FLIP THE CARD", "TOUCHE POUR RETOURNER LA CARTE", "TIPPEN ZUM UMDREHEN", "TOCCA PER GIRARE LA SCHEDA", "TOCA PARA GIRAR LA FICHA", "TOQUE PARA VIRAR O CARTÃO", "TOQUE PARA VIRAR O CARTÃO" } },
@@ -889,7 +892,9 @@ const struct pd_tr_entry pd_tr_table[1006] = {
     { "TURBO B", { "TURBO B", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "TURN OFF", { "TURN OFF", "DÉSACTIVER", "AUSSCHALTEN", "DISATTIVA", "DESACTIVAR", "DESATIVAR", "DESATIVAR" } },
     { "TURN ON", { "TURN ON", "ACTIVER", "EINSCHALTEN", "ATTIVA", "ACTIVAR", "ATIVAR", "ATIVAR" } },
+    { "TV", { "TV", "TÉLÉ", "FERNSEHER", NULL, "TELE", NULL, NULL } },
     { "TWO DIFFERENT SAVES", { "TWO DIFFERENT SAVES", "DEUX SAUVEGARDES DIFFÉRENTES", "ZWEI VERSCHIEDENE SPIELSTÄNDE", "DUE SALVATAGGI DIVERSI", "DOS PARTIDAS DISTINTAS", "DOIS SAVES DIFERENTES", "DUAS GRAVAÇÕES DIFERENTES" } },
+    { "TWO SCREENS", { "TWO SCREENS", "DEUX ÉCRANS", "ZWEI BILDSCHIRME", "DUE SCHERMI", "DOS PANTALLAS", "DUAS TELAS", "DOIS ECRÃS" } },
     { "Tabs that aren't on the tab bar are here. Pick the bar's tabs in TAB BAR.", { "Tabs that aren't on the tab bar are here. Pick the bar's tabs in TAB BAR.", "Les onglets absents de la barre sont ici. Choisissez ceux de la barre dans BARRE D'ONGLETS.", "Tabs, die nicht in der Leiste sind, findest du hier. Wähle die Tabs der Leiste unter TAB-LEISTE.", "Le schede fuori dalla barra sono qui. Scegli quelle della barra in BARRA SCHEDE.", "Las pestañas que no están en la barra están aquí. Elige las de la barra en BARRA PESTAÑAS.", "As abas fora da barra ficam aqui. Escolha as da barra em BARRA DE ABAS.", "Os separadores fora da barra ficam aqui. Escolha os da barra em BARRA DE SEPARADORES." } },
     { "Take one step and it hatches.", { "Take one step and it hatches.", "Faites un pas et il éclot.", "Mach einen Schritt, dann schlüpft es.", "Fai un passo e si schiude.", "Da un paso y eclosionará.", "Dê um passo e ele choca.", "Dá um passo e ele choca." } },
     { "That file is empty", { "That file is empty", "Ce fichier est vide", "Die Datei ist leer", "Il file è vuoto", "El archivo está vacío", "O arquivo está vazio", "O ficheiro está vazio" } },
@@ -935,6 +940,7 @@ const struct pd_tr_entry pd_tr_table[1006] = {
     { "UNPIN", { "UNPIN", "RETIRER", "LÖSEN", "TOGLI", "QUITAR", "SOLTAR", "SOLTAR" } },
     { "UNSEEN", { "UNSEEN", "INCONNU", "UNBEKANNT", "IGNOTO", "OCULTO", "OCULTO", "OCULTO" } },
     { "UPDATE AVAILABLE", { "UPDATE AVAILABLE", "MISE À JOUR DISPO", "UPDATE VERFÜGBAR", "AGGIORNAMENTO", "ACTUALIZACIÓN", "ATUALIZAÇÃO", "ATUALIZAÇÃO" } },
+    { "UPRIGHT", { "UPRIGHT", "VERTICAL", "HOCHKANT", "VERTICALE", "VERTICAL", "EM PÉ", "VERTICAL" } },
     { "USE", { "USE", "UTILISER", "EINSETZEN", "USA", "USAR", "USAR", "USAR" } },
     { "USE %d", { "USE %d", "UTILISER %d", "%d EINSETZEN", "USA %d", "USAR %d", "USAR %d", "USAR %d" } },
     { "USE %s.", { "USE %s.", "UTILISEZ %s.", "NUTZE %s.", "USA %s.", "USA %s.", NULL, "USA %s." } },
@@ -1010,4 +1016,4 @@ const struct pd_tr_entry pd_tr_table[1006] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1006;
+const int pd_tr_table_count = 1012;

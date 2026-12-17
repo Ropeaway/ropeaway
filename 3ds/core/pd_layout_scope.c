@@ -22,10 +22,10 @@ static const struct {
 } KEYS[PD_LAYOUT_KEYS] = {
     [PD_LAYOUT_VIEW] = {"view", PD_COMPANION_VIEWS, false},
     [PD_LAYOUT_OPENS] = {"opens", PD_OPENS_AS, true},
-    [PD_LAYOUT_OVERWORLD] = {"overworld", PD_OVERWORLDS, false},
+    [PD_LAYOUT_OVERWORLD] = {"overworld", PD_OVERWORLDS, true},
     [PD_LAYOUT_OW_DETAILS] = {"details", PD_OW_DETAILS_ALL + 1, false},
     [PD_LAYOUT_OW_SIDES] = {"sides", PD_OW_SIDES_COUNT, false},
-    [PD_LAYOUT_BATTLE] = {"battle", PD_BATTLES, false},
+    [PD_LAYOUT_BATTLE] = {"battle", PD_BATTLES, true},
     [PD_LAYOUT_BT_DETAILS] = {"battle_details", PD_BT_DETAILS_ALL + 1, false},
     [PD_LAYOUT_BT_SIDES] = {"battle_sides", PD_BT_SIDES_COUNT, false},
     [PD_LAYOUT_BT_CARDS] = {"cards", PD_BT_CARDS_COUNT, false},
@@ -51,6 +51,18 @@ int pd_layout_profile_of_kind(int kind) {
 bool pd_layout_valid(int key, int v) { return key >= 0 && key < PD_LAYOUT_KEYS && v >= 0 && v < KEYS[key].count; }
 
 bool pd_layout_auto_above(int key) { return key >= 0 && key < PD_LAYOUT_KEYS && KEYS[key].autoAbove; }
+
+// AUTO's picks now (pd_layout_set_auto), the defaults from before AUTO until the host says.
+static int autoPick[PD_LAYOUT_KEYS] = {[PD_LAYOUT_OPENS] = PD_OPENS_SIDE_RIGHT, [PD_LAYOUT_OVERWORLD] = PD_OW_DETAILS,
+                                       [PD_LAYOUT_BATTLE] = PD_BT_WINGS};
+
+void pd_layout_set_auto(int key, int v) {
+    if (pd_layout_auto_above(key) && pd_layout_valid(key, v)) autoPick[key] = v;
+}
+
+int pd_layout_auto(int key) { return pd_layout_auto_above(key) ? autoPick[key] : 0; }
+
+int pd_layout_resolved(int key, int v) { return pd_layout_valid(key, v) ? v : pd_layout_auto(key); }
 
 // What a layer file holds of a key: a value it can take; COMPANION VIEW's moved-away views come in as GAME ONLY (their
 // COMPANION OPENS AS is the host's one-time move).

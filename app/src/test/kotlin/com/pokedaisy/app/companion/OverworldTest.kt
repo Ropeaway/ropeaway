@@ -88,6 +88,18 @@ class OverworldTest {
     }
 
     /** The HUD's parts and OVERWORLD's details are the same switches: POKé BALLS stays the HUD's own. */
+    /** A look that follows AUTO (an id that isn't one) shows AUTO's pick; BOTH SCREENS still needs two screens. The
+     * old default saved before AUTO follows it once moved. */
+    @Test fun autoFillsAFollowingLook() {
+        assertEquals(Overworld.WINGS, Overworld.of(LayoutScopes.AUTO, Overworld.WINGS))
+        assertEquals(Overworld.GAME_ONLY, Overworld.of(Overworld.GAME_ONLY.id, Overworld.WINGS))
+        assertEquals(Overworld.WINGS, Overworld.inUse(LayoutScopes.AUTO, twoScreens = false, auto = Overworld.WINGS))
+        assertEquals(Overworld.DETAILS, Overworld.inUse(LayoutScopes.AUTO, twoScreens = false, auto = Overworld.BOTH))
+        assertEquals(Overworld.DETAILS, Overworld.of(LayoutScopes.AUTO))
+        assertTrue(Overworld.followsAutoAfterMove(Overworld.DETAILS.id))
+        assertTrue(Overworld.entries.filter { Overworld.followsAutoAfterMove(it.id) } == listOf(Overworld.DETAILS))
+    }
+
     @Test fun theHudsPartsFollowTheDetails() {
         val style = FieldHudStyle()
         assertEquals(OwDetail.DEFAULT, style.details)

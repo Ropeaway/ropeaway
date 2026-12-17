@@ -248,7 +248,7 @@ static void test_overworld(void) {
 
     // The scope keys: OVERWORLD per Global, console profile and game, with its details and pins.
     assert(!strcmp(pd_layout_key_id(PD_LAYOUT_OVERWORLD), "overworld") && !strcmp(pd_layout_key_id(PD_LAYOUT_OW_DETAILS), "details"));
-    assert(!strcmp(pd_layout_key_id(PD_LAYOUT_OW_SIDES), "sides") && !pd_layout_auto_above(PD_LAYOUT_OVERWORLD));
+    assert(!strcmp(pd_layout_key_id(PD_LAYOUT_OW_SIDES), "sides") && pd_layout_auto_above(PD_LAYOUT_OVERWORLD));
     assert(pd_layout_valid(PD_LAYOUT_OVERWORLD, PD_OW_BOTH) && !pd_layout_valid(PD_LAYOUT_OVERWORLD, PD_OVERWORLDS));
     assert(pd_layout_valid(PD_LAYOUT_OW_DETAILS, PD_OW_DETAILS_ALL) && !pd_layout_valid(PD_LAYOUT_OW_DETAILS, PD_OW_DETAILS_ALL + 1));
     struct pd_layout_scopes ls;
@@ -264,7 +264,7 @@ static void test_overworld(void) {
     // The one-time move: COMPANION VIEW's WINGS, else the HUD's switch; the details from the HUD's parts.
     struct pd_settings st;
     pd_settings_defaults(&st);
-    assert(st.overworld == PD_OW_DETAILS && st.owDetails == PD_OW_DETAILS_DEFAULT && st.owSides == 0);
+    assert(st.overworld == PD_LAYOUT_FOLLOWS && st.owDetails == PD_OW_DETAILS_DEFAULT && st.owSides == 0);
     st.companionView = PD_VIEW_WINGS;
     pd_overworld_move(&st);
     assert(st.overworld == PD_OW_WINGS && st.owDetails == PD_OW_DETAILS_DEFAULT);
@@ -297,7 +297,9 @@ static void test_overworld(void) {
     fclose(f);
     pd_settings_defaults(&st);
     pd_settings_load(&st, ini);
-    assert(st.owMoved && st.overworld == PD_OW_DETAILS && !(st.owDetails >> PD_OWD_PC & 1) && st.owDetails >> PD_OWD_BAG & 1);
+    // (its SINGLE SCREEN WITH DETAILS, the old default, then follows AUTO: pd_auto_move)
+    assert(st.owMoved && st.overworld == PD_LAYOUT_FOLLOWS && !(st.owDetails >> PD_OWD_PC & 1) && st.owDetails >> PD_OWD_BAG & 1);
+    assert(st.autoMoved && st.hud);
     st.overworld = PD_OW_WINGS;
     st.owSides = sides;
     pd_settings_save(&st, ini);
@@ -317,6 +319,81 @@ static void test_overworld(void) {
     ui_ow_details_act(&ui, PD_OW_DETAIL_COUNT);
     assert(st.owSides == 0);
 }
+// The AUTO layout's picks (pd_layout_set_auto): OVERWORLD and BATTLE follow AUTO until one is picked, as COMPANION OPENS
+// AS does; the looks in use, R3 and the HUD go by AUTO's pick; the old defaults move to AUTO once.
+static void test_auto_follow(void) {
+    // Before the host says: the defaults from before AUTO.
+    assert(pd_layout_auto(PD_LAYOUT_OPENS) == PD_OPENS_SIDE_RIGHT && pd_layout_auto(PD_LAYOUT_OVERWORLD) == PD_OW_DETAILS);
+    assert(pd_layout_auto(PD_LAYOUT_BATTLE) == PD_BT_WINGS && pd_layout_auto(PD_LAYOUT_VIEW) == 0);
+    assert(pd_layout_auto_above(PD_LAYOUT_BATTLE) && !pd_layout_auto_above(PD_LAYOUT_OW_DETAILS));
+    pd_layout_set_auto(PD_LAYOUT_OVERWORLD, PD_OW_WINGS);
+    pd_layout_set_auto(PD_LAYOUT_BATTLE, PD_BT_CARDS);
+    pd_layout_set_auto(PD_LAYOUT_BATTLE, PD_BATTLES); // not a look: kept as it was
+    pd_layout_set_auto(PD_LAYOUT_VIEW, 3);            // not a key that follows AUTO
+    assert(pd_layout_auto(PD_LAYOUT_OVERWORLD) == PD_OW_WINGS && pd_layout_auto(PD_LAYOUT_BATTLE) == PD_BT_CARDS);
+    assert(pd_layout_auto(PD_LAYOUT_VIEW) == 0);
+    assert(pd_layout_resolved(PD_LAYOUT_OVERWORLD, PD_LAYOUT_FOLLOWS) == PD_OW_WINGS);
+    assert(pd_layout_resolved(PD_LAYOUT_OVERWORLD, PD_OW_GAME_ONLY) == PD_OW_GAME_ONLY);
+    // The looks in use, and R3's tap from the one shown.
+    assert(pd_overworld_in_use(PD_LAYOUT_FOLLOWS, false) == PD_OW_WINGS && pd_battle_in_use(PD_LAYOUT_FOLLOWS, false) == PD_BT_CARDS);
+    assert(pd_r3_tap_overworld(PD_LAYOUT_FOLLOWS) == PD_OW_DETAILS && pd_r3_tap_battle(PD_LAYOUT_FOLLOWS) == PD_BT_WINGS);
+    pd_layout_set_auto(PD_LAYOUT_OVERWORLD, PD_OW_BOTH);
+    assert(pd_overworld_in_use(PD_LAYOUT_FOLLOWS, false) == PD_OW_DETAILS && pd_overworld_in_use(PD_LAYOUT_FOLLOWS, true) == PD_OW_BOTH);
+    pd_layout_set_auto(PD_LAYOUT_OVERWORLD, PD_OW_WINGS);
+
+    // The levels: Global follows AUTO until it has a look of its own, and a game's own look beats AUTO.
+    struct pd_layout_scopes ls;
+    int global[PD_LAYOUT_KEYS] = {[PD_LAYOUT_OVERWORLD] = PD_LAYOUT_FOLLOWS, [PD_LAYOUT_BATTLE] = PD_LAYOUT_FOLLOWS};
+    pd_layout_begin(&ls, global, PD_LPROFILE_GB, true);
+    int from = -2;
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_OVERWORLD, &from) == PD_LAYOUT_FOLLOWS && from == PD_LEVEL_AUTO);
+    assert(!pd_layout_own(&ls, PD_LAYOUT_BATTLE, PD_LEVEL_GLOBAL));
+    pd_layout_set(&ls, PD_LAYOUT_BATTLE, PD_LEVEL_PROFILE, PD_BT_SAME);
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_BATTLE, &from) == PD_BT_SAME && from == PD_LEVEL_PROFILE);
+    assert(pd_layout_above(&ls, PD_LEVEL_GLOBAL) == PD_LEVEL_AUTO);
+    pd_layout_set(&ls, PD_LAYOUT_OVERWORLD, PD_LEVEL_GLOBAL, PD_OW_GAME_ONLY);
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_OVERWORLD, &from) == PD_OW_GAME_ONLY && from == PD_LEVEL_GLOBAL);
+    pd_layout_set(&ls, PD_LAYOUT_OVERWORLD, PD_LEVEL_GLOBAL, PD_LAYOUT_FOLLOWS); // FOLLOW AUTO AGAIN
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_OVERWORLD, &from) == PD_LAYOUT_FOLLOWS && from == PD_LEVEL_AUTO);
+
+    // The HUD goes by AUTO's pick, and its switch left alone leaves OVERWORLD following AUTO.
+    struct pd_settings st;
+    pd_settings_defaults(&st);
+    assert(st.autoMoved && st.overworld == PD_LAYOUT_FOLLOWS && st.battle == PD_LAYOUT_FOLLOWS);
+    pd_ow_to_hud(&st);
+    assert(!st.hud); // AUTO's WINGS
+    pd_ow_from_hud(&st);
+    assert(st.overworld == PD_LAYOUT_FOLLOWS);
+    st.hud = true; // the switch turned on: a pick of its own
+    pd_ow_from_hud(&st);
+    assert(st.overworld == PD_OW_DETAILS);
+
+    // The one-time move: a file from before AUTO had the old defaults as looks; they follow AUTO now, any other look
+    // stays. A file written since keeps even SINGLE SCREEN WITH DETAILS, picked after.
+    const char* ini = "pd_auto_test.ini";
+    FILE* f = fopen(ini, "w");
+    assert(f);
+    fprintf(f, "opensmoved=1\nowmoved=1\nbtmoved=1\noverworld=%d\nbattle=%d\n", PD_OW_DETAILS, PD_BT_WINGS);
+    fclose(f);
+    pd_settings_load(&st, ini);
+    assert(st.autoMoved && st.overworld == PD_LAYOUT_FOLLOWS && st.battle == PD_LAYOUT_FOLLOWS);
+    f = fopen(ini, "w");
+    assert(f);
+    fprintf(f, "opensmoved=1\nowmoved=1\nbtmoved=1\noverworld=%d\nbattle=%d\n", PD_OW_WINGS, PD_BT_SAME);
+    fclose(f);
+    pd_settings_load(&st, ini);
+    assert(st.overworld == PD_OW_WINGS && st.battle == PD_BT_SAME);
+    st.overworld = PD_OW_DETAILS;
+    st.battle = PD_LAYOUT_FOLLOWS;
+    pd_settings_save(&st, ini);
+    pd_settings_load(&st, ini);
+    assert(st.overworld == PD_OW_DETAILS && st.battle == PD_LAYOUT_FOLLOWS);
+    remove(ini);
+
+    pd_layout_set_auto(PD_LAYOUT_OVERWORLD, PD_OW_DETAILS); // as before, for the tests after
+    pd_layout_set_auto(PD_LAYOUT_BATTLE, PD_BT_WINGS);
+}
+
 // BATTLE (pd_battle.h): its looks and ids, BATTLE WINGS' details balanced by weight and kept on a side, FULL SCREEN
 // CARDS' places (four cards in six, a drop on a taken place swaps), the one-time move from COMPANION VIEW, R3's tap
 // and hold, and the settings pages.
@@ -389,7 +466,7 @@ static void test_battle(void) {
     // Settings: the defaults, a file from before BATTLE moves once, one written since keeps its own.
     struct pd_settings st;
     pd_settings_defaults(&st);
-    assert(st.battle == PD_BT_WINGS && st.btDetails == PD_BT_DETAILS_DEFAULT && st.btSides == 0 && st.btCards == 0);
+    assert(st.battle == PD_LAYOUT_FOLLOWS && st.btDetails == PD_BT_DETAILS_DEFAULT && st.btSides == 0 && st.btCards == 0);
     const char* ini = "pd_battle_test.ini";
     FILE* f = fopen(ini, "w");
     assert(f);
@@ -671,6 +748,7 @@ int main(void) {
     test_layout_scopes();
     test_overworld();
     test_battle();
+    test_auto_follow();
     test_handheld_navigation();
     test_crystal_guide();
     test_dex_evolutions();

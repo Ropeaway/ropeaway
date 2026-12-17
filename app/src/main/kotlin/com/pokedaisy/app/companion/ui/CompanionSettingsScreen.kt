@@ -578,25 +578,27 @@ private fun overworldRows(s: CompanionSettings, changed: () -> Unit, navigate: (
     val (v, at) = s.overworldAt(key, level) ?: return emptyList()
     val (used, usedFrom) = s.overworldAt(key, com.pokedaisy.app.companion.LayoutScopes.Level.GAME) ?: (v to at)
     fun name(l: com.pokedaisy.app.companion.LayoutScopes.Level) = com.pokedaisy.app.companion.LayoutScopes.levelName(l, where)
-    val shown = com.pokedaisy.app.companion.Overworld.of(v)
+    val auto = s.overworldAuto
+    val shown = com.pokedaisy.app.companion.Overworld.of(v, auto)
+    fun named(id: Int) = autoName(com.pokedaisy.app.companion.Overworld.entries.firstOrNull { it.id == id }?.label, auto.label)
     val subtitle = when {
         s.layoutWhere == null -> "What shows while you walk"
-        usedFrom.ordinal > level.ordinal -> "Set at ${name(at)}. In use: ${name(usedFrom)}, ${com.pokedaisy.app.companion.Overworld.of(used).label}"
+        usedFrom.ordinal > level.ordinal -> "Set at ${name(at)}. In use: ${name(usedFrom)}, ${named(used)}"
         else -> "Set at ${name(at)}"
     }
     val offered = com.pokedaisy.app.companion.Overworld.entries.filter { com.pokedaisy.app.companion.Overworld.offered(it, s.overworldTwoScreens) }
     val details = s.overworldAt(com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS, level)?.first ?: 0
     return listOfNotNull(
-        SettingRow(tk("OVERWORLD"), shown.label, labelBadge = NewFeatures.badge(NewFeatures.OVERWORLD), subtitle = subtitle) {
+        SettingRow(tk("OVERWORLD"), named(v), labelBadge = NewFeatures.badge(NewFeatures.OVERWORLD), subtitle = subtitle) {
             select(Selector(
-                tk("OVERWORLD"), offered.map { it.label }, shown.label,
+                tk("OVERWORLD"), offered.map { it.label }, if (v == com.pokedaisy.app.companion.LayoutScopes.AUTO) "" else shown.label,
                 detail = { l -> offered.firstOrNull { it.label == l }?.subtitle },
             ) { l -> s.setOverworld(key, offered.first { it.label == l }.id) })
         },
         SettingRow(
             "FOLLOW ${name(com.pokedaisy.app.companion.LayoutScopes.above(level, where, key))} AGAIN", null,
             subtitle = "Let go of this level's own OVERWORLD",
-        ) { s.setOverworld(key, null); changed() }.takeIf { level != com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL && at == level },
+        ) { s.setOverworld(key, null); changed() }.takeIf { at == level },
         SettingRow(
             tk("DETAILS"), "${Integer.bitCount(details)} ${tr("ON")}", opensPage = true,
             subtitle = "Which details show, and on which wing",
@@ -666,25 +668,27 @@ private fun battleRows(s: CompanionSettings, changed: () -> Unit, navigate: (Pag
     val (v, at) = s.battleAt(key, level) ?: return emptyList()
     val (used, usedFrom) = s.battleAt(key, com.pokedaisy.app.companion.LayoutScopes.Level.GAME) ?: (v to at)
     fun name(l: com.pokedaisy.app.companion.LayoutScopes.Level) = com.pokedaisy.app.companion.LayoutScopes.levelName(l, where)
-    val shown = com.pokedaisy.app.companion.Battle.of(v)
+    val auto = s.battleAuto
+    val shown = com.pokedaisy.app.companion.Battle.of(v, auto)
+    fun named(id: Int) = autoName(com.pokedaisy.app.companion.Battle.entries.firstOrNull { it.id == id }?.label, auto.label)
     val subtitle = when {
         s.layoutWhere == null -> "What shows in a battle"
-        usedFrom.ordinal > level.ordinal -> "Set at ${name(at)}. In use: ${name(usedFrom)}, ${com.pokedaisy.app.companion.Battle.of(used).label}"
+        usedFrom.ordinal > level.ordinal -> "Set at ${name(at)}. In use: ${name(usedFrom)}, ${named(used)}"
         else -> "Set at ${name(at)}"
     }
     val looks = com.pokedaisy.app.companion.Battle.entries
     val details = s.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BT_DETAILS, level)?.first ?: 0
     return listOfNotNull(
-        SettingRow(tk("BATTLE"), shown.label, labelBadge = NewFeatures.badge(NewFeatures.BATTLE), subtitle = subtitle) {
+        SettingRow(tk("BATTLE"), named(v), labelBadge = NewFeatures.badge(NewFeatures.BATTLE), subtitle = subtitle) {
             select(Selector(
-                tk("BATTLE"), looks.map { it.label }, shown.label,
+                tk("BATTLE"), looks.map { it.label }, if (v == com.pokedaisy.app.companion.LayoutScopes.AUTO) "" else shown.label,
                 detail = { l -> looks.firstOrNull { it.label == l }?.subtitle },
             ) { l -> s.setBattle(key, looks.first { it.label == l }.id) })
         },
         SettingRow(
             "FOLLOW ${name(com.pokedaisy.app.companion.LayoutScopes.above(level, where, key))} AGAIN", null,
             subtitle = "Let go of this level's own BATTLE",
-        ) { s.setBattle(key, null); changed() }.takeIf { level != com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL && at == level },
+        ) { s.setBattle(key, null); changed() }.takeIf { at == level },
         SettingRow(
             tk("BATTLE DETAILS"), "${Integer.bitCount(details)} ${tr("ON")}", opensPage = true,
             subtitle = "Which details show, and on which wing",
@@ -761,9 +765,31 @@ internal fun cardPlaceRows(s: CompanionSettings, changed: () -> Unit): List<Sett
     return rows + listOfNotNull(back)
 }
 
+/** A layout value as its row names it: [label], or (it follows AUTO) AUTO's with what AUTO picks ("AUTO: WINGS"). */
+internal fun autoName(label: String?, auto: String): String = label ?: (tk("AUTO") + ": " + auto)
+
 /** COMPANION OPENS AS' value as its row names it: AUTO's with what AUTO picks ("AUTO: SIDE PANEL, RIGHT"). */
 private fun opensName(v: Int, auto: com.pokedaisy.app.companion.OpensAs): String =
-    com.pokedaisy.app.companion.OpensAs.of(v)?.label ?: (tk("AUTO") + ": " + auto.label)
+    autoName(com.pokedaisy.app.companion.OpensAs.of(v)?.label, auto.label)
+
+/**
+ * AUTO LAYOUT: the kind of device the AUTO layout sees here (PHONE SIDEWAYS, TABLET SIDEWAYS, UPRIGHT, TWO SCREENS, TV),
+ * a line to read while COMPANION OPENS AS, OVERWORLD or BATTLE follows AUTO. The desktop has the same row
+ * (3ds/core/pd_ui_settings.c auto_layout_row).
+ */
+private fun autoLayoutRow(s: CompanionSettings): SettingRow? {
+    val game = com.pokedaisy.app.companion.LayoutScopes.Level.GAME
+    val follows = listOf(
+        s.overworldAt(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, game),
+        s.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, game).takeIf { s.layoutWhere?.profile != com.pokedaisy.app.companion.LayoutScopes.Profile.FAN },
+        s.opensAt(game),
+    ).any { it?.second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO }
+    if (!follows) return null
+    return SettingRow(
+        tk("AUTO LAYOUT"), tk(s.autoDevice.word), enabled = false,
+        labelBadge = NewFeatures.badge(NewFeatures.AUTO_LAYOUT), subtitle = "What AUTO picks for, from this screen",
+    ) {}
+}
 
 /**
  * COMPANION OPENS AS' rows under COMPANION VIEW's, at LAYOUT FOR's [level]: its value there with where it is set (that
@@ -1102,6 +1128,8 @@ private fun homeRows(
                 labelBadge = NewFeatures.badge(NewFeatures.OVERWORLD), subtitle = "Which wing the touch screen goes in",
             ) { s.setDsWingLeft(!s.dsWingLeft); changed() }
         },
+        // AUTO LAYOUT: the kind of device AUTO picks for, while a layout row follows it.
+        autoLayoutRow(s),
         // OVERWORLD: what shows while you walk (the game alone, the HUD's details, the wings), and which details.
         *overworldRows(s, changed, navigate, select).toTypedArray<SettingRow?>(),
         // BATTLE: what shows in a battle (the battle wings, the four cards, or as on the field), and its details or the
@@ -1122,8 +1150,8 @@ private fun homeRows(
         *companionViewRows(s, changed, select).toTypedArray<SettingRow?>(),
         // The wings' width against the game's size (BATTLE WINGS, WINGS while their wings can show; a DS game's WINGS and
         // TOUCH PIECES).
-        (s.wingsShown && (s.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, com.pokedaisy.app.companion.LayoutScopes.Level.GAME)?.first == com.pokedaisy.app.companion.Battle.WINGS.id ||
-            s.overworldAt(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, com.pokedaisy.app.companion.LayoutScopes.Level.GAME)?.first == com.pokedaisy.app.companion.Overworld.WINGS.id) ||
+        (s.wingsShown && (s.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, com.pokedaisy.app.companion.LayoutScopes.Level.GAME)?.first?.let { com.pokedaisy.app.companion.Battle.of(it, s.battleAuto) } == com.pokedaisy.app.companion.Battle.WINGS ||
+            s.overworldAt(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, com.pokedaisy.app.companion.LayoutScopes.Level.GAME)?.first?.let { com.pokedaisy.app.companion.Overworld.of(it, s.overworldAuto) } == com.pokedaisy.app.companion.Overworld.WINGS) ||
             s.dsLayout?.usesWingRoom == true).takeIf { it }?.let {
             SettingRow(
                 tk("WING ROOM"), s.wingRoom.label,

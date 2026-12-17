@@ -554,6 +554,8 @@ interface CompanionSettings {
     fun setOverworld(key: LayoutScopes.Key, v: Int?) {}
     /** ... BOTH SCREENS offered: a game with two screens (a DS game). */
     val overworldTwoScreens: Boolean get() = false
+    /** ... what the AUTO layout picks for OVERWORLD here, as its row names it ([LayoutScopes.AUTO]'s "AUTO: WINGS"). */
+    val overworldAuto: Overworld get() = Overworld.DEFAULT
 
     /**
      * BATTLE ([com.pokedaisy.app.Prefs.battle]): [key]'s value (the look, BATTLE WINGS' details or pins, FULL SCREEN
@@ -562,6 +564,11 @@ interface CompanionSettings {
     fun battleAt(key: LayoutScopes.Key, level: LayoutScopes.Level): Pair<Int, LayoutScopes.Level>? = null
     /** ... set at [layoutLevel] (null: that level follows the one above again), and the screen follows at once. */
     fun setBattle(key: LayoutScopes.Key, v: Int?) {}
+    /** ... what the AUTO layout picks for BATTLE here ([LayoutScopes.AUTO]'s "AUTO: BATTLE WINGS"). */
+    val battleAuto: Battle get() = Battle.DEFAULT
+    /** AUTO LAYOUT: the kind of device the AUTO layout sees here (PHONE SIDEWAYS, TV...), shown while a layout row
+     * follows AUTO. */
+    val autoDevice: AutoDevice get() = AutoDevice.TABLET
 
     /** COMPANION VIEW's WING ROOM ([com.pokedaisy.app.Prefs.wingRoom]): shown with [companionView] when its wings can
      * show ([wingsShown]), or with a DS LAYOUT that has wings. */

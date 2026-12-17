@@ -345,6 +345,11 @@ object NewFeatures {
      * COMPANION OPENS AS says, as the GBA / DS player's. The tag sits on the 3DS game menu's COMPANION. */
     const val N3DS_COMPANION = "n3ds_companion"
 
+    /** AUTO LAYOUT ([AutoLayout]): OVERWORLD and BATTLE follow AUTO until one is picked, which goes by the game and the
+     * screen (PHONE SIDEWAYS, TABLET SIDEWAYS, UPRIGHT, TWO SCREENS, TV). The tag sits on AUTO LAYOUT (the desktop's
+     * PD_NEW_AUTO_LAYOUT, "autolayout"). */
+    const val AUTO_LAYOUT = "autolayout"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -404,6 +409,7 @@ object NewFeatures {
         BATTLE,
         DOCKED,
         N3DS_COMPANION,
+        AUTO_LAYOUT,
     )
 
     private const val DAYS = 7

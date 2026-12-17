@@ -127,8 +127,16 @@ void pd_overworld_move(struct pd_settings* s) {
     s->owSides = 0;
 }
 
+void pd_auto_move(struct pd_settings* s) {
+    if (s->autoMoved) return;
+    if (s->overworld == PD_OW_DETAILS) s->overworld = PD_LAYOUT_FOLLOWS;
+    if (s->battle == PD_BT_WINGS) s->battle = PD_LAYOUT_FOLLOWS;
+    s->autoMoved = true;
+}
+
 void pd_ow_to_hud(struct pd_settings* s) {
-    s->hud = s->overworld == PD_OW_DETAILS || s->overworld == PD_OW_BOTH;
+    int ow = pd_overworld_in_use(s->overworld, true); // AUTO's pick when it follows AUTO
+    s->hud = ow == PD_OW_DETAILS || ow == PD_OW_BOTH;
     for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) {
         int bit = 1 << HUD_OF_DETAIL[d];
         s->hudHidden = s->owDetails >> d & 1 ? s->hudHidden & ~bit : s->hudHidden | bit;
@@ -136,7 +144,8 @@ void pd_ow_to_hud(struct pd_settings* s) {
 }
 
 void pd_ow_from_hud(struct pd_settings* s) {
-    bool details = s->overworld == PD_OW_DETAILS || s->overworld == PD_OW_BOTH;
+    int ow = pd_overworld_in_use(s->overworld, true); // a look that follows AUTO keeps following it unless the switch moved
+    bool details = ow == PD_OW_DETAILS || ow == PD_OW_BOTH;
     if (s->hud && !details) s->overworld = PD_OW_DETAILS;
     if (!s->hud && details) s->overworld = PD_OW_GAME_ONLY;
     int d0 = 0;
@@ -400,14 +409,41 @@ static void bt_cards_page(struct pd_ui* ui, struct pd_canvas* c) {
                 NULL);
 }
 
-// A scoped setting's value as its row names it: AUTO's with what AUTO picks.
+// A scoped setting's look by its name ("" for none).
+static const char* look_name(int key, int v) {
+    if (key == PD_LAYOUT_VIEW) return pd_companion_view_name(v);
+    if (key == PD_LAYOUT_OVERWORLD) return pd_overworld_name(v);
+    if (key == PD_LAYOUT_BATTLE) return pd_battle_name(v);
+    return pd_opens_as_name(v);
+}
+
+// A scoped setting's value as its row names it: AUTO's with what AUTO picks ("AUTO: WINGS").
 static const char* scoped_name(int key, int v, int opensAuto, char* buf, int size) {
-    if (key == PD_LAYOUT_VIEW) return pd_tr(pd_companion_view_name(v));
-    if (key == PD_LAYOUT_OVERWORLD) return pd_tr(pd_overworld_name(v));
-    if (key == PD_LAYOUT_BATTLE) return pd_tr(pd_battle_name(v));
-    if (v >= 0 && v < PD_OPENS_AS) return pd_tr(pd_opens_as_name(v));
-    snprintf(buf, (size_t) size, "%s: %s", pd_tr("AUTO"), pd_tr(pd_opens_as_name(opensAuto)));
+    if (!pd_layout_auto_above(key) || pd_layout_valid(key, v)) return pd_tr(look_name(key, v));
+    int pick = key == PD_LAYOUT_OPENS ? opensAuto : pd_layout_auto(key);
+    snprintf(buf, (size_t) size, "%s: %s", pd_tr("AUTO"), pd_tr(look_name(key, pick)));
     return buf;
+}
+
+// AUTO LAYOUT: what the AUTO layout goes by (the host's word for the screen), while a layout row in use follows AUTO.
+static void auto_layout_row(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp, int iw,
+                            const struct pd_host_info* host, const struct pd_settings* st) {
+    (void) ui;
+    if (!host->autoDevice || !*host->autoDevice) return;
+    struct pd_layout_scopes* ls = host->layoutScopes;
+    bool follows = false;
+    const int keys[3] = {PD_LAYOUT_OPENS, PD_LAYOUT_OVERWORLD, PD_LAYOUT_BATTLE};
+    const int own[3] = {st->opensAs, st->overworld, st->battle};
+    for (int i = 0; i < 3; i++) {
+        if (keys[i] == PD_LAYOUT_OPENS && !host->hasOpensAs) continue;
+        if (keys[i] != PD_LAYOUT_OPENS && !host->hasOverworld) continue;
+        int v = ls ? pd_layout_in_use(ls, keys[i], NULL) : own[i];
+        if (!pd_layout_valid(keys[i], v)) follows = true;
+    }
+    if (!follows) return;
+    int ry = *yp;
+    muted_row(c, ix, yp, iw, "AUTO LAYOUT", host->autoDevice);
+    if (host->newWide >> (PD_NEW_AUTO_LAYOUT - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "AUTO LAYOUT");
 }
 
 /* A scoped setting's rows at LAYOUT FOR's level: the value there, SET AT (where it comes from: the level itself, one
@@ -444,6 +480,7 @@ static void companion_view_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, i
     ui->opensSecond = host->opensSecond;
     if (!ls) {
         setting(ui, c, ix, yp, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
+        auto_layout_row(ui, c, ix, yp, iw, host, st);
         if (host->hasOpensAs) {
             int ry = *yp;
             setting(ui, c, ix, yp, iw, SETTING_OPENS_AS, "COMPANION OPENS AS",
@@ -456,6 +493,7 @@ static void companion_view_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, i
         int ry = *yp;
         setting(ui, c, ix, yp, iw, SETTING_LAYOUT_FOR, "LAYOUT FOR", pd_layout_level_name(ls, ls->editing, level, sizeof level));
         if (host->newWide >> (PD_NEW_LAYOUT_SCOPES - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "LAYOUT FOR");
+        auto_layout_row(ui, c, ix, yp, iw, host, st);
         // OVERWORLD and BATTLE took COMPANION VIEW's place; a PC fan game still goes by it (FULL SCREEN's wide view).
         if (!host->hasOverworld || ls->profileId == PD_LPROFILE_FAN)
             scoped_rows(ui, c, ix, yp, iw, ls, PD_LAYOUT_VIEW, "COMPANION VIEW", SETTING_VIEW, SETTING_LAYOUT_FOLLOW, 0);
@@ -477,7 +515,8 @@ static void companion_view_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, i
         if (ls)
             scoped_rows(ui, c, ix, yp, iw, ls, PD_LAYOUT_OVERWORLD, "OVERWORLD", SETTING_OVERWORLD, SETTING_OW_FOLLOW, 0);
         else
-            setting(ui, c, ix, yp, iw, SETTING_OVERWORLD, "OVERWORLD", pd_overworld_name(st->overworld));
+            setting(ui, c, ix, yp, iw, SETTING_OVERWORLD, "OVERWORLD",
+                    scoped_name(PD_LAYOUT_OVERWORLD, st->overworld, 0, name, sizeof name));
         if (host->newWide >> (PD_NEW_OVERWORLD - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "OVERWORLD");
         int details = pd_ui_ow_shown(ui, PD_LAYOUT_OW_DETAILS), on = 0;
         for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) on += details >> d & 1;
@@ -488,9 +527,10 @@ static void companion_view_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, i
         if (ls)
             scoped_rows(ui, c, ix, yp, iw, ls, PD_LAYOUT_BATTLE, "BATTLE", SETTING_BATTLE, SETTING_BT_FOLLOW, 0);
         else
-            setting(ui, c, ix, yp, iw, SETTING_BATTLE, "BATTLE", pd_battle_name(st->battle));
+            setting(ui, c, ix, yp, iw, SETTING_BATTLE, "BATTLE",
+                    scoped_name(PD_LAYOUT_BATTLE, st->battle, 0, name, sizeof name));
         if (host->newWide >> (PD_NEW_BATTLE - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "BATTLE");
-        int look = pd_ui_ow_shown(ui, PD_LAYOUT_BATTLE);
+        int look = pd_layout_resolved(PD_LAYOUT_BATTLE, pd_ui_ow_shown(ui, PD_LAYOUT_BATTLE)); // AUTO's pick too
         if (look == PD_BT_WINGS) {
             int bd = pd_ui_ow_shown(ui, PD_LAYOUT_BT_DETAILS), bon = 0;
             for (int d = 0; d < PD_BT_DETAIL_COUNT; d++) bon += bd >> d & 1;
@@ -1729,7 +1769,7 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
             static int tiles[PD_LAYOUT_OPTIONS][4];
             int sel = ui->pressedId >= HIT_OPTION && ui->pressedId < HIT_OPTION + n ? ui->pressedId - HIT_OPTION : -1;
             int shown = pd_ui_ow_shown(ui, PD_LAYOUT_OVERWORLD);
-            if (shown < 0 || shown >= n) shown = PD_OW_DETAILS;
+            if (shown < 0 || shown >= n) shown = pd_overworld_in_use(shown, ui->owTwoScreens); // AUTO's pick
             int focus = ui->focusId >= HIT_OPTION && ui->focusId < HIT_OPTION + n ? ui->focusId - HIT_OPTION : shown;
             pd_layout_picker_draw(c, "OVERWORLD", ui->owHost, n, shown, focus, sel, &ui->layoutScroll, tiles);
             ui->startId = HIT_OPTION + shown;

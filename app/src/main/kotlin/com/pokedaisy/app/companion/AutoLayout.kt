@@ -24,8 +24,8 @@ import com.pokedaisy.app.n3ds.N3dsScreenLayout
  * or 3DS game keeps its touch screen on the bottom screen, so its layout says ONE SCREEN for the main one. Battle wings
  * on a DS or 3DS game only where its main screen shows one screen; with both on it, the full screen cards.
  *
- * Nothing reads this yet: the settings that will offer AUTO (layout scopes, COMPANION OPENS AS, OVERWORLD, BATTLE) are
- * still being built.
+ * COMPANION OPENS AS, OVERWORLD and BATTLE follow it while no level picks them (LayoutScopes' AUTO level,
+ * PokeDaisyActivity.autoPicks). DS LAYOUT, 3DS LAYOUT, EXPAND and the fan game view don't yet.
  */
 
 /** The game types (the console profiles). */

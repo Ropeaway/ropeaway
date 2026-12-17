@@ -1707,7 +1707,7 @@ keep their own way of showing the companion for now.
 draws each choice as a small picture of the screen:
 
 - **`GAME ONLY`**: the game fills the screen with nothing over it.
-- **`SINGLE SCREEN WITH DETAILS`** (the first choice): the game fills the
+- **`SINGLE SCREEN WITH DETAILS`**: the game fills the
   screen with the HUD's details in its corners, as before.
 - **`WINGS`**: the game at the largest whole size that leaves room on both
   sides, with the details in the wings beside it.
@@ -1741,7 +1741,7 @@ and its details per console and per game, the same way as `COMPANION VIEW`
 `SETTINGS`, just under `OVERWORLD`) picks what shows in a battle. Its picker
 draws each choice as a small picture of the screen:
 
-- **`BATTLE WINGS`** (the first choice): the game shrinks to the largest whole
+- **`BATTLE WINGS`**: the game shrinks to the largest whole
   size that leaves room on both sides, with the battle's details in the wings
   beside it. DS games get them too, in `DS LAYOUT` `WINGS` (one screen beside
   the wings); a DS layout that shows both screens shows the cards instead.
@@ -1790,6 +1790,29 @@ app moved it over once: `FULL SCREEN` became `FULL SCREEN CARDS`,
 (`GAME ONLY`, `WINDOW`, `SIDE PANEL`, `GLASS DRAWER`, `STEP BACK`) became
 `SAME AS OVERWORLD`. The old two card design and the `WINDOW`, `GLASS DRAWER`
 and `STEP BACK` battle layouts are gone.
+
+### AUTO layout
+
+Until you pick a look, `OVERWORLD` and `BATTLE` follow `AUTO`, as
+`COMPANION OPENS AS` does. Their rows say `AUTO: ...` with what the program
+picks for this game in this window, and the `AUTO LAYOUT` row says what kind
+of screen it sees: `PHONE SIDEWAYS` for a window about as wide as a phone held
+sideways, `TABLET SIDEWAYS` for one closer to a tablet's shape, `UPRIGHT` for a
+window taller than it is wide, and `TV` for the game on a second display with a
+controller plugged in. `AUTO` looks again as the window changes, so resizing it
+or plugging in a controller can change its pick at once.
+
+For a GBA game held sideways `AUTO` picks `SINGLE SCREEN WITH DETAILS` (or
+`WINGS` for a game `EXPAND` doesn't know) and `BATTLE WINGS`, with
+`FULL SCREEN CARDS` on a TV. A Game Boy game gets `WINGS` and `BATTLE WINGS`.
+Upright, both get `SINGLE SCREEN WITH DETAILS` and `SAME AS OVERWORLD`. A game
+the companion can't read gets `GAME ONLY` and `SAME AS OVERWORLD`.
+
+Pick a look and it's yours: `AUTO` stops changing it. `FOLLOW AUTO AGAIN`, at
+`GLOBAL`, gives the choice back to `AUTO`, and a console's profile or a game
+with its own look keeps it. If `OVERWORLD` was on `SINGLE SCREEN WITH DETAILS`
+or `BATTLE` on `BATTLE WINGS` (the old first choices) at `GLOBAL`, the program
+moved them over to `AUTO` once; any other look you had stays.
 
 ### The views
 

@@ -1094,6 +1094,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   by `LAYOUT FOR`. DS games get the battle wings in `DS LAYOUT` `WINGS`, and the cards in `ONE SCREEN`. The old two card
   design is gone; `COMPANION VIEW` moved over once and stays only for PC fan games. `R3`'s tap and hold work as on the
   desktop.
+- **AUTO layout** on both apps: until you pick one, `OVERWORLD` and `BATTLE` follow `AUTO`, as `COMPANION OPENS AS`
+  does, and their rows say `AUTO: ...` with the pick. `AUTO` goes by the game (GBA, Game Boy, DS, whether `EXPAND`
+  and the companion know it) and the screen, shown on a new `AUTO LAYOUT` row: `PHONE SIDEWAYS`, `TABLET SIDEWAYS`,
+  `UPRIGHT`, `TWO SCREENS` or `TV` (the game on an external display with a controller). It looks again as the screen
+  changes. `FOLLOW AUTO AGAIN` at `GLOBAL` gives a look back to it; the old first choices (`SINGLE SCREEN WITH
+  DETAILS`, `BATTLE WINGS`) at `GLOBAL` moved over to `AUTO` once.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `GAME ONLY`, `WINGS` and `FULL SCREEN`: the game stays full screen in a battle and two cards in the look come up over its
   edges (or in the side bars when they're wide enough), the foe's (name, level, HP rope, kinds, a wild one's catch
   chance) and your moves' (`Strong`, `Weak` or `No effect` against it). `R3` puts them away for that battle.

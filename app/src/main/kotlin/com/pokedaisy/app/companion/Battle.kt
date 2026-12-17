@@ -14,13 +14,22 @@ enum class Battle(val id: Int, val key: String, val label: String, val subtitle:
     ;
 
     companion object {
+        /** AUTO's pick before the AUTO layout has one. */
         val DEFAULT = WINGS
 
         fun of(id: Int) = entries.firstOrNull { it.id == id } ?: DEFAULT
 
+        /** [id]'s look, or [auto] (the AUTO layout's pick) for one that follows AUTO ([LayoutScopes.AUTO]). */
+        fun of(id: Int, auto: Battle) = entries.firstOrNull { it.id == id } ?: auto
+
         /** The look a battle uses: BATTLE WINGS on a DS game showing both of its screens has no room either side, so it
-         * gets the cards there (pd_battle_in_use). */
-        fun inUse(id: Int, twoScreensShown: Boolean): Battle = of(id).let { if (it == WINGS && twoScreensShown) CARDS else it }
+         * gets the cards there; one that follows AUTO is [auto], AUTO's pick (pd_battle_in_use). */
+        fun inUse(id: Int, twoScreensShown: Boolean, auto: Battle = DEFAULT): Battle =
+            of(id, auto).let { if (it == WINGS && twoScreensShown) CARDS else it }
+
+        /** The one-time move to AUTO (pd_auto_move): Global's look saved as the old default, BATTLE WINGS, wasn't a
+         * pick, so it follows AUTO from now on. */
+        fun followsAutoAfterMove(id: Int) = id == WINGS.id
 
         /** The one-time move from COMPANION VIEW (pd_battle_move): BATTLE WINGS and WINGS keep their wings, FULL SCREEN
          * its cards, the rest (GAME ONLY, and the views moved to COMPANION OPENS AS) become SAME AS OVERWORLD. */
