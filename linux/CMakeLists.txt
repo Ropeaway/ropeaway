@@ -395,6 +395,9 @@ if(BUILD_TESTING)
     # player's picture box follows Graphics.resize_screen (WIDE VIEW).
     add_test(NAME fangame-android-screen COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_android_screen.rb
              ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/android_screen.rb)
+    # ANDROID: System.uptime in seconds (the player gives microseconds), so Essentials v21 games move on the map.
+    add_test(NAME fangame-system-uptime COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_system_uptime.rb
+             ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/system_uptime.rb)
     # ANDROID: a game's own rbconfig.rb is found (Reborn loads rubygems at start).
     add_test(NAME fangame-game-stdlib COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_game_stdlib.rb
              ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/game_stdlib.rb)
