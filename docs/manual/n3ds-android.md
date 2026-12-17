@@ -115,6 +115,7 @@ tries again. An update of the app also tries again.
 | Item | What it does |
 | --- | --- |
 | `RESUME` | Back to the game. |
+| `COMPANION` | Opens the companion panel (see [The companion](#the-companion)). |
 | `3DS LAYOUT` | Where the two screens go (see [3DS LAYOUT](#3ds-layout)). |
 | `SHADERS` | The game's look and the status bar (see [Shaders and the status bar](#shaders-and-the-status-bar)). |
 | `SAVE STATE` | Keeps the running game in this game's state slot. |
@@ -148,8 +149,39 @@ A 3DS game looks a little different from a GBA game with the same settings:
   ScaleForce, the nearest that Azahar has.
 - The status bar sits over the top of the top screen when there's no room
   above it. It shows where you are in the games that `WINGS` reads (X to Ultra
-  Moon), and no money. `COMPANION` shows it over the game, as a 3DS game has
-  no companion yet.
+  Moon), and no money. `COMPANION` shows it over the game, as the companion
+  panel has no status bar of its own in a 3DS game.
+
+## The companion
+
+The companion opens in a 3DS game as it does in a GBA or DS game. Pick
+`COMPANION` in the game menu, press the `COMPANION` hotkey if you've set one in
+`SETTINGS` > `CONTROLS` > `HOTKEYS`, or tap the tab on the screen's edge. It
+opens where `SETTINGS` > `COMPANION OPENS AS` says: a side panel on the right
+or the left, a window over the game, or the full screen. With `SECOND SCREEN`
+it opens as a side panel on the right, since a 3DS game's second screen is its
+touch screen.
+
+The game keeps running while the companion is open. A side panel moves both
+screens into the room it leaves, unless `PANEL LOOK` is `GLASS`. While the
+companion has your buttons (a window, or a side panel that isn't locked open),
+they steer it: `L` and `R` change tabs, `B` goes back, `START` closes it, and
+the game gets none of them. Lock a side panel open with the tab at its top,
+and the game has the buttons again. `BACK` goes back in the companion while it
+has your buttons, and opens the game menu otherwise.
+
+The tabs:
+
+| Tab | What it shows |
+| --- | --- |
+| `PARTY` | Your party: name, level and health, read from the game as the 3DS `WINGS` are. |
+| `BAG` | Your bag by pocket (items, medicine, machines, berries, key items), with how many of each. |
+| `DEX`, `MAP`, `GUIDE` | Say they aren't read in 3DS games yet. |
+| Settings (the gear) | The game, your trainer's name and where you are. |
+
+The party and bag are read in X to Ultra Moon and the hacks built on them.
+Until the game has loaded your save they say they're waiting. In the two
+Mystery Dungeon games every tab says it isn't read yet.
 
 ## Your save
 
@@ -174,8 +206,8 @@ app's own storage, backed up before each start, as on Windows.
 
 ## What isn't there yet
 
-- The companion's tabs and the HUD in 3DS games, the battle strip and `SWAP
-  SCREENS`.
+- The companion's `DEX`, `MAP`, `GUIDE` and `BATTLE` in 3DS games, the HUD,
+  the battle strip and `SWAP SCREENS`.
 - Fast forward from a controller, more state slots, the game's own settings
   and texture packs.
 - A home screen shortcut, `LINK PLAY`, `SAVE SLOTS`, `IMPORT SAVE` and

@@ -426,6 +426,22 @@ fun snapshot() = SnapshotView(
     ),
 )
 
+/** A 3DS game's companion panel as read (invented names, no icons, as without the cart). */
+private fun n3dsCompanionView() = com.pokedaisy.app.companion.N3dsCompanion.View(
+    known = true, read = true, title = "3DS GAME", trainer = "SERENA", place = "ROUTE 2",
+    party = listOf(
+        com.pokedaisy.app.companion.N3dsCompanion.Mon("SPARKY", 37, 80, 95, false),
+        com.pokedaisy.app.companion.N3dsCompanion.Mon("SHELL", 12, 6, 33, false),
+        com.pokedaisy.app.companion.N3dsCompanion.Mon("EGG", 1, 1, 1, true),
+    ),
+    bag = listOf(
+        com.pokedaisy.app.companion.N3dsCompanion.Item("BALL", 12, 0),
+        com.pokedaisy.app.companion.N3dsCompanion.Item("ROPE", 2, 0),
+        com.pokedaisy.app.companion.N3dsCompanion.Item("TONIC", 5, 3),
+        com.pokedaisy.app.companion.N3dsCompanion.Item("BIKE", 1, 1),
+    ),
+)
+
 class Shot(
     val name: String,
     val w: Int,
@@ -2250,6 +2266,11 @@ fun main(args: Array<String>) {
                 }
             }
         }),
+        // A 3DS game's companion panel (N3dsCompanionScreen): the party, the bag by pocket, a tab the 3DS reader can't
+        // fill yet, and the gear's facts.
+        *listOf("PARTY", "ITEMS", "DEX", com.pokedaisy.app.companion.N3dsCompanion.SETTINGS).map { tab ->
+            Shot("n3ds-companion-${tab.lowercase()}", bw, bh, bd, { { com.pokedaisy.app.companion.ui.N3dsCompanionScreen(n3dsCompanionView(), initialTab = tab) } })
+        }.toTypedArray(),
         Shot("ds-touch-window", tw, th, td, {
             {
                 androidx.compose.foundation.layout.Box(

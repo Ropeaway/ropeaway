@@ -353,6 +353,9 @@ class SidePanel(
     /** Opens it (the FIELD HUD's button). */
     fun openPanel() = show()
 
+    /** Closes the panel, a side panel locked open too (a 3DS game's COMPANION hotkey: in and out). */
+    fun closePanel() = hide()
+
     private fun show() {
         if (open) return
         // COMPANION OPENS AS as it is now (the AUTO layout's pick can change once the game is known).

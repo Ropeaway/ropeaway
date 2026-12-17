@@ -341,6 +341,10 @@ object NewFeatures {
      * and the right stick as a stylus. The tag sits on DOCKED (the desktop's PD_NEW_DOCKED, "docked"). */
     const val DOCKED = "docked"
 
+    /** A 3DS game's companion panel on Android (companion/N3dsCompanion.kt): PARTY and BAG from the game, where
+     * COMPANION OPENS AS says, as the GBA / DS player's. The tag sits on the 3DS game menu's COMPANION. */
+    const val N3DS_COMPANION = "n3ds_companion"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -399,6 +403,7 @@ object NewFeatures {
         OVERWORLD,
         BATTLE,
         DOCKED,
+        N3DS_COMPANION,
     )
 
     private const val DAYS = 7

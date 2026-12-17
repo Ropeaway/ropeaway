@@ -44,18 +44,32 @@ import com.pokedaisy.app.GameVolume
 import com.pokedaisy.app.GbaControls
 import com.pokedaisy.app.GbaInput
 import com.pokedaisy.app.Hotkeys
+import com.pokedaisy.app.MgbaCore
 import com.pokedaisy.app.Prefs
 import com.pokedaisy.app.SavesLocation
 import com.pokedaisy.app.Screens
+import com.pokedaisy.app.SidePanel
 import com.pokedaisy.app.TouchControlsView
+import com.pokedaisy.app.companion.AutoDeviceSignals
+import com.pokedaisy.app.companion.AutoDevices
+import com.pokedaisy.app.companion.AutoGame
+import com.pokedaisy.app.companion.AutoLayout
+import com.pokedaisy.app.companion.AutoSupport
+import com.pokedaisy.app.companion.LayoutScopes
+import com.pokedaisy.app.companion.N3dsCompanion
 import com.pokedaisy.app.companion.NewFeatures
+import com.pokedaisy.app.companion.OpensAs
 import com.pokedaisy.app.companion.TouchButton
 import com.pokedaisy.app.companion.hasGrid
 import com.pokedaisy.app.companion.next
 import com.pokedaisy.app.companion.TouchShow
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
+import com.pokedaisy.app.companion.ui.CompanionBack
+import com.pokedaisy.app.companion.ui.CompanionKeys
 import com.pokedaisy.app.companion.ui.GameStatusBar
+import com.pokedaisy.app.companion.ui.MenuKey
+import com.pokedaisy.app.companion.ui.N3dsCompanionScreen
 import com.pokedaisy.app.companion.ui.GbaTextMetrics
 import com.pokedaisy.app.companion.ui.N3dsFactsWing
 import com.pokedaisy.app.companion.ui.N3dsLayoutPicker
@@ -68,6 +82,8 @@ import com.pokedaisy.app.companion.ui.rememberGbaTextMetrics
 import com.pokedaisy.app.companion.ui.statusBarLabel
 import com.pokedaisy.app.companion.ui.theme.AppTheme
 import java.io.File
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * A 3DS game on Azahar ([N3dsSession]), started from the library. On a device with a second screen (the Thor, the
@@ -76,7 +92,12 @@ import java.io.File
  * in the wings of WINGS and TOUCH IN WING ([N3dsGen6]). DISPLAY LAYOUT (R3) steps to the next layout, TOUCH SCREEN (L2)
  * brings the touch screen in or out. The player's GAME BUTTONS (their DS map: X and Y), the left stick as the circle pad,
  * and the touch controls when no controller is there. BACK (or the touch controls' MENU) opens the game's menu: RESUME,
- * 3DS LAYOUT, SHADERS (FILTER, GRID, SMOOTHING, STATUS BAR: [N3dsLook]), SAVE STATE, LOAD STATE, EXIT GAME.
+ * COMPANION, 3DS LAYOUT, SHADERS (FILTER, GRID, SMOOTHING, STATUS BAR: [N3dsLook]), SAVE STATE, LOAD STATE, EXIT GAME.
+ *
+ * COMPANION (the menu's, the COMPANION hotkey, the open tab on the screen's edge) opens the companion panel
+ * ([N3dsCompanionScreen], [N3dsCompanion]) where COMPANION OPENS AS says, through the GBA / DS player's [SidePanel]: a
+ * solid side panel moves the screens into the room it leaves ([gameArea]). The game runs on under it; the panel has the
+ * game's buttons while it's a window (OVERLAY, FULL SCREEN, a side panel not locked open), as in the GBA / DS player.
  *
  * The save is beside the game ([N3dsSaves]): handed to Azahar before the boot, taken back when the app goes to the
  * background and when the game ends.
@@ -146,6 +167,13 @@ class N3dsActivity : ComponentActivity() {
         overlay = over
         val view = FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
+            // The room the screens have: the companion's side panel sets its margins ([SidePanel]'s game view).
+            addView(View(this@N3dsActivity).also { area ->
+                gameArea = area
+                area.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+                    if (l != oldL || r != oldR || t != oldT || b != oldB) post { applyLayout(); syncLook() }
+                }
+            }, FrameLayout.LayoutParams(-1, -1))
             if (presentation == null) {
                 addView(ComposeView(this@N3dsActivity).apply { setContent { AppTheme { Wings() } } }.also { wingsView = it },
                     FrameLayout.LayoutParams(-1, -1))
@@ -178,6 +206,7 @@ class N3dsActivity : ComponentActivity() {
         s.touchFilter = ::touchScreenTouch
         s.topTouch = ::outsideTouch
         setContentView(view)
+        makeSidePanel(view)
         syncOverlay()
         syncLook()
     }
@@ -205,16 +234,24 @@ class N3dsActivity : ComponentActivity() {
     private fun applyLayout() {
         val view = stage ?: return
         val s = session ?: return
-        if (presentation != null || view.width <= 0 || view.height <= 0) return
+        if (view.width <= 0 || view.height <= 0) return
         // Azahar holds its surfaces through the boot: a move now would hold the UI thread until it's done, so it waits.
-        if (placedOnce && s.started && !s.showing) {
+        if ((placedOnce || presentation != null) && s.started && !s.showing) {
             if (!movePending) { movePending = true; view.postDelayed({ movePending = false; applyLayout() }, BOOT_WAIT_MS) }
             return
         }
-        val p = N3dsPlacer.place(
-            layout, view.width, view.height, swapped = false, touchWanted = touchByHand || wingGrown,
+        // The room a solid companion side panel leaves ([gameArea]'s margins), the rest of the screen otherwise.
+        val (ml, mr) = room()
+        val roomW = (view.width - ml - mr).coerceAtLeast(1)
+        if (presentation != null) {
+            // The top screen fills this one (the touch screen is on the second): beside a solid panel, in what it leaves.
+            fitTop(s.topView, ml, mr)
+            return
+        }
+        val p = N3dsCompanion.shifted(N3dsPlacer.place(
+            layout, roomW, view.height, swapped = false, touchWanted = touchByHand || wingGrown,
             growBeside = prefs.dsTouchGrowsBeside, room = N3dsWingRoom.AUTO,
-        )
+        ), ml)
         if (!p.used.winged) wingGrown = false
         placement = p
         moveTo(s.topView, p.top, view)
@@ -228,6 +265,20 @@ class N3dsActivity : ComponentActivity() {
             // A moment for the surfaces to take their new sizes first.
             if (!menu && !leaving) view.postDelayed({ if (!menu && !leaving) s.start() }, FIRST_PLACE_MS)
         }
+    }
+
+    /** The top screen on a device with a second screen: the whole of this one, or beside a solid companion panel. */
+    private fun fitTop(v: View, ml: Int, mr: Int) {
+        val lp = v.layoutParams as? FrameLayout.LayoutParams ?: return
+        if (lp.width == -1 && lp.height == -1 && lp.leftMargin == ml && lp.rightMargin == mr) return
+        lp.width = -1
+        lp.height = -1
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.leftMargin = ml
+        lp.rightMargin = mr
+        lp.topMargin = 0
+        v.layoutParams = lp
+        syncLook()
     }
 
     /** The first [applyLayout] is done (the game may start); a move waits for the boot to end ([movePending]). */
@@ -450,9 +501,10 @@ class N3dsActivity : ComponentActivity() {
         }
     }
 
-    /** The reads run while a wing layout or the status bar is up on a game [N3dsGen6] knows, and stop with them. */
+    /** The reads run while a wing layout, the status bar or the companion panel ([panelUp]) is up on a game [N3dsGen6]
+     * knows, and stop with them. */
     private fun syncWingReads() {
-        wingsOn = (placement.used.winged || statusOn) && !leaving && N3dsGen6.configFor(titleId) != null
+        wingsOn = (placement.used.winged || statusOn || panelUp) && !leaving && N3dsGen6.configFor(titleId) != null
         if (!wingsOn || reader?.isAlive == true) return
         val config = N3dsGen6.configFor(titleId) ?: return
         val cart = N3dsGen6.layoutFor(titleId) ?: return
@@ -476,7 +528,8 @@ class N3dsActivity : ComponentActivity() {
                         }
                         if (!triedIcons) { triedIcons = true; icons = N3dsGen6.loadIcons(file, cart) }
                         val data = wingData(sample, tables, icons, cart, title)
-                        runOnUiThread { wing = data }
+                        val panel = com.pokedaisy.app.n3ds.N3dsCompanionData.view(title, true, sample, tables, icons, cart.eggIcon)
+                        runOnUiThread { wing = data; companionView = panel }
                     }
                 }
                 try { Thread.sleep(WING_READ_MS) } catch (_: InterruptedException) { break }
@@ -503,6 +556,153 @@ class N3dsActivity : ComponentActivity() {
         place = t?.place(s.zone),
     )
 
+    // ---- the companion panel ([N3dsCompanionScreen]) ---------------------------------------------------------------
+
+    /** The room the screens have: a full-size view whose side margins a solid side panel sets (SidePanel's game view). */
+    private var gameArea: View? = null
+    private var sidePanel: SidePanel? = null
+    private val panelBack = CompanionBack()
+    private val panelKeys = CompanionKeys()
+    /** What the panel shows, from the same reads as the wings ([syncWingReads]). */
+    private var companionView by mutableStateOf(N3dsCompanion.View())
+    /** The panel is open (the reads run for it). */
+    private val panelUp: Boolean get() = sidePanel?.let { it.enabled && !it.closed.value } == true
+    /** Keys pressed while the panel had the buttons: kept from the game until let go. */
+    private val menuHeld = HashSet<Int>()
+    /** The D-pad hat's directions held while the panel has the buttons (each one that comes on is a press). */
+    private var menuHat = 0
+
+    /** The [SidePanel] over the screens, on both a one-screen and a two-screen device (the second screen is the touch
+     * screen's): the GBA / DS player's, as COMPANION OPENS AS says for a 3DS game. */
+    private fun makeSidePanel(root: FrameLayout) {
+        val area = gameArea ?: return
+        val tc = touchControls ?: return
+        val title = N3dsCart.title(titleId) ?: rom.nameWithoutExtension
+        companionView = N3dsCompanion.View(known = N3dsGen6.configFor(titleId) != null, title = title)
+        // No click: a 3DS game's own sounds aren't rendered from its cart (GameClickSound is a GBA ROM's).
+        val click: () -> Unit = {}
+        val sp = SidePanel(
+            root, area, tc, prefs, panelBack, panelKeys, click,
+            companion = { N3dsCompanionScreen(companionView, back = panelBack, keys = panelKeys, clickSound = click) },
+            onWindow = ::onPanelWindow,
+        )
+        sp.opensNow = { opensInUse() to prefs.panelGlass }
+        sidePanel = sp
+        sp.setEnabled(true)
+        // The reads follow the panel opening and closing, however it does (a tab, the menu, the hotkey, BACK).
+        panelWatch.launch {
+            androidx.compose.runtime.snapshotFlow { sp.closed.value }.collect { syncWingReads() }
+        }
+    }
+
+    /** Watches the panel's state on the UI thread; cancelled with the activity. */
+    private val panelWatch = kotlinx.coroutines.CoroutineScope(androidx.compose.ui.platform.AndroidUiDispatcher.Main)
+
+    /** COMPANION OPENS AS for a 3DS game (LAYOUT FOR's 3DS level, else the AUTO layout's pick), as this player shows it. */
+    private fun opensInUse(): OpensAs {
+        val set = prefs.opensFor(LayoutScopes.Where(LayoutScopes.Profile.N3DS, null))
+        return N3dsCompanion.shown(OpensAs.of(set) ?: opensAuto())
+    }
+
+    /** The AUTO layout's pick for a 3DS game on this screen (the desktop's auto_layout_resolve). */
+    private fun opensAuto(): OpensAs {
+        val dm = resources.displayMetrics
+        val device = AutoDevices.detect(
+            AutoDeviceSignals(dm.widthPixels, dm.heightPixels, resources.configuration.smallestScreenWidthDp, presentation != null),
+        )
+        val known = N3dsGen6.configFor(titleId) != null
+        return OpensAs.fromAuto(AutoLayout.resolve(AutoGame.N3DS, device, AutoSupport(n3dsGen6 = known)).opensAs)
+    }
+
+    /** The COMPANION hotkey: the panel opens, or closes when it's open (a side panel locked open too). */
+    private fun toggleCompanion() {
+        val sp = sidePanel ?: return
+        if (sp.closed.value) sp.openPanel() else sp.closePanel()
+    }
+
+    /** The panel took the game's buttons (true) or gave them back: nothing stays held in the game, which runs on. */
+    private fun onPanelWindow(open: Boolean) {
+        input.releaseAll()
+        menuHat = 0
+        if (open) {
+            session?.releaseStick()
+            session?.releaseTouch()
+        }
+    }
+
+    /**
+     * A key while the panel has the game's buttons ([SidePanel.windowOpen]): the game's buttons (the player's map) steer
+     * it (B its back, START closes it, L / R the tabs), BACK is its back, and the game gets none of them until they're
+     * let go ([menuHeld]). The hotkeys hear every key (COMPANION closes it). Null: not the panel's (it's closed and the key
+     * wasn't pressed in it).
+     */
+    private fun panelTakes(event: KeyEvent): Boolean? {
+        val sp = sidePanel ?: return null
+        val code = event.keyCode
+        val down = event.action == KeyEvent.ACTION_DOWN
+        if (!sp.windowOpen) {
+            if (code !in menuHeld) return null
+            if (!down) menuHeld.remove(code)
+            return true
+        }
+        if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_MODE) {
+            if (!down && !event.isCanceled) sp.onBack()
+            return true
+        }
+        // A key that's no game button (a hotkey's own, the volume) goes on as before ([layoutHotkey] hears it there).
+        val key = menuKeyFor(input.buttonFor(code) ?: 0) ?: return null
+        if (::hotkeys.isInitialized) {
+            var closing = false
+            for (e in hotkeys.onKey(code, down)) if (e.action == Hotkeys.Action.COMPANION) { closing = true; if (e.pressed) sp.closeWindow() }
+            if (closing) return true
+        }
+        if (!down) {
+            menuHeld.remove(code)
+            return true
+        }
+        val first = event.repeatCount == 0
+        // A key held from before the panel opened: its repeats aren't presses.
+        if (first) menuHeld.add(code) else if (code !in menuHeld) return true
+        sp.menuKey(key, repeat = !first)
+        return true
+    }
+
+    /** A joystick's D-pad / stick while the panel has the buttons: each direction that comes on is a press. */
+    private fun panelMotion(event: MotionEvent) {
+        val sp = sidePanel ?: return
+        var bits = GbaInput.motionBits(event) ?: return
+        if (sp.menuStick(event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y))) {
+            val hx = event.getAxisValue(MotionEvent.AXIS_HAT_X)
+            val hy = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
+            bits = (if (hx < -0.5f) MgbaCore.Key.LEFT else 0) or (if (hx > 0.5f) MgbaCore.Key.RIGHT else 0) or
+                (if (hy < -0.5f) MgbaCore.Key.UP else 0) or (if (hy > 0.5f) MgbaCore.Key.DOWN else 0)
+        }
+        val pressed = bits and menuHat.inv()
+        menuHat = bits
+        menuKeyFor(pressed)?.let { sp.menuKey(it) }
+    }
+
+    /** The panel's key for a button bit (a diagonal counts as its up / down), as the GBA / DS player's. */
+    private fun menuKeyFor(bits: Int): MenuKey? = when {
+        bits and MgbaCore.Key.UP != 0 -> MenuKey.UP
+        bits and MgbaCore.Key.DOWN != 0 -> MenuKey.DOWN
+        bits and MgbaCore.Key.LEFT != 0 -> MenuKey.LEFT
+        bits and MgbaCore.Key.RIGHT != 0 -> MenuKey.RIGHT
+        bits and MgbaCore.Key.A != 0 -> MenuKey.A
+        bits and MgbaCore.Key.B != 0 -> MenuKey.B
+        bits and MgbaCore.Key.L != 0 -> MenuKey.L
+        bits and MgbaCore.Key.R != 0 -> MenuKey.R
+        bits and MgbaCore.Key.START != 0 -> MenuKey.START
+        bits and MgbaCore.Key.SELECT != 0 -> MenuKey.SELECT
+        bits and MgbaCore.Key.X != 0 -> MenuKey.X
+        bits and MgbaCore.Key.Y != 0 -> MenuKey.Y
+        else -> null
+    }
+
+    /** [gameArea]'s side margins (left, right): the room a solid side panel takes. */
+    private fun room(): Pair<Int, Int> =
+        (gameArea?.layoutParams as? FrameLayout.LayoutParams)?.let { it.leftMargin to it.rightMargin } ?: (0 to 0)
+
     // ---- SHADERS and the status bar ([N3dsLook]) -------------------------------------------------------------------
 
     private var lookView: N3dsLookView? = null
@@ -526,7 +726,8 @@ class N3dsActivity : ComponentActivity() {
             mine += N3dsLookView.Screen(top, N3dsLook.TOP_W)
             mine += N3dsLookView.Screen(N3dsLook.fit(if (p.touch.shown) p.touch else p.side, N3dsLook.TOUCH_W, N3dsLook.H), N3dsLook.TOUCH_W)
         } else {
-            top = if (view != null && view.width > 0) N3dsLook.fit(N3dsBox(0, 0, view.width, view.height), N3dsLook.TOP_W, N3dsLook.H) else N3dsBox.NONE
+            val (ml, mr) = room()
+            top = if (view != null && view.width > ml + mr) N3dsLook.fit(N3dsBox(ml, 0, view.width - ml - mr, view.height), N3dsLook.TOP_W, N3dsLook.H) else N3dsBox.NONE
             mine += N3dsLookView.Screen(top, N3dsLook.TOP_W)
         }
         lookView?.show(pattern, mine)
@@ -672,7 +873,13 @@ class N3dsActivity : ComponentActivity() {
                     N3dsCart.title(titleId) ?: rom.nameWithoutExtension, MenuItem.entries, MenuItem.RESUME,
                     { if (it == MenuItem.LAYOUT && docked) tr("3DS LAYOUT ON TV") else tr(it.label) }, m,
                     onPick = ::pick, onDismiss = ::closeMenu,
-                    badge = { if (it == MenuItem.SHADERS) NewFeatures.badge(NewFeatures.N3DS_LOOK) else null },
+                    badge = {
+                        when (it) {
+                            MenuItem.SHADERS -> NewFeatures.badge(NewFeatures.N3DS_LOOK)
+                            MenuItem.COMPANION -> NewFeatures.badge(NewFeatures.N3DS_COMPANION)
+                            else -> null
+                        }
+                    },
                 )
             }
             if (lookList) {
@@ -702,7 +909,7 @@ class N3dsActivity : ComponentActivity() {
         syncOverlay()
     }
 
-    private enum class MenuItem(val label: String) { RESUME(tk("RESUME")), LAYOUT(tk("3DS LAYOUT")), SHADERS(tk("SHADERS")), SAVE_STATE(tk("SAVE STATE")), LOAD_STATE(tk("LOAD STATE")), EXIT(tk("EXIT GAME")) }
+    private enum class MenuItem(val label: String) { RESUME(tk("RESUME")), COMPANION(tk("COMPANION")), LAYOUT(tk("3DS LAYOUT")), SHADERS(tk("SHADERS")), SAVE_STATE(tk("SAVE STATE")), LOAD_STATE(tk("LOAD STATE")), EXIT(tk("EXIT GAME")) }
 
     /** The pick-list closed: back to the game. */
     private fun closePicker() {
@@ -752,6 +959,8 @@ class N3dsActivity : ComponentActivity() {
         syncOverlay()
         when (item) {
             MenuItem.RESUME -> closeMenu()
+            // The game goes on, the panel opens over it or beside it.
+            MenuItem.COMPANION -> { closeMenu(); sidePanel?.openPanel() }
             // The pick-list over the paused game; the game goes on when it closes.
             MenuItem.LAYOUT -> { picker = true; syncOverlay() }
             // The look's rows over the paused game; each change shows on it at once.
@@ -840,6 +1049,8 @@ class N3dsActivity : ComponentActivity() {
         Hotkeys.dsActive = { it == Hotkeys.Action.TOUCH_SCREEN || it == Hotkeys.Action.DS_LAYOUT }
         goImmersive()
         syncTouchControls()
+        // SETTINGS > COMPANION OPENS AS or PANEL LOOK changed in the library meanwhile.
+        sidePanel?.refreshOpens()
         syncLook()
         if (!menu && !leaving && (presentation != null || placedOnce)) session?.start()
     }
@@ -851,6 +1062,8 @@ class N3dsActivity : ComponentActivity() {
         hideStylus()
         Hotkeys.dsActive = { false }
         input.releaseAll()
+        menuHeld.clear()
+        menuHat = 0
         session?.releaseTouch()
         if (leaving) return
         session?.setPaused(true)
@@ -870,6 +1083,8 @@ class N3dsActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         wingsOn = false
+        panelWatch.cancel()
+        sidePanel?.setEnabled(false)
         presentation?.dismiss()
         presentation = null
         // Closed without EXIT GAME (the recents list): stop the game; its save went back on pause, and a hand-off still
@@ -887,6 +1102,7 @@ class N3dsActivity : ComponentActivity() {
         val down = event.action == KeyEvent.ACTION_DOWN
         // A list over the game (the menu, 3DS LAYOUT's, SHADERS') takes the keys: BACK closes it, never opens the menu under it.
         if (menu || picker || lookList || notice != null || leaving) return super.dispatchKeyEvent(event)
+        panelTakes(event)?.let { return it }
         if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_BUTTON_MODE ||
             event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL) {
             if (!down) openMenu()
@@ -913,6 +1129,11 @@ class N3dsActivity : ComponentActivity() {
                 taken = true
                 if (e.pressed && presentation == null) setLayout(layout.step(1), say = true)
             }
+            // The companion panel in (or out, from a side panel locked open: the game has the buttons then).
+            Hotkeys.Action.COMPANION -> {
+                taken = true
+                if (e.pressed) toggleCompanion()
+            }
             Hotkeys.Action.TOUCH_SCREEN -> {
                 taken = true
                 if (presentation != null) continue
@@ -927,6 +1148,7 @@ class N3dsActivity : ComponentActivity() {
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (menu || picker || lookList || notice != null || leaving || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
+        if (sidePanel?.windowOpen == true) { panelMotion(event); return true }
         session?.onMotion(event)
         // Docked, the right stick is the stylus (companion.Stylus). Most pads report it as Z / RZ, some as RX / RY.
         if (docked) {
