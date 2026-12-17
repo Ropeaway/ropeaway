@@ -68,7 +68,7 @@ enum class OpensAs(val id: Int, val label: String, val subtitle: String) {
 
     companion object {
         /** No value of its own: the AUTO layout picks. */
-        const val AUTO = -1
+        const val AUTO = LayoutScopes.AUTO
 
         fun of(id: Int): OpensAs? = entries.firstOrNull { it.id == id }
 

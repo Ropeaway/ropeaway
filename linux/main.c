@@ -2224,9 +2224,9 @@ static int dockedSetting = POCKET_DOCKED_AUTO, dockedForced = -1;
 static int uiSizeDocked = 2, tvSafe;
 /* Docked now? AUTO looks at the window's screen (every two seconds: a window dragged to the TV, a dock plugged in) and
  * whether a controller is plugged in. */
-static bool docked_now(void) {
-  if (dockedForced == 0 || dockedForced == 1 || dockedSetting != POCKET_DOCKED_AUTO)
-    return pocket_docked_resolve(dockedSetting, dockedForced, (struct pocket_dock_signals){false, false});
+/* The window's screen is an external one (a TV or monitor, not the laptop's own), looked at again every two seconds
+ * (a window dragged to the TV, a dock plugged in). */
+static bool screen_external_now(void) {
   static uint32_t checkedAt;
   static int checkedDisplay = -2;
   static bool external;
@@ -2237,7 +2237,12 @@ static bool docked_now(void) {
     checkedAt = now | 1;
     checkedDisplay = d;
   }
-  return pocket_docked_resolve(dockedSetting, dockedForced, (struct pocket_dock_signals){external, padCount > 0});
+  return external;
+}
+static bool docked_now(void) {
+  if (dockedForced == 0 || dockedForced == 1 || dockedSetting != POCKET_DOCKED_AUTO)
+    return pocket_docked_resolve(dockedSetting, dockedForced, (struct pocket_dock_signals){false, false});
+  return pocket_docked_resolve(dockedSetting, dockedForced, (struct pocket_dock_signals){screen_external_now(), padCount > 0});
 }
 #if defined(POCKET_DS) || defined(POCKET_N3DS)
 static bool docked_hook(void) { return docked_now(); }
@@ -3631,15 +3636,50 @@ static struct view_layout viewShown, viewFrom, viewTo;
 static bool cardsOff; // FULL SCREEN CARDS: HIDE CARDS (SELECT + L3) put every card away, until it's pressed again
 static uint32_t viewSince;
 static bool viewReady;
-/* COMPANION OPENS AS' AUTO for the running Game Boy or GBA game (auto_layout.h, the same table as the app's): side
- * panel on the right, under the game in a window taller than wide, an overlay over a game the companion can't read. A
- * second monitor isn't AUTO's: on the desktop SECOND SCREEN is the player's own pick. */
+/* The AUTO layout for the running Game Boy or GBA game (auto_layout.h, the same table as the app's): what COMPANION
+ * OPENS AS, OVERWORLD and BATTLE show while they follow AUTO. The window's shape says sideways like a phone or a
+ * tablet, or upright; a TV is the window on an external screen with a controller plugged in (DOCKED's AUTO rule). A
+ * second monitor isn't AUTO's: on the desktop SECOND SCREEN is the player's own pick. COMPANION OPENS AS: a side panel
+ * on the right, under the game upright, an overlay over a game the companion can't read. */
 static bool opensReads = true; // the companion reads the running game (a config of its own)
 static bool opensGb;           // the running game is a Game Boy one (AUTO's table)
-static int opens_auto(int ow, int oh) {
-  struct auto_device_signals d = {.w = ow, .h = oh};
-  struct auto_support su = {.companionReads = opensReads};
-  return auto_layout_resolve(opensGb ? AUTO_GAME_GB : AUTO_GAME_GBA, auto_device_detect(d), su).opensAs;
+static bool autoExpand = true; // EXPAND knows the running GBA game
+static int auto_device_now(int ow, int oh) {
+  // A TV is DOCKED's: its AUTO (an external screen with a controller), or ON / OFF as the player set it.
+  bool tv = docked_now();
+  struct auto_device_signals d = {.w = ow, .h = oh, .gameOnExternal = tv, .controller = tv};
+  return auto_device_detect(d);
+}
+// The AUTO LAYOUT row's word for a device: auto_device_name's, written out here so the menus' translations
+// (3ds/tools/gen_tr.py, which reads .c files) find them.
+static const char *auto_device_word(int d) {
+  switch (d) {
+  case AUTO_DEVICE_PHONE: return "PHONE SIDEWAYS";
+  case AUTO_DEVICE_TABLET: return "TABLET SIDEWAYS";
+  case AUTO_DEVICE_UPRIGHT: return "UPRIGHT";
+  case AUTO_DEVICE_TWO_SCREENS: return "TWO SCREENS";
+  case AUTO_DEVICE_TV: return "TV";
+  default: return auto_device_name(d);
+  }
+}
+static struct auto_picks auto_picks_now(int ow, int oh) {
+  struct auto_support su = {.expand = autoExpand, .companionReads = opensReads, .dsFollowed = true, .dsPieces = true,
+                            .n3dsGen6 = true, .fanCompanion = true};
+  return auto_layout_resolve(opensGb ? AUTO_GAME_GB : AUTO_GAME_GBA, auto_device_now(ow, oh), su);
+}
+static int opens_auto(int ow, int oh) { return auto_picks_now(ow, oh).opensAs; }
+/* AUTO's OVERWORLD and BATTLE for this window (pd_layout_set_auto), so the looks that follow AUTO show them; the HUD
+ * follows the OVERWORLD in use (ST's, when it changed). */
+static void auto_apply(struct pd_settings *st) {
+  int ow = W, oh = H;
+  if (!renderer || SDL_GetRendererOutputSize(renderer, &ow, &oh) < 0 || ow <= 0 || oh <= 0)
+    ow = W, oh = H;
+  struct auto_picks p = auto_picks_now(ow, oh);
+  int was = pd_layout_auto(PD_LAYOUT_OVERWORLD);
+  pd_layout_set_auto(PD_LAYOUT_OVERWORLD, p.overworld);
+  pd_layout_set_auto(PD_LAYOUT_BATTLE, p.battle);
+  if (st && was != pd_layout_auto(PD_LAYOUT_OVERWORLD))
+    pd_ow_to_hud(st);
 }
 /* COMPANION OPENS AS in use: the setting, AUTO's pick when it follows AUTO, SIDE PANEL, RIGHT for SECOND SCREEN with
  * one display. */
@@ -9025,6 +9065,13 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         const char *a = strrchr(path, '/'), *b = strrchr(path, '\\'), *cut = a > b ? a : b;
         int v[PD_LAYOUT_KEYS];
         layout_values_for(PD_SCREEN_NDS, cut ? cut + 1 : path, &st, v);
+        { // BATTLE that follows AUTO: AUTO's pick for a DS game on this window (auto_layout.h)
+          int ow = W, oh = H;
+          if (!renderer || SDL_GetRendererOutputSize(renderer, &ow, &oh) < 0 || ow <= 0 || oh <= 0)
+            ow = W, oh = H;
+          struct auto_support su = {true, true, true, true, true, true};
+          pd_layout_set_auto(PD_LAYOUT_BATTLE, auto_layout_resolve(AUTO_GAME_NDS, auto_device_now(ow, oh), su).battle);
+        }
         pd_ds_battle = pd_battle_in_use(v[PD_LAYOUT_BATTLE], false);
         pd_ds_full_screen = pd_ds_battle == PD_BT_CARDS;
         pd_ds_bt_details = v[PD_LAYOUT_BT_DETAILS];
@@ -9415,6 +9462,8 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   host.sceneKnown[PD_SCENE_MENU] = wideSupported;
   opensGb = c->platform(c) == mPLATFORM_GB;
   opensReads = game.cfg != NULL;
+  autoExpand = wideSupported;
+  auto_apply(&settings); // AUTO's OVERWORLD and BATTLE for this game on this window
   double paceAcc = 0;
   sceneFieldSeen = false;
   host.tradeEvoFits = tradeOk;
@@ -9901,14 +9950,15 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         r3Picked = true;
         c->setKeys(c, 0);
         if (battleNow) {
-          int v = layout_pick("BATTLE", battle_layouts(), PD_BATTLES, settings.battle);
+          int v = layout_pick("BATTLE", battle_layouts(), PD_BATTLES, pd_layout_resolved(PD_LAYOUT_BATTLE, settings.battle));
           if (v >= 0) {
             settings.battle = v;
             settings_put(&settings, config);
             notice(pd_battle_name(v));
           }
         } else {
-          int v = layout_pick("OVERWORLD", overworld_layouts(), PD_OW_BOTH, settings.overworld);
+          int v = layout_pick("OVERWORLD", overworld_layouts(), PD_OW_BOTH,
+                              pd_overworld_in_use(settings.overworld, false)); // AUTO's pick while it follows AUTO
           if (v >= 0) {
             settings.overworld = v;
             pd_ow_to_hud(&settings);
@@ -11555,6 +11605,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     bool viewBattle = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
     wingBattleInfo = settings.battleInfo;
     // With the companion open the game stands still, so the view keeps a companion open only while it is drawn.
+    auto_apply(&settings); // the window resized or moved to a TV, a controller plugged in: AUTO's picks again
     view_update(&settings, companion && (!menuOpen || menuOpen == 4), viewBattle, gw, gh);
     gameView = &viewShown;
     // SECOND SCREEN: its window is up while it's the companion's place (the last companion frame stays on it while
@@ -11583,6 +11634,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       int ow = W, oh = H;
       SDL_GetRendererOutputSize(renderer, &ow, &oh);
       host.opensAuto = opens_auto(ow, oh);
+      host.autoDevice = auto_device_word(auto_device_now(ow, oh)); // the AUTO LAYOUT row's
     }
     bbOn = false;
     // WHERE WAS I: built the first time the game stands on the field (nothing to tell without a party), then up
@@ -14511,6 +14563,34 @@ static int settings_page_in(bool *foldersChanged) {
     const int lbtDetails = pd_layout_value_at(&ls, PD_LAYOUT_BT_DETAILS, ls.editing, NULL);
     const int lbtSides = pd_layout_value_at(&ls, PD_LAYOUT_BT_SIDES, ls.editing, NULL);
     const int lbtCards = pd_layout_value_at(&ls, PD_LAYOUT_BT_CARDS, ls.editing, NULL);
+    // AUTO's picks for this window, for LAYOUT FOR's console (Global: the last Game Boy or GBA game's kind, as
+    // COMPANION OPENS AS' AUTO goes by), as a game of it would get them.
+    struct auto_picks lauto;
+    int lautoDevice;
+    char lowName[64], lbtName[64];
+    {
+      int ow = W, oh = H;
+      if (renderer)
+        SDL_GetRendererOutputSize(renderer, &ow, &oh);
+      int p = LAYOUT_PROFILES[layoutFor];
+      int g = p == PD_LPROFILE_GB    ? AUTO_GAME_GB
+              : p == PD_LPROFILE_NDS ? AUTO_GAME_NDS
+              : p == PD_LPROFILE_FAN ? AUTO_GAME_FAN
+              : p < 0 && opensGb     ? AUTO_GAME_GB
+                                     : AUTO_GAME_GBA;
+      struct auto_support su = {true, true, true, true, true, true};
+      lautoDevice = auto_device_now(ow, oh);
+      lauto = auto_layout_resolve(g, lautoDevice, su);
+      if (lowFrom == PD_LEVEL_AUTO)
+        snprintf(lowName, sizeof lowName, "AUTO: %s", pd_overworld_name(lauto.overworld));
+      else
+        snprintf(lowName, sizeof lowName, "%s", pd_overworld_name(low >= 0 && low < PD_OVERWORLDS ? low : PD_OW_DEFAULT));
+      if (lbtFrom == PD_LEVEL_AUTO)
+        snprintf(lbtName, sizeof lbtName, "AUTO: %s", pd_battle_name(lauto.battle));
+      else
+        snprintf(lbtName, sizeof lbtName, "%s", pd_battle_name(lbt >= 0 && lbt < PD_BATTLES ? lbt : PD_BT_DEFAULT));
+    }
+    const int lbtLook = lbtFrom == PD_LEVEL_AUTO ? lauto.battle : lbt; // BATTLE's look as a game would show it
     char lopensName[64];
     if (lopensFrom == PD_LEVEL_AUTO) { // AUTO's pick for this screen, as the game would make it
       int ow = W, oh = H;
@@ -14560,6 +14640,10 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_MY_LOOK, "%sMY LOOK" PD_MENU_PAGE, menu_new(PD_NEW_MY_LOOK) ? PD_MENU_NEW : "");
       ROW(ROW_LAYOUT_FOR, "%sLAYOUT FOR\t%s", menu_new(PD_NEW_LAYOUT_SCOPES) ? PD_MENU_NEW : "",
           pd_layout_level_name(&ls, ls.editing, lname, sizeof lname));
+      // AUTO LAYOUT: what AUTO goes by on this window, while a layout row follows it.
+      if (lopensFrom == PD_LEVEL_AUTO || lowFrom == PD_LEVEL_AUTO || lbtFrom == PD_LEVEL_AUTO)
+        ROW(0, "%sAUTO LAYOUT\t" PD_MENU_MUTED "%s", menu_new(PD_NEW_AUTO_LAYOUT) ? PD_MENU_NEW : "",
+            auto_device_word(lautoDevice));
       // OVERWORLD and BATTLE took COMPANION VIEW's place; PC fan games still go by it (FULL SCREEN's wide view).
       if (LAYOUT_PROFILES[layoutFor] == PD_LPROFILE_FAN)
         ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s", menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "", views[lviewAt].name);
@@ -14588,13 +14672,14 @@ static int settings_page_in(bool *foldersChanged) {
         if (inUse == PD_OPENS_SIDE_RIGHT || inUse == PD_OPENS_SIDE_LEFT)
           ROW(ROW_PANEL_LOOK, "PANEL LOOK\t%s", st.panelGlass ? "GLASS" : "SOLID");
       }
-      ROW(ROW_OVERWORLD, "%sOVERWORLD\t%s", menu_new(PD_NEW_OVERWORLD) ? PD_MENU_NEW : "",
-          pd_overworld_name(low >= 0 && low < PD_OVERWORLDS ? low : PD_OW_DEFAULT));
-      if (layoutFor) {
+      ROW(ROW_OVERWORLD, "%sOVERWORLD\t%s", menu_new(PD_NEW_OVERWORLD) ? PD_MENU_NEW : "", lowName);
+      if (layoutFor || lowFrom != PD_LEVEL_GLOBAL) {
         char owfrom[40];
         ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lowFrom, owfrom, sizeof owfrom));
-        if (lowFrom == PD_LEVEL_PROFILE)
-          ROW(ROW_OW_FOLLOW, "FOLLOW GLOBAL AGAIN");
+      }
+      if (lowFrom == ls.editing) { // FOLLOW GLOBAL AGAIN on a profile, FOLLOW AUTO AGAIN on Global
+        char above[40];
+        ROW(ROW_OW_FOLLOW, "FOLLOW %s AGAIN", pd_layout_level_name(&ls, pd_layout_above(&ls, ls.editing), above, sizeof above));
       }
       {
         int on = 0;
@@ -14602,20 +14687,21 @@ static int settings_page_in(bool *foldersChanged) {
           on += lowDetails >> d & 1;
         ROW(ROW_OW_DETAILS, "DETAILS\t%d ON" PD_MENU_PAGE, on);
       }
-      ROW(ROW_BATTLE, "%sBATTLE\t%s", menu_new(PD_NEW_BATTLE) ? PD_MENU_NEW : "",
-          pd_battle_name(lbt >= 0 && lbt < PD_BATTLES ? lbt : PD_BT_DEFAULT));
-      if (layoutFor) {
+      ROW(ROW_BATTLE, "%sBATTLE\t%s", menu_new(PD_NEW_BATTLE) ? PD_MENU_NEW : "", lbtName);
+      if (layoutFor || lbtFrom != PD_LEVEL_GLOBAL) {
         char btfrom[40];
         ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lbtFrom, btfrom, sizeof btfrom));
-        if (lbtFrom == PD_LEVEL_PROFILE)
-          ROW(ROW_BT_FOLLOW, "FOLLOW GLOBAL AGAIN");
       }
-      if (lbt == PD_BT_WINGS) {
+      if (lbtFrom == ls.editing) {
+        char above[40];
+        ROW(ROW_BT_FOLLOW, "FOLLOW %s AGAIN", pd_layout_level_name(&ls, pd_layout_above(&ls, ls.editing), above, sizeof above));
+      }
+      if (lbtLook == PD_BT_WINGS) {
         int on = 0;
         for (int d = 0; d < PD_BT_DETAIL_COUNT; d++)
           on += lbtDetails >> d & 1;
         ROW(ROW_BT_DETAILS, "BATTLE DETAILS\t%d ON" PD_MENU_PAGE, on);
-      } else if (lbt == PD_BT_CARDS)
+      } else if (lbtLook == PD_BT_CARDS)
         ROW(ROW_BT_CARDS, "CARD PLACES\t%s" PD_MENU_PAGE, pd_bt_cards_moved(lbtCards) ? "MOVED" : "AS THEY START");
       if (dsLayouts) {
         // While DOCKED the row is the TV's own pick (docked.h).
@@ -15019,11 +15105,16 @@ static int settings_page_in(bool *foldersChanged) {
       break;
     }
     case ROW_OW_FOLLOW:
-      for (int k = PD_LAYOUT_OVERWORLD; k <= PD_LAYOUT_OW_SIDES; k++)
-        pd_layout_set(&ls, k, PD_LEVEL_PROFILE, PD_LAYOUT_FOLLOWS);
-      layout_save(&ls, lpf, lgf);
+      if (!layoutFor) { // FOLLOW AUTO AGAIN: Global's look follows AUTO (its details stay)
+        st.overworld = PD_LAYOUT_FOLLOWS;
+        pd_ow_to_hud(&st);
+      } else {
+        for (int k = PD_LAYOUT_OVERWORLD; k <= PD_LAYOUT_OW_SIDES; k++)
+          pd_layout_set(&ls, k, PD_LEVEL_PROFILE, PD_LAYOUT_FOLLOWS);
+        layout_save(&ls, lpf, lgf);
+        save = false;
+      }
       focusId = ROW_OVERWORLD;
-      save = false;
       break;
     case ROW_OW_DETAILS:
       homeRow = pick;
@@ -15045,11 +15136,15 @@ static int settings_page_in(bool *foldersChanged) {
       break;
     }
     case ROW_BT_FOLLOW:
-      for (int k = PD_LAYOUT_BATTLE; k <= PD_LAYOUT_BT_CARDS; k++)
-        pd_layout_set(&ls, k, PD_LEVEL_PROFILE, PD_LAYOUT_FOLLOWS);
-      layout_save(&ls, lpf, lgf);
+      if (!layoutFor) // FOLLOW AUTO AGAIN: Global's look follows AUTO (its details and card places stay)
+        st.battle = PD_LAYOUT_FOLLOWS;
+      else {
+        for (int k = PD_LAYOUT_BATTLE; k <= PD_LAYOUT_BT_CARDS; k++)
+          pd_layout_set(&ls, k, PD_LEVEL_PROFILE, PD_LAYOUT_FOLLOWS);
+        layout_save(&ls, lpf, lgf);
+        save = false;
+      }
       focusId = ROW_BATTLE;
-      save = false;
       break;
     case ROW_BT_DETAILS:
       homeRow = pick;

@@ -1,6 +1,8 @@
 // OVERWORLD's looks, details and the wings' balance (pd_overworld.h).
 #include "pd_overworld.h"
 
+#include "pd_layout_scope.h"
+
 static const char* const LOOK_IDS[PD_OVERWORLDS] = {"game_only", "details", "wings", "both"};
 static const char* const LOOK_NAMES[PD_OVERWORLDS] = {"GAME ONLY", "SINGLE SCREEN WITH DETAILS", "WINGS",
                                                       "BOTH SCREENS"};
@@ -22,7 +24,7 @@ bool pd_overworld_offered(int look, bool twoScreens) {
 }
 
 int pd_overworld_in_use(int look, bool twoScreens) {
-    if (look < 0 || look >= PD_OVERWORLDS) return PD_OW_DEFAULT;
+    if (look < 0 || look >= PD_OVERWORLDS) look = pd_layout_auto(PD_LAYOUT_OVERWORLD); // AUTO's pick
     return pd_overworld_offered(look, twoScreens) ? look : PD_OW_DETAILS;
 }
 

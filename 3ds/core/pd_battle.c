@@ -1,6 +1,7 @@
 // BATTLE's looks, the battle wings' details and the full screen cards' places (pd_battle.h).
 #include "pd_battle.h"
 
+#include "pd_layout_scope.h"
 #include "pd_settings.h"
 
 static const char* const LOOK_IDS[PD_BATTLES] = {"wings", "cards", "same"};
@@ -31,7 +32,7 @@ const char* pd_bt_slot_name(int s) { return s >= 0 && s < PD_BT_SLOT_COUNT ? SLO
 int pd_bt_weight(int d) { return d >= 0 && d < PD_BT_DETAIL_COUNT ? WEIGHTS[d] : 0; }
 
 int pd_battle_in_use(int look, bool twoScreensShown) {
-    if (look < 0 || look >= PD_BATTLES) look = PD_BT_DEFAULT;
+    if (look < 0 || look >= PD_BATTLES) look = pd_layout_auto(PD_LAYOUT_BATTLE); // AUTO's pick
     return look == PD_BT_WINGS && twoScreensShown ? PD_BT_CARDS : look;
 }
 
@@ -99,9 +100,13 @@ int pd_r3_press(unsigned heldMs, bool stillDown) {
     return stillDown ? PD_R3_NOTHING : PD_R3_TAP;
 }
 
-int pd_r3_tap_battle(int look) { return look == PD_BT_WINGS ? PD_BT_CARDS : PD_BT_WINGS; }
+int pd_r3_tap_battle(int look) {
+    return pd_layout_resolved(PD_LAYOUT_BATTLE, look) == PD_BT_WINGS ? PD_BT_CARDS : PD_BT_WINGS;
+}
 
-int pd_r3_tap_overworld(int look) { return look == PD_OW_WINGS ? PD_OW_DETAILS : PD_OW_WINGS; }
+int pd_r3_tap_overworld(int look) {
+    return pd_layout_resolved(PD_LAYOUT_OVERWORLD, look) == PD_OW_WINGS ? PD_OW_DETAILS : PD_OW_WINGS;
+}
 
 int pd_battle_move(int companionView) {
     switch (companionView) {

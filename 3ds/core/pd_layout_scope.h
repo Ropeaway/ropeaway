@@ -16,10 +16,10 @@ enum pd_layout_level { PD_LEVEL_GLOBAL, PD_LEVEL_PROFILE, PD_LEVEL_GAME, PD_LEVE
 enum pd_layout_key {
     PD_LAYOUT_VIEW,  // COMPANION VIEW, an enum pd_companion_view
     PD_LAYOUT_OPENS, // COMPANION OPENS AS, an enum pd_opens_as; Global may follow AUTO (PD_LAYOUT_FOLLOWS)
-    PD_LAYOUT_OVERWORLD,  // OVERWORLD, an enum pd_overworld (pd_overworld.h)
+    PD_LAYOUT_OVERWORLD,  // OVERWORLD, an enum pd_overworld (pd_overworld.h); Global may follow AUTO
     PD_LAYOUT_OW_DETAILS, // ... its details, a bit per enum pd_ow_detail
     PD_LAYOUT_OW_SIDES,   // ... and the wings' pins, two bits a detail
-    PD_LAYOUT_BATTLE,     // BATTLE, an enum pd_battle (pd_battle.h)
+    PD_LAYOUT_BATTLE,     // BATTLE, an enum pd_battle (pd_battle.h); Global may follow AUTO
     PD_LAYOUT_BT_DETAILS, // ... BATTLE WINGS' details, a bit per enum pd_bt_detail
     PD_LAYOUT_BT_SIDES,   // ... their pins, two bits a detail
     PD_LAYOUT_BT_CARDS,   // ... and FULL SCREEN CARDS' places, three bits a card
@@ -27,8 +27,9 @@ enum pd_layout_key {
 };
 
 #define PD_LAYOUT_FOLLOWS (-1) // a profile's or a game's value that isn't set: it follows the level above
-// Above Global, for a key whose Global can follow it (COMPANION OPENS AS): the AUTO layout (linux/auto_layout.h), which
-// the host works out. pd_layout_value_at then gives PD_LAYOUT_FOLLOWS with *from PD_LEVEL_AUTO.
+// Above Global, for a key whose Global can follow it (COMPANION OPENS AS, OVERWORLD, BATTLE): the AUTO layout
+// (linux/auto_layout.h), which the host works out. pd_layout_value_at then gives PD_LAYOUT_FOLLOWS with *from
+// PD_LEVEL_AUTO.
 #define PD_LEVEL_AUTO (-1)
 
 // A profile's or a game's own values: PD_LAYOUT_FOLLOWS where it has none.
@@ -57,8 +58,18 @@ const char* pd_layout_key_id(int key);
 int pd_layout_profile_of_kind(int screenKind);
 // Whether v is a value the key can take.
 bool pd_layout_valid(int key, int v);
-// Whether the key's Global can follow AUTO (COMPANION OPENS AS), so Global has no value of its own until one is picked.
+// Whether the key's Global can follow AUTO (COMPANION OPENS AS, OVERWORLD, BATTLE), so Global has no value of its own
+// until one is picked.
 bool pd_layout_auto_above(int key);
+
+// AUTO's pick of a key that can follow it, for the running game on this screen (linux/auto_layout.h, the app's
+// AutoLayout.kt): the host keeps it up to date (a game starting, the window or display changing, a controller coming
+// or going). Until it does: SIDE PANEL, RIGHT, SINGLE SCREEN WITH DETAILS and BATTLE WINGS, the defaults before AUTO.
+void pd_layout_set_auto(int key, int v);
+int pd_layout_auto(int key);
+// A key's value with AUTO worked out: V when the key can take it, else AUTO's pick (PD_LAYOUT_FOLLOWS on a key that
+// can't follow AUTO: its first value).
+int pd_layout_resolved(int key, int v);
 
 void pd_layout_layer_clear(struct pd_layout_layer* layer);
 // Starts the levels for a game of [profile] (-1: none) with or without a game, Global's values from the settings.

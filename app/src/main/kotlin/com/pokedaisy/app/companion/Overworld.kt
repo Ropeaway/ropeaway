@@ -18,16 +18,25 @@ enum class Overworld(val id: Int, val key: String, val label: String, val subtit
     val hud get() = this == DETAILS || this == BOTH
 
     companion object {
-        /** No value of its own: SINGLE SCREEN WITH DETAILS (the HUD, as before). */
+        /** AUTO's pick before the AUTO layout has one: SINGLE SCREEN WITH DETAILS (the HUD, as before). */
         val DEFAULT = DETAILS
 
         fun of(id: Int) = entries.firstOrNull { it.id == id } ?: DEFAULT
 
+        /** [id]'s look, or [auto] (the AUTO layout's pick) for one that follows AUTO ([LayoutScopes.AUTO]). */
+        fun of(id: Int, auto: Overworld) = entries.firstOrNull { it.id == id } ?: auto
+
         /** Whether [look] is offered: BOTH SCREENS only for a game with two screens (pd_overworld_offered). */
         fun offered(look: Overworld, twoScreens: Boolean) = look != BOTH || twoScreens
 
-        /** The look in use: BOTH SCREENS on a one-screen game is SINGLE SCREEN WITH DETAILS (pd_overworld_in_use). */
-        fun inUse(id: Int, twoScreens: Boolean): Overworld = of(id).let { if (offered(it, twoScreens)) it else DETAILS }
+        /** The look in use: BOTH SCREENS on a one-screen game is SINGLE SCREEN WITH DETAILS; one that follows AUTO is
+         * [auto], AUTO's pick (pd_overworld_in_use). */
+        fun inUse(id: Int, twoScreens: Boolean, auto: Overworld = DEFAULT): Overworld =
+            of(id, auto).let { if (offered(it, twoScreens)) it else DETAILS }
+
+        /** The one-time move to AUTO (pd_auto_move): Global's look saved as the old default, SINGLE SCREEN WITH
+         * DETAILS, wasn't a pick, so it follows AUTO from now on. */
+        fun followsAutoAfterMove(id: Int) = id == DETAILS.id
 
         /** The one-time move from before OVERWORLD (pd_overworld_move): WINGS from COMPANION VIEW's WINGS, else the
          * HUD's switch: on, SINGLE SCREEN WITH DETAILS; off, GAME ONLY. */

@@ -54,7 +54,7 @@ const char* pd_bt_slot_name(int slot);
 int pd_bt_weight(int detail);
 
 // The look a battle uses: BATTLE WINGS on a DS game showing both of its screens has no room either side, so it gets
-// the cards there.
+// the cards there. A look that follows AUTO (PD_LAYOUT_FOLLOWS) is AUTO's pick (pd_layout_auto).
 int pd_battle_in_use(int look, bool twoScreensShown);
 
 // Where the shown DETAILS go on the two wings, with the pins in SIDES.
@@ -83,6 +83,7 @@ enum pd_r3 { PD_R3_NOTHING, PD_R3_TAP, PD_R3_HOLD };
 // What a press HELD_MS long has done so far: HOLD once it reaches PD_R3_HOLD_MS (STILL_DOWN or not), TAP when it's
 // let go before that, NOTHING while it's still down short of it.
 int pd_r3_press(unsigned heldMs, bool stillDown);
+// What a tap changes the look to, from the one shown (AUTO's pick for a look that follows AUTO).
 int pd_r3_tap_battle(int look);
 int pd_r3_tap_overworld(int look);
 

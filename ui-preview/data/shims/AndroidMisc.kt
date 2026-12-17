@@ -1,5 +1,11 @@
 package android.util
 
+/** The screen's size in pixels: the preview's Thor main screen, held sideways (the AUTO layout's shape). */
+class DisplayMetrics {
+    val widthPixels = 1920
+    val heightPixels = 1080
+}
+
 object Log {
     fun d(t: String, m: String) = 0
     fun i(t: String, m: String) = 0

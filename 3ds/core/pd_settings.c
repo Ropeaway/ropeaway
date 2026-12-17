@@ -1,4 +1,5 @@
 #include "pd_settings.h"
+#include "pd_layout_scope.h"
 #include "pd_tr.h"
 
 #include <stdio.h>
@@ -173,15 +174,16 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->opensAs = PD_OPENS_AUTO;
     s->panelGlass = false;
     s->opensMoved = true; // nothing to move without a file
-    s->overworld = PD_OW_DEFAULT;
+    s->overworld = PD_LAYOUT_FOLLOWS; // AUTO's pick (pd_layout_auto)
     s->owDetails = PD_OW_DETAILS_DEFAULT;
     s->owSides = 0;
     s->owMoved = true;
-    s->battle = PD_BT_DEFAULT;
+    s->battle = PD_LAYOUT_FOLLOWS;
     s->btDetails = PD_BT_DETAILS_DEFAULT;
     s->btSides = 0;
     s->btCards = 0;
     s->btMoved = true;
+    s->autoMoved = true;
     s->updateCheck = true;
     s->language = PD_LANG_AUTO;
     s->shader = 0;
@@ -290,6 +292,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     s->opensMoved = false; // a file without opensmoved is from before COMPANION OPENS AS
     s->owMoved = false;    // ... and one without owmoved from before OVERWORLD
     s->btMoved = false;    // ... and one without btmoved from before BATTLE
+    s->autoMoved = false;  // ... and one without automoved from before the AUTO layout
     int saver = -1;
     while (fgets(line, sizeof(line), f)) {
         char* eq = strchr(line, '=');
@@ -353,15 +356,16 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "opens")) int_in(value, PD_OPENS_AUTO, PD_OPENS_AS - 1, &s->opensAs);
         else if (!strcmp(key, "panelglass")) s->panelGlass = atoi(value) != 0;
         else if (!strcmp(key, "opensmoved")) s->opensMoved = atoi(value) != 0;
-        else if (!strcmp(key, "overworld")) int_in(value, 0, PD_OVERWORLDS - 1, &s->overworld);
+        else if (!strcmp(key, "overworld")) int_in(value, PD_LAYOUT_FOLLOWS, PD_OVERWORLDS - 1, &s->overworld);
         else if (!strcmp(key, "owdetails")) int_in(value, 0, PD_OW_DETAILS_ALL, &s->owDetails);
         else if (!strcmp(key, "owsides")) int_in(value, 0, PD_OW_SIDES_COUNT - 1, &s->owSides);
         else if (!strcmp(key, "owmoved")) s->owMoved = atoi(value) != 0;
-        else if (!strcmp(key, "battle")) int_in(value, 0, PD_BATTLES - 1, &s->battle);
+        else if (!strcmp(key, "battle")) int_in(value, PD_LAYOUT_FOLLOWS, PD_BATTLES - 1, &s->battle);
         else if (!strcmp(key, "btdetails")) int_in(value, 0, PD_BT_DETAILS_ALL, &s->btDetails);
         else if (!strcmp(key, "btsides")) int_in(value, 0, PD_BT_SIDES_COUNT - 1, &s->btSides);
         else if (!strcmp(key, "btcards")) int_in(value, 0, PD_BT_CARDS_COUNT - 1, &s->btCards);
         else if (!strcmp(key, "btmoved")) s->btMoved = atoi(value) != 0;
+        else if (!strcmp(key, "automoved")) s->autoMoved = atoi(value) != 0;
         else if (!strcmp(key, "autozoom")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->autoZoom = on;
@@ -563,6 +567,9 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     // ... and COMPANION VIEW's battle half from before BATTLE, once (pd_battle_move says where each look lands).
     if (!s->btMoved) s->battle = pd_battle_move(s->companionView);
     s->btMoved = true;
+    // ... and OVERWORLD and BATTLE from before AUTO, once: the old defaults (SINGLE SCREEN WITH DETAILS, BATTLE WINGS)
+    // weren't picked, so they follow AUTO now; any other look was, and stays.
+    pd_auto_move(s);
     pd_ow_to_hud(s);
     s->hotkeysRev = PD_HOTKEYS_REV;
     // A tab bar picked before HOME existed gets HOME first, once (tabshome: saved since, so a HOME taken off stays off).
@@ -597,6 +604,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->owMoved ? 1 : 0);
     fprintf(f, "battle=%d\nbtdetails=%d\nbtsides=%d\nbtcards=%d\nbtmoved=%d\n", s->battle, s->btDetails, s->btSides,
             s->btCards, s->btMoved ? 1 : 0);
+    fprintf(f, "automoved=%d\n", s->autoMoved ? 1 : 0);
     fprintf(f, "shinyodds=%d\n", s->shinyOdds);
     fprintf(f, "ffsteady=%d\n", s->ffSteady ? 1 : 0);
     fprintf(f, "scaling=%d\nffaudio=%d\nrewind=%d\nrunindoors=%d\n", s->scaling, s->ffAudio ? 1 : 0,

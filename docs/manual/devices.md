@@ -157,13 +157,13 @@ Tap `LAYOUT FOR` to step to the next level, then pick a view as usual. The most 
 
 With `WINGS`, the details share the two wings so that neither side is much fuller than the other: the party counts the most, then the minimap, then the wild ones here. To move a detail, drag it with your finger toward the game, to the other wing. It then stays there (its row says `KEPT`), and the others only move as little as they need to keep the sides even. On the `OVERWORLD DETAILS` page a tap steps a detail from `OFF` to shown, then kept on the other wing, then `OFF` again, so a controller works it too. `BALANCE ALL AUTOMATICALLY`, there while a detail is kept, lets every detail go back to wherever the balance puts it.
 
-A battle shows the way `BATTLE` says (below). `LAYOUT FOR` keeps `OVERWORLD`, its details and where each one is kept per console and per game, the same way as `COMPANION VIEW`. If you used the `WINGS` view before, the app moved it over once: `OVERWORLD` starts on `WINGS`; otherwise it starts on `SINGLE SCREEN WITH DETAILS`, or `GAME ONLY` if your `HUD` was off. The Windows program has the same rows.
+A battle shows the way `BATTLE` says (below). `LAYOUT FOR` keeps `OVERWORLD`, its details and where each one is kept per console and per game, the same way as `COMPANION VIEW`. If you used the `WINGS` view before, the app moved it over once: `OVERWORLD` starts on `WINGS`, or `GAME ONLY` if your `HUD` was off; otherwise it follows `AUTO` (see [AUTO layout](#auto-layout)). The Windows program has the same rows.
 
 ### Battles
 
 `BATTLE`, just under `OVERWORLD`, picks what shows in a battle. Tap it to pick from a list that says what each one does:
 
-- `BATTLE WINGS` (the first choice): the game shrinks to the largest whole size that leaves room on both sides, with the battle's details in the wings beside it. DS games get them too, in `DS LAYOUT` `WINGS` (one screen beside the wings); a DS layout that shows both screens shows the cards instead.
+- `BATTLE WINGS`: the game shrinks to the largest whole size that leaves room on both sides, with the battle's details in the wings beside it. DS games get them too, in `DS LAYOUT` `WINGS` (one screen beside the wings); a DS layout that shows both screens shows the cards instead.
 - `FULL SCREEN CARDS`: the game fills the screen and four cards sit over it, as in a DS game.
 - `SAME AS OVERWORLD`: a battle looks just like the field, as `OVERWORLD` says.
 
@@ -174,6 +174,18 @@ A battle shows the way `BATTLE` says (below). `LAYOUT FOR` keeps `OVERWORLD`, it
 With `FULL SCREEN CARDS`, a DS game's battle plays in `ONE SCREEN`, whatever `DS LAYOUT` says, and your `DS LAYOUT` comes back when the battle ends. The battle's buttons stay in their strip along the bottom, and the foe's card sits at the strip's left end, so nothing covers the foe; the strip's move cards already say how each move does.
 
 `LAYOUT FOR` keeps `BATTLE`, its details and its card places per console and per game, the same way as `OVERWORLD`. In the game list's Settings, a tap on `BATTLE` steps to the next look. If you used `COMPANION VIEW` before, the app moved it over once: `FULL SCREEN` became `FULL SCREEN CARDS`, `BATTLE WINGS` and `WINGS` became `BATTLE WINGS`, and every other view became `SAME AS OVERWORLD`. The old two card design is gone. The Windows program has the same rows.
+
+### AUTO layout
+
+Until you pick a look, `OVERWORLD` and `BATTLE` follow `AUTO`, as `COMPANION OPENS AS` does. Their rows say `AUTO: ...` with what the app picks for this game on this screen, and the `AUTO LAYOUT` row above them says what kind of screen it sees: `PHONE SIDEWAYS`, `TABLET SIDEWAYS`, `UPRIGHT`, `TWO SCREENS` or `TV` (while `DOCKED` says you're playing on a TV). `AUTO` looks again whenever the screen changes, so turning the device, plugging in a controller or a display, or turning `SINGLE SCREEN` on or off can change its pick at once.
+
+| Game | Held sideways | Upright | Two screens | TV |
+| --- | --- | --- | --- | --- |
+| GBA | `SINGLE SCREEN WITH DETAILS` with `EXPAND`, `WINGS` without it; `BATTLE WINGS` | `SINGLE SCREEN WITH DETAILS`, `SAME AS OVERWORLD` | `SINGLE SCREEN WITH DETAILS`, `BATTLE WINGS` | as sideways, with `FULL SCREEN CARDS` |
+| Game Boy | `WINGS`, `BATTLE WINGS` | `SINGLE SCREEN WITH DETAILS`, `SAME AS OVERWORLD` | `WINGS`, `BATTLE WINGS` | `WINGS`, `BATTLE WINGS` |
+| DS | on a phone `BOTH SCREENS` and `FULL SCREEN CARDS`; on a tablet `SINGLE SCREEN WITH DETAILS` and `BATTLE WINGS` | `BOTH SCREENS`, `SAME AS OVERWORLD` | `BOTH SCREENS`, `BATTLE WINGS` | `WINGS`, `BATTLE WINGS` |
+
+In a game the companion can't read, `AUTO` picks `GAME ONLY` and `SAME AS OVERWORLD`. Pick a look and it's yours: `AUTO` stops changing it. `FOLLOW AUTO AGAIN`, at `GLOBAL`, gives the choice back to `AUTO`. A console's profile or a game with its own look keeps it whatever `AUTO` picks. If `OVERWORLD` was on `SINGLE SCREEN WITH DETAILS` or `BATTLE` on `BATTLE WINGS` (the old first choices) at `GLOBAL`, the app moved them over to `AUTO` once; any other look you had stays.
 
 On a tall screen, about 2.5 inches high or more like the Retroid Pocket 6, the companion's text is a little smaller in the window, so more fits on each page. On a tablet the window stops at about a handheld's size, and so do the HUD's map and a Pokémon's summary, so the game still shows around them.
 

@@ -102,6 +102,16 @@ class BattleTest {
         assertEquals(Battle.DEFAULT, Battle.inUse(99, twoScreensShown = false))
     }
 
+    /** A look that follows AUTO shows AUTO's pick (and two screens shown still turn its wings into the cards). The old
+     * default saved before AUTO follows it once moved. */
+    @Test fun autoFillsAFollowingLook() {
+        assertEquals(Battle.CARDS, Battle.of(LayoutScopes.AUTO, Battle.CARDS))
+        assertEquals(Battle.SAME, Battle.of(Battle.SAME.id, Battle.CARDS))
+        assertEquals(Battle.CARDS, Battle.inUse(LayoutScopes.AUTO, twoScreensShown = true, auto = Battle.WINGS))
+        assertEquals(Battle.SAME, Battle.inUse(LayoutScopes.AUTO, twoScreensShown = false, auto = Battle.SAME))
+        assertEquals(listOf(Battle.WINGS), Battle.entries.filter { Battle.followsAutoAfterMove(it.id) })
+    }
+
     @Test fun r3TapAndHold() {
         assertEquals(R3.Press.NOTHING, R3.press(100, stillDown = true))
         assertEquals(R3.Press.TAP, R3.press(100, stillDown = false))

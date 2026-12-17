@@ -2291,9 +2291,9 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).statusBar = on
             runOnUiThread { syncGameScreen() }
         }
-        override val fieldHud get() = Prefs(this@PokeDaisyActivity).fieldHud
+        override val fieldHud get() = Prefs(this@PokeDaisyActivity).fieldHudFor(this@PokeDaisyActivity.layoutWhere, owAuto()).first
         override fun setFieldHud(on: Boolean) {
-            Prefs(this@PokeDaisyActivity).fieldHud = on // Global's OVERWORLD follows
+            Prefs(this@PokeDaisyActivity).setFieldHud(on, owAuto()) // Global's OVERWORLD follows
             runOnUiThread { syncGameScreen(); syncWings() }
         }
         override val battleButtons get() = Prefs(this@PokeDaisyActivity).battleButtons
@@ -2466,6 +2466,9 @@ class PokeDaisyActivity : Activity() {
             runOnUiThread { applyOpensAs(v, layoutLevel) }
         }
         override val opensAuto get() = this@PokeDaisyActivity.opensAuto()
+        override val overworldAuto get() = owAuto()
+        override val battleAuto get() = btAuto()
+        override val autoDevice get() = this@PokeDaisyActivity.autoDevice()
         override val panelGlass get() = Prefs(this@PokeDaisyActivity).panelGlass
         override fun setPanelGlass(on: Boolean) {
             Prefs(this@PokeDaisyActivity).panelGlass = on
@@ -4450,7 +4453,7 @@ class PokeDaisyActivity : Activity() {
         performance.visibility = if (prefs.showPerformance) View.VISIBLE else View.GONE
         performanceShown.value = prefs.showPerformance
         // The HUD as this game's OVERWORLD has it (the HUD's own switch and parts are Global's OVERWORLD).
-        val (hudShown, style) = prefs.fieldHudFor(layoutWhere)
+        val (hudShown, style) = prefs.fieldHudFor(layoutWhere, owAuto())
         hudOn.value = hudShown
         hudStyle.value = style
         quickShown.value = prefs.quickMenuActions
@@ -4532,7 +4535,7 @@ class PokeDaisyActivity : Activity() {
             !(::sidePanel.isInitialized && sidePanel.solidOpen)
         val gb = romIsGameBoy
         val ow = com.pokedaisy.app.companion.Overworld.inUse(
-            prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutWhere), twoScreens = false,
+            prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutWhere), twoScreens = false, auto = owAuto(),
         )
         owWings.value = if (ow != com.pokedaisy.app.companion.Overworld.WINGS) null else com.pokedaisy.app.companion.OwSplit.split(
             prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS, layoutWhere),
@@ -4559,7 +4562,7 @@ class PokeDaisyActivity : Activity() {
     private fun battleLookNow(): com.pokedaisy.app.companion.Battle {
         val prefs = Prefs(this)
         val twoShown = romIsNds && prefs.dsLayoutFor(dockedNow) != com.pokedaisy.app.companion.DsLayout.WINGS
-        return com.pokedaisy.app.companion.Battle.inUse(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), twoShown)
+        return com.pokedaisy.app.companion.Battle.inUse(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), twoShown, btAuto())
     }
 
     /** A battle wing's detail dragged across to the other wing: it stays there, at LAYOUT FOR's level. */
@@ -4613,25 +4616,44 @@ class PokeDaisyActivity : Activity() {
         return if (o == com.pokedaisy.app.companion.OpensAs.SECOND_SCREEN) com.pokedaisy.app.companion.OpensAs.SIDE_RIGHT else o
     }
 
-    /** What the AUTO layout ([com.pokedaisy.app.companion.AutoLayout], the desktop's auto_layout_resolve) picks for this
-     * game on this screen: a side panel, or OVERLAY for a game the companion can't read. */
-    private fun opensAuto(): com.pokedaisy.app.companion.OpensAs {
+    /** What the AUTO layout picks for COMPANION OPENS AS here: a side panel, or OVERLAY for a game the companion can't
+     * read ([autoPicks]). */
+    private fun opensAuto(): com.pokedaisy.app.companion.OpensAs = com.pokedaisy.app.companion.OpensAs.fromAuto(autoPicks().opensAs)
+
+    /** The kind of device the AUTO layout sees now ([com.pokedaisy.app.companion.AutoDevices.detect], the desktop's
+     * auto_device_detect): the screen's shape and size held as it is, the second screen the game uses, and a TV, which is
+     * DOCKED's ([dockedNow]: its AUTO goes by [dockSignals], or ON / OFF as the player set it). */
+    private fun autoDevice(): com.pokedaisy.app.companion.AutoDevice {
         val dm = resources.displayMetrics
-        val device = com.pokedaisy.app.companion.AutoDevices.detect(
+        return com.pokedaisy.app.companion.AutoDevices.detect(
             com.pokedaisy.app.companion.AutoDeviceSignals(
                 dm.widthPixels, dm.heightPixels, resources.configuration.smallestScreenWidthDp, secondScreen() != null,
+                gameOnExternal = dockedNow, controller = dockedNow,
             ),
         )
+    }
+
+    /** What the AUTO layout ([com.pokedaisy.app.companion.AutoLayout], the desktop's auto_layout_resolve) picks for this
+     * game on this screen: COMPANION OPENS AS, OVERWORLD and BATTLE show these while they follow AUTO. Worked out each
+     * time it's asked, so a turn, SINGLE SCREEN, a display or a controller coming or going is seen at once. */
+    private fun autoPicks(): com.pokedaisy.app.companion.AutoPicks {
         val game = when {
             romIsNds -> com.pokedaisy.app.companion.AutoGame.NDS
             romIsGameBoy -> com.pokedaisy.app.companion.AutoGame.GB
             else -> com.pokedaisy.app.companion.AutoGame.GBA
         }
-        val reads = !telemetry.snapshot.value.unsupported
-        return com.pokedaisy.app.companion.OpensAs.fromAuto(
-            com.pokedaisy.app.companion.AutoLayout.resolve(game, device, com.pokedaisy.app.companion.AutoSupport(companionReads = reads)).opensAs,
+        val support = com.pokedaisy.app.companion.AutoSupport(
+            expand = wideGame != WideScreen.OFF,
+            companionReads = !telemetry.snapshot.value.unsupported,
+            dsFollowed = com.pokedaisy.app.companion.DsLayout.followed(romCode) || romOrigin,
+            dsPieces = com.pokedaisy.app.companion.DsPieces.game(romCode) != null,
         )
+        return com.pokedaisy.app.companion.AutoLayout.resolve(game, autoDevice(), support)
     }
+
+    /** OVERWORLD's and BATTLE's AUTO picks ([autoPicks]), as their looks. */
+    private fun owAuto() = com.pokedaisy.app.companion.Overworld.of(autoPicks().overworld.id)
+    private fun btAuto() = com.pokedaisy.app.companion.Battle.of(autoPicks().battle.id)
 
     /** SETTINGS > COMPANION OPENS AS picked [v] at [level] (null: FOLLOW ... AGAIN), or PANEL LOOK changed: the screen
      * follows the one now in use at once. */
@@ -4930,12 +4952,12 @@ class PokeDaisyActivity : Activity() {
         val battle = telemetry.snapshot.value.inBattle
         when {
             (dsStageOn || ::sidePanel.isInitialized && sidePanel.enabled) && battle -> {
-                val now = com.pokedaisy.app.companion.Battle.of(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere))
+                val now = com.pokedaisy.app.companion.Battle.of(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), btAuto())
                 setLayoutFromR3(true, com.pokedaisy.app.companion.R3.tapBattle(now).id)
             }
             dsStageOn -> nextDsLayout()
             ::sidePanel.isInitialized && sidePanel.enabled -> {
-                val now = com.pokedaisy.app.companion.Overworld.of(prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutWhere))
+                val now = com.pokedaisy.app.companion.Overworld.of(prefs.overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutWhere), owAuto())
                 setLayoutFromR3(false, com.pokedaisy.app.companion.R3.tapOverworld(now).id)
             }
             secondScreen() != null -> {
@@ -5417,7 +5439,7 @@ class PokeDaisyActivity : Activity() {
                 // R3 held: BATTLE's or OVERWORLD's looks to pick from, over the game.
                 when (layoutPick.intValue) {
                     1 -> {
-                        val now = com.pokedaisy.app.companion.Battle.of(Prefs(this@PokeDaisyActivity).battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere))
+                        val now = com.pokedaisy.app.companion.Battle.of(Prefs(this@PokeDaisyActivity).battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), btAuto())
                         com.pokedaisy.app.companion.ui.LayoutPickList(
                             tr("BATTLE"), com.pokedaisy.app.companion.Battle.entries.map { tr(it.label) to tr(it.subtitle) }, now.ordinal,
                             com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(),
@@ -5427,7 +5449,7 @@ class PokeDaisyActivity : Activity() {
                     }
                     2 -> {
                         val looks = com.pokedaisy.app.companion.Overworld.entries.filter { com.pokedaisy.app.companion.Overworld.offered(it, romIsNds) }
-                        val now = com.pokedaisy.app.companion.Overworld.of(Prefs(this@PokeDaisyActivity).overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutWhere))
+                        val now = com.pokedaisy.app.companion.Overworld.of(Prefs(this@PokeDaisyActivity).overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutWhere), owAuto())
                         com.pokedaisy.app.companion.ui.LayoutPickList(
                             tr("OVERWORLD"), looks.map { tr(it.label) to tr(it.subtitle) }, looks.indexOf(now),
                             com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(),

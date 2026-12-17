@@ -20,21 +20,25 @@ object LayoutScopes {
     enum class Level(val id: String) { AUTO("auto"), GLOBAL("global"), PROFILE("profile"), GAME("game") }
 
     /** A layout setting: its id (the desktop's) and its Global preference key; [count] values, 0 until [count].
-     * [autoAbove]: Global has no value of its own until one is picked, and follows AUTO (COMPANION OPENS AS). */
+     * [autoAbove]: Global has no value of its own until one is picked, and follows AUTO (COMPANION OPENS AS, OVERWORLD,
+     * BATTLE). */
     enum class Key(val id: String, val pref: String, val count: Int, val autoAbove: Boolean = false) {
         VIEW("view", "companion_view", CompanionView.entries.size),
         OPENS("opens", "companion_opens", OpensAs.entries.size, autoAbove = true),
         /** OVERWORLD ([Overworld] by id), its details (a bit per [OwDetail]) and the wings' pins (two bits a detail). */
-        OVERWORLD("overworld", "overworld", Overworld.entries.size),
+        OVERWORLD("overworld", "overworld", Overworld.entries.size, autoAbove = true),
         OW_DETAILS("details", "overworld_details", OwDetail.ALL + 1),
         OW_SIDES("sides", "overworld_sides", 1 shl 16),
         /** BATTLE ([Battle] by id), BATTLE WINGS' details (a bit per [BtDetail]), their pins (two bits a detail) and
          * FULL SCREEN CARDS' places ([BtCards]). */
-        BATTLE("battle", "battle", Battle.entries.size),
+        BATTLE("battle", "battle", Battle.entries.size, autoAbove = true),
         BT_DETAILS("battle_details", "battle_details", BtDetail.ALL + 1),
         BT_SIDES("battle_sides", "battle_sides", BtDetail.SIDES_COUNT),
         BT_CARDS("cards", "battle_cards", BtCards.COUNT),
     }
+
+    /** A value that follows AUTO (a key with [Key.autoAbove] that no level has one of): the AUTO layout's pick shows. */
+    const val AUTO = -1
 
     /** Where the levels are: the game's profile (null in the library's Global) and its CRC (null with no game). */
     data class Where(val profile: Profile?, val game: String?) {
@@ -99,13 +103,13 @@ object LayoutScopes {
     }
 
     /** The value [level] gives (its own, or the one above's) and the level it comes from: for a key that can follow
-     * AUTO, [OpensAs.AUTO] from [Level.AUTO] when no level has one. */
+     * AUTO, [AUTO] from [Level.AUTO] when no level has one. */
     fun valueAt(store: Store, key: Key, level: Level, where: Where, global: Int): Pair<Int, Level> {
         for (l in Level.entries.reversed()) {
             if (l.ordinal > level.ordinal || l == Level.AUTO) continue
             own(store, key, l, where, global)?.let { return it to l }
         }
-        return if (key.autoAbove) OpensAs.AUTO to Level.AUTO else global to Level.GLOBAL
+        return if (key.autoAbove) AUTO to Level.AUTO else global to Level.GLOBAL
     }
 
     /** The value in use: the most specific level that has one. */

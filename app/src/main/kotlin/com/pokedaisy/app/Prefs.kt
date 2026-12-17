@@ -16,6 +16,7 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         if (!p.getBoolean("opens_moved", false)) moveOpens()
         if (!p.getBoolean("overworld_moved", false)) moveOverworld()
         if (!p.getBoolean("battle_moved", false)) moveBattle()
+        if (!p.getBoolean("auto_moved", false)) moveAuto()
     }
 
     var lastRomPath: String?
@@ -527,14 +528,18 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     /** FIELD HUD (companion.ui.FieldHud): the party, minimap, Poké Balls, BAG and WILD buttons over the overworld. */
     var fieldHud: Boolean
         get() = p.getBoolean("field_hud", true)
-        set(v) {
-            // OVERWORLD follows the switch (the desktop's pd_ow_from_hud): on, the details; off, GAME ONLY.
-            val ow = com.pokedaisy.app.companion.Overworld.of(overworld)
-            val e = p.edit().putBoolean("field_hud", v)
-            if (v && !ow.hud) e.putInt("overworld", com.pokedaisy.app.companion.Overworld.DETAILS.id)
-            if (!v && ow.hud) e.putInt("overworld", com.pokedaisy.app.companion.Overworld.GAME_ONLY.id)
-            e.apply()
-        }
+        set(v) = setFieldHud(v, com.pokedaisy.app.companion.Overworld.DEFAULT)
+
+    /** The HUD's switch, Global's OVERWORLD following it (the desktop's pd_ow_from_hud): on, the details; off, GAME
+     * ONLY. [auto]: the look an OVERWORLD that follows AUTO shows now; a switch that already says what it shows leaves
+     * it following AUTO. */
+    fun setFieldHud(v: Boolean, auto: com.pokedaisy.app.companion.Overworld) {
+        val ow = com.pokedaisy.app.companion.Overworld.of(overworld, auto)
+        val e = p.edit().putBoolean("field_hud", v)
+        if (v && !ow.hud) e.putInt("overworld", com.pokedaisy.app.companion.Overworld.DETAILS.id)
+        if (!v && ow.hud) e.putInt("overworld", com.pokedaisy.app.companion.Overworld.GAME_ONLY.id)
+        e.apply()
+    }
 
     /** The QUICK MENU's actions the player keeps (SETTINGS > QUICK MENU), by name; every one by default but
      * [com.pokedaisy.app.companion.QuickAction.OFF_AT_FIRST] (see [com.pokedaisy.app.companion.quickShownFrom]). */
@@ -858,11 +863,17 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
      * SETTINGS > OVERWORLD, Global's ([com.pokedaisy.app.companion.Overworld] by id): what shows while you walk. Its
      * details ([overworldDetails]) and the wings' pins ([overworldSides]) go with it; a profile's or a game's own are
      * LAYOUT FOR's (overworld_<id>, overworld_details_<id>, overworld_sides_<id>). The HUD's switch and parts follow
-     * Global's, and change it back.
+     * Global's, and change it back. [com.pokedaisy.app.companion.LayoutScopes.AUTO] (the default): the look follows
+     * the AUTO layout's pick.
      */
     var overworld: Int
-        get() = p.getInt("overworld", com.pokedaisy.app.companion.Overworld.DEFAULT.id)
+        get() = p.getInt("overworld", com.pokedaisy.app.companion.LayoutScopes.AUTO)
+            .takeIf { id -> com.pokedaisy.app.companion.Overworld.entries.any { it.id == id } } ?: com.pokedaisy.app.companion.LayoutScopes.AUTO
         set(v) {
+            if (com.pokedaisy.app.companion.Overworld.entries.none { it.id == v }) {
+                p.edit().remove("overworld").apply() // follows AUTO again
+                return
+            }
             val ow = com.pokedaisy.app.companion.Overworld.of(v)
             p.edit().putInt("overworld", ow.id).putBoolean("field_hud", ow.hud).apply()
         }
@@ -907,7 +918,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
             com.pokedaisy.app.companion.LayoutScopes.set(this, key, level, where, v)
             return
         }
-        if (v == null) return
+        if (v == null) {
+            // FOLLOW AUTO AGAIN: Global's look follows the AUTO layout (its details and pins stay its own).
+            if (key == com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD) overworld = com.pokedaisy.app.companion.LayoutScopes.AUTO
+            return
+        }
         when (key) {
             com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS -> overworldDetails = v
             com.pokedaisy.app.companion.LayoutScopes.Key.OW_SIDES -> overworldSides = v
@@ -916,9 +931,12 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     }
 
     /** The HUD a game of [where] shows, OVERWORLD's: on with SINGLE SCREEN WITH DETAILS (and BOTH SCREENS), its parts the
-     * details there. */
-    fun fieldHudFor(where: com.pokedaisy.app.companion.LayoutScopes.Where): Pair<Boolean, com.pokedaisy.app.companion.FieldHudStyle> {
-        val ow = com.pokedaisy.app.companion.Overworld.of(overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, where))
+     * details there. [auto]: the look AUTO picks for it, while OVERWORLD follows AUTO. */
+    fun fieldHudFor(
+        where: com.pokedaisy.app.companion.LayoutScopes.Where,
+        auto: com.pokedaisy.app.companion.Overworld = com.pokedaisy.app.companion.Overworld.DEFAULT,
+    ): Pair<Boolean, com.pokedaisy.app.companion.FieldHudStyle> {
+        val ow = com.pokedaisy.app.companion.Overworld.of(overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, where), auto)
         return ow.hud to fieldHudStyle.withDetails(overworldFor(com.pokedaisy.app.companion.LayoutScopes.Key.OW_DETAILS, where))
     }
 
@@ -940,10 +958,14 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
      * SETTINGS > BATTLE, Global's ([com.pokedaisy.app.companion.Battle] by id): what shows around the game in a battle.
      * BATTLE WINGS' details ([battleDetails]) and pins ([battleSides]) and FULL SCREEN CARDS' places ([battleCards]) go
      * with it; a profile's or a game's own are LAYOUT FOR's (battle_<id>, battle_details_<id>, ...).
+     * [com.pokedaisy.app.companion.LayoutScopes.AUTO] (the default): the look follows the AUTO layout's pick.
      */
     var battle: Int
-        get() = com.pokedaisy.app.companion.Battle.of(p.getInt("battle", com.pokedaisy.app.companion.Battle.DEFAULT.id)).id
-        set(v) = p.edit().putInt("battle", com.pokedaisy.app.companion.Battle.of(v).id).apply()
+        get() = p.getInt("battle", com.pokedaisy.app.companion.LayoutScopes.AUTO)
+            .takeIf { id -> com.pokedaisy.app.companion.Battle.entries.any { it.id == id } } ?: com.pokedaisy.app.companion.LayoutScopes.AUTO
+        set(v) = p.edit().apply {
+            if (com.pokedaisy.app.companion.Battle.entries.any { it.id == v }) putInt("battle", v) else remove("battle")
+        }.apply()
 
     var battleDetails: Int
         get() = p.getInt("battle_details", com.pokedaisy.app.companion.BtDetail.DEFAULT) and com.pokedaisy.app.companion.BtDetail.ALL
@@ -984,7 +1006,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
             com.pokedaisy.app.companion.LayoutScopes.set(this, key, level, where, v)
             return
         }
-        if (v == null) return
+        if (v == null) {
+            // FOLLOW AUTO AGAIN: Global's look follows the AUTO layout (its details, pins and card places stay).
+            if (key == com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE) battle = com.pokedaisy.app.companion.LayoutScopes.AUTO
+            return
+        }
         when (key) {
             com.pokedaisy.app.companion.LayoutScopes.Key.BT_DETAILS -> battleDetails = v
             com.pokedaisy.app.companion.LayoutScopes.Key.BT_SIDES -> battleSides = v
@@ -1009,6 +1035,18 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
             if (!p.contains("battle_$level")) e.putInt("battle_$level", com.pokedaisy.app.companion.Battle.move(com.pokedaisy.app.companion.CompanionView.of(v)).id)
         }
         e.putBoolean("battle_moved", true).apply()
+    }
+
+    /**
+     * The one-time move to the AUTO layout (the desktop's pd_auto_move): Global's OVERWORLD and BATTLE were saved with
+     * their old defaults, SINGLE SCREEN WITH DETAILS and BATTLE WINGS, before AUTO; those weren't picks, so they follow
+     * AUTO now. Any other look, and a profile's or a game's own, stays the player's.
+     */
+    private fun moveAuto() {
+        val e = p.edit()
+        if (com.pokedaisy.app.companion.Overworld.followsAutoAfterMove(p.getInt("overworld", -1))) e.remove("overworld")
+        if (com.pokedaisy.app.companion.Battle.followsAutoAfterMove(p.getInt("battle", -1))) e.remove("battle")
+        e.putBoolean("auto_moved", true).apply()
     }
 
     /** COMPANION OPENS AS' side panels: PANEL LOOK > GLASS, see-through over the game, which keeps its place (SOLID: the

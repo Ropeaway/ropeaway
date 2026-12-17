@@ -267,6 +267,30 @@ class SettingsActivity : ComponentActivity() {
     private val layoutWhere get() = com.pokedaisy.app.companion.LayoutScopes.Where(layoutFor, null)
     private val layoutLevel get() = if (layoutFor == null) com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL else com.pokedaisy.app.companion.LayoutScopes.Level.PROFILE
 
+    /** The kind of device the AUTO layout sees from here (the game plays on this screen): the screen's shape and size,
+     * the second screen, and a TV, which is DOCKED's for a game started now ([dockedForGame];
+     * [com.pokedaisy.app.companion.AutoDevices.detect]). */
+    private fun autoDevice(): com.pokedaisy.app.companion.AutoDevice {
+        val dm = resources.displayMetrics
+        val tv = dockedForGame()
+        return com.pokedaisy.app.companion.AutoDevices.detect(
+            com.pokedaisy.app.companion.AutoDeviceSignals(
+                dm.widthPixels, dm.heightPixels, resources.configuration.smallestScreenWidthDp, usesSecondScreen,
+                gameOnExternal = tv, controller = tv,
+            ),
+        )
+    }
+
+    /** What the AUTO layout picks at LAYOUT FOR's level here: for its console (Global: a GBA game), a game it reads. */
+    private fun autoPicks(): com.pokedaisy.app.companion.AutoPicks {
+        val game = when (layoutFor) {
+            com.pokedaisy.app.companion.LayoutScopes.Profile.GB -> com.pokedaisy.app.companion.AutoGame.GB
+            com.pokedaisy.app.companion.LayoutScopes.Profile.NDS -> com.pokedaisy.app.companion.AutoGame.NDS
+            else -> com.pokedaisy.app.companion.AutoGame.GBA
+        }
+        return com.pokedaisy.app.companion.AutoLayout.resolve(game, autoDevice())
+    }
+
     private val updates by lazy { AppUpdateFlow(this) }
 
     /** HELP: the manual (DocsScreen.kt), its place kept while Settings is open. */
@@ -1623,23 +1647,41 @@ class SettingsActivity : ComponentActivity() {
             // BATTLE (the desktop's row): what shows in a battle, at LAYOUT FOR's level; a tap steps BATTLE WINGS, FULL
             // SCREEN CARDS, SAME AS OVERWORLD. Its details and card places are set from a game's companion. (COMPANION
             // VIEW is left for PC fan games, which LAYOUT FOR here doesn't reach.)
+            // AUTO LAYOUT: the kind of device AUTO picks for, while BATTLE or COMPANION OPENS AS follows it.
+            SettingRow(
+                tk("AUTO LAYOUT"), tk(autoDevice().word), enabled = false,
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_LAYOUT),
+                subtitle = "What AUTO picks for, from this screen",
+            ) {}.takeIf {
+                !usesSecondScreen && (
+                    prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO ||
+                        prefs.opensAt(layoutLevel, layoutWhere).second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO
+                    )
+            },
             prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).let { (v, at) ->
+                val auto = com.pokedaisy.app.companion.Battle.of(autoPicks().battle.id)
+                val shown = com.pokedaisy.app.companion.Battle.of(v, auto)
                 SettingRow(
-                    tk("BATTLE"), com.pokedaisy.app.companion.Battle.of(v).label,
+                    tk("BATTLE"), com.pokedaisy.app.companion.ui.autoName(com.pokedaisy.app.companion.Battle.entries.firstOrNull { it.id == v }?.label, auto.label),
                     labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BATTLE),
-                    subtitle = if (layoutFor == null) "What shows in a battle"
+                    subtitle = if (layoutFor == null && at != com.pokedaisy.app.companion.LayoutScopes.Level.AUTO) "What shows in a battle"
                     else "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(at, layoutWhere),
                 ) {
-                    val next = com.pokedaisy.app.companion.Battle.entries.let { l -> l[(com.pokedaisy.app.companion.Battle.of(v).ordinal + 1) % l.size] }
+                    val next = com.pokedaisy.app.companion.Battle.entries.let { l -> l[(shown.ordinal + 1) % l.size] }
                     prefs.setBattleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere, next.id)
                     revision++
                 }.takeIf { !usesSecondScreen }
             },
-            SettingRow("FOLLOW GLOBAL AGAIN", null, subtitle = "Let go of this level's own BATTLE") {
+            SettingRow(
+                "FOLLOW " + com.pokedaisy.app.companion.LayoutScopes.levelName(
+                    com.pokedaisy.app.companion.LayoutScopes.above(layoutLevel, layoutWhere, com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE), layoutWhere,
+                ) + " AGAIN",
+                null, subtitle = "Let go of this level's own BATTLE",
+            ) {
                 prefs.setBattleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere, null)
                 revision++
             }.takeIf {
-                !usesSecondScreen && layoutFor != null &&
+                !usesSecondScreen &&
                     prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).second == layoutLevel
             },
             // Where the open companion goes in every view: a side panel by default (the AUTO layout's pick here), set at
@@ -1647,7 +1689,9 @@ class SettingsActivity : ComponentActivity() {
             prefs.opensAt(layoutLevel, layoutWhere).let { (v, at) ->
                 SettingRow(
                     tk("COMPANION OPENS AS"),
-                    com.pokedaisy.app.companion.OpensAs.of(v)?.label ?: (tk("AUTO") + ": " + com.pokedaisy.app.companion.OpensAs.SIDE_RIGHT.label),
+                    com.pokedaisy.app.companion.ui.autoName(
+                        com.pokedaisy.app.companion.OpensAs.of(v)?.label, com.pokedaisy.app.companion.OpensAs.fromAuto(autoPicks().opensAs).label,
+                    ),
                     labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.OPENS_AS),
                     subtitle = "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(at, layoutWhere),
                 ) { opensPicker = true }.takeIf { !usesSecondScreen }
@@ -1666,7 +1710,7 @@ class SettingsActivity : ComponentActivity() {
             SettingRow(tk("PANEL LOOK"), if (prefs.panelGlass) tk("GLASS") else tk("SOLID"), subtitle = "Glass: see-through over the game, which keeps its place") {
                 prefs.panelGlass = !prefs.panelGlass
                 revision++
-            }.takeIf { !usesSecondScreen && (com.pokedaisy.app.companion.OpensAs.of(prefs.opensAt(layoutLevel, layoutWhere).first) ?: com.pokedaisy.app.companion.OpensAs.SIDE_RIGHT).side },
+            }.takeIf { !usesSecondScreen && (com.pokedaisy.app.companion.OpensAs.of(prefs.opensAt(layoutLevel, layoutWhere).first) ?: com.pokedaisy.app.companion.OpensAs.fromAuto(autoPicks().opensAs)).side },
             // The wings' width against the game's size (BATTLE WINGS, WINGS).
             SettingRow(
                 tk("WING ROOM"), prefs.wingRoom.label, subtitle = "How wide the wings are beside the game",
@@ -1677,8 +1721,13 @@ class SettingsActivity : ComponentActivity() {
                 revision++
             }.takeIf {
                 !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.WING_ROOM) && (
-                    prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).first == com.pokedaisy.app.companion.Battle.WINGS.id ||
-                        prefs.overworldAt(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutLevel, layoutWhere).first == com.pokedaisy.app.companion.Overworld.WINGS.id ||
+                    com.pokedaisy.app.companion.Battle.of(
+                        prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).first, com.pokedaisy.app.companion.Battle.of(autoPicks().battle.id),
+                    ) == com.pokedaisy.app.companion.Battle.WINGS ||
+                        com.pokedaisy.app.companion.Overworld.of(
+                            prefs.overworldAt(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutLevel, layoutWhere).first,
+                            com.pokedaisy.app.companion.Overworld.of(autoPicks().overworld.id),
+                        ) == com.pokedaisy.app.companion.Overworld.WINGS ||
                         (com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT) &&
                             prefs.dsLayout.usesWingRoom)
                     )
