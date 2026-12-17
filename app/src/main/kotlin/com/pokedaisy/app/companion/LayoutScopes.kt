@@ -1,7 +1,7 @@
 package com.pokedaisy.app.companion
 
 /**
- * LAYOUT FOR: the layout settings (COMPANION VIEW and COMPANION OPENS AS; more join [Key] later) can be set Global, for a console
+ * LAYOUT FOR: the layout settings (COMPANION VIEW, COMPANION OPENS AS and OVERWORLD with its details and pins; more join [Key] later) can be set Global, for a console
  * profile (GBA, GB/GBC, NDS, 3DS, FAN RPG) or for one game, and the most specific level that has a value wins. A level
  * with no value of its own follows the level above it, and can be made to follow it again.
  *
@@ -24,6 +24,10 @@ object LayoutScopes {
     enum class Key(val id: String, val pref: String, val count: Int, val autoAbove: Boolean = false) {
         VIEW("view", "companion_view", CompanionView.entries.size),
         OPENS("opens", "companion_opens", OpensAs.entries.size, autoAbove = true),
+        /** OVERWORLD ([Overworld] by id), its details (a bit per [OwDetail]) and the wings' pins (two bits a detail). */
+        OVERWORLD("overworld", "overworld", Overworld.entries.size),
+        OW_DETAILS("details", "overworld_details", OwDetail.ALL + 1),
+        OW_SIDES("sides", "overworld_sides", 1 shl 16),
     }
 
     /** Where the levels are: the game's profile (null in the library's Global) and its CRC (null with no game). */
