@@ -57,6 +57,9 @@ The `SPEED OPTIONS` page:
 | `DS CPU BOOST` | `OFF`, **`ON`** | The DS's processor twice as fast, so the games' own slow frames go. | [Screen](screen.md#ds-cpu-boost-fewer-slowdowns) |
 | `DS LAYOUT` | **`ONE SCREEN`**, `SIDE BY SIDE`, `LARGE + SMALL`, `PICTURE IN PICTURE`, `STACKED`, `TOUCH IN WING`, `WINGS`, `TOUCH PIECES` | Only on a device with one screen (or with `SINGLE SCREEN` on): where a DS game's two screens go when you hold it sideways, and in `TOUCH IN WING` and `WINGS` your party and trainer beside the game. Opens a list with a picture of each. | [Devices](devices.md#ds-layout-two-screens-on-one) |
 | `TOUCH GROWS` | **`OVER THE GAME`**, `BESIDE THE GAME` | Only with `DS LAYOUT` on `TOUCH IN WING`: whether a tap on the touch screen in the wing floats it in over the game or shrinks the game a little to make room for it beside it. | [Devices](devices.md#ds-layout-two-screens-on-one) |
+| `DS WING SIDE` | `TOUCH LEFT`, **`TOUCH RIGHT`** | With `DS LAYOUT` on `TOUCH IN WING`, `WINGS` or `TOUCH PIECES`: which wing holds the touch screen (in `WINGS`, the party goes in the other one). | [Devices](devices.md#ds-layout-two-screens-on-one) |
+| `OVERWORLD` | `GAME ONLY`, **`SINGLE SCREEN WITH DETAILS`**, `WINGS`, `BOTH SCREENS` | What shows while you walk, out of a battle: the game alone, the details in its corners, or the game at a whole size with the details in wings beside it. `BOTH SCREENS` only for DS games. Kept per level by `LAYOUT FOR`. | [Devices](devices.md#the-overworld) |
+| `DETAILS` | a page | Under `OVERWORLD`: `OVERWORLD DETAILS`, each detail `OFF` or the wing it's on (`KEPT` once you move it), and `BALANCE ALL AUTOMATICALLY`. | [Devices](devices.md#the-overworld) |
 | `HUD` | **`ON`**, `OFF` (a page) | Your party, a minimap, your Poké Balls and `BAG` / `WILD` buttons on the game while you walk around, with `LAYOUT`, `LOOK`, `SIZE` and which parts show. | [HUD](hud.md) |
 | `BATTLE BUTTONS` | **`ON`**, `OFF` | Only on a device with one screen (or with `SINGLE SCREEN` on), and on Windows and Linux: `FIGHT`, `POKéMON` and `RUN` at the top right, beside the battle. | [Battle](battle.md) |
 | `DISPLAY OPTIONS` | a page | `STATUS BAR`, `SHADERS`, `OVERLAY`, `LIGHT COMPANION` and, on a phone, `COMPANION`; see the next table. | [Screen](screen.md) |
@@ -219,6 +222,9 @@ At the top of SETTINGS, in a blue frame, in the games where any of it works.
 | `DS RESOLUTION` | as on the top screen | Only while a DS game is running. Changes the game straight away. | [Screen](screen.md#ds-resolution-sharper-3d) |
 | `DS CPU BOOST` | as on the top screen | Only while a DS game is running. Changes the game straight away. | [Screen](screen.md#ds-cpu-boost-fewer-slowdowns) |
 | `DS LAYOUT` | as on the top screen | Only while a DS game is running on one screen. Changes the game straight away. | [Devices](devices.md#ds-layout-two-screens-on-one) |
+| `DS WING SIDE` | as on the top screen | With `DS LAYOUT` on a layout with wings. Changes the game straight away. | [Devices](devices.md#ds-layout-two-screens-on-one) |
+| `OVERWORLD` | as on the top screen | At the level `LAYOUT FOR` shows; `FOLLOW ... AGAIN` lets it go. Switches right away. | [Devices](devices.md#the-overworld) |
+| `DETAILS` | a page | As on the top screen; the wings change as you tap. | [Devices](devices.md#the-overworld) |
 | `HUD` | a page | The same rows as on the top screen; the game changes as you tap. | [HUD](hud.md) |
 | `BATTLE BUTTONS` | as on the top screen | Only on a device with one screen (or with `SINGLE SCREEN` on): `FIGHT`, `POKéMON` and `RUN` beside the battle. | [Battle](battle.md) |
 | `DISPLAY OPTIONS` | a page | As on the top screen. | [Screen](screen.md) |

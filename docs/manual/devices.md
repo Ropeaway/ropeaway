@@ -82,6 +82,8 @@ Held sideways, `DS LAYOUT` (in the `SCREEN` group of Settings and of the compani
 
 `WING ROOM` (under `DS LAYOUT` in Settings while `WINGS` or `TOUCH PIECES` is picked, the same setting as the companion's wings) trades the game's size against the wings' width: `GAME FIRST`, `BALANCED`, `WINGS FIRST` or `AUTO` (the default).
 
+`DS WING SIDE` (under `DS LAYOUT` while `TOUCH IN WING`, `WINGS` or `TOUCH PIECES` is picked) turns those layouts round: on `TOUCH LEFT` the touch screen sits in the left wing, your party in the right one in `WINGS`, and the touch screen's halves swap wings in `TOUCH PIECES` (a half still answers for its own side of the touch screen). `TOUCH RIGHT` is the default. The Windows program has the same row.
+
 To switch layouts while you play, press R3 (the `DISPLAY LAYOUT` hotkey, see [Hotkeys](controls.md#hotkeys)): each press steps to the next one, going past any that would look the same as one before it on your screen (`WINGS` with no room for wings, for one). Wherever the screens leave room, the game itself fills it, blurred, never black bars, also where `EXPAND` has nothing to draw past the game (the title, a menu screen). Tap the touch screen with your finger in any layout.
 
 To bring up the touch screen yourself in `ONE SCREEN`, `PICTURE IN PICTURE`, `WINGS` or `TOUCH IN WING`, tap `TOUCH` on the [HUD](hud.md), or press L2 (the `TOUCH SCREEN` hotkey, T on a keyboard). Close it with its X, the same button again, or `BACK`. Taps beside the window still reach your touch controls.
@@ -136,6 +138,21 @@ Rather not see the small button at the bottom of the screen's right edge? Turn o
 - `THIS GAME`: only the game you're playing. This one is in the companion's `SETTINGS` while a game runs.
 
 Tap `LAYOUT FOR` to step to the next level, then pick a view as usual. The most specific level that has a view of its own wins: the game's, then its console's, then `GLOBAL`. Under `COMPANION VIEW` the row says where its view is set, and which level's view is in use when a more specific one has its own. `FOLLOW GLOBAL AGAIN` (or `FOLLOW GBA PROFILE AGAIN` and the like) lets go of the level's own view, so the level above decides again. The companion opens at the level the view in use comes from. `DISPLAY LAYOUT` keeps the view it steps to at that same level.
+
+### The overworld
+
+`OVERWORLD`, in the `SCREEN` group of Settings and of the companion's `SETTINGS`, picks what shows while you walk around, out of a battle:
+
+- `GAME ONLY`: the game alone, nothing over it.
+- `SINGLE SCREEN WITH DETAILS` (the first choice): the game with the HUD's details in its corners, as before.
+- `WINGS`: the game at the largest whole size that leaves room on both sides, with the details in the wings beside it. Held upright there are no wings, so you get the details over the game instead.
+- `BOTH SCREENS`: offered for DS games, which show both of their screens.
+
+`DETAILS`, under it, opens `OVERWORLD DETAILS`: `PARTY`, `MINIMAP`, the steps left on the spray, `WILD HERE`, `BAG`, `PC BOX`, `MONEY` and `TRAINER CARD` (your badges and play time). Each row says `OFF` or the wing the detail is on. The same details show in the HUD's corners and in the wings, and the HUD's own part switches change them too: turning the `HUD` off is `GAME ONLY`, and back on is `SINGLE SCREEN WITH DETAILS`.
+
+With `WINGS`, the details share the two wings so that neither side is much fuller than the other: the party counts the most, then the minimap, then the wild ones here. To move a detail, drag it with your finger toward the game, to the other wing. It then stays there (its row says `KEPT`), and the others only move as little as they need to keep the sides even. On the `OVERWORLD DETAILS` page a tap steps a detail from `OFF` to shown, then kept on the other wing, then `OFF` again, so a controller works it too. `BALANCE ALL AUTOMATICALLY`, there while a detail is kept, lets every detail go back to wherever the balance puts it.
+
+A battle still shows the way `COMPANION VIEW` says. `LAYOUT FOR` keeps `OVERWORLD`, its details and where each one is kept per console and per game, the same way as `COMPANION VIEW`. If you used the `WINGS` view before, the app moved it over once: `OVERWORLD` starts on `WINGS`; otherwise it starts on `SINGLE SCREEN WITH DETAILS`, or `GAME ONLY` if your `HUD` was off. The Windows program has the same rows.
 
 On a tall screen, about 2.5 inches high or more like the Retroid Pocket 6, the companion's text is a little smaller in the window, so more fits on each page. On a tablet the window stops at about a handheld's size, and so do the HUD's map and a Pokémon's summary, so the game still shows around them.
 
