@@ -34,6 +34,10 @@ enum class DsLayout(val id: Int, val label: String, val subtitle: String) {
     /** WING ROOM sizes the wings (Prefs.wingRoom). */
     val usesWingRoom get() = this == WINGS || this == TOUCH_PIECES
 
+    /** DS WING SIDE says which wing holds the touch screen (TOUCH IN WING), the party (WINGS) or the left half (TOUCH
+     * PIECES). */
+    val hasWingSide get() = this == TOUCH_IN_WING || this == WINGS || this == TOUCH_PIECES
+
     /** What this layout is on a game whose touch-screen moments aren't followed ([followed] false): ONE SCREEN can't
      * float the touch screen in by itself there, so it keeps it small in the corner (PICTURE IN PICTURE). */
     fun forGame(followed: Boolean) = if (this == ONE_SCREEN && !followed) PICTURE_IN_PICTURE else this
@@ -70,7 +74,14 @@ data class DsArrangement(
     val panels: List<DsBox> = emptyList(),
     val halves: List<DsBox> = emptyList(),
     val pieces: Boolean = false,
-)
+) {
+    /** Turned round left to right in a [w] wide area: DS WING SIDE's LEFT (the touch screen, the party and the touch
+     * screen's halves each in the other wing; every list keeps its order, so a half still answers for its own side). */
+    fun mirrored(w: Int): DsArrangement {
+        fun m(b: DsBox) = DsBox(w - b.right, b.top, w - b.left, b.bottom)
+        return copy(top = m(top), touch = touch?.let(::m), panels = panels.map(::m), halves = halves.map(::m))
+    }
+}
 
 object DsLayouts {
     /** A DS screen's shape (256 x 192). */
@@ -80,6 +91,17 @@ object DsLayouts {
      * [layout] in a [w] x [h] area. [fill]: the game takes the whole area where it's alone on it (ASPECT's EXPAND or
      * STRETCH), else its 4:3, centred. The two-screen layouts keep both at 4:3, centred as a pair.
      */
+    /** [arrange] with DS WING SIDE ([com.pokedaisy.app.Prefs.dsWingLeft], the desktop's): [wingLeft] turns the wing
+     * layouts round, the touch screen (TOUCH IN WING), the party (WINGS) and the halves (TOUCH PIECES) in the left
+     * wing; the game's own buttons (TOUCH PIECES' cards) keep their places. */
+    fun arrange(
+        layout: DsLayout, w: Int, h: Int, fill: Boolean, grownBeside: Boolean, room: WingRoom, pieces: DsPieceGame?,
+        wingLeft: Boolean,
+    ): DsArrangement {
+        val a = arrange(layout, w, h, fill, grownBeside, room, pieces)
+        return if (wingLeft && !a.pieces && layout.hasWingSide) a.mirrored(w) else a
+    }
+
     fun arrange(
         layout: DsLayout, w: Int, h: Int, fill: Boolean, grownBeside: Boolean = false,
         room: WingRoom = WingRoom.BALANCED, pieces: DsPieceGame? = null,

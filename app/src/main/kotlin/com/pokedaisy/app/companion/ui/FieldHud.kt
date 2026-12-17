@@ -665,6 +665,13 @@ private class HudParts(
     val wildButton = style.shows(FieldHudPart.WILD) && wild != null
     val map = style.shows(FieldHudPart.MAP)
     val pc = pcOpen?.takeIf { style.shows(FieldHudPart.PC) }
+    /** MONEY and TRAINER CARD's lines, in one small window by the steps left ([HudInfo], the desktop hud.c's). */
+    val info = listOfNotNull(
+        if (style.shows(FieldHudPart.MONEY)) (snapshot.money ?: snapshot.trainerCard?.money)?.let { "$$it" } else null,
+        if (style.shows(FieldHudPart.CARD)) snapshot.trainerCard?.let {
+            "${Integer.bitCount(it.badges)} ${tr("BADGES")}  ${it.hours}:${it.minutes.toString().padStart(2, '0')}"
+        } else null,
+    )
     /** The balls' window shows. */
     val ballsRow = balls.isNotEmpty()
     /** Someone has a status tag (or fainted): the party's tiles get a row for the tags over their icons, and the party's
@@ -692,9 +699,15 @@ private fun CornersLayout(p: HudParts, swapped: Boolean, obstacles: List<Rect> =
                 // The buttons toward the screen's edge: under the balls at the bottom, over them at the top.
                 // The REPEL's steps on the far side of the balls from the buttons.
                 if (swapped) HudButtons(p, vertical = false)
-                if (!swapped) RepelSteps(p)
+                if (!swapped) {
+                    HudInfo(p)
+                    RepelSteps(p)
+                }
                 if (p.ballsRow) HudBalls(p, vertical = false)
-                if (swapped) RepelSteps(p)
+                if (swapped) {
+                    RepelSteps(p)
+                    HudInfo(p)
+                }
                 if (!swapped) HudButtons(p, vertical = false)
             }
         },
@@ -831,6 +844,7 @@ private fun PartyRow(p: HudParts, modifier: Modifier) {
 @Composable
 private fun BallsAndButtons(p: HudParts, modifier: Modifier = Modifier, alignment: Alignment.Horizontal = Alignment.End, mapButton: Boolean = false) {
     Column(modifier, horizontalAlignment = alignment, verticalArrangement = Arrangement.spacedBy(p.m.u * 4)) {
+        HudInfo(p)
         RepelSteps(p)
         if (p.ballsRow) HudBalls(p, vertical = false)
         HudButtons(p, vertical = false, mapButton = mapButton)
@@ -887,6 +901,7 @@ private fun RailsLayout(p: HudParts, left: Dp, right: Dp) {
             val inner = (side / u).toInt() - 4 - 8
             if (p.map) HudMiniMap(p.snapshot, mapW = inner, mapH = inner, m = p.m, nameLines = 2) { p.open(FieldHudPanel.MAP, 0) }
             Spacer(Modifier.weight(1f))
+            HudInfo(p)
             RepelSteps(p, narrow = true)
             if (p.ballsRow) HudBalls(p, vertical = true)
             HudButtons(p, vertical = true)
@@ -934,8 +949,12 @@ private fun DockBar(p: HudParts, party: Boolean, modifier: Modifier) {
             if (mons.isNotEmpty() || p.ballsRow) DockDivider(p.m)
             RepelSteps(p, framed = false)
         }
-        if (buttons) {
+        if (p.info.isNotEmpty()) {
             if (mons.isNotEmpty() || p.ballsRow || p.repel > 0) DockDivider(p.m)
+            HudInfo(p, framed = false)
+        }
+        if (buttons) {
+            if (mons.isNotEmpty() || p.ballsRow || p.repel > 0 || p.info.isNotEmpty()) DockDivider(p.m)
             HudButtons(p, vertical = false, framed = false)
         }
     }
@@ -1138,6 +1157,20 @@ private fun RepelSteps(p: HudParts, framed: Boolean = true, narrow: Boolean = fa
             }
             RepelBar(p, u * if (narrow) 30 else 46)
         }
+    }
+}
+
+/** MONEY and TRAINER CARD: your money, then your badges and the time played, a line each ([framed] false: no window,
+ * the DOCK's). */
+@Composable
+private fun HudInfo(p: HudParts, framed: Boolean = true) {
+    if (p.info.isEmpty()) return
+    val u = p.m.u
+    Column(
+        (if (framed) Modifier.hudPanel(u).padding(horizontal = u * 4, vertical = u * 3) else Modifier),
+        verticalArrangement = Arrangement.spacedBy(u * 2),
+    ) {
+        p.info.forEach { GbaText(it, ink.text, ink.shadow, p.m) }
     }
 }
 
