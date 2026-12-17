@@ -1097,7 +1097,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **AUTO layout** on both apps: until you pick one, `OVERWORLD` and `BATTLE` follow `AUTO`, as `COMPANION OPENS AS`
   does, and their rows say `AUTO: ...` with the pick. `AUTO` goes by the game (GBA, Game Boy, DS, whether `EXPAND`
   and the companion know it) and the screen, shown on a new `AUTO LAYOUT` row: `PHONE SIDEWAYS`, `TABLET SIDEWAYS`,
-  `UPRIGHT`, `TWO SCREENS` or `TV` (the game on an external display with a controller). It looks again as the screen
+  `UPRIGHT`, `TWO SCREENS` or `TV` (while `DOCKED` is on). It looks again as the screen
   changes. `FOLLOW AUTO AGAIN` at `GLOBAL` gives a look back to it; the old first choices (`SINGLE SCREEN WITH
   DETAILS`, `BATTLE WINGS`) at `GLOBAL` moved over to `AUTO` once.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `GAME ONLY`, `WINGS` and `FULL SCREEN`: the game stays full screen in a battle and two cards in the look come up over its

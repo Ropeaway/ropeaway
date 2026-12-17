@@ -268,15 +268,15 @@ class SettingsActivity : ComponentActivity() {
     private val layoutLevel get() = if (layoutFor == null) com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL else com.pokedaisy.app.companion.LayoutScopes.Level.PROFILE
 
     /** The kind of device the AUTO layout sees from here (the game plays on this screen): the screen's shape and size,
-     * the second screen, a TV with a controller ([com.pokedaisy.app.companion.AutoDevices.detect]). */
+     * the second screen, and a TV, which is DOCKED's for a game started now ([dockedForGame];
+     * [com.pokedaisy.app.companion.AutoDevices.detect]). */
     private fun autoDevice(): com.pokedaisy.app.companion.AutoDevice {
         val dm = resources.displayMetrics
-        val shown = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) display
-        else @Suppress("DEPRECATION") windowManager.defaultDisplay
+        val tv = dockedForGame()
         return com.pokedaisy.app.companion.AutoDevices.detect(
             com.pokedaisy.app.companion.AutoDeviceSignals(
                 dm.widthPixels, dm.heightPixels, resources.configuration.smallestScreenWidthDp, usesSecondScreen,
-                gameOnExternal = shown?.let(Screens::isExternal) == true, controller = Controllers.anyConnected(),
+                gameOnExternal = tv, controller = tv,
             ),
         )
     }

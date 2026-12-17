@@ -5,6 +5,8 @@ class Configuration {
     val uiMode = UI_MODE_NIGHT_NO
     // A desktop has a keyboard: HOTKEYS shows its column.
     val keyboard = KEYBOARD_QWERTY
+    // No smallest width: the AUTO layout's device goes by the screen's shape (AutoDevices.detect).
+    val smallestScreenWidthDp = 0
 
     companion object {
         const val UI_MODE_NIGHT_MASK = 0x30
@@ -17,4 +19,5 @@ class Configuration {
 
 class Resources {
     val configuration = Configuration()
+    val displayMetrics = android.util.DisplayMetrics()
 }

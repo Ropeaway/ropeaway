@@ -177,7 +177,7 @@ With `FULL SCREEN CARDS`, a DS game's battle plays in `ONE SCREEN`, whatever `DS
 
 ### AUTO layout
 
-Until you pick a look, `OVERWORLD` and `BATTLE` follow `AUTO`, as `COMPANION OPENS AS` does. Their rows say `AUTO: ...` with what the app picks for this game on this screen, and the `AUTO LAYOUT` row above them says what kind of screen it sees: `PHONE SIDEWAYS`, `TABLET SIDEWAYS`, `UPRIGHT`, `TWO SCREENS` or `TV` (the game on a TV or monitor, played with a controller). `AUTO` looks again whenever the screen changes, so turning the device, plugging in a controller or a display, or turning `SINGLE SCREEN` on or off can change its pick at once.
+Until you pick a look, `OVERWORLD` and `BATTLE` follow `AUTO`, as `COMPANION OPENS AS` does. Their rows say `AUTO: ...` with what the app picks for this game on this screen, and the `AUTO LAYOUT` row above them says what kind of screen it sees: `PHONE SIDEWAYS`, `TABLET SIDEWAYS`, `UPRIGHT`, `TWO SCREENS` or `TV` (while `DOCKED` says you're playing on a TV). `AUTO` looks again whenever the screen changes, so turning the device, plugging in a controller or a display, or turning `SINGLE SCREEN` on or off can change its pick at once.
 
 | Game | Held sideways | Upright | Two screens | TV |
 | --- | --- | --- | --- | --- |

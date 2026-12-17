@@ -1798,8 +1798,8 @@ Until you pick a look, `OVERWORLD` and `BATTLE` follow `AUTO`, as
 picks for this game in this window, and the `AUTO LAYOUT` row says what kind
 of screen it sees: `PHONE SIDEWAYS` for a window about as wide as a phone held
 sideways, `TABLET SIDEWAYS` for one closer to a tablet's shape, `UPRIGHT` for a
-window taller than it is wide, and `TV` for the game on a second display with a
-controller plugged in. `AUTO` looks again as the window changes, so resizing it
+window taller than it is wide, and `TV` while `DOCKED` says you're playing on a
+TV. `AUTO` looks again as the window changes, so resizing it
 or plugging in a controller can change its pick at once.
 
 For a GBA game held sideways `AUTO` picks `SINGLE SCREEN WITH DETAILS` (or
