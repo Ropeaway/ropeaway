@@ -82,7 +82,8 @@ import java.io.File
  * The desktop's views (FanLayout.kt): WINGS, the default, puts the game between two wings (look/FanGamePanel.kt
  * FanWing: the party left, the battle's foes or the map's facts right); FULL SCREEN gives the game the whole screen on
  * the map and the wings back in a battle; PANEL ONLY is the panel alone. The chip beside COMPANION and the DISPLAY
- * LAYOUT hotkey (R3) step through them, kept for every game in files/fangame_view.txt. The wings are drawn under the
+ * LAYOUT hotkey (R3) step through them, kept for every game in files/fan_view.txt (AUTO, the first chip, until one is
+ * picked: FanLayout). The wings are drawn under the
  * touch buttons, the panel and its chips over them.
  *
  * Where the panel opens is the app's SETTINGS > COMPANION OPENS AS, as for every other game ([opensNow]: Global's,
