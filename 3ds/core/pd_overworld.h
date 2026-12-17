@@ -54,14 +54,19 @@ int pd_overworld_in_use(int look, bool twoScreens);
 int pd_ow_side_of(int sides, int detail);
 int pd_ow_with_side(int sides, int detail, int side);
 
+// The most details a list of wings has (OVERWORLD's eight; BATTLE's six, pd_battle.h).
+#define PD_WINGS_MAX 8
+
 struct pd_ow_split {
-    int left[PD_OW_DETAIL_COUNT], right[PD_OW_DETAIL_COUNT]; // the details on each wing, in the list's order
+    int left[PD_WINGS_MAX], right[PD_WINGS_MAX]; // the details on each wing, in the list's order
     int nLeft, nRight;
     int weightLeft, weightRight;
-    int side[PD_OW_DETAIL_COUNT]; // each detail's wing (PD_OW_LEFT / PD_OW_RIGHT), PD_OW_AUTO for one that's off
+    int side[PD_WINGS_MAX]; // each detail's wing (PD_OW_LEFT / PD_OW_RIGHT), PD_OW_AUTO for one that's off
 };
 // Where the shown DETAILS (a bit each) go, with the pins in SIDES.
 void pd_ow_split(int details, int sides, struct pd_ow_split* out);
+// The same balance for any list of COUNT details weighing WEIGHTS (BATTLE WINGS uses it with its own list).
+void pd_wings_split(int count, const int* weights, int details, int sides, struct pd_ow_split* out);
 // The player moved DETAIL to the other wing (a drag, or picked and moved with the D-pad): it stays on SIDE. A pin that
 // lands it where the balance would put it anyway is still kept, so it stays there when other details come and go.
 int pd_ow_move(int sides, int detail, int side);

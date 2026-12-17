@@ -264,8 +264,12 @@ enum setting_row {
     SETTING_OVERWORLD,     // hosts with hasOverworld: OVERWORLD's picker
     SETTING_OW_FOLLOW,     // ... FOLLOW ... AGAIN for it
     SETTING_OW_DETAILS,    // ... its DETAILS page (PD_OVERLAY_OW_DETAILS)
+    SETTING_BATTLE,        // ... BATTLE's picker
+    SETTING_BT_FOLLOW,     // ... FOLLOW ... AGAIN for it
+    SETTING_BT_DETAILS,    // ... BATTLE WINGS' DETAILS page (PD_OVERLAY_BT_DETAILS)
+    SETTING_BT_CARDS,      // ... FULL SCREEN CARDS' places (PD_OVERLAY_BT_CARDS)
 };
-_Static_assert(SETTING_OW_DETAILS < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
+_Static_assert(SETTING_BT_CARDS < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB,
                      PAGE_POWER, PAGE_QUICK_ACTIONS, PAGE_LAST = PAGE_QUICK_ACTIONS };
@@ -472,6 +476,11 @@ void pd_ui_ow_pick(struct pd_ui* ui, int key, int v);
 // OVERWORLD's DETAILS page: a tap on row I, and LEFT / RIGHT on it (DIR -1 / 1: the detail goes to that wing and
 // stays there). Returns whether it took the press.
 void ui_ow_details_act(struct pd_ui* ui, int i);
+// BATTLE's pages: a detail turned on or off (or BALANCE ALL AUTOMATICALLY), moved to a wing; a card stepped on to
+// its next place (or PUT THE CARDS BACK).
+void ui_bt_details_act(struct pd_ui* ui, int i);
+bool ui_bt_details_move(struct pd_ui* ui, int i, int dir);
+void ui_bt_cards_act(struct pd_ui* ui, int i);
 bool ui_ow_details_move(struct pd_ui* ui, int i, int dir);
 // The HUD page's parts in order (SHINY HUNT's count only where the host keeps hunts).
 int ui_hud_parts(const struct pd_ui* ui, int* out);

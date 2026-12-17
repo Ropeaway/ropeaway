@@ -1,4 +1,4 @@
-/* FULL SCREEN's battle cards, see battle_cards.h. GPL-3.0, see ../NOTICE. */
+/* FULL SCREEN CARDS, see battle_cards.h. GPL-3.0, see ../NOTICE. */
 #include "battle_cards.h"
 
 #include <stdio.h>
@@ -7,6 +7,8 @@
 #include "ui_kit.h"
 #include "bezel.h"
 #include "settings_view.h"
+#include "../3ds/core/pd_battle.h"
+#include "../3ds/core/pd_binput.h"
 #include "../3ds/core/pd_snapshot.h"
 #include "../3ds/core/pd_tables.h"
 #include "../3ds/core/pd_ui.h"
@@ -116,21 +118,6 @@ static void moves_card(struct ukit *u, const struct uk_look *l, float em, float 
   }
 }
 
-void battle_cards_draw(struct ukit *u, const struct uk_look *l, int sw, int sh, struct view_rect game, bool buttons,
-                       const struct battle_card_info *in) {
-  struct battle_cards_place p;
-  battle_cards_place(sw, sh, game, buttons, &p);
-  bool foe = in->foe[0] && (!p.compact || in->kind[0][0] || in->kind[1][0] || in->hint[0]);
-  if (foe)
-    foe_card(u, l, p.em, p.x[0], p.y[0], p.w, p.compact, in);
-  // Battle buttons draw over the game's right side and already list the moves, so with no side bar to stack in the
-  // moves card stays away (as on Android).
-  if (in->moves > 0 && !(p.compact && buttons)) {
-    float y = p.movesUnder && foe ? p.y[0] + (battle_cards_foe_em(in, p.compact) + 0.6f) * p.em : p.y[1];
-    moves_card(u, l, p.em, p.x[1], y, p.w, in);
-  }
-}
-
 /* ---------- DS games (FULL SCREEN over ONE SCREEN) ---------- */
 
 #define BAND_CARD_EM 8.5f // the foe's card at the band's left end, em
@@ -217,6 +204,15 @@ void battle_cards_fill_source(const struct pd_snapshot *s, const struct pd_battl
   const char *name = src->species(src->ctx, foe->species);
   snprintf(in->foe, sizeof in->foe, "%s", name && *name ? name : "?");
   settings_view_case(in->foe, true);
+  in->trainer = s->isTrainer;
+  if (mine->species > 0) {
+    const char *you = src->species(src->ctx, mine->species);
+    snprintf(in->you, sizeof in->you, "%s", you && *you ? you : "?");
+    settings_view_case(in->you, true);
+    in->youLevel = mine->level;
+    in->youHp = mine->hp;
+    in->youMaxHp = mine->maxHp;
+  }
   in->level = foe->level;
   in->hp = foe->hp;
   in->maxHp = foe->maxHp;
@@ -256,5 +252,143 @@ void battle_cards_fill_source(const struct pd_snapshot *s, const struct pd_battl
     int t = src->moveType(src->ctx, mine->moves[i]);
     int power = src->movePower ? src->movePower(src->ctx, mine->moves[i]) : 1;
     in->pct[n] = t < 0 || t == PD_TYPE_NONE || power == 0 ? -1 : pd_type_multiplier_pct(NULL, t, t1, t2);
+  }
+}
+
+/* ---------- FULL SCREEN CARDS ---------- */
+
+#define SLOT_CARD_EM 12.f // a card's width, em
+#define SLOT_BUTTON_EM 2.1f // a big button's height, em
+#define SLOT_GAP_EM 0.4f
+
+static float side_em(const struct battle_card_info *in) {
+  return 0.7f + 0.95f + 0.35f + (in->youMaxHp > 0 ? 0.55f + 0.35f : 0) + 0.5f;
+}
+static float grid_em(void) { return 0.7f + 2 * SLOT_BUTTON_EM + SLOT_GAP_EM + 0.7f; }
+
+void battle_cards_slots(int sw, int sh, int cards, const struct battle_card_info *in, struct battle_cards_slots *out) {
+  memset(out, 0, sizeof *out);
+  float em = card_em(sw, sh), pad = 0.8f * em;
+  float w = SLOT_CARD_EM * em;
+  if (w > (sw - 4 * pad) / 3)
+    w = (sw - 4 * pad) / 3; // three across always fit
+  out->em = em;
+  float h[PD_BT_CARD_COUNT] = {battle_cards_foe_em(in, false) * em, side_em(in) * em, grid_em() * em,
+                               grid_em() * em};
+  bool show[PD_BT_CARD_COUNT] = {in->foe[0] != 0, in->you[0] != 0, in->foe[0] != 0, in->moves > 0};
+  for (int c = 0; c < PD_BT_CARD_COUNT; c++) {
+    int slot = pd_bt_card_slot(cards, c), col = slot % 3;
+    bool top = slot < 3;
+    out->w[c] = w;
+    out->h[c] = h[c];
+    out->x[c] = col == 0 ? pad : col == 1 ? (sw - w) / 2 : sw - pad - w;
+    out->y[c] = top ? pad : sh - pad - h[c];
+    out->show[c] = show[c];
+  }
+}
+
+int battle_cards_slot_at(int sw, int sh, float x, float y) {
+  int col = x < sw / 3.f ? 0 : x < 2 * sw / 3.f ? 1 : 2;
+  return (y < sh / 2.f ? 0 : 3) + col;
+}
+
+/* The four buttons of a two-by-two grid in card C: button k's box. */
+static void grid_button(const struct battle_cards_slots *s, int c, int k, float *x, float *y, float *w, float *h) {
+  float em = s->em, pad = 0.7f * em, gap = SLOT_GAP_EM * em;
+  *w = (s->w[c] - 2 * pad - gap) / 2;
+  *h = SLOT_BUTTON_EM * em;
+  *x = s->x[c] + pad + (k % 2) * (*w + gap);
+  *y = s->y[c] + pad + (k / 2) * (*h + gap);
+}
+
+int battle_cards_hit(const struct battle_cards_slots *s, const struct battle_card_info *in, float x, float y,
+                     int *button) {
+  if (button)
+    *button = -1;
+  for (int c = PD_BT_CARD_COUNT - 1; c >= 0; c--) {
+    if (!s->show[c] || x < s->x[c] || y < s->y[c] || x >= s->x[c] + s->w[c] || y >= s->y[c] + s->h[c])
+      continue;
+    if (button && (c == PD_BTC_COMMANDS || c == PD_BTC_MOVES))
+      for (int k = 0; k < BATTLE_CARD_BUTTONS; k++) {
+        float bx, by, bw, bh;
+        grid_button(s, c, k, &bx, &by, &bw, &bh);
+        if (c == PD_BTC_MOVES && k >= in->moves)
+          continue;
+        if (x >= bx && y >= by && x < bx + bw && y < by + bh)
+          *button = k;
+      }
+    return c;
+  }
+  return -1;
+}
+
+static void side_card(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w,
+                      const struct battle_card_info *in) {
+  SDL_Renderer *r = uk_renderer(u);
+  float pad = 0.7f * em, big = 0.82f * em, small = 0.62f * em;
+  uk_card(r, l, em, x, y, w, side_em(in) * em, l->radius * em, l->card, true);
+  float cx = x + pad, cy = y + pad, cw = w - 2 * pad;
+  char lv[16] = "";
+  if (in->youLevel > 0)
+    snprintf(lv, sizeof lv, "Lv %d", in->youLevel);
+  float lw = lv[0] ? uk_text_width(u, l->face, false, small, lv) : 0;
+  uk_text(u, l->face, true, big, cx, cy, l->ink, in->you, cw - lw - 0.4f * em);
+  if (lv[0])
+    uk_text(u, l->face, false, small, cx + cw - lw, cy + (big - small) * 0.8f, l->muted, lv, 0);
+  cy += 0.95f * em + 0.35f * em;
+  if (in->youMaxHp > 0) {
+    float f = (float)in->youHp / (float)in->youMaxHp;
+    uk_rope(r, l, cx, cy, cw, 0.55f * em, f < 0 ? 0 : f > 1 ? 1 : f);
+  }
+}
+
+/* FIGHT / BAG / PARTY / RUN, or the moves: a two-by-two grid of big buttons (a list to read without COMMANDS). */
+static void grid_card(struct ukit *u, const struct uk_look *l, const struct battle_cards_slots *s, int c,
+                      const struct battle_card_info *in, bool commands) {
+  SDL_Renderer *r = uk_renderer(u);
+  float em = s->em;
+  uk_card(r, l, em, s->x[c], s->y[c], s->w[c], s->h[c], l->radius * em, l->card, true);
+  static const char *const ACTIONS[BATTLE_CARD_BUTTONS] = {"FIGHT", "BAG", "PARTY", "RUN"};
+  for (int k = 0; k < BATTLE_CARD_BUTTONS; k++) {
+    float bx, by, bw, bh;
+    grid_button(s, c, k, &bx, &by, &bw, &bh);
+    const char *label = c == PD_BTC_COMMANDS ? ACTIONS[k] : k < in->moves ? in->move[k] : "";
+    if (!*label)
+      continue;
+    bool off = c == PD_BTC_COMMANDS && k == PD_ACT_RUN && in->trainer;
+    bool main = c == PD_BTC_COMMANDS && k == PD_ACT_FIGHT && commands;
+    uint32_t fill = main ? l->accent : commands && !off ? l->sel : l->page;
+    uint32_t ink = main ? l->onAccent : off ? l->muted : commands ? l->onSel : l->ink;
+    uk_card(r, l, em * 0.6f, bx, by, bw, bh, l->radius * em * 0.8f, fill, commands && !off);
+    float px = (c == PD_BTC_COMMANDS ? 0.82f : 0.7f) * em, tw = uk_text_width(u, l->face, true, px, label);
+    float maxw = bw - 0.6f * em;
+    float tx = bx + (bw - (tw < maxw ? tw : maxw)) / 2;
+    uk_text(u, l->face, true, px, tx, by + (bh - px) / 2 - 0.05f * em, ink, label, maxw);
+    if (c == PD_BTC_MOVES)
+      battle_cards_move_tag(u, l, em, bx, by + 0.2f * em, bw, in->pct[k]);
+  }
+}
+
+static void draw_card(struct ukit *u, const struct uk_look *l, const struct battle_cards_slots *s, int c,
+                      const struct battle_card_info *in, bool commands) {
+  switch (c) {
+  case PD_BTC_FOE: foe_card(u, l, s->em, s->x[c], s->y[c], s->w[c], false, in); break;
+  case PD_BTC_SIDE: side_card(u, l, s->em, s->x[c], s->y[c], s->w[c], in); break;
+  default: grid_card(u, l, s, c, in, commands); break;
+  }
+}
+
+void battle_cards_draw_slots(struct ukit *u, const struct uk_look *l, int sw, int sh, int cards,
+                             const struct battle_card_info *in, bool commands, int lifted, float lx, float ly) {
+  struct battle_cards_slots s;
+  battle_cards_slots(sw, sh, cards, in, &s);
+  for (int c = 0; c < PD_BT_CARD_COUNT; c++)
+    if (s.show[c] && c != lifted)
+      draw_card(u, l, &s, c, in, commands);
+  if (lifted >= 0 && lifted < PD_BT_CARD_COUNT && s.show[lifted]) {
+    // The card being dragged follows the pointer, held by its middle, over the others.
+    s.x[lifted] = lx - s.w[lifted] / 2;
+    s.y[lifted] = ly - s.h[lifted] / 2;
+    draw_card(u, l, &s, lifted, in, commands);
   }
 }

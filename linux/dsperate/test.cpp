@@ -26,6 +26,8 @@ extern "C" {
 #include "../hud.h"
 #include "../quick_menu.h"
 #include "../battle_cards.h"
+#include "pd_ui.h"
+#include "pd_battle.h"
 }
 // The BATTLE tab's reader (linux/libretro-ds/battle_strip.cpp), as frontend.cpp declares it.
 void ds_read_battle_companion(const PkNdsFieldGame*,uint32_t (*read32)(uint32_t),const uint8_t* ram,size_t ramSize,
@@ -680,6 +682,26 @@ int main(int argc,char** argv){
       in.battle=nullptr;  // a battle with no read (a double): the page says so
       assert(ds_second_screen_json(secondJson,sizeof secondJson,in,2)>0 && std::strstr(secondJson,"\"battle\":{\"double\":true}"));
       std::puts("PASS SECOND SCREEN's battle card from a DS battle");
+    }
+    {
+      // BATTLE WINGS on a DS game (DS LAYOUT WINGS): this battle's details split by weight, each wing drawn from the
+      // read with the game's own names, every shown detail landing where a drag can pick it up.
+      struct pd_ow_split sp{};pd_bt_split(PD_BT_DETAILS_DEFAULT,0,&sp);
+      assert(sp.nLeft>0 && sp.nRight>0 && sp.nLeft+sp.nRight==4);
+      // platinumNames has no icons, as frontend.cpp's source: the wing draws a ball in their place.
+      int seen=0;
+      for(int side=0;side<2;side++){
+        std::vector<uint32_t> wpx(240*640,QUICK_CLEAR);pd_canvas wc;pd_canvas_init(&wc,240,640,wpx.data());
+        pd_ui_bt_wing(&wc,nullptr,&fight,&platinumNames,side?sp.right:sp.left,side?sp.nRight:sp.nLeft);
+        assert(pd_ui_bt_hit_count==(side?sp.nRight:sp.nLeft));
+        for(int i=0;i<pd_ui_bt_hit_count;i++){
+          assert(pd_ui_bt_hits[i].y1>pd_ui_bt_hits[i].y0 && pd_ui_bt_hits[i].y0>=0);
+          seen|=1<<pd_ui_bt_hits[i].detail;
+        }
+        bool drawn=false;for(auto p:wpx)drawn|=p!=QUICK_CLEAR;assert(drawn);
+      }
+      assert(seen==PD_BT_DETAILS_DEFAULT);
+      std::puts("PASS BATTLE WINGS' details from a DS battle");
     }
     // Outside a battle the table reads nothing more: no field bits at all.
     std::memset(battleRam.data()+dchild-0x02000000,0,4);

@@ -1064,6 +1064,18 @@ Every change, one line each (a pull request that changes what the fork adds upda
   on the `OVERWORLD DETAILS` page a tap steps a detail through off, shown and kept on the other wing. The HUD gains
   `MONEY` and `TRAINER CARD`. `WINGS` from `COMPANION VIEW` moves over once. **DS WING SIDE** comes over from the
   desktop: `TOUCH LEFT` turns `TOUCH IN WING`, `WINGS` and `TOUCH PIECES` round.
+- **BATTLE** on the desktop host: what shows in a battle, kept per console and game by `LAYOUT FOR`:
+  `BATTLE WINGS` (the default, now on DS games too in `DS LAYOUT` `WINGS`), `FULL SCREEN CARDS` or
+  `SAME AS OVERWORLD`. `BATTLE DETAILS` picks the wings' details (`FOE`, `MOVES`, `YOUR SIDE`, `PARTY HP`, `CAUGHT`,
+  `FIELD`; `YOUR SIDE` and `FIELD` off at first), shared by weight and dragged to the other wing as `OVERWORLD`'s, but
+  kept apart. `FULL SCREEN CARDS` is the DS design on every console: the foe, your side, `FIGHT / BAG / PARTY / RUN`
+  and your moves, four cards in six places; drag one to another place (a card there swaps with it), or step it on
+  in `CARD PLACES`, and press the command and move cards' buttons. A DS game's battle with it plays in `ONE SCREEN`
+  and its `DS LAYOUT` comes back after. The old two card design and the `WINDOW`, `GLASS DRAWER` and `STEP BACK`
+  battle layouts are gone; `COMPANION VIEW` moved over once (`FULL SCREEN` to the cards, `BATTLE WINGS` and `WINGS`
+  to the wings, the rest to `SAME AS OVERWORLD`) and stays only for PC fan games. `R3`'s tap switches `OVERWORLD`
+  between `WINGS` and `SINGLE SCREEN WITH DETAILS`, or in a battle `BATTLE` between its wings and cards, and a hold
+  opens that setting's picker.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `GAME ONLY`, `WINGS` and `FULL SCREEN`: the game stays full screen in a battle and two cards in the look come up over its
   edges (or in the side bars when they're wide enough), the foe's (name, level, HP rope, kinds, a wild one's catch
   chance) and your moves' (`Strong`, `Weak` or `No effect` against it). `R3` puts them away for that battle.

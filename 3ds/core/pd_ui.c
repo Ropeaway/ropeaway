@@ -669,6 +669,15 @@ static void act(struct pd_ui* ui, int id) {
         else if (id == HIT_NO || id == HIT_SCRIM) close_overlay(ui, PD_ACTION_NONE);
         return;
     }
+    if (ui->overlay == PD_OVERLAY_BT_DETAILS || ui->overlay == PD_OVERLAY_BT_CARDS) {
+        bool details = ui->overlay == PD_OVERLAY_BT_DETAILS;
+        int n = details ? PD_BT_DETAIL_COUNT + 1 : PD_BT_CARD_COUNT + 1;
+        if (id >= HIT_OPTION && id < HIT_OPTION + n) {
+            if (details) ui_bt_details_act(ui, id - HIT_OPTION);
+            else ui_bt_cards_act(ui, id - HIT_OPTION);
+        } else if (id == HIT_NO || id == HIT_SCRIM) close_overlay(ui, PD_ACTION_NONE);
+        return;
+    }
     if (ui->overlay == PD_OVERLAY_SPOILERS) {
         // NO SPOILERS hides, SHOW EVERYTHING doesn't; a tap beside it lets it go by (asked again on a later run).
         if (id == HIT_YES || id == HIT_NO) pd_spoil_set(id == HIT_YES);
@@ -716,6 +725,7 @@ static void act(struct pd_ui* ui, int id) {
             if ((ui->overlay == PD_OVERLAY_PICK_OVERWORLD || ui->overlay == PD_OVERLAY_OVERWORLD) &&
                 pd_overworld_offered(i, ui->owTwoScreens))
                 pd_ui_ow_pick(ui, PD_LAYOUT_OVERWORLD, i);
+            if (ui->overlay == PD_OVERLAY_PICK_BATTLE && i < PD_BATTLES) pd_ui_ow_pick(ui, PD_LAYOUT_BATTLE, i);
             close_overlay(ui, PD_ACTION_SETTINGS_CHANGED);
         } else if (id == HIT_YES) {
             enum pd_action a = ui->overlay == PD_OVERLAY_CONFIRM_SAVE ? PD_ACTION_SAVE_STATE
@@ -903,6 +913,15 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_OW_DETAILS) {
         ui->overlay = PD_OVERLAY_OW_DETAILS;
+    } else if (id == HIT_SETTING + SETTING_BATTLE) {
+        ui->overlay = PD_OVERLAY_PICK_BATTLE;
+    } else if (id == HIT_SETTING + SETTING_BT_FOLLOW) {
+        pd_ui_ow_pick(ui, PD_LAYOUT_BATTLE, PD_LAYOUT_FOLLOWS);
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_BT_DETAILS) {
+        ui->overlay = PD_OVERLAY_BT_DETAILS;
+    } else if (id == HIT_SETTING + SETTING_BT_CARDS) {
+        ui->overlay = PD_OVERLAY_BT_CARDS;
     } else if (id == HIT_SETTING + SETTING_PANEL_LOOK) {
         ui->settings->panelGlass = !ui->settings->panelGlass;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
@@ -1163,6 +1182,10 @@ void pd_ui_focus_move(struct pd_ui* ui, int direction) {
     // OVERWORLD's DETAILS: LEFT / RIGHT moves the focused detail to that wing (kept there).
     if (ui->overlay == PD_OVERLAY_OW_DETAILS && direction >= 2 && ui->focusId >= HIT_OPTION &&
         ui_ow_details_move(ui, ui->focusId - HIT_OPTION, direction == 2 ? -1 : 1))
+        return;
+    // ... and BATTLE WINGS' the same way.
+    if (ui->overlay == PD_OVERLAY_BT_DETAILS && direction >= 2 && ui->focusId >= HIT_OPTION &&
+        ui_bt_details_move(ui, ui->focusId - HIT_OPTION, direction == 2 ? -1 : 1))
         return;
     int cur = focus_index(ui, ui->focusId);
     if (cur < 0) {

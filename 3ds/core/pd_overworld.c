@@ -46,24 +46,25 @@ bool pd_ow_any_pinned(int details, int sides) {
     return false;
 }
 
-static int weight_on(const int at[PD_OW_DETAIL_COUNT], int details, int side) {
+static int weight_on(const int at[PD_WINGS_MAX], const int* weights, int count, int details, int side) {
     int n = 0;
-    for (int d = 0; d < PD_OW_DETAIL_COUNT; d++)
-        if (details >> d & 1 && at[d] == side) n += WEIGHTS[d];
+    for (int d = 0; d < count; d++)
+        if (details >> d & 1 && at[d] == side) n += weights[d];
     return n;
 }
 
-void pd_ow_split(int details, int sides, struct pd_ow_split* out) {
-    int at[PD_OW_DETAIL_COUNT] = {0};
-    details &= PD_OW_DETAILS_ALL;
+void pd_wings_split(int count, const int* weights, int details, int sides, struct pd_ow_split* out) {
+    int at[PD_WINGS_MAX] = {0};
+    if (count > PD_WINGS_MAX) count = PD_WINGS_MAX;
+    details &= (1 << count) - 1;
     // Where everything goes with nothing pinned: the heaviest first onto the lighter side (ties keep the list's
     // order, and an even split goes left).
     int hl = 0, hr = 0;
-    int order[PD_OW_DETAIL_COUNT], n = 0;
-    for (int d = 0; d < PD_OW_DETAIL_COUNT; d++)
+    int order[PD_WINGS_MAX], n = 0;
+    for (int d = 0; d < count; d++)
         if (details >> d & 1) order[n++] = d;
     for (int i = 1; i < n; i++) // a stable sort, heaviest first
-        for (int j = i; j > 0 && WEIGHTS[order[j]] > WEIGHTS[order[j - 1]]; j--) {
+        for (int j = i; j > 0 && weights[order[j]] > weights[order[j - 1]]; j--) {
             int t = order[j];
             order[j] = order[j - 1];
             order[j - 1] = t;
@@ -72,29 +73,31 @@ void pd_ow_split(int details, int sides, struct pd_ow_split* out) {
         int d = order[i];
         if (hl <= hr) {
             at[d] = PD_OW_LEFT;
-            hl += WEIGHTS[d];
+            hl += weights[d];
         } else {
             at[d] = PD_OW_RIGHT;
-            hr += WEIGHTS[d];
+            hr += weights[d];
         }
     }
     // The pins win; the rest start where they'd be and only the fewest, smallest moves even the sides out again.
-    for (int d = 0; d < PD_OW_DETAIL_COUNT; d++)
+    for (int d = 0; d < count; d++)
         if (details >> d & 1 && pd_ow_side_of(sides, d) != PD_OW_AUTO) at[d] = pd_ow_side_of(sides, d);
     for (int guard = 0; guard < n; guard++) {
-        int wl = weight_on(at, details, PD_OW_LEFT), wr = weight_on(at, details, PD_OW_RIGHT);
+        int wl = weight_on(at, weights, count, details, PD_OW_LEFT);
+        int wr = weight_on(at, weights, count, details, PD_OW_RIGHT);
         int heavy = wl > wr ? PD_OW_LEFT : PD_OW_RIGHT, diff = wl > wr ? wl - wr : wr - wl;
         int pick = -1;
-        for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) {
+        for (int d = 0; d < count; d++) {
             if (!(details >> d & 1) || pd_ow_side_of(sides, d) != PD_OW_AUTO || at[d] != heavy) continue;
-            if (2 * WEIGHTS[d] > diff) continue; // moving it would only tip the other way further
-            if (pick < 0 || WEIGHTS[d] < WEIGHTS[pick]) pick = d;
+            if (2 * weights[d] > diff) continue; // moving it would only tip the other way further
+            if (pick < 0 || weights[d] < weights[pick]) pick = d;
         }
         if (pick < 0) break;
         at[pick] = heavy == PD_OW_LEFT ? PD_OW_RIGHT : PD_OW_LEFT;
     }
     out->nLeft = out->nRight = 0;
-    for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) {
+    for (int d = 0; d < PD_WINGS_MAX; d++) out->side[d] = PD_OW_AUTO;
+    for (int d = 0; d < count; d++) {
         out->side[d] = details >> d & 1 ? at[d] : PD_OW_AUTO;
         if (!(details >> d & 1)) continue;
         if (at[d] == PD_OW_LEFT)
@@ -102,6 +105,10 @@ void pd_ow_split(int details, int sides, struct pd_ow_split* out) {
         else
             out->right[out->nRight++] = d;
     }
-    out->weightLeft = weight_on(at, details, PD_OW_LEFT);
-    out->weightRight = weight_on(at, details, PD_OW_RIGHT);
+    out->weightLeft = weight_on(at, weights, count, details, PD_OW_LEFT);
+    out->weightRight = weight_on(at, weights, count, details, PD_OW_RIGHT);
+}
+
+void pd_ow_split(int details, int sides, struct pd_ow_split* out) {
+    pd_wings_split(PD_OW_DETAIL_COUNT, WEIGHTS, details, sides, out);
 }

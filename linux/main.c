@@ -1028,7 +1028,6 @@ static void fullscreen_set(bool on) {
 }
 static void fullscreen_toggle(void) { fullscreen_set(!fullscreenOn); }
 static bool stickChord; // L3 + R3 went to FULLSCREEN since both sticks were last up
-#define R3_HOLD_MS 450u // R3 held this long opens the views to pick from instead of switching the view
 static int layout_pick(const char *title, const struct pd_layout_option *options, int count, int current);
 /* F11 / Alt+Enter on a keyboard, L3 + R3 on a pad (the second stick pressed while the first is held). True when the
  * event was the toggle's (the game doesn't get it). */
@@ -1123,14 +1122,27 @@ static int rightClickX, rightClickY;
 static bool wingClicked; // a click / touch this frame, in the renderer's pixels: on a wing, it opens that page
 static float wingClickX, wingClickY;
 static bool owWingsNow; // OVERWORLD's WINGS this frame, off a battle (view_update)
+static bool btWingsNow; // BATTLE WINGS this frame, in a battle (view_update): the same drag, BATTLE's details
+static bool battleNow;  // a battle is on (the last frame's view_update): R3 picks BATTLE's look then, else OVERWORLD's
 /* OVERWORLD's WINGS: where each wing's details were drawn (its canvas, drawn at owWingAt), and the one being dragged:
  * held on one wing, let go on the other, it stays there (pd_ow_move); let go where it was, a click. */
 static SDL_Rect owWingAt[2];
 static int owWingW[2], owWingH[2], owHitN[2];
 static struct pd_ow_hit owHits[2][PD_OW_DETAIL_COUNT];
 static int owDrag = -1, owDragFrom, owDrop = -1, owDropSide;
+static bool owDragBattle, owDropBattle; // the detail held is one of BATTLE WINGS' (pd_bt_detail)
 static SDL_FingerID owDragFinger;
 static bool owDragFingerOn;
+/* FULL SCREEN CARDS: where present_cards_game drew the cards (the renderer's pixels) and what they said; the card held
+ * (dragged to another place when let go far enough away, else a tap on the button it was held on) and what the main
+ * loop does with it: a card put in a place (pd_bt_put_card), FIGHT / BAG / PARTY / RUN or a move pressed. */
+static struct battle_cards_slots cardsAt;
+static struct battle_card_info cardsInfoAt;
+static bool cardsAtOn;
+static int cardDrag = -1, cardDragButton, cardDrop = -1, cardDropSlot, cardTap = -1, cardTapButton;
+static float cardDragX0, cardDragY0, cardDragX, cardDragY;
+static bool cardDragMoved, cardDragFingerOn;
+static SDL_FingerID cardDragFinger;
 /* The detail drawn at (X, Y) (the renderer's pixels) on either wing, -1 for none; *SIDE: 0 the left, 1 the right. */
 static int ow_detail_at(float x, float y, int *side) {
   for (int w = 0; w < 2; w++) {
@@ -1364,6 +1376,26 @@ static void finger_at(const SDL_Event *e, float *x, float *y) {
 }
 /* A left click or a finger's touch (not SDL's mouse copy of a touch: the finger's own event stands for it) in the
  * renderer's pixels, where the wings and their buttons are measured. False for any other event. */
+static bool click_point(const SDL_Event *e, float *px, float *py);
+/* A mouse button let go or moved, or a finger lifted or moved, in the renderer's pixels (as click_point). */
+static bool pointer_point(const SDL_Event *e, float *px, float *py) {
+  int mx = 0, my = 0, ww = 1, wh = 1;
+  float nx, ny;
+  SDL_GetWindowSize(window, &ww, &wh);
+  if (e->type == SDL_MOUSEBUTTONUP || e->type == SDL_MOUSEMOTION) {
+    if ((e->type == SDL_MOUSEBUTTONUP ? e->button.which : e->motion.which) == SDL_TOUCH_MOUSEID)
+      return false;
+    mouse_event_at(e->type == SDL_MOUSEBUTTONUP ? e->button.x : e->motion.x,
+                   e->type == SDL_MOUSEBUTTONUP ? e->button.y : e->motion.y, &mx, &my);
+    nx = (float)mx / (ww > 0 ? ww : 1);
+    ny = (float)my / (wh > 0 ? wh : 1);
+  } else if (e->type == SDL_FINGERUP || e->type == SDL_FINGERMOTION)
+    finger_at(e, &nx, &ny);
+  else
+    return false;
+  pd_host_point(nx, ny, px, py);
+  return true;
+}
 static bool click_point(const SDL_Event *e, float *px, float *py) {
   if (!((e->type == SDL_MOUSEBUTTONDOWN && e->button.button == SDL_BUTTON_LEFT && e->button.which != SDL_TOUCH_MOUSEID) ||
         e->type == SDL_FINGERDOWN))
@@ -1454,13 +1486,13 @@ static void layout_boxes(struct pd_layout_option *o, const struct view_layout *l
   BOX(l->bottom, PD_PART_PANEL);
   BOX(l->companion, l->companionGlass ? PD_PART_GLASS : PD_PART_COMPANION);
   if (l->cards) {
-    // FULL SCREEN's battle cards over the game's edges.
-    struct battle_cards_place p;
-    battle_cards_place(sw, sh, l->game, false, &p);
-    for (int k = 0; k < 2; k++) {
-      struct view_rect r = {(int)p.x[k], (int)p.y[k], (int)p.w, (int)(p.em * (k ? 6.8f : p.compact ? 3.2f : 4.8f))};
-      BOX(r, PD_PART_PANEL);
-    }
+    // FULL SCREEN CARDS: the four cards where they start.
+    static const struct battle_card_info sample = {.foe = "Foe", .level = 30, .hp = 1, .maxHp = 1, .kind = {"A"},
+                                                   .moves = 4, .you = "You", .youLevel = 30, .youHp = 1, .youMaxHp = 1};
+    struct battle_cards_slots p;
+    battle_cards_slots(sw, sh, 0, &sample, &p);
+    for (int k = 0; k < PD_BT_CARD_COUNT; k++)
+      BOX(((struct view_rect){(int)p.x[k], (int)p.y[k], (int)p.w[k], (int)p.h[k]}), PD_PART_PANEL);
   }
 #undef BOX
 }
@@ -1516,6 +1548,33 @@ static const struct pd_layout_option *overworld_layouts(void) {
       o->box[o->boxCount++] = (struct pd_layout_box){(short)(g.x + 20), (short)(g.y + 30), 170, 230, PD_PART_PANEL};
       o->box[o->boxCount++] = (struct pd_layout_box){(short)(g.x + g.w - 190), (short)(g.y + 30), 170, 130, PD_PART_PANEL};
     }
+  }
+  return options;
+}
+/* BATTLE's drawings: each look in a battle on a 16:9 screen (SAME AS OVERWORLD as SINGLE SCREEN WITH DETAILS, the
+ * game with two details in its top corners). BATTLE WINGS is the app's. */
+static const struct pd_layout_option *battle_layouts(void) {
+  static struct pd_layout_option options[PD_BATTLES];
+  static bool made;
+  if (made)
+    return options;
+  made = true;
+  const int sw = 1280, sh = 720;
+  for (int i = 0; i < PD_BATTLES; i++) {
+    struct pd_layout_option *o = &options[i];
+    o->name = pd_battle_name(i);
+    o->original = i == PD_BT_WINGS;
+    if (i == PD_BT_SAME) {
+      *o = overworld_layouts()[PD_OW_DETAILS];
+      o->name = pd_battle_name(i);
+      o->original = false;
+      continue;
+    }
+    struct view_state st = {.screenW = sw, .screenH = sh, .frameW = 240, .frameH = 160, .opensAs = VIEW_OPENS_OVERLAY,
+                            .battle = true, .btSet = true, .battleLook = i};
+    struct view_layout l;
+    view_layout(POCKET_VIEW_WINDOW, &st, &l);
+    layout_boxes(o, &l, sw, sh);
   }
   return options;
 }
@@ -1784,10 +1843,47 @@ static void events(void) {
       continue;
     if (second_event(&e)) // the SECOND SCREEN window's own (taps for the companion)
       continue;
-    if (click_point(&e, &wingClickX, &wingClickY)) {
-      int side = 0, d = owWingsNow ? ow_detail_at(wingClickX, wingClickY, &side) : -1;
+    int cardHeld = -1, cardButton = -1;
+    if (cardsAtOn && click_point(&e, &cardDragX0, &cardDragY0))
+      cardHeld = battle_cards_hit(&cardsAt, &cardsInfoAt, cardDragX0, cardDragY0, &cardButton);
+    if (cardHeld >= 0) { // FULL SCREEN CARDS: a card held, to drag or to press
+      cardDrag = cardHeld;
+      cardDragButton = cardButton;
+      cardDragX = cardDragX0;
+      cardDragY = cardDragY0;
+      cardDragMoved = false;
+      cardDragFingerOn = e.type == SDL_FINGERDOWN;
+      cardDragFinger = cardDragFingerOn ? e.tfinger.fingerId : 0;
+    } else if (cardDrag >= 0 && (e.type == SDL_MOUSEMOTION || e.type == SDL_FINGERMOTION ||
+                                 e.type == SDL_MOUSEBUTTONUP || e.type == SDL_FINGERUP) &&
+               (e.type == SDL_FINGERMOTION || e.type == SDL_FINGERUP) == cardDragFingerOn &&
+               (!cardDragFingerOn || e.tfinger.fingerId == cardDragFinger) &&
+               (e.type != SDL_MOUSEBUTTONUP || e.button.button == SDL_BUTTON_LEFT)) {
+      float x, y;
+      if (pointer_point(&e, &x, &y)) {
+        cardDragX = x;
+        cardDragY = y;
+        float dx = x - cardDragX0, dy = y - cardDragY0, reach = 1.5f * cardsAt.em; // (far is a Windows macro)
+        if (dx * dx + dy * dy > reach * reach)
+          cardDragMoved = true; // a drag now, not a press
+        if (e.type == SDL_MOUSEBUTTONUP || e.type == SDL_FINGERUP) {
+          int ow = W, oh = H;
+          SDL_GetRendererOutputSize(renderer, &ow, &oh);
+          if (cardDragMoved) {
+            cardDrop = cardDrag;
+            cardDropSlot = battle_cards_slot_at(ow, oh, x, y);
+          } else if (cardDragButton >= 0) {
+            cardTap = cardDrag;
+            cardTapButton = cardDragButton;
+          }
+          cardDrag = -1;
+        }
+      }
+    } else if (click_point(&e, &wingClickX, &wingClickY)) {
+      int side = 0, d = owWingsNow || btWingsNow ? ow_detail_at(wingClickX, wingClickY, &side) : -1;
       if (d >= 0) { // a wing's detail held: a drag, or a click when it's let go where it was
         owDrag = d;
+        owDragBattle = btWingsNow;
         owDragFrom = side;
         owDragFingerOn = e.type == SDL_FINGERDOWN;
         owDragFinger = owDragFingerOn ? e.tfinger.fingerId : 0;
@@ -1810,6 +1906,7 @@ static void events(void) {
       int to = ow_wing_at(x, y);
       if (to >= 0 && to != owDragFrom) {
         owDrop = owDrag;
+        owDropBattle = owDragBattle;
         owDropSide = to ? PD_OW_RIGHT : PD_OW_LEFT;
       } else if (to == owDragFrom)
         wingClicked = true; // wingClickX / Y: where it was held
@@ -3531,8 +3628,7 @@ static void present_sheet(struct game_sheet *sheet, const struct uk_look *look, 
  * view_layout.c, eased over VIEW_ANIMATION_MS whenever the layout changes (a battle starting, the companion
  * opening, the window resizing). render_game draws the game where viewShown puts it. */
 static struct view_layout viewShown, viewFrom, viewTo;
-static bool battleCardsHidden; // FULL SCREEN: R3 put the battle cards away (until the next battle)
-static bool cardsOff;          // FULL SCREEN: HIDE CARDS (SELECT + L3) put every card away, until it's pressed again
+static bool cardsOff; // FULL SCREEN CARDS: HIDE CARDS (SELECT + L3) put every card away, until it's pressed again
 static uint32_t viewSince;
 static bool viewReady;
 /* COMPANION OPENS AS' AUTO for the running Game Boy or GBA game (auto_layout.h, the same table as the app's): side
@@ -3556,18 +3652,23 @@ static int opens_in_use(const struct pd_settings *st, int ow, int oh) {
 /* OVERWORLD's WINGS this frame (off a battle): where each shown detail goes (pd_ow_split), for draw_panel. */
 static struct pd_ow_split owSplitNow;
 static uint32_t owKeyNow;
+/* ... and BATTLE WINGS' (in a battle). */
+static struct pd_ow_split btSplitNow;
 static void view_update(const struct pd_settings *st, bool companionOpen, bool battle, unsigned fw, unsigned fh) {
   owWingsNow = !battle && pd_overworld_in_use(st->overworld, false) == PD_OW_WINGS;
   pd_ow_split(st->owDetails, st->owSides, &owSplitNow);
   owKeyNow = owWingsNow ? ((uint32_t)st->owDetails * 65599u + (uint32_t)st->owSides) * 2654435761u | 1u : 0;
+  battleNow = battle;
+  btWingsNow = battle && pd_battle_in_use(st->battle, false) == PD_BT_WINGS;
+  pd_bt_split(st->btDetails, st->btSides, &btSplitNow);
+  if (btWingsNow)
+    owKeyNow = ((uint32_t)st->btDetails * 65599u + (uint32_t)st->btSides) * 2246822519u | 1u;
   int ow = W, oh = H;
   if (SDL_GetRendererOutputSize(renderer, &ow, &oh) < 0 || ow <= 0 || oh <= 0)
     ow = W, oh = H;
-  if (!battle)
-    battleCardsHidden = false; // R3's put-away lasts one battle
   struct view_state vs = {ow, oh, (int)fw, (int)fh, companionOpen, battle, st->panelLocked, st->wingRoom, st->stretch,
-                          battleCardsHidden || cardsOff, opens_in_use(st, ow, oh), st->panelGlass, true,
-                          pd_overworld_in_use(st->overworld, false)};
+                          cardsOff, opens_in_use(st, ow, oh), st->panelGlass, true,
+                          pd_overworld_in_use(st->overworld, false), true, pd_battle_in_use(st->battle, false)};
   struct view_layout to;
   view_layout(st->companionView, &vs, &to);
   uint32_t now = SDL_GetTicks();
@@ -4107,7 +4208,16 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
         pd_icon_mark_count = 0;
       }
     }
-    if (wing && owWingsNow && !battle) {
+    if (wing && btWingsNow && battle) {
+      // BATTLE WINGS: each wing its own battle details, as pd_bt_split shares them out.
+      if (which == PANEL_LEFT)
+        pd_ui_bt_wing(&pc, g, s, NULL, btSplitNow.left, btSplitNow.nLeft);
+      else
+        pd_ui_bt_wing(&pc, g, s, NULL, btSplitNow.right, btSplitNow.nRight);
+      int side = which == PANEL_RIGHT;
+      owHitN[side] = pd_ui_bt_hit_count;
+      memcpy(owHits[side], pd_ui_bt_hits, sizeof pd_ui_bt_hits);
+    } else if (wing && owWingsNow && !battle) {
       // OVERWORLD's WINGS: each wing its own details; the right one also keeps RIGHT WING's sections that aren't
       // details (the boss, the tip, the state buttons).
       static uint32_t owScratch[CANVAS_MAX_W * PANEL_MAX_H];
@@ -4155,7 +4265,7 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
       pd_ui_map_panel(&pc, g, s, false);
     }
     if (which == PANEL_RIGHT)
-      rightTextureMap = !(battle && wingBattleInfo) && !(owWingsNow && !battle && !pd_ui_wing_buttons[0].w);
+      rightTextureMap = !(battle && (wingBattleInfo || btWingsNow)) && !(owWingsNow && !battle && !pd_ui_wing_buttons[0].w);
     else if (strip) // the party's wing is its own: a bar's strip never goes over it
       pd_ui_strip(&pc, a, b, c);
     if (wing && pd_icon_marks) {
@@ -4229,7 +4339,7 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
   }
   if (which == PANEL_LEFT || which == PANEL_RIGHT) {
     int side = which == PANEL_RIGHT;
-    owWingAt[side] = owWingsNow && !battle ? to : (SDL_Rect){0, 0, 0, 0};
+    owWingAt[side] = (owWingsNow && !battle) || (btWingsNow && battle) ? to : (SDL_Rect){0, 0, 0, 0};
     owWingW[side] = w;
     owWingH[side] = h;
   }
@@ -4518,6 +4628,14 @@ static void battle_cards_fill(const struct pd_game *g, const struct pd_snapshot 
     return;
   pd_species_name(g, foe->species, in->foe, sizeof in->foe);
   name_case(in->foe);
+  in->trainer = s->foeCount > 0;
+  if (mine->species > 0) { // FULL SCREEN CARDS' YOUR SIDE
+    pd_species_name(g, mine->species, in->you, sizeof in->you);
+    name_case(in->you);
+    in->youLevel = mine->level;
+    in->youHp = mine->hp;
+    in->youMaxHp = mine->maxHp;
+  }
   in->level = foe->level;
   in->hp = foe->hp;
   in->maxHp = foe->maxHp;
@@ -4605,8 +4723,9 @@ static void second_screen_feed(const struct pd_game *g, const struct pd_snapshot
       snprintf(secondNote, sizeof secondNote, v == 1 ? "1 SCREEN WATCHING" : "%d SCREENS WATCHING", v);
   }
 }
+/* FULL SCREEN CARDS over the game: CARDS their places, COMMANDS whether the battle menu can be pressed from them. */
 static void present_cards_game(const struct pd_game *g, const struct pd_snapshot *s, int appTheme, bool dark,
-                               unsigned gw, unsigned gh) {
+                               unsigned gw, unsigned gh, int cards, bool commands) {
   update_announce();
   if (!render_game(gw, gh))
     return;
@@ -4627,7 +4746,13 @@ static void present_cards_game(const struct pd_game *g, const struct pd_snapshot
     SDL_Rect on;
     if (!SDL_IntersectRect(&lastGameRect, &(SDL_Rect){0, 0, ow, oh}, &on))
       on = (SDL_Rect){0, 0, ow, oh};
-    battle_cards_draw(homeKit, &look, ow, oh, (struct view_rect){on.x, on.y, on.w, on.h}, bbOn, &info);
+    (void)on;
+    // FULL SCREEN CARDS: the four cards in their places, the one held following the pointer once it's dragged.
+    battle_cards_slots(ow, oh, cards, &info, &cardsAt);
+    cardsInfoAt = info;
+    cardsAtOn = true;
+    battle_cards_draw_slots(homeKit, &look, ow, oh, cards, &info, commands,
+                            cardDrag >= 0 && cardDragMoved ? cardDrag : -1, cardDragX, cardDragY);
   }
   safety_toast_draw();
   timed_present();
@@ -5564,6 +5689,7 @@ extern bool (*pd_ds_host_event)(const SDL_Event*);
 extern int pd_ds_xbox_layout;
 extern unsigned long long (*pd_ds_host_actions)(void);
 extern bool pd_ds_full_screen;
+extern int pd_ds_battle, pd_ds_bt_details, pd_ds_bt_sides;
 extern int pd_ds_app_theme;
 extern void (*pd_ds_present)(void);
 extern void (*pd_ds_point)(float, float, float *, float *);
@@ -5861,7 +5987,9 @@ static void layout_load(struct pd_layout_scopes *ls, int profile, const char *ga
                         int gameOnlyView, int gameOnlyOpens, char *profileFile, size_t ps, char *gameFile, size_t gs) {
   int global[PD_LAYOUT_KEYS] = {[PD_LAYOUT_VIEW] = st->companionView, [PD_LAYOUT_OPENS] = st->opensAs,
                                [PD_LAYOUT_OVERWORLD] = st->overworld, [PD_LAYOUT_OW_DETAILS] = st->owDetails,
-                               [PD_LAYOUT_OW_SIDES] = st->owSides};
+                               [PD_LAYOUT_OW_SIDES] = st->owSides, [PD_LAYOUT_BATTLE] = st->battle,
+                               [PD_LAYOUT_BT_DETAILS] = st->btDetails, [PD_LAYOUT_BT_SIDES] = st->btSides,
+                               [PD_LAYOUT_BT_CARDS] = st->btCards};
   pd_layout_begin(ls, global, profile, game && *game);
   layout_paths(profile, game, profileFile, ps, gameFile, gs);
   if (*profileFile)
@@ -5878,6 +6006,10 @@ static void layout_overworld_in_use(struct pd_settings *st) {
   st->owDetails = pd_layout_in_use(&layoutScopes, PD_LAYOUT_OW_DETAILS, NULL);
   st->owSides = pd_layout_in_use(&layoutScopes, PD_LAYOUT_OW_SIDES, NULL);
   pd_ow_to_hud(st);
+  st->battle = pd_layout_in_use(&layoutScopes, PD_LAYOUT_BATTLE, NULL);
+  st->btDetails = pd_layout_in_use(&layoutScopes, PD_LAYOUT_BT_DETAILS, NULL);
+  st->btSides = pd_layout_in_use(&layoutScopes, PD_LAYOUT_BT_SIDES, NULL);
+  st->btCards = pd_layout_in_use(&layoutScopes, PD_LAYOUT_BT_CARDS, NULL);
 }
 /* The running game's levels: settings.companionView and opensAs become the ones in use (opensAs may be AUTO). */
 static void layout_begin(int kind, const char *game, struct pd_settings *st, int gameOnlyView, int gameOnlyOpens) {
@@ -5889,12 +6021,18 @@ static void layout_begin(int kind, const char *game, struct pd_settings *st, int
   layoutOn = true;
 }
 static void layout_end(void) { layoutOn = false; }
-/* COMPANION VIEW in use for a game a run starts from its own settings (a DS or fan game), from settings.ini's ST. */
-static int layout_view_for(int kind, const char *game, const struct pd_settings *st) {
+/* The layout values in use for a game a run starts from its own settings (a DS or fan game), from settings.ini's ST. */
+static void layout_values_for(int kind, const char *game, const struct pd_settings *st, int out[PD_LAYOUT_KEYS]) {
   struct pd_layout_scopes ls;
   char pf[1100], gf[1100];
   layout_load(&ls, pd_layout_profile_of_kind(kind), game, st, -1, PD_OPENS_AUTO, pf, sizeof pf, gf, sizeof gf);
-  return pd_layout_in_use(&ls, PD_LAYOUT_VIEW, NULL);
+  for (int k = 0; k < PD_LAYOUT_KEYS; k++)
+    out[k] = pd_layout_in_use(&ls, k, NULL);
+}
+static int layout_view_for(int kind, const char *game, const struct pd_settings *st) {
+  int v[PD_LAYOUT_KEYS];
+  layout_values_for(kind, game, st, v);
+  return v[PD_LAYOUT_VIEW];
 }
 /* Before S is written: a COMPANION VIEW changed outside the levels (R3, the DISPLAY LAYOUT hotkey) goes to LAYOUT FOR's
  * level, as a pick on its row would; the levels that changed are written; *OUT is S with Global's own values. */
@@ -5918,6 +6056,13 @@ static void layout_take(struct pd_settings *s, struct pd_settings *out) {
         pd_layout_set(&layoutScopes, k, layoutScopes.editing, now[k - PD_LAYOUT_OVERWORLD]);
         moved = true;
       }
+    // ... and BATTLE (R3, a battle wing's detail dragged across, a card dragged to another place).
+    const int bt[4] = {s->battle, s->btDetails, s->btSides, s->btCards};
+    for (int k = PD_LAYOUT_BATTLE; k <= PD_LAYOUT_BT_CARDS; k++)
+      if (bt[k - PD_LAYOUT_BATTLE] != pd_layout_in_use(&layoutScopes, k, NULL)) {
+        pd_layout_set(&layoutScopes, k, layoutScopes.editing, bt[k - PD_LAYOUT_BATTLE]);
+        moved = true;
+      }
     if (moved)
       layout_overworld_in_use(s);
   }
@@ -5927,6 +6072,10 @@ static void layout_take(struct pd_settings *s, struct pd_settings *out) {
   out->overworld = layoutScopes.global[PD_LAYOUT_OVERWORLD];
   out->owDetails = layoutScopes.global[PD_LAYOUT_OW_DETAILS];
   out->owSides = layoutScopes.global[PD_LAYOUT_OW_SIDES];
+  out->battle = layoutScopes.global[PD_LAYOUT_BATTLE];
+  out->btDetails = layoutScopes.global[PD_LAYOUT_BT_DETAILS];
+  out->btSides = layoutScopes.global[PD_LAYOUT_BT_SIDES];
+  out->btCards = layoutScopes.global[PD_LAYOUT_BT_CARDS];
   pd_ow_to_hud(out); // the HUD as Global's OVERWORLD has it
 }
 /* SHADER > PRESET: the picked .slangp (a path under DATA/shaders) as a full path for slang.h, "" for none. */
@@ -8871,9 +9020,15 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       pd_ds_theme = pd_theme_worn(st.theme, st.appTheme)->id;        // THEME and DARK MODE: the DS companion wears the app's look
       pd_ds_dark = st.darkMode;
       pd_ds_wing_room = st.wingRoom;
-      { // FULL SCREEN: ONE SCREEN, battle cards, peek (LAYOUT FOR: the NDS profile's or this game's)
+      { // BATTLE (LAYOUT FOR: the NDS profile's or this game's): FULL SCREEN CARDS is ONE SCREEN, battle cards and the
+        // peek; BATTLE WINGS puts the battle's details in DS LAYOUT WINGS' wings.
         const char *a = strrchr(path, '/'), *b = strrchr(path, '\\'), *cut = a > b ? a : b;
-        pd_ds_full_screen = layout_view_for(PD_SCREEN_NDS, cut ? cut + 1 : path, &st) == POCKET_VIEW_FULL_SCREEN;
+        int v[PD_LAYOUT_KEYS];
+        layout_values_for(PD_SCREEN_NDS, cut ? cut + 1 : path, &st, v);
+        pd_ds_battle = pd_battle_in_use(v[PD_LAYOUT_BATTLE], false);
+        pd_ds_full_screen = pd_ds_battle == PD_BT_CARDS;
+        pd_ds_bt_details = v[PD_LAYOUT_BT_DETAILS];
+        pd_ds_bt_sides = v[PD_LAYOUT_BT_SIDES];
       }
       pd_ds_app_theme = st.appTheme;
       dockedSetting = st.docked;     // DOCKED: the DS layouts and the controller stylus, the TV's UI SIZE and margin
@@ -9723,8 +9878,9 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     if (hkFired & (1u << HK_LOAD))
       notice(!pocket_exists(ss) ? "No state saved yet" : hunt_holds() ? HUNT_LOAD_HELD : user_state(c, ss, false) ? "State loaded" : "State load failed");
     bool ffHeld = (hkOn & (1u << HK_FF)) || ffHoldHeld, rewinding = ((hkOn & (1u << HK_REWIND)) || rewindHeld || rewindKey) && rewindOn;
-    // R3 (its usual use): a tap switches between WINGS and BATTLE WINGS (from any other view: WINGS), a hold opens
-    // every view to pick from (A or a tap picks, B leaves it as it was). The view's name shows either way.
+    // R3 (its usual use, pd_r3_press): in a battle a tap switches BATTLE between BATTLE WINGS and FULL SCREEN CARDS,
+    // off one OVERWORLD between WINGS and SINGLE SCREEN WITH DETAILS; a hold opens that setting's looks to pick from
+    // (A or a tap picks, B leaves it as it was). The look's name shows either way.
     static uint32_t r3Since;
     static bool r3Picked;
     // DISPLAY LAYOUT (R3's by default) is this too; on another button or key, its press is a tap.
@@ -9740,38 +9896,43 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         r3Since = SDL_GetTicks();
         r3Picked = false;
       }
-      if (r3 && r3Since && !r3Picked && !stickChord && SDL_GetTicks() - r3Since >= R3_HOLD_MS) {
+      int r3Did = r3Since && !r3Picked && !stickChord ? pd_r3_press(SDL_GetTicks() - r3Since, r3) : PD_R3_NOTHING;
+      if (r3Did == PD_R3_HOLD) {
         r3Picked = true;
         c->setKeys(c, 0);
-        int now = 0;
-        for (int i = 0; i < PD_VIEWS_LISTED; i++)
-          if (pd_views_listed[i] == settings.companionView)
-            now = i;
-        int v = layout_pick("PICK A VIEW", companion_layouts(), PD_VIEWS_LISTED, now);
-        if (v >= 0)
-          v = pd_views_listed[v];
-        if (v >= 0) {
-          settings.companionView = v;
-          settings_put(&settings, config);
-          notice(pd_companion_view_name(v));
+        if (battleNow) {
+          int v = layout_pick("BATTLE", battle_layouts(), PD_BATTLES, settings.battle);
+          if (v >= 0) {
+            settings.battle = v;
+            settings_put(&settings, config);
+            notice(pd_battle_name(v));
+          }
+        } else {
+          int v = layout_pick("OVERWORLD", overworld_layouts(), PD_OW_BOTH, settings.overworld);
+          if (v >= 0) {
+            settings.overworld = v;
+            pd_ow_to_hud(&settings);
+            settings_put(&settings, config);
+            notice(pd_overworld_name(v));
+          }
         }
         if (audio)
           SDL_ClearQueuedAudio(audio);
-      } else if (!r3 && r3Since) {
-        if (!r3Picked && !stickChord && settings.companionView == POCKET_VIEW_FULL_SCREEN) {
-          // FULL SCREEN keeps its view: a tap puts the battle cards away or brings them back.
-          battleCardsHidden = !battleCardsHidden;
-          notice(battleCardsHidden ? "BATTLE CARDS HIDDEN" : "BATTLE CARDS SHOWN");
-        } else if (!r3Picked && !stickChord) {
-          settings.companionView =
-              settings.companionView == POCKET_VIEW_WINGS ? POCKET_VIEW_BATTLE_WINGS : POCKET_VIEW_WINGS;
-          settings_put(&settings, config);
-          notice(pd_companion_view_name(settings.companionView));
+      } else if (r3Did == PD_R3_TAP) {
+        if (battleNow) {
+          settings.battle = pd_r3_tap_battle(settings.battle);
+          notice(pd_battle_name(settings.battle));
+        } else {
+          settings.overworld = pd_r3_tap_overworld(settings.overworld);
+          pd_ow_to_hud(&settings);
+          notice(pd_overworld_name(settings.overworld));
         }
-        r3Since = 0;
+        settings_put(&settings, config);
       }
+      if (!r3 && r3Since)
+        r3Since = 0;
     }
-    if (host_action(HA_HIDE_CARDS) && settings.companionView == POCKET_VIEW_FULL_SCREEN) {
+    if (host_action(HA_HIDE_CARDS) && pd_battle_in_use(settings.battle, false) == PD_BT_CARDS) {
       cardsOff = !cardsOff;
       notice(cardsOff ? "CARDS HIDDEN" : "CARDS SHOWN");
     }
@@ -9782,9 +9943,29 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       if (audio)
         SDL_ClearQueuedAudio(audio);
     }
+    // FULL SCREEN CARDS: a card dragged to another place stays there (a card there takes its old one), at LAYOUT
+    // FOR's level; a press on FIGHT / BAG / PARTY / RUN or a move works the game's battle menu (BATTLE BUTTONS' input).
+    if (cardDrop >= 0) {
+      settings.btCards = pd_bt_put_card(settings.btCards, cardDrop, cardDropSlot);
+      settings_put(&settings, config);
+      notice(pd_bt_slot_name(cardDropSlot));
+      cardDrop = -1;
+    }
+    if (cardTap >= 0) {
+      if (ui.battleInput && !companion && !menuOpen) {
+        if (cardTap == PD_BTC_COMMANDS && !(cardTapButton == PD_ACT_RUN && cardsInfoAt.trainer))
+          pd_binput_action(&battleIn, (enum pd_battle_action)cardTapButton);
+        else if (cardTap == PD_BTC_MOVES)
+          pd_binput_move(&battleIn, cardTapButton);
+      }
+      cardTap = -1;
+    }
     // OVERWORLD's WINGS: a detail dragged to the other wing stays there, at LAYOUT FOR's level (layout_take).
     if (owDrop >= 0) {
-      settings.owSides = pd_ow_move(settings.owSides, owDrop, owDropSide);
+      if (owDropBattle) // ... and BATTLE WINGS' the same way, kept apart from the overworld's
+        settings.btSides = pd_ow_move(settings.btSides, owDrop, owDropSide);
+      else
+        settings.owSides = pd_ow_move(settings.owSides, owDrop, owDropSide);
       settings_put(&settings, config);
       panelGen++;
       owDrop = -1;
@@ -11592,7 +11773,9 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       }
       present_view_companion(&game, &snap, viewBattle, gw, gh);
     } else {
-      bbOn = !settings.battleButtonsOff && ui.battleInput && pd_ui_battle_buttons_show(&bbUi, &snap);
+      // FULL SCREEN CARDS' FIGHT / BAG / PARTY / RUN card does BATTLE BUTTONS' work there.
+      bbOn = !settings.battleButtonsOff && ui.battleInput && pd_ui_battle_buttons_show(&bbUi, &snap) &&
+             !(viewShown.cards && snap.valid && !snap.isDouble);
       if (!bbOn) // a list is opened afresh each turn
         bbUi.battleChoosingMove = bbUi.battleChoosingMon = false;
       bbGame = &game;
@@ -11643,8 +11826,13 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         int steps = repel_steps(c, game.cfg);
         hudRepelSteps = steps > 0 ? steps : 0;
       }
-      if (viewShown.cards && uk_look_is_new(settings.appTheme) && snap.valid) {
-        present_cards_game(&game, &snap, settings.appTheme, settings.darkMode, gw, gh);
+      if (!(viewShown.cards && snap.valid && !snap.isDouble)) {
+        cardsAtOn = false; // no cards to press or drag
+        cardDrag = -1;
+      }
+      if (viewShown.cards && snap.valid && !snap.isDouble) {
+        present_cards_game(&game, &snap, settings.appTheme, settings.darkMode, gw, gh, settings.btCards,
+                           ui.battleInput != NULL);
       } else if (view_has_panels(&viewShown)) {
         companion_canvas();
         present_view_game(&game, &snap, viewBattle, gw, gh);
@@ -13141,7 +13329,7 @@ static void trade_saves(const char *firstRom, const char *firstName);
 static void import_saves_screen(const char *rom, const char *gameName);
 static void collection(void);
 enum { PAGE_SET_HOME, PAGE_SET_DISPLAY, PAGE_SET_BUTTONS, PAGE_SET_HOTKEYS, PAGE_SET_BEZEL, PAGE_SET_LIST, PAGE_SET_POWER,
-       PAGE_SET_OW, PAGE_SETS };
+       PAGE_SET_OW, PAGE_SET_BT, PAGE_SET_CARDS, PAGE_SETS };
 /* LAYOUT's lists (SETTINGS > SCREEN > LAYOUT): the top bar, the bottom bar and the right wing. */
 enum { LIST_TOP, LIST_BOTTOM, LIST_WING, LIST_BATTLE_TOP, LIST_BATTLE_BOTTOM, LIST_BATTLE_WING, LISTS };
 static const char *const LIST_TITLES[LISTS] = {"TOP BAR",           "BOTTOM BAR",        "RIGHT WING",
@@ -13287,7 +13475,15 @@ enum {
   ROW_KEYBIND0 = 150,
   ROW_LIST_ITEM0 = 200,
   ROW_POWER_VALUE0 = 300, // EDIT PROFILES' rows, + profile * PD_POWER_FIELDS + field
-  ROW_OW_DETAIL0 = 400    // OVERWORLD DETAILS' rows, + enum pd_ow_detail
+  ROW_OW_DETAIL0 = 400,   // OVERWORLD DETAILS' rows, + enum pd_ow_detail
+  ROW_BT_DETAIL0 = 420,   // BATTLE DETAILS' rows, + enum pd_bt_detail
+  ROW_BT_CARD0 = 440,     // CARD PLACES' rows, + enum pd_bt_card
+  ROW_BATTLE = 460,       // BATTLE, at LAYOUT FOR's level
+  ROW_BT_FOLLOW,          // FOLLOW GLOBAL AGAIN: the profile lets go of its own BATTLE
+  ROW_BT_DETAILS,         // BATTLE DETAILS' page (BATTLE WINGS)
+  ROW_BT_BALANCE,         // BALANCE ALL AUTOMATICALLY there
+  ROW_BT_CARDS,           // CARD PLACES' page (FULL SCREEN CARDS)
+  ROW_BT_CARDS_BACK       // PUT THE CARDS BACK there
 };
 static bool text_entry(const char *title, char *buf, size_t size);
 static void link_setup(const char *firstRom, const char *firstName);
@@ -14280,13 +14476,13 @@ static int settings_page_in(bool *foldersChanged) {
   static const char *const WING_ROOMS[4] = {"GAME FIRST", "BALANCED", "WINGS FIRST", "AUTO"};
   static const char *const TITLES[PAGE_SETS] = {"SETTINGS", "DISPLAY OPTIONS", "GAME BUTTONS", "HOTKEYS",
                                                 "LAYOUT",   "LIST",            "EDIT PROFILES",
-                                                "OVERWORLD DETAILS"};
+                                                "OVERWORLD DETAILS", "BATTLE DETAILS", "CARD PLACES"};
   static int listOpen = LIST_TOP, layoutRow = -1;
   int focusId = -1;
   char path[1100];
   snprintf(path, sizeof path, "%s/settings.ini", root);
   int page = settingsStart, homeRow = -1, focus = PD_MENU_FOCUS_LIST;
-  int selectedOn[PAGE_SETS] = {-1, -1, -1, -1, -1, -1, -1, -1};
+  int selectedOn[PAGE_SETS] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
   while (running) {
     struct pd_settings st;
     pd_settings_load(&st, path);
@@ -14310,6 +14506,11 @@ static int settings_page_in(bool *foldersChanged) {
     const int low = pd_layout_value_at(&ls, PD_LAYOUT_OVERWORLD, ls.editing, &lowFrom);
     const int lowDetails = pd_layout_value_at(&ls, PD_LAYOUT_OW_DETAILS, ls.editing, NULL);
     const int lowSides = pd_layout_value_at(&ls, PD_LAYOUT_OW_SIDES, ls.editing, NULL);
+    int lbtFrom = PD_LEVEL_GLOBAL; // BATTLE, its details and its cards at LAYOUT FOR's level
+    const int lbt = pd_layout_value_at(&ls, PD_LAYOUT_BATTLE, ls.editing, &lbtFrom);
+    const int lbtDetails = pd_layout_value_at(&ls, PD_LAYOUT_BT_DETAILS, ls.editing, NULL);
+    const int lbtSides = pd_layout_value_at(&ls, PD_LAYOUT_BT_SIDES, ls.editing, NULL);
+    const int lbtCards = pd_layout_value_at(&ls, PD_LAYOUT_BT_CARDS, ls.editing, NULL);
     char lopensName[64];
     if (lopensFrom == PD_LEVEL_AUTO) { // AUTO's pick for this screen, as the game would make it
       int ow = W, oh = H;
@@ -14359,8 +14560,10 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_MY_LOOK, "%sMY LOOK" PD_MENU_PAGE, menu_new(PD_NEW_MY_LOOK) ? PD_MENU_NEW : "");
       ROW(ROW_LAYOUT_FOR, "%sLAYOUT FOR\t%s", menu_new(PD_NEW_LAYOUT_SCOPES) ? PD_MENU_NEW : "",
           pd_layout_level_name(&ls, ls.editing, lname, sizeof lname));
-      ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s", menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "", views[lviewAt].name);
-      if (layoutFor) {
+      // OVERWORLD and BATTLE took COMPANION VIEW's place; PC fan games still go by it (FULL SCREEN's wide view).
+      if (LAYOUT_PROFILES[layoutFor] == PD_LPROFILE_FAN)
+        ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s", menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "", views[lviewAt].name);
+      if (LAYOUT_PROFILES[layoutFor] == PD_LPROFILE_FAN) {
         ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lfromLevel, lfrom, sizeof lfrom));
         if (lfromLevel == PD_LEVEL_PROFILE)
           ROW(ROW_LAYOUT_FOLLOW, "FOLLOW GLOBAL AGAIN");
@@ -14399,6 +14602,21 @@ static int settings_page_in(bool *foldersChanged) {
           on += lowDetails >> d & 1;
         ROW(ROW_OW_DETAILS, "DETAILS\t%d ON" PD_MENU_PAGE, on);
       }
+      ROW(ROW_BATTLE, "%sBATTLE\t%s", menu_new(PD_NEW_BATTLE) ? PD_MENU_NEW : "",
+          pd_battle_name(lbt >= 0 && lbt < PD_BATTLES ? lbt : PD_BT_DEFAULT));
+      if (layoutFor) {
+        char btfrom[40];
+        ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lbtFrom, btfrom, sizeof btfrom));
+        if (lbtFrom == PD_LEVEL_PROFILE)
+          ROW(ROW_BT_FOLLOW, "FOLLOW GLOBAL AGAIN");
+      }
+      if (lbt == PD_BT_WINGS) {
+        int on = 0;
+        for (int d = 0; d < PD_BT_DETAIL_COUNT; d++)
+          on += lbtDetails >> d & 1;
+        ROW(ROW_BT_DETAILS, "BATTLE DETAILS\t%d ON" PD_MENU_PAGE, on);
+      } else if (lbt == PD_BT_CARDS)
+        ROW(ROW_BT_CARDS, "CARD PLACES\t%s" PD_MENU_PAGE, pd_bt_cards_moved(lbtCards) ? "MOVED" : "AS THEY START");
       if (dsLayouts) {
         // While DOCKED the row is the TV's own pick (docked.h).
         ROW(ROW_DS, "%s\t%s", docked_now() ? "DS LAYOUT ON TV" : "DS LAYOUT", dsLayouts[dsLayout].name);
@@ -14541,6 +14759,29 @@ static int settings_page_in(bool *foldersChanged) {
       if (pd_ow_any_pinned(lowDetails, lowSides))
         ROW(ROW_OW_BALANCE, "BALANCE ALL AUTOMATICALLY");
       ROW(0, PD_MENU_MUTED "PICK A DETAIL AGAIN TO KEEP IT ON THE OTHER WING.");
+    } else if (page == PAGE_SET_BT) {
+      // BATTLE DETAILS: as OVERWORLD DETAILS, for BATTLE WINGS' details (kept apart from the overworld's).
+      struct pd_ow_split split;
+      pd_bt_split(lbtDetails, lbtSides, &split);
+      for (int d = 0; d < PD_BT_DETAIL_COUNT; d++) {
+        const char *wing = split.side[d] == PD_OW_LEFT ? "LEFT" : "RIGHT";
+        if (!(lbtDetails >> d & 1))
+          ROW(ROW_BT_DETAIL0 + d, "%s\tOFF", pd_bt_detail_name(d));
+        else if (pd_ow_side_of(lbtSides, d) != PD_OW_AUTO)
+          ROW(ROW_BT_DETAIL0 + d, "%s\t%s, KEPT", pd_bt_detail_name(d), wing);
+        else
+          ROW(ROW_BT_DETAIL0 + d, "%s\t%s", pd_bt_detail_name(d), wing);
+      }
+      if (pd_bt_any_pinned(lbtDetails, lbtSides))
+        ROW(ROW_BT_BALANCE, "BALANCE ALL AUTOMATICALLY");
+      ROW(0, PD_MENU_MUTED "PICK A DETAIL AGAIN TO KEEP IT ON THE OTHER WING.");
+    } else if (page == PAGE_SET_CARDS) {
+      // CARD PLACES: each card and its place; picking one steps it to the next place (a card there takes its old one).
+      for (int k = 0; k < PD_BT_CARD_COUNT; k++)
+        ROW(ROW_BT_CARD0 + k, "%s\t%s", pd_bt_card_name(k), pd_bt_slot_name(pd_bt_card_slot(lbtCards, k)));
+      if (pd_bt_cards_moved(lbtCards))
+        ROW(ROW_BT_CARDS_BACK, "PUT THE CARDS BACK");
+      ROW(0, PD_MENU_MUTED "IN A BATTLE, DRAG A CARD TO ANOTHER PLACE. ONE THERE SWAPS WITH IT.");
     } else if (page == PAGE_SET_POWER) {
       // A group a profile, each row stepping to its next choice; the profile in use now under them.
       for (int p = 0; p < PD_PROFILES; p++) {
@@ -14789,6 +15030,50 @@ static int settings_page_in(bool *foldersChanged) {
       page = PAGE_SET_OW;
       save = false;
       break;
+    case ROW_BATTLE: {
+      int o = layout_pick("BATTLE", battle_layouts(), PD_BATTLES, lbt >= 0 && lbt < PD_BATTLES ? lbt : -1);
+      if (o < 0)
+        save = false;
+      else if (!layoutFor)
+        st.battle = o;
+      else {
+        pd_layout_set(&ls, PD_LAYOUT_BATTLE, PD_LEVEL_PROFILE, o);
+        layout_save(&ls, lpf, lgf);
+        save = false;
+      }
+      focusId = id;
+      break;
+    }
+    case ROW_BT_FOLLOW:
+      for (int k = PD_LAYOUT_BATTLE; k <= PD_LAYOUT_BT_CARDS; k++)
+        pd_layout_set(&ls, k, PD_LEVEL_PROFILE, PD_LAYOUT_FOLLOWS);
+      layout_save(&ls, lpf, lgf);
+      focusId = ROW_BATTLE;
+      save = false;
+      break;
+    case ROW_BT_DETAILS:
+      homeRow = pick;
+      page = PAGE_SET_BT;
+      save = false;
+      break;
+    case ROW_BT_CARDS:
+      homeRow = pick;
+      page = PAGE_SET_CARDS;
+      save = false;
+      break;
+    case ROW_BT_BALANCE:
+    case ROW_BT_CARDS_BACK: {
+      int key = id == ROW_BT_BALANCE ? PD_LAYOUT_BT_SIDES : PD_LAYOUT_BT_CARDS;
+      if (!layoutFor)
+        *(key == PD_LAYOUT_BT_SIDES ? &st.btSides : &st.btCards) = 0;
+      else {
+        pd_layout_set(&ls, key, PD_LEVEL_PROFILE, 0);
+        layout_save(&ls, lpf, lgf);
+        save = false;
+      }
+      focusId = id == ROW_BT_BALANCE ? ROW_BT_DETAIL0 : ROW_BT_CARD0;
+      break;
+    }
     case ROW_OW_BALANCE:
       if (!layoutFor)
         st.owSides = pd_ow_balance_all();
@@ -15438,6 +15723,46 @@ static int settings_page_in(bool *foldersChanged) {
           layout_store(&st, listOpen, list, count);
           focusId = id; // the cursor stays on the item it moved
         }
+        break;
+      }
+      if (id >= ROW_BT_DETAIL0 && id < ROW_BT_DETAIL0 + PD_BT_DETAIL_COUNT) {
+        // BATTLE DETAILS: OFF, shown, kept on the other wing, OFF (as OVERWORLD DETAILS below).
+        int d = id - ROW_BT_DETAIL0, details = lbtDetails, sides = lbtSides;
+        struct pd_ow_split split;
+        pd_bt_split(details, sides, &split);
+        if (!(details >> d & 1)) {
+          details |= 1 << d;
+          sides = pd_ow_with_side(sides, d, PD_OW_AUTO);
+        } else if (pd_ow_side_of(sides, d) == PD_OW_AUTO) {
+          sides = pd_ow_move(sides, d, split.side[d] == PD_OW_LEFT ? PD_OW_RIGHT : PD_OW_LEFT);
+        } else {
+          details &= ~(1 << d);
+          sides = pd_ow_with_side(sides, d, PD_OW_AUTO);
+        }
+        if (!layoutFor) {
+          st.btDetails = details;
+          st.btSides = sides;
+        } else {
+          pd_layout_set(&ls, PD_LAYOUT_BT_DETAILS, PD_LEVEL_PROFILE, details);
+          pd_layout_set(&ls, PD_LAYOUT_BT_SIDES, PD_LEVEL_PROFILE, sides);
+          layout_save(&ls, lpf, lgf);
+          save = false;
+        }
+        focusId = id;
+        break;
+      }
+      if (id >= ROW_BT_CARD0 && id < ROW_BT_CARD0 + PD_BT_CARD_COUNT) {
+        // CARD PLACES: the card steps on to the next place round; a card there swaps into its old one.
+        int k = id - ROW_BT_CARD0;
+        int cards = pd_bt_put_card(lbtCards, k, pd_bt_next_slot(pd_bt_card_slot(lbtCards, k)));
+        if (!layoutFor)
+          st.btCards = cards;
+        else {
+          pd_layout_set(&ls, PD_LAYOUT_BT_CARDS, PD_LEVEL_PROFILE, cards);
+          layout_save(&ls, lpf, lgf);
+          save = false;
+        }
+        focusId = id;
         break;
       }
       if (id >= ROW_OW_DETAIL0 && id < ROW_OW_DETAIL0 + PD_OW_DETAIL_COUNT) {

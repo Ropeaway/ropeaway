@@ -1,6 +1,7 @@
 // LAYOUT FOR: Global, a console profile or this game for the layout settings (pd_layout_scope.h).
 #include "pd_layout_scope.h"
 
+#include "pd_battle.h"
 #include "pd_screen_rows.h"
 #include "pd_ui.h"
 
@@ -24,6 +25,10 @@ static const struct {
     [PD_LAYOUT_OVERWORLD] = {"overworld", PD_OVERWORLDS, false},
     [PD_LAYOUT_OW_DETAILS] = {"details", PD_OW_DETAILS_ALL + 1, false},
     [PD_LAYOUT_OW_SIDES] = {"sides", PD_OW_SIDES_COUNT, false},
+    [PD_LAYOUT_BATTLE] = {"battle", PD_BATTLES, false},
+    [PD_LAYOUT_BT_DETAILS] = {"battle_details", PD_BT_DETAILS_ALL + 1, false},
+    [PD_LAYOUT_BT_SIDES] = {"battle_sides", PD_BT_SIDES_COUNT, false},
+    [PD_LAYOUT_BT_CARDS] = {"cards", PD_BT_CARDS_COUNT, false},
 };
 
 const char* pd_layout_profile_id(int p) { return p >= 0 && p < PD_LPROFILES ? PROFILE_IDS[p] : ""; }

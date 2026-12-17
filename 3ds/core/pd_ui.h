@@ -15,6 +15,7 @@
 
 #include "pd_canvas.h"
 #include "pd_game.h"
+#include "pd_battle.h"
 #include "pd_overworld.h"
 #include "pd_snapshot.h"
 
@@ -263,6 +264,14 @@ struct pd_settings {
     int owDetails;
     int owSides;
     bool owMoved;
+    // BATTLE (pd_battle.h, kept at LAYOUT FOR's levels too): the look in a battle, BATTLE WINGS' details (a bit per
+    // enum pd_bt_detail) and their pins, FULL SCREEN CARDS' places, and whether COMPANION VIEW's battle half moved
+    // over once.
+    int battle;
+    int btDetails;
+    int btSides;
+    int btCards;
+    bool btMoved;
     bool updateCheck; // hosts with hasUpdateCheck: look for a newer release at start
     int language;     // hosts with hasLanguage: LANGUAGE, PD_LANG_AUTO or an enum pd_lang (pd_tr.h)
     int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ / PRESET) ...
@@ -671,6 +680,9 @@ enum pd_overlay {
     PD_OVERLAY_PICK_OVERWORLD, // OVERWORLD's pick-list
     PD_OVERLAY_OVERWORLD,      // OVERWORLD's drawn picker (host->owLayouts)
     PD_OVERLAY_OW_DETAILS,     // OVERWORLD's DETAILS: each on or off, and which wing
+    PD_OVERLAY_PICK_BATTLE,    // BATTLE's pick-list
+    PD_OVERLAY_BT_DETAILS,     // BATTLE WINGS' DETAILS: each on or off, and which wing
+    PD_OVERLAY_BT_CARDS,       // FULL SCREEN CARDS' places: A steps a card on to the next one
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -1176,6 +1188,12 @@ struct pd_ow_hit {
 };
 extern struct pd_ow_hit pd_ui_ow_hits[PD_OW_DETAIL_COUNT];
 extern int pd_ui_ow_hit_count;
+// BATTLE WINGS: one wing of the battle's DETAILS (enum pd_bt_detail, pd_bt_split's order for that wing), each under its
+// name. SOURCE names a DS game's species and moves (NULL: the GBA / GB game's own). Where each landed, for a drag:
+void pd_ui_bt_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                   const struct pd_battle_source* source, const int* details, int n);
+extern struct pd_ow_hit pd_ui_bt_hits[PD_BT_DETAIL_COUNT];
+extern int pd_ui_bt_hit_count;
 // The wing section a detail shows as (PD_OWD_CARD: BADGES and PLAY TIME), into OUT; returns how many (0: the party).
 int pd_ow_detail_sections(int detail, int* out);
 void pd_ui_strip(struct pd_canvas*, const char* left, const char* middle, const char* right);

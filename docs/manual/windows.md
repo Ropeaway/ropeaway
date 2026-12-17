@@ -1496,15 +1496,16 @@ back to the zoom you were at. `LEAVE FULLSCREEN` only ever leaves full screen;
 F11, Alt+Enter and L3 + R3 always switch it either way. `QUICK MENU` opens and
 closes the quick menu, as Y does (in a DS game too). `DISPLAY LAYOUT` is the next
 layout of whatever you play: in a Game Boy Advance or Game Boy game a tap switches
-`WINGS` and `BATTLE WINGS` and a hold opens every `COMPANION VIEW` to pick from (as
-R3 always did), in a DS game the next `DS LAYOUT` (hold for the picker), in a 3DS
-game the next layout.
+`OVERWORLD` between `WINGS` and `SINGLE SCREEN WITH DETAILS`, or in a battle
+`BATTLE` between `BATTLE WINGS` and `FULL SCREEN CARDS`, and a hold opens that
+setting's picker (as R3 does), in a DS game the next `DS LAYOUT` (hold for the
+picker), in a 3DS game the next layout.
 
 The first time you open this version, L3, R3, L2, R2 and `SELECT` + the D-pad move
 to the jobs in the table above, even if you had changed them; every other hotkey
 you set stays. After that, change them however you like. `HIDE CARDS` puts every card
-of `FULL SCREEN` away for a clean screen (for screenshots or streaming) until you
-press it again.
+of `FULL SCREEN CARDS` away for a clean screen (for screenshots or streaming) until
+you press it again.
 
 `SELECT` or `START` held as the start of a combo waits until you let go: let go
 with no combo and the game gets its press then, press another of the game's
@@ -1544,12 +1545,15 @@ runs backwards, muted, and stops at the oldest moment it kept. A button with
 Advance or Game Boy game it steps back frame by frame; in a DS game it goes back
 a second at a time. Rewinding never takes back a save the game wrote.
 
-R3's usual use is the view. In a Game Boy Advance or Game Boy game a tap
-switches between `WINGS` and `BATTLE WINGS` (in `FULL SCREEN` it puts the
-battle cards away or brings them back); in a DS game it steps through the
-`DS LAYOUT`s (in `FULL SCREEN` it peeks at the touch screen instead) in the picker's order, leaving out any that would look the same as
-one before it on your screen. Holding R3 opens every view as a small picture to
-pick from (A takes one, B leaves it as it was). The view's name shows for a
+R3's usual use is the layout. In a Game Boy Advance or Game Boy game a tap
+switches `OVERWORLD` between `WINGS` and `SINGLE SCREEN WITH DETAILS` (from
+`GAME ONLY`: `WINGS`), and in a battle `BATTLE` between `BATTLE WINGS` and
+`FULL SCREEN CARDS` (from `SAME AS OVERWORLD`: `BATTLE WINGS`). Holding R3
+opens that setting's choices as small pictures to pick from (A takes one, B
+leaves it as it was). In a DS game a tap steps through the `DS LAYOUT`s (in a
+battle with `FULL SCREEN CARDS` it peeks at the touch screen instead) in the
+picker's order, leaving out any that would look the same as one before it on
+your screen, and a hold opens them all. The new choice's name shows for a
 moment when it changes. A button with
 a job no longer reaches the game. Screenshots go to `DATA\screenshots`, named
 after the game. Fast forward runs a DS game at `FF SPEED` too, with its sound sped
@@ -1642,16 +1646,16 @@ desktop's fonts don't have their letters.
 
 ## Companion views
 
-On a wide screen the companion doesn't have to cover the game. Pick how it
-shares the screen in the companion's `SETTINGS` > `SCREEN` > `COMPANION VIEW`,
-in the game list's `SETTINGS`, or press the right stick (V on a
-keyboard) to step to the next one as you play. The picker draws every view as a
-small picture of the screen, so you can see where the game and the companion go
-before you choose; the new one takes over at once. A filled red mark is a view
-the app has on its phones and handhelds too, a hollow one a view added for wide
-screens. `COMPANION VIEW` says what shows while you play: `BATTLE WINGS`,
-`GAME ONLY`, `WINGS` or `FULL SCREEN`. Where the companion goes when you open it
-is `COMPANION OPENS AS`, just below it.
+On a wide screen the companion doesn't have to cover the game. `OVERWORLD`
+(what shows while you walk) and `BATTLE` (what shows in a battle), in the
+companion's `SETTINGS` > `SCREEN` and in the game list's `SETTINGS`, pick how a
+Game Boy, GBA or DS game shares the screen; press the right stick (V on a
+keyboard) to switch either as you play. Each picker draws its choices as small
+pictures of the screen, so you can see where the game and the details go before
+you choose; the new one takes over at once. PC fan games keep `COMPANION VIEW`
+(`BATTLE WINGS`, `GAME ONLY`, `WINGS` or `FULL SCREEN`), shown only under the
+`FAN RPG PROFILE`. Where the companion goes when you open it is
+`COMPANION OPENS AS`.
 
 ### How the companion opens
 
@@ -1727,9 +1731,65 @@ to keep the sides even. `BALANCE ALL AUTOMATICALLY` lets every detail go back
 to wherever the balance puts it. In the game list's `SETTINGS`, pick a detail
 again to keep it on the other wing, and once more to turn it off.
 
-A battle still shows the way `COMPANION VIEW` says. `LAYOUT FOR` keeps
-`OVERWORLD` and its details per console and per game, the same way as
-`COMPANION VIEW` (below).
+A battle shows the way `BATTLE` says (below). `LAYOUT FOR` keeps `OVERWORLD`
+and its details per console and per game, the same way as `COMPANION VIEW`
+(below).
+
+### Battles
+
+`BATTLE` (in the companion's `SETTINGS` > `SCREEN`, and in the game list's
+`SETTINGS`, just under `OVERWORLD`) picks what shows in a battle. Its picker
+draws each choice as a small picture of the screen:
+
+- **`BATTLE WINGS`** (the first choice): the game shrinks to the largest whole
+  size that leaves room on both sides, with the battle's details in the wings
+  beside it. DS games get them too, in `DS LAYOUT` `WINGS` (one screen beside
+  the wings); a DS layout that shows both screens shows the cards instead.
+- **`FULL SCREEN CARDS`**: the game fills the screen and four cards sit over it,
+  as in a DS game.
+- **`SAME AS OVERWORLD`**: a battle looks just like the field, as `OVERWORLD`
+  says.
+
+`BATTLE DETAILS`, under `BATTLE WINGS`, picks the wings' details: `FOE` (its
+name, level, HP, kinds and what it's weak to), `MOVES` (how each of your moves
+does against it), `YOUR SIDE` (your own fighter), `PARTY HP` (a bar for each of
+your party), `CAUGHT` (whether you have its kind, with your chance to catch a
+wild one) and `FIELD` (who moves first). `FOE`, `MOVES`, `PARTY HP` and
+`CAUGHT` are on to begin with. They share the two wings the same way as the
+overworld's: `FOE` and `MOVES` count the most, then `YOUR SIDE`. Drag one to
+the other wing, or press Left or Right on it on the `BATTLE DETAILS` page, to
+keep it there; `BALANCE ALL AUTOMATICALLY` lets them all go again. These are
+kept apart from `OVERWORLD DETAILS`.
+
+`FULL SCREEN CARDS` shows four cards: the foe's (its name, level, an HP rope,
+its kinds and, for a wild one, your chance to catch it), your side's (your
+fighter's name, level and HP), `FIGHT / BAG / PARTY / RUN`, and your moves,
+each tagged `Strong`, `Weak` or `No effect` against the foe. Tap or click a
+button on the command or move card to press it in the game (`RUN` is greyed
+in a trainer battle). The cards start with the foe top left, your side top
+right, the commands bottom left and the moves bottom right. Drag a card to
+any of six places (the top or bottom of the screen, on the left, in the middle
+or on the right): a card already there swaps places with it. `CARD PLACES`,
+under `FULL SCREEN CARDS`, lists where each card is; pick one to step it to
+the next place, and `PUT THE CARDS BACK` puts them where they started. A
+double battle shows no cards (the companion's `BATTLE` tab has both sides).
+`HIDE CARDS` puts them away until you press it again, and the cards go away
+while the companion is open.
+
+With `FULL SCREEN CARDS`, a DS game's battle plays in `ONE SCREEN`, whatever
+`DS LAYOUT` says, and your `DS LAYOUT` comes back when the battle ends. The battle's buttons stay in their strip along the bottom, and the foe's
+card sits at the strip's left end, so nothing covers the foe. When you pick a
+move, each move button carries its `Strong`, `Weak` or `No effect` tag. When the
+side bars are wide enough both cards sit in the bars instead. A DS game's cards
+can't be moved.
+
+`LAYOUT FOR` keeps `BATTLE`, its details and its card places per console and
+per game, the same way as `OVERWORLD`. If you used `COMPANION VIEW` before, the
+app moved it over once: `FULL SCREEN` became `FULL SCREEN CARDS`,
+`BATTLE WINGS` and `WINGS` became `BATTLE WINGS`, and every other view
+(`GAME ONLY`, `WINDOW`, `SIDE PANEL`, `GLASS DRAWER`, `STEP BACK`) became
+`SAME AS OVERWORLD`. The old two card design and the `WINDOW`, `GLASS DRAWER`
+and `STEP BACK` battle layouts are gone.
 
 ### The views
 
@@ -1773,38 +1833,15 @@ PC, `WILD` opens `GUIDE`, a [shiny hunt](shiny-hunt.md)'s count opens `HUNT`
 (or counts one on a `BY HAND` hunt), and `COMPANION` opens the companion. A tap on a wing
 opens the companion on that wing's page (the party wing on `PARTY`, even in a
 battle).
-- **`FULL SCREEN`**: the game always fills the screen, battles too. With one of
-  the new looks (`STICKER`, `HANDHELD`, `NIGHT TRAIL`), a battle brings up two
-  cards over the game's edges, or in the side bars when they're wide enough:
-  the foe's card (its name, level, an HP rope, its kinds and, for a wild one,
-  your chance to catch it) on the left, and your moves on the right, each
-  tagged `Strong`, `Weak` or `No effect` against the foe (no tag for an
-  ordinary hit, and none for a move that does no damage). Where the cards sit
-  over the game, they keep clear of its own boxes: the foe's card moves below
-  the foe's box and shows only its kinds and catch chance (the game already
-  shows its name, level and HP), and your moves sit in the top right corner.
-  In the side bars with `BATTLE BUTTONS` up (they reach into the right bar),
-  your moves go under the foe's card in the left bar; over the game, the
-  buttons take the moves card's corner and list your moves themselves, so
-  only the foe's card shows. A double battle shows no
-  cards (the companion's `BATTLE` tab has both sides). Press `R3` to put the cards away for the rest of that battle,
-  and again to bring them back; in this view `R3` doesn't switch views (hold it
-  to pick another). The companion opens as `COMPANION OPENS AS` says, and the
-  cards go away while it's open.
+- **`FULL SCREEN`**: the game always fills the screen. A Game Boy or GBA
+  battle shows as `BATTLE` says (see [Battles](#battles)).
 
   PC fan games with the companion fill the whole screen on the map in
   `FULL SCREEN` (`WIDE VIEW` in the screen's shape) and go back between the
   wings for their menus and battles. See [PC fan games](pc-fan-games.md).
 
-  DS games in `FULL SCREEN` always play in `ONE SCREEN`, whatever `DS LAYOUT`
-  says (it comes back when you pick another view). The battle's buttons stay in
-  their strip along the bottom, and the foe's card sits at the strip's left
-  end, so nothing covers the foe. When you pick a move, each move button carries
-  its `Strong`, `Weak` or `No effect` tag. When the side bars are wide enough
-  (a 16:9 screen at 1280 x 720, for example) both cards sit in the bars instead.
-  When the game needs the touch screen outside a battle (a bag, say), both
-  screens show side by side, as in `ONE SCREEN`, so nothing hides the top screen.
-  `R3` peeks at the touch screen: tap it to bring the touch screen in over the
+  A DS game's battle with `FULL SCREEN CARDS` plays in `ONE SCREEN` (see
+  [Battles](#battles)). In that battle, `R3` peeks at the touch screen: tap it to bring the touch screen in over the
   dimmed game and keep it there, or hold it to look for as long as you hold.
   While the touch screen shows, a pointer appears: the D-pad moves it, A taps
   (hold A to drag) and B, or `R3` again, puts the touch screen away. When the
@@ -1945,7 +1982,7 @@ sense on a phone (touch controls, a dual-screen device's own rows, sign ins) are
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
-| `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `LAYOUT FOR`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER`, `STEP BACK` and `FULL SCREEN`; `OVERWORLD` and its `DETAILS` |
+| `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `LAYOUT FOR`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` (PC fan games) adds `BATTLE WINGS`, `WINGS` and `FULL SCREEN`; `OVERWORLD` and its `DETAILS`; `BATTLE`, `BATTLE DETAILS` and `CARD PLACES` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `MENU SCALE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | `SECOND SCREEN` (the companion on a phone's browser) |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` (`STYLE`, `OPEN`, `ACTIONS`) | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |

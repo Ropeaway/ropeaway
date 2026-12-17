@@ -106,6 +106,23 @@ int view_panel_width(int sw, int sh) {
 
 // What shows while the companion is closed: VIEW's game, wings and cards.
 static void closed(int view, const struct view_state *s, struct view_layout *out) {
+  if (s->btSet && s->battle && s->battleLook >= 0 && s->battleLook < VIEW_BT_COUNT) {
+    if (s->battleLook == VIEW_BT_WINGS) {
+      wings(out, s);
+      return;
+    }
+    if (s->battleLook == VIEW_BT_CARDS) {
+      // The game never moves; four cards come up over it, each in its place.
+      full(out, s);
+      out->cards = !s->cardsHidden;
+      return;
+    }
+    // SAME AS OVERWORLD: the battle looks like the field.
+    struct view_state field = *s;
+    field.battle = false;
+    closed(view, &field, out);
+    return;
+  }
   if (s->owSet && !s->battle && s->overworld >= 0 && s->overworld < VIEW_OW_COUNT) {
     if (s->overworld == VIEW_OW_WINGS)
       wings(out, s);
