@@ -1,7 +1,7 @@
 package com.pokedaisy.app.companion
 
 /**
- * LAYOUT FOR: the layout settings (COMPANION VIEW, COMPANION OPENS AS and OVERWORLD with its details and pins; more join [Key] later) can be set Global, for a console
+ * LAYOUT FOR: the layout settings (COMPANION VIEW, COMPANION OPENS AS, OVERWORLD and BATTLE with their details, pins and card places) can be set Global, for a console
  * profile (GBA, GB/GBC, NDS, 3DS, FAN RPG) or for one game, and the most specific level that has a value wins. A level
  * with no value of its own follows the level above it, and can be made to follow it again.
  *
@@ -28,6 +28,12 @@ object LayoutScopes {
         OVERWORLD("overworld", "overworld", Overworld.entries.size),
         OW_DETAILS("details", "overworld_details", OwDetail.ALL + 1),
         OW_SIDES("sides", "overworld_sides", 1 shl 16),
+        /** BATTLE ([Battle] by id), BATTLE WINGS' details (a bit per [BtDetail]), their pins (two bits a detail) and
+         * FULL SCREEN CARDS' places ([BtCards]). */
+        BATTLE("battle", "battle", Battle.entries.size),
+        BT_DETAILS("battle_details", "battle_details", BtDetail.ALL + 1),
+        BT_SIDES("battle_sides", "battle_sides", BtDetail.SIDES_COUNT),
+        BT_CARDS("cards", "battle_cards", BtCards.COUNT),
     }
 
     /** Where the levels are: the game's profile (null in the library's Global) and its CRC (null with no game). */

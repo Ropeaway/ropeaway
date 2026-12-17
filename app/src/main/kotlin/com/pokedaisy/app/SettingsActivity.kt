@@ -1577,16 +1577,28 @@ class SettingsActivity : ComponentActivity() {
                 layoutFor = (listOf<com.pokedaisy.app.companion.LayoutScopes.Profile?>(null) + layoutProfiles).let { l -> l[(l.indexOf(layoutFor) + 1) % l.size] }
                 revision++
             }.takeIf { !usesSecondScreen && layoutProfiles.isNotEmpty() },
-            SettingRow(
-                tk("COMPANION VIEW"), prefs.companionViewAt(layoutLevel, layoutWhere).first.label,
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_VIEWS),
-                subtitle = if (layoutFor == null) "The game alone, or wings beside it"
-                else "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(prefs.companionViewAt(layoutLevel, layoutWhere).second, layoutWhere),
-            ) { companionViewPicker = true }.takeIf { !usesSecondScreen },
-            SettingRow("FOLLOW GLOBAL AGAIN", null, subtitle = "Let go of this profile's own COMPANION VIEW") {
-                prefs.setCompanionViewAt(layoutLevel, layoutWhere, null)
+            // BATTLE (the desktop's row): what shows in a battle, at LAYOUT FOR's level; a tap steps BATTLE WINGS, FULL
+            // SCREEN CARDS, SAME AS OVERWORLD. Its details and card places are set from a game's companion. (COMPANION
+            // VIEW is left for PC fan games, which LAYOUT FOR here doesn't reach.)
+            prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).let { (v, at) ->
+                SettingRow(
+                    tk("BATTLE"), com.pokedaisy.app.companion.Battle.of(v).label,
+                    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BATTLE),
+                    subtitle = if (layoutFor == null) "What shows in a battle"
+                    else "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(at, layoutWhere),
+                ) {
+                    val next = com.pokedaisy.app.companion.Battle.entries.let { l -> l[(com.pokedaisy.app.companion.Battle.of(v).ordinal + 1) % l.size] }
+                    prefs.setBattleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere, next.id)
+                    revision++
+                }.takeIf { !usesSecondScreen }
+            },
+            SettingRow("FOLLOW GLOBAL AGAIN", null, subtitle = "Let go of this level's own BATTLE") {
+                prefs.setBattleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere, null)
                 revision++
-            }.takeIf { !usesSecondScreen && layoutFor != null && prefs.companionViewAt(layoutLevel, layoutWhere).second == layoutLevel },
+            }.takeIf {
+                !usesSecondScreen && layoutFor != null &&
+                    prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).second == layoutLevel
+            },
             // Where the open companion goes in every view: a side panel by default (the AUTO layout's pick here), set at
             // LAYOUT FOR's level; AUTO above GLOBAL. With a second screen the companion is on it.
             prefs.opensAt(layoutLevel, layoutWhere).let { (v, at) ->
@@ -1621,11 +1633,12 @@ class SettingsActivity : ComponentActivity() {
                 prefs.wingRoom = prefs.wingRoom.next()
                 revision++
             }.takeIf {
-                !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.WING_ROOM) && prefs.companionViewAt(layoutLevel, layoutWhere).first.let {
-                    it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS ||
+                !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.WING_ROOM) && (
+                    prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).first == com.pokedaisy.app.companion.Battle.WINGS.id ||
+                        prefs.overworldAt(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, layoutLevel, layoutWhere).first == com.pokedaisy.app.companion.Overworld.WINGS.id ||
                         (com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT) &&
                             prefs.dsLayout.usesWingRoom)
-                }
+                    )
             },
             // A foldable half open: the game on one side of the hinge, the companion on the other (once the device has
             // shown a hinge).

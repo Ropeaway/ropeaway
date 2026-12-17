@@ -22,18 +22,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.i18n.tk
 
 /**
- * COMPANION VIEW > FULL SCREEN's battle cards, the desktop's linux/battle_cards.c drawn the same way: the foe's card
- * (name, level, HP rope, kinds, a wild one's catch chance) on the left, your moves on the right (each tagged Strong,
- * Weak or No effect against the foe), in the side bars when they're wide enough, else over the game's edges below
- * its foe box. A tap on either card puts both away for that battle.
+ * BATTLE > FULL SCREEN CARDS, the desktop's linux/battle_cards.c drawn the same way: four cards over the game, each in
+ * one of six places ([com.pokedaisy.app.companion.BtCards]): the foe (name, level, HP rope, kinds, a wild one's catch
+ * chance), your side (name, level, HP rope), FIGHT / BAG / PARTY / RUN and your moves (each tagged Strong, Weak or No
+ * effect against the foe). The commands and moves press the game's battle menu; a card dragged onto another place goes
+ * there, swapping with a card already in it.
  */
 data class BattleCardInfo(
     val foe: String,
@@ -44,6 +49,13 @@ data class BattleCardInfo(
     val hint: String,
     /** Your moves and what each does to the foe, percent (-1 unknown, 0 nothing, 200 double). */
     val moves: List<Pair<String, Int>>,
+    /** Your side: your battler's name, level and HP ("" before it's read). */
+    val you: String = "",
+    val youLevel: Int = 0,
+    val youHp: Int = 0,
+    val youMaxHp: Int = 0,
+    /** A trainer's battle: RUN does nothing there. */
+    val trainer: Boolean = false,
 )
 
 /** The cards' facts from a battle's snapshot; null outside a battle or before the foe is read. */
@@ -60,6 +72,8 @@ fun battleCardInfo(snap: SnapshotView): BattleCardInfo? {
             // A move that does no damage gets no tag: its kind's matchup says nothing about it.
             nameCase(m.name) to (if (m.power <= 0) -1 else m.vs.firstOrNull()?.pct ?: -1)
         },
+        you = mine?.let { nameCase(it.shownName) }.orEmpty(), youLevel = mine?.level ?: 0,
+        youHp = mine?.hp ?: 0, youMaxHp = mine?.maxHp ?: 0, trainer = snap.isTrainerBattle == true,
     )
 }
 
@@ -95,53 +109,148 @@ internal fun nameCase(s: String): String =
     if (s.any { it.isLowerCase() }) s
     else s.lowercase().split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase() } }
 
-/** Where the cards go: battle_cards_place's rule, in dp. */
-data class BattleCardsPlace(
-    val em: Float, val x0: Float, val x1: Float, val y0: Float, val y1: Float, val w: Float, val side: Boolean,
-) {
-    /** Over the game: the foe's card shows only its kinds and catch hint (the game shows its name, level and HP). */
-    val compact get() = !side
+/** A card's width, a big button's height and the gap between buttons, em (the desktop's SLOT_*_EM). */
+private const val SLOT_CARD_EM = 12f
+private const val SLOT_BUTTON_EM = 2.1f
+private const val SLOT_GAP_EM = 0.4f
+
+/** The em of the cards on a [sw] x [sh] screen (dp): the desktop's card_em. */
+fun battleCardsEm(sw: Float, sh: Float) = minOf(sw / 50f, sh / 31f).coerceAtLeast(8f)
+
+/** The place a card let go with its middle at ([x], [y]) goes to: the top or bottom half, the left, middle or right third
+ * (battle_cards_slot_at). */
+fun battleSlotAt(sw: Float, sh: Float, x: Float, y: Float): com.pokedaisy.app.companion.BtSlot {
+    val col = if (x < sw / 3f) 0 else if (x < 2 * sw / 3f) 1 else 2
+    return com.pokedaisy.app.companion.BtSlot.entries[(if (y < sh / 2f) 0 else 3) + col]
 }
 
-fun battleCardsPlace(sw: Float, sh: Float, game: Rect): BattleCardsPlace {
-    val em = minOf(sw / 50f, sh / 31f).coerceAtLeast(11f)
-    val pad = 0.8f * em
-    val left = game.left
-    val right = sw - game.right
-    val bar = minOf(left, right)
-    return if (bar - 2 * pad >= 8 * em) {
-        val w = minOf(bar - 2 * pad, 12 * em)
-        val y = maxOf(pad, game.top + game.height * 0.22f)
-        BattleCardsPlace(em, (left - w) / 2, game.right + (right - w) / 2, y, y, w, true)
-    } else {
-        // Over the game, clear of its own boxes: the foe's card under the foe's box (two in a double) and above the
-        // text box, the moves' card in the top right corner above your box.
-        val w = 9.5f * em
-        BattleCardsPlace(em, pad, sw - pad - w, maxOf(pad, game.top + game.height * 0.40f), maxOf(pad, game.top + game.height * 0.02f), w, false)
-    }
+/** Whether [card] has something to show (battle_cards_slots' show[]). */
+fun battleCardShown(info: BattleCardInfo, card: com.pokedaisy.app.companion.BtCard) = when (card) {
+    com.pokedaisy.app.companion.BtCard.FOE, com.pokedaisy.app.companion.BtCard.COMMANDS -> info.foe.isNotEmpty()
+    com.pokedaisy.app.companion.BtCard.SIDE -> info.you.isNotEmpty()
+    com.pokedaisy.app.companion.BtCard.MOVES -> info.moves.isNotEmpty()
 }
 
 @Composable
-fun LookBattleCards(
+fun LookBattleSlots(
     look: RopeLook, dark: Boolean, info: BattleCardInfo,
-    /** The game's own picture, in this view's pixels; null = the whole view. */
-    gamePx: Rect?,
-    showMoves: Boolean = true,
-    onHide: () -> Unit,
+    /** The places ([com.pokedaisy.app.companion.BtCards]'s value). */
+    cards: Int,
+    /** FIGHT / BAG / PARTY / RUN pressed (0..3); null: the cards are only to read. */
+    onAction: ((Int) -> Unit)?,
+    /** A move pressed (0..3). */
+    onMove: ((Int) -> Unit)?,
+    /** A card dropped on another place. */
+    onPut: (com.pokedaisy.app.companion.BtCard, com.pokedaisy.app.companion.BtSlot) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val density = LocalDensity.current.density
         val sw = maxWidth.value
         val sh = maxHeight.value
-        val game = gamePx?.let { Rect(it.left / density, it.top / density, it.right / density, it.bottom / density) }
-            ?: Rect(0f, 0f, sw, sh)
-        val p = battleCardsPlace(sw, sh, game)
-        val t = LookTheme(lookColors(look, dark), rememberLookFont(look), p.em.dp)
-        val tap = remember { MutableInteractionSource() }
-        val hide = Modifier.clickable(tap, null, onClick = onHide)
-        if (!p.compact || info.kinds.isNotEmpty() || info.hint.isNotEmpty())
-            FoeCard(t, info, p.compact, Modifier.offset(p.x0.dp, p.y0.dp).width(p.w.dp).then(hide))
-        if (showMoves && info.moves.isNotEmpty()) MovesCard(t, info, Modifier.offset(p.x1.dp, p.y1.dp).width(p.w.dp).then(hide))
+        val em = battleCardsEm(sw, sh)
+        val pad = 0.8f * em
+        val w = minOf(SLOT_CARD_EM * em, (sw - 4 * pad) / 3f)
+        val t = LookTheme(lookColors(look, dark), rememberLookFont(look), em.dp)
+        val density = LocalDensity.current.density
+        for (card in com.pokedaisy.app.companion.BtCard.entries.filter { battleCardShown(info, it) }) androidx.compose.runtime.key(card) {
+            val slot = com.pokedaisy.app.companion.BtCards.slotOf(cards, card)
+            val align = when (slot) {
+                com.pokedaisy.app.companion.BtSlot.TOP_LEFT -> Alignment.TopStart
+                com.pokedaisy.app.companion.BtSlot.TOP_MIDDLE -> Alignment.TopCenter
+                com.pokedaisy.app.companion.BtSlot.TOP_RIGHT -> Alignment.TopEnd
+                com.pokedaisy.app.companion.BtSlot.BOTTOM_LEFT -> Alignment.BottomStart
+                com.pokedaisy.app.companion.BtSlot.BOTTOM_MIDDLE -> Alignment.BottomCenter
+                com.pokedaisy.app.companion.BtSlot.BOTTOM_RIGHT -> Alignment.BottomEnd
+            }
+            // Dragged: drawn where the finger has it, dropped on the place its middle is over.
+            val drag = remember(card, slot) { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+            val middle = remember(card, slot) { floatArrayOf(0f, 0f) }
+            val modifier = Modifier.align(alignment = align).padding(pad.dp).width(w.dp)
+                .onPlaced { c ->
+                    val p = c.positionInParent()
+                    middle[0] = (p.x + c.size.width / 2f) / density
+                    middle[1] = (p.y + c.size.height / 2f) / density
+                }
+                .graphicsLayer { translationX = drag.value.x; translationY = drag.value.y }
+                .pointerInput(card, slot) {
+                    detectDragGestures(
+                        onDragStart = { drag.value = androidx.compose.ui.geometry.Offset.Zero },
+                        onDragCancel = { drag.value = androidx.compose.ui.geometry.Offset.Zero },
+                        onDragEnd = {
+                            val to = battleSlotAt(sw, sh, middle[0] + drag.value.x / density, middle[1] + drag.value.y / density)
+                            drag.value = androidx.compose.ui.geometry.Offset.Zero
+                            if (to != slot) onPut(card, to)
+                        },
+                        onDrag = { change, by -> change.consume(); drag.value += by },
+                    )
+                }
+            when (card) {
+                com.pokedaisy.app.companion.BtCard.FOE -> FoeCard(t, info, false, modifier)
+                com.pokedaisy.app.companion.BtCard.SIDE -> SideCard(t, info, modifier)
+                com.pokedaisy.app.companion.BtCard.COMMANDS -> GridCard(
+                    t, modifier,
+                    listOf(tk("FIGHT"), tk("BAG"), tk("PARTY"), tk("RUN")).map { com.pokedaisy.app.companion.i18n.tr(it) to "" },
+                    primary = 0,
+                    off = { it == 3 && info.trainer },
+                    onPress = onAction,
+                )
+                com.pokedaisy.app.companion.BtCard.MOVES -> GridCard(
+                    t, modifier, info.moves.map { (name, pct) -> name to battleCardWord(pct) }, primary = -1,
+                    strong = { info.moves.getOrNull(it)?.second?.let { p -> p >= 200 } == true },
+                    onPress = onMove,
+                )
+            }
+        }
+    }
+}
+
+/** Your side: your battler's name and level over its HP rope. */
+@Composable
+private fun SideCard(t: LookTheme, info: BattleCardInfo, modifier: Modifier) {
+    LookCard(t, modifier) {
+        Column(Modifier.fillMaxWidth().padding(t.em * 0.7f), verticalArrangement = Arrangement.spacedBy(t.em * 0.35f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LookText(t, info.you, 0.82f, Modifier.weight(1f), bold = true)
+                if (info.youLevel > 0) LookText(t, "Lv ${info.youLevel}", 0.62f, color = t.c.muted)
+            }
+            if (info.youMaxHp > 0) Rope(t, info.youHp.toFloat() / info.youMaxHp, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** Two by two buttons (FIGHT / BAG / PARTY / RUN, or the moves with their tags); [onPress] null: only to read. */
+@Composable
+private fun GridCard(
+    t: LookTheme, modifier: Modifier, items: List<Pair<String, String>>, primary: Int,
+    off: (Int) -> Boolean = { false }, strong: (Int) -> Boolean = { false }, onPress: ((Int) -> Unit)?,
+) {
+    LookCard(t, modifier) {
+        Column(Modifier.fillMaxWidth().padding(t.em * 0.7f), verticalArrangement = Arrangement.spacedBy(t.em * SLOT_GAP_EM)) {
+            for (row in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(t.em * SLOT_GAP_EM)) {
+                for (col in 0 until 2) {
+                    val k = row * 2 + col
+                    val item = items.getOrNull(k)
+                    if (item == null) {
+                        Spacer(Modifier.weight(1f).height(t.em * SLOT_BUTTON_EM))
+                        continue
+                    }
+                    val shape = RoundedCornerShape(if (t.c.look == RopeLook.HANDHELD) t.em * 0.3f else t.em * SLOT_BUTTON_EM / 2)
+                    val hot = k == primary
+                    val dim = off(k)
+                    val tap = remember { MutableInteractionSource() }
+                    Box(
+                        Modifier.weight(1f).height(t.em * SLOT_BUTTON_EM).clip(shape).background(if (hot) t.c.accent else t.c.sel)
+                            .border(maxOf(1f, t.em.value * t.c.edgeW).dp, t.c.edge, shape)
+                            .then(if (onPress != null && !dim) Modifier.clickable(tap, null) { onPress(k) } else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LookText(t, item.first, 0.72f, color = if (hot) t.c.onAccent else t.c.onSel, bold = true, alpha = if (dim) 0.45f else 1f)
+                        if (item.second.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).offset(y = -t.em * 0.45f)) {
+                            CardTag(t, item.second, if (strong(k)) t.c.accent else t.c.ink, if (strong(k)) t.c.onAccent else t.c.card)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

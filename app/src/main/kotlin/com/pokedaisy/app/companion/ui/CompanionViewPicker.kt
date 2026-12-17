@@ -200,3 +200,32 @@ private val MENU_TAB = Color(0xFF3CB060)
 private val GLASS_FRAME = Color(0xCCFFFFFF)
 private val GLASS_FILL = Color(0x99D8F0DC)
 private val CARD = Color(0xF0FFFFFF)
+
+/**
+ * R3 held (DISPLAY LAYOUT, [com.pokedaisy.app.companion.R3]): BATTLE's looks in a battle, OVERWORLD's off one, over the
+ * game; [onPick] with the index tapped (then it closes). [items] are each look's name and what it does.
+ */
+@Composable
+fun LayoutPickList(title: String, items: List<Pair<String, String>>, current: Int, m: GbaTextMetrics, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    OptionOverlay(onDismiss, Modifier.widthIn(max = 560.dp)) {
+        var focusedRow by remember { mutableStateOf(-1) }
+        val rowH = m.lineHeight + subtitleMetrics(m).lineHeight + m.u * 12
+        Column {
+            OptionTitleWindow(title, m, onBack = onDismiss)
+            Spacer(Modifier.height(m.u * 4))
+            OptionListWindow(m, Modifier.fillMaxWidth()) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    items.forEachIndexed { i, (label, subtitle) ->
+                        val on = i == current
+                        OptionLine(
+                            label, if (on) "◀" else null, selected = on && (focusedRow < 0 || focusedRow == i), m,
+                            height = rowH, labelWeight = 0.88f, divider = true, subtitle = subtitle,
+                            onFocus = { focusedRow = i },
+                        ) { onPick(i) }
+                    }
+                    OptionLine(tk("CANCEL"), null, selected = false, m, onFocus = { focusedRow = items.size }, onClick = onDismiss)
+                }
+            }
+        }
+    }
+}

@@ -17,6 +17,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.pokedaisy.app.companion.BtDetail
 import com.pokedaisy.app.companion.OwDetail
 import com.pokedaisy.app.companion.OwSide
 import com.pokedaisy.app.companion.data.GuideRomSource
@@ -60,6 +63,9 @@ fun CompanionWingPane(
     details: List<OwDetail>? = null,
     /** A detail dragged across toward the other wing: it stays there. */
     onMove: (OwDetail, OwSide) -> Unit = { _, _ -> },
+    /** BATTLE WINGS in a battle: this wing's details, top to bottom (null: the party, or the battle, as before). */
+    battleDetails: List<BtDetail>? = null,
+    onBattleMove: (BtDetail, OwSide) -> Unit = { _, _ -> },
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val outer = LocalDensity.current
@@ -69,7 +75,9 @@ fun CompanionWingPane(
         val game = snapshot.game
         if (game != null && !strip) GameBackdrop(game)
         CompositionLocalProvider(LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale)) {
-            if (details != null && (pane == WingPane.LEFT || pane == WingPane.RIGHT)) {
+            if (battleDetails != null && snapshot.inBattle && (pane == WingPane.LEFT || pane == WingPane.RIGHT)) {
+                BtWing(battleDetails, snapshot, if (pane == WingPane.LEFT) OwSide.RIGHT else OwSide.LEFT, onOpen, onBattleMove)
+            } else if (details != null && (pane == WingPane.LEFT || pane == WingPane.RIGHT)) {
                 OwWing(details, snapshot, if (pane == WingPane.LEFT) OwSide.RIGHT else OwSide.LEFT, onOpen, onMove)
             } else when (pane) {
                 WingPane.LEFT -> WingParty(snapshot.party, onOpen)
@@ -136,6 +144,133 @@ private fun OwWing(details: List<OwDetail>, snapshot: SnapshotView, other: OwSid
     }
 }
 
+/**
+ * BATTLE WINGS: one wing's details, as the desktop's pd_ui_bt_wing stacks them, each under its name: the foe, your
+ * moves, your side, the party's HP, whether you have the foe (CAUGHT) and the field (who moves first). Dragging a detail
+ * toward the game moves it to the other wing and keeps it there; the wing scrolls when they don't all fit.
+ */
+@Composable
+private fun BtWing(details: List<BtDetail>, snapshot: SnapshotView, other: OwSide, onOpen: () -> Unit, onMove: (BtDetail, OwSide) -> Unit) {
+    val m = rememberGbaTextMetrics(1f)
+    val u = m.u
+    val toward = if (other == OwSide.RIGHT) 1f else -1f
+    val info = battleCardInfo(snapshot)
+    val foe = snapshot.battleOpponent.firstOrNull()?.takeIf { it.species > 0 }
+    val you = snapshot.battlePlayer.firstOrNull()?.takeIf { it.species > 0 }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(u * 4).soundClickable(onClick = onOpen),
+        verticalArrangement = Arrangement.spacedBy(u * 3),
+    ) {
+        for (d in details) {
+            val body = btBody(d, snapshot, info, foe, you) ?: continue
+            OptionListWindow(m, Modifier.fillMaxWidth().dragAcross(d, toward) { onMove(d, other) }) {
+                Column(Modifier.padding(u * 4), verticalArrangement = Arrangement.spacedBy(u * 2)) {
+                    GbaText(tr(d.label), OptionColors.value, OptionColors.valueShadow, m)
+                    body()
+                }
+            }
+        }
+    }
+}
+
+/** The speed a battler has now (the desktop's battle_speed): its stage on it, a quarter when paralysed; -1 unknown. */
+fun battleSpeed(b: MonView?): Int {
+    val stats = b?.battleStats ?: return -1
+    var v = stats.getOrNull(2)?.takeIf { it > 0 } ?: return -1
+    val st = b.statStages?.getOrNull(2) ?: 0
+    v = if (st >= 0) v * (2 + st) / 2 else v * 2 / (2 - st)
+    if (b.status == "PAR") v /= 4
+    return v
+}
+
+/** Who moves first, the desktop's draw_speed line (null: a speed isn't known). */
+fun speedLine(you: MonView?, foe: MonView?): String? {
+    val a = battleSpeed(you)
+    val b = battleSpeed(foe)
+    if (a < 0 || b < 0) return null
+    return tr(if (a > b) "YOU MOVE FIRST" else if (a < b) "FOE MOVES FIRST" else "SPEED TIE") + "  $a/$b"
+}
+
+/** A detail's lines under its name (null: nothing to show now, so it's left out). */
+private fun btBody(
+    d: BtDetail, snapshot: SnapshotView, info: com.pokedaisy.app.companion.ui.look.BattleCardInfo?, foe: MonView?, you: MonView?,
+): (@Composable () -> Unit)? = when (d) {
+    BtDetail.FOE -> {
+        {
+            val m = rememberGbaTextMetrics(1f)
+            val u = m.u
+            if (info == null) GbaText(tr("NO FOE ON THE FIELD"), OptionColors.muted, OptionColors.mutedShadow, m)
+            else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GbaText(info.foe, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f))
+                    if (info.level > 0) GbaText("${info.level}", OptionColors.muted, OptionColors.mutedShadow, m)
+                }
+                if (info.maxHp > 0) HudHpBar(info.hp, info.maxHp, Modifier.fillMaxWidth().height(u * 5))
+                if (info.kinds.isNotEmpty()) GbaText(info.kinds.joinToString(" / "), OptionColors.fieldMove, OptionColors.fieldMoveShadow, m)
+            }
+        }
+    }
+    BtDetail.MOVES -> info?.moves?.takeIf { it.isNotEmpty() }?.let { moves ->
+        {
+            val m = rememberGbaTextMetrics(1f)
+            val u = m.u
+            moves.forEach { (name, pct) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GbaText(name, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f))
+                    val word = battleCardWord(pct)
+                    if (word.isNotEmpty()) {
+                        Spacer(Modifier.width(u * 3))
+                        val strong = pct >= 200
+                        GbaText(word, if (strong) OptionColors.value else OptionColors.muted, if (strong) OptionColors.valueShadow else OptionColors.mutedShadow, m)
+                    }
+                }
+            }
+        }
+    }
+    BtDetail.SIDE -> you?.let { mon ->
+        {
+            val m = rememberGbaTextMetrics(1f)
+            val u = m.u
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GbaText(com.pokedaisy.app.companion.ui.look.nameCase(mon.shownName), OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f))
+                if (mon.level > 0) GbaText("${mon.level}", OptionColors.muted, OptionColors.mutedShadow, m)
+            }
+            if (mon.maxHp > 0) HudHpBar(mon.hp, mon.maxHp, Modifier.fillMaxWidth().height(u * 5))
+            speedLine(mon, foe)?.let { GbaText(it, OptionColors.muted, OptionColors.mutedShadow, m, maxLines = 2) }
+        }
+    }
+    BtDetail.PARTY_HP -> snapshot.party.filter { !it.isEgg }.takeIf { it.isNotEmpty() }?.let { party ->
+        {
+            val m = rememberGbaTextMetrics(1f)
+            val u = m.u
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+                party.take(6).forEach { HudHpBar(it.hp, it.maxHp, Modifier.weight(1f).height(u * 5)) }
+            }
+        }
+    }
+    BtDetail.CAUGHT -> {
+        val dex = snapshot.pokedex
+        val have = if (foe == null || dex == null) null
+        else com.pokedaisy.app.companion.data.PokedexSource.nationalOf(dex.tables, foe.species) in dex.caught
+        val hint = info?.hint.orEmpty()
+        if (have == null && hint.isEmpty()) null else {
+            {
+                val m = rememberGbaTextMetrics(1f)
+                if (have != null) GbaText(tr(if (have) "CAUGHT" else "NOT CAUGHT"), if (have) OptionColors.value else OptionColors.muted, if (have) OptionColors.valueShadow else OptionColors.mutedShadow, m)
+                if (hint.isNotEmpty()) GbaText(hint, OptionColors.label, OptionColors.labelShadow, m, maxLines = 2)
+            }
+        }
+    }
+    BtDetail.FIELD -> if (foe == null) null else {
+        {
+            val m = rememberGbaTextMetrics(1f)
+            val line = speedLine(you, foe)
+            if (line != null) GbaText(line, OptionColors.label, OptionColors.labelShadow, m, maxLines = 2)
+            else GbaText(tr("NOTHING ON THE FIELD"), OptionColors.muted, OptionColors.mutedShadow, m)
+        }
+    }
+}
+
 /** A detail's line in the wing (null: nothing to say now, so it's left out): the steps left, the kinds here, the bag's
  * items, the PC's count, the money, the badges and time played. */
 @Composable
@@ -159,16 +294,22 @@ private fun owFact(d: OwDetail, snapshot: SnapshotView): String? {
 
 /**
  * DS LAYOUT's companion panels (TOUCH IN WING, WINGS; DsWingsView places them), as the desktop's: [index] 0 the party,
- * 1 the trainer's facts (the place, money, badges, the dex, the time played), over the game's backdrop.
+ * 1 the trainer's facts, or in a battle with BATTLE WINGS the battle's details (the place, money, badges, the dex, the time played), over the game's backdrop.
  */
 @Composable
-fun DsWingPanel(index: Int, snapshot: SnapshotView, onOpen: () -> Unit) {
+fun DsWingPanel(
+    index: Int, snapshot: SnapshotView, onOpen: () -> Unit,
+    /** BATTLE WINGS in a battle: this panel's share of the battle's details (null: the party, or the trainer). */
+    battleDetails: List<BtDetail>? = null,
+    onBattleMove: (BtDetail, OwSide) -> Unit = { _, _ -> },
+) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val outer = LocalDensity.current
         val d = minOf(outer.density, constraints.maxWidth / WING_MIN_DP)
         snapshot.game?.let { GameBackdrop(it) }
         CompositionLocalProvider(LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale)) {
-            if (index == 0) WingParty(snapshot.party, onOpen) else WingFacts(snapshot, onOpen)
+            if (battleDetails != null) BtWing(battleDetails, snapshot, if (index == 0) OwSide.RIGHT else OwSide.LEFT, onOpen, onBattleMove)
+            else if (index == 0) WingParty(snapshot.party, onOpen) else WingFacts(snapshot, onOpen)
         }
     }
 }

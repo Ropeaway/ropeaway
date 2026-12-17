@@ -19,7 +19,7 @@ import com.pokedaisy.app.companion.ui.LocalClickSound
 import com.pokedaisy.app.companion.ui.WingPane
 
 /**
- * COMPANION VIEW's wings on one screen held sideways (BATTLE WINGS in a battle, WINGS all the time): the game at a
+ * The wings on one screen held sideways (BATTLE's BATTLE WINGS in a battle, OVERWORLD's WINGS off one): the game at a
  * whole-number scale in the middle ([CompanionViewLayout], the desktop's view_layout.c), the party in the left wing, the
  * battle or the map in the right one, and a line of facts above and below the game where the rows there are worth it.
  * The game's view gets margins for its place ([GameStageLayout] fits it there); a change of layout (a battle starting)
@@ -56,6 +56,7 @@ class CompanionWings(
     private var stretch = false
     private var wingRoom = com.pokedaisy.app.companion.WingRoom.AUTO
     private var overworld: com.pokedaisy.app.companion.Overworld? = null
+    private var battleLook: com.pokedaisy.app.companion.Battle? = null
     private var frameW = 240
     private var frameH = 160
 
@@ -85,10 +86,13 @@ class CompanionWings(
         view: CompanionView, battle: Boolean, companionOpen: Boolean, frameW: Int, frameH: Int,
         stretch: Boolean, wingRoom: com.pokedaisy.app.companion.WingRoom,
         overworld: com.pokedaisy.app.companion.Overworld? = null, animate: Boolean = true,
+        battleLook: com.pokedaisy.app.companion.Battle? = null,
     ) {
         if (view == this.view && battle == this.battle && companionOpen == this.companionOpen && frameW == this.frameW &&
-            frameH == this.frameH && stretch == this.stretch && wingRoom == this.wingRoom && overworld == this.overworld) return
+            frameH == this.frameH && stretch == this.stretch && wingRoom == this.wingRoom && overworld == this.overworld &&
+            battleLook == this.battleLook) return
         this.overworld = overworld
+        this.battleLook = battleLook
         this.view = view
         this.battle = battle
         this.companionOpen = companionOpen
@@ -105,7 +109,7 @@ class CompanionWings(
         val w = root.width
         val h = root.height
         if (w <= 0 || h <= 0) return null
-        return CompanionViewLayout.layout(view, ViewState(w, h, frameW, frameH, open, battle, wingRoom = wingRoom, stretch = stretch, overworld = overworld))
+        return CompanionViewLayout.layout(view, ViewState(w, h, frameW, frameH, open, battle, wingRoom = wingRoom, stretch = stretch, overworld = overworld, battleLook = battleLook))
     }
 
     /** The FIELD HUD may show over the game: false while the wings are up (they show the party already). */

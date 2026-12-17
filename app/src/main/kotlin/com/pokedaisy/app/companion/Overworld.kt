@@ -99,36 +99,57 @@ object OwSplit {
     fun anyPinned(details: Int, sides: Int) = OwDetail.entries.any { details and it.bit != 0 && sideOf(sides, it) != OwSide.AUTO }
 
     fun split(details: Int, sides: Int): Split {
-        val on = OwDetail.entries.filter { details and it.bit != 0 }
-        val at = HashMap<OwDetail, OwSide>()
+        val (l, r) = WingsSplit.split(OwDetail.entries.map { it.weight }, details, sides)
+        val left = l.map { OwDetail.entries[it] }
+        val right = r.map { OwDetail.entries[it] }
+        return Split(left, right, left.sumOf { it.weight }, right.sumOf { it.weight })
+    }
+}
+
+/**
+ * The wings' balance for any list of details (the desktop's pd_wings_split, which OVERWORLD and BATTLE share; a port of
+ * the design's splitWings): the heaviest first onto the lighter side, an even split going left; then the pins win, and
+ * only the fewest, smallest moves even the sides out again. [weights] by detail index, [details] a bit each, [sides] two
+ * bits each ([OwSide.ordinal]). Returns the indexes on the left and on the right, in list order.
+ */
+object WingsSplit {
+    fun sideOf(sides: Int, d: Int): OwSide = when (sides shr (2 * d) and 3) {
+        1 -> OwSide.LEFT
+        2 -> OwSide.RIGHT
+        else -> OwSide.AUTO
+    }
+
+    fun split(weights: List<Int>, details: Int, sides: Int): Pair<List<Int>, List<Int>> {
+        val on = weights.indices.filter { details and (1 shl it) != 0 }
+        val at = HashMap<Int, OwSide>()
         var hl = 0
         var hr = 0
         // sortedByDescending is stable: equal weights keep the list's order.
-        for (d in on.sortedByDescending { it.weight }) {
+        for (d in on.sortedByDescending { weights[it] }) {
             if (hl <= hr) {
                 at[d] = OwSide.LEFT
-                hl += d.weight
+                hl += weights[d]
             } else {
                 at[d] = OwSide.RIGHT
-                hr += d.weight
+                hr += weights[d]
             }
         }
         for (d in on) sideOf(sides, d).takeIf { it != OwSide.AUTO }?.let { at[d] = it }
-        fun weight(side: OwSide) = on.filter { at[it] == side }.sumOf { it.weight }
+        fun weight(side: OwSide) = on.filter { at[it] == side }.sumOf { weights[it] }
         repeat(on.size) {
             val wl = weight(OwSide.LEFT)
             val wr = weight(OwSide.RIGHT)
             val heavy = if (wl > wr) OwSide.LEFT else OwSide.RIGHT
             val diff = if (wl > wr) wl - wr else wr - wl
-            var pick: OwDetail? = null
+            var pick: Int? = null
             for (d in on) {
                 if (sideOf(sides, d) != OwSide.AUTO || at[d] != heavy) continue
-                if (2 * d.weight > diff) continue // moving it would only tip the other way further
-                if (pick == null || d.weight < pick.weight) pick = d
+                if (2 * weights[d] > diff) continue // moving it would only tip the other way further
+                if (pick == null || weights[d] < weights[pick]) pick = d
             }
             val p = pick ?: return@repeat
             at[p] = if (heavy == OwSide.LEFT) OwSide.RIGHT else OwSide.LEFT
         }
-        return Split(on.filter { at[it] == OwSide.LEFT }, on.filter { at[it] == OwSide.RIGHT }, weight(OwSide.LEFT), weight(OwSide.RIGHT))
+        return on.filter { at[it] == OwSide.LEFT } to on.filter { at[it] == OwSide.RIGHT }
     }
 }
