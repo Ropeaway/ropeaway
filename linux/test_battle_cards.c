@@ -52,7 +52,7 @@ int main(void) {
     struct ukit *u = uk_open(r);
     assert(u);
     struct view_state st = {W, H, 240, 160, false, true, false, VIEW_WING_ROOM_GAME_FIRST, false, false,
-                            VIEW_OPENS_OVERLAY, false};
+                            VIEW_OPENS_OVERLAY, false, false, 0};
     struct view_layout l;
     view_layout(POCKET_VIEW_FULL_SCREEN, &st, &l);
     assert(l.cards);
