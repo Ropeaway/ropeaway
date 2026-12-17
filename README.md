@@ -1052,6 +1052,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
   the game aside and shrinks it to a whole size, and takes your buttons while open (lock it with its tab to give them
   back). `OVERLAY` is the old `WINDOW`; `SIDE PANEL`, `GLASS DRAWER` and `STEP BACK` moved there once, and
   `COMPANION VIEW`'s `WINDOW` is now `GAME ONLY`.
+- **OVERWORLD** on the desktop host: what shows while you walk, picked from drawn choices and kept per console and
+  game by `LAYOUT FOR`: `GAME ONLY`, `SINGLE SCREEN WITH DETAILS` (the default, the HUD as before), `WINGS` (the game
+  at its biggest whole size, the details in wings on both sides) and `BOTH SCREENS` (DS games). Its `DETAILS` page
+  turns each detail on or off (`PARTY`, `MINIMAP`, `REPEL STEPS`, `WILD HERE`, `BAG`, `PC BOX`, and the new `MONEY`
+  and `TRAINER CARD`, also in the HUD). The wings share the details by weight, the party heaviest; drag one to the
+  other wing (or press Left or Right on its row) to keep it there, and `BALANCE ALL AUTOMATICALLY` lets them all go.
+  Battles keep `COMPANION VIEW`'s look.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `GAME ONLY`, `WINGS` and `FULL SCREEN`: the game stays full screen in a battle and two cards in the look come up over its
   edges (or in the side bars when they're wide enough), the foe's (name, level, HP rope, kinds, a wild one's catch
   chance) and your moves' (`Strong`, `Weak` or `No effect` against it). `R3` puts them away for that battle.
