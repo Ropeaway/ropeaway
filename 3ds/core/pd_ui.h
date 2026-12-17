@@ -15,6 +15,7 @@
 
 #include "pd_canvas.h"
 #include "pd_game.h"
+#include "pd_overworld.h"
 #include "pd_snapshot.h"
 
 struct pd_pmd_state;
@@ -255,6 +256,13 @@ struct pd_settings {
     int opensAs;
     bool panelGlass;
     bool opensMoved;
+    // OVERWORLD (pd_overworld.h, kept at LAYOUT FOR's levels too): the look while walking, the details shown (a bit
+    // per enum pd_ow_detail) and the wings' pins (two bits a detail), and whether HUD / COMPANION VIEW moved over once.
+    // The HUD's switch and its PARTY, MINIMAP, REPEL STEPS, PC, BAG and WILD parts follow it (pd_ow_to_hud).
+    int overworld;
+    int owDetails;
+    int owSides;
+    bool owMoved;
     bool updateCheck; // hosts with hasUpdateCheck: look for a newer release at start
     int language;     // hosts with hasLanguage: LANGUAGE, PD_LANG_AUTO or an enum pd_lang (pd_tr.h)
     int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ / PRESET) ...
@@ -342,6 +350,13 @@ const char* pd_opens_as_name(int opens);
 // SIDE PANEL, RIGHT, and GLASS DRAWER and STEP BACK become that side panel's looks (GLASS, and the game stepping back,
 // which the side panel does anyway). The view left is a listed one; *opens is changed only from AUTO.
 void pd_opens_move(int* view, int* opens, bool* glass);
+// OVERWORLD from before it: WINGS from COMPANION VIEW's WINGS, else the HUD's switch (SINGLE SCREEN WITH DETAILS or
+// GAME ONLY), and the details from the HUD's parts.
+void pd_overworld_move(struct pd_settings* s);
+// The HUD as OVERWORLD has it: on with SINGLE SCREEN WITH DETAILS (or BOTH SCREENS), and its detail parts as the
+// details; and back (the HUD page's switch and parts change OVERWORLD).
+void pd_ow_to_hud(struct pd_settings* s);
+void pd_ow_from_hud(struct pd_settings* s);
 
 enum pd_button { PD_BTN_X, PD_BTN_Y, PD_BTN_L2, PD_BTN_R2, PD_BTN_NONE, PD_BUTTONS };
 
@@ -391,8 +406,12 @@ static inline int PD_HOME_SHORTCUTS(const struct pd_settings* s) {
 
 // The HUD's parts (the app's FieldHudPart, in its order) and SETTINGS > HUD's LAYOUT / LOOK / SIZE
 // (FieldHudSettings.kt). The buttons (PC, BAG, WILD) are reached with the HUD hotkey on a host without touch.
+// MONEY and TRAINER CARD came with OVERWORLD's details (stored bits: append only).
 enum pd_hud_part { PD_HUD_PARTY, PD_HUD_MAP, PD_HUD_BALLS, PD_HUD_REPEL, PD_HUD_PC, PD_HUD_BAG, PD_HUD_WILD, PD_HUD_HUNT,
-                   PD_HUD_PARTS };
+                   PD_HUD_MONEY, PD_HUD_CARD, PD_HUD_PARTS };
+// The HUD part that shows an OVERWORLD detail (-1: none), and the detail a part shows (-1: BALLS, SHINY HUNT).
+int pd_hud_part_of_detail(int detail);
+int pd_ow_detail_of_hud_part(int part);
 enum pd_hud_layout { PD_HUD_CORNERS, PD_HUD_CORNERS_2, PD_HUD_RAILS, PD_HUD_DOCK, PD_HUD_LAYOUTS };
 enum pd_hud_look { PD_HUD_GLASS, PD_HUD_WHITE_GLASS, PD_HUD_WINDOW, PD_HUD_LOOKS };
 enum pd_hud_size { PD_HUD_SMALL, PD_HUD_NORMAL, PD_HUD_LARGE, PD_HUD_SIZES };
@@ -505,6 +524,13 @@ struct pd_host_info {
     bool opensSecond;
     const struct pd_layout_option* opensLayouts;
     int opensLayoutCount;
+    // Optional: OVERWORLD's rows (settings.overworld, owDetails and owSides, kept at LAYOUT FOR's levels too): whether
+    // the game has two screens (BOTH SCREENS is offered only then) and the drawn picker's options, one per look in
+    // order (NULL: a list).
+    bool hasOverworld;
+    bool owTwoScreens;
+    const struct pd_layout_option* owLayouts;
+    int owLayoutCount;
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
     bool hasLanguage;      // Optional: LANGUAGE's row in APP (settings.language; the host calls pd_look_apply)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
@@ -642,6 +668,9 @@ enum pd_overlay {
     PD_OVERLAY_CONFIRM_SAFETY, // STATES' SAFETY NET: load the one picked (ui->actionSlot)?
     PD_OVERLAY_PICK_OPENS, // COMPANION OPENS AS' pick-list
     PD_OVERLAY_OPENS,      // COMPANION OPENS AS' drawn picker (host->opensLayouts)
+    PD_OVERLAY_PICK_OVERWORLD, // OVERWORLD's pick-list
+    PD_OVERLAY_OVERWORLD,      // OVERWORLD's drawn picker (host->owLayouts)
+    PD_OVERLAY_OW_DETAILS,     // OVERWORLD's DETAILS: each on or off, and which wing
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -959,6 +988,9 @@ struct pd_ui {
     int opensHostCount;
     int opensAuto;    // ... and its AUTO pick
     bool opensSecond; // ... and whether SECOND SCREEN is offered
+    const struct pd_layout_option* owHost; // ... and OVERWORLD's drawings
+    int owHostCount;
+    bool owTwoScreens; // ... and whether BOTH SCREENS is offered
     struct pd_layout_scopes* layoutScopes; // ... and LAYOUT FOR's levels (pd_host_info.layoutScopes)
     struct pd_settings* settings;
     enum pd_action action;

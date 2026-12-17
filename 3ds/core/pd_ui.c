@@ -170,7 +170,7 @@ int ui_more_tabs(const struct pd_ui* ui, const struct pd_game* g, enum pd_tab ou
 
 const char* pd_hud_part_name(int part) {
     static const char* const NAMES[PD_HUD_PARTS] = { "PARTY", "MINIMAP", "POKé BALLS", "REPEL STEPS", "PC", "BAG",
-                                                     "WILD POKéMON", "SHINY HUNT" };
+                                                     "WILD POKéMON", "SHINY HUNT", "MONEY", "TRAINER CARD" };
     return part >= 0 && part < PD_HUD_PARTS ? NAMES[part] : "";
 }
 
@@ -203,13 +203,21 @@ void ui_toggle_act(struct pd_ui* ui, int i) {
         return;
     }
     if (ui->overlay == PD_OVERLAY_HUD) {
-        // HUD, then LAYOUT / LOOK / SIZE (each cycles on a press, FieldHud.kt's fieldHudRows), then the parts.
+        // HUD, then LAYOUT / LOOK / SIZE (each cycles on a press, FieldHud.kt's fieldHudRows), then the parts. The
+        // switch and the parts that are OVERWORLD's details change OVERWORLD, at LAYOUT FOR's level.
+        int parts[PD_HUD_PARTS], n = ui_hud_parts(ui, parts);
         if (i == 0) s->hud = !s->hud;
         else if (!s->hud) return;
         else if (i == 1) s->hudLayout = (s->hudLayout + 1) % PD_HUD_LAYOUTS;
         else if (i == 2) s->hudLook = (s->hudLook + 1) % PD_HUD_LOOKS;
         else if (i == 3) s->hudSize = (s->hudSize + 1) % PD_HUD_SIZES;
-        else if (i - 4 < PD_HUD_PARTS) s->hudHidden ^= 1 << (i - 4);
+        else if (i - 4 < n) s->hudHidden ^= 1 << parts[i - 4];
+        if (i == 0 || (i >= 4 && i - 4 < n && pd_ow_detail_of_hud_part(parts[i - 4]) >= 0)) {
+            int look = s->overworld, details = s->owDetails;
+            pd_ow_from_hud(s);
+            if (s->overworld != look) pd_ui_ow_pick(ui, PD_LAYOUT_OVERWORLD, s->overworld);
+            if (s->owDetails != details) pd_ui_ow_pick(ui, PD_LAYOUT_OW_DETAILS, s->owDetails);
+        }
         ui->action = PD_ACTION_SETTINGS_CHANGED;
         return;
     }
@@ -656,6 +664,11 @@ static void act(struct pd_ui* ui, int id) {
         }
         return;
     }
+    if (ui->overlay == PD_OVERLAY_OW_DETAILS) {
+        if (id >= HIT_OPTION && id < HIT_OPTION + PD_OW_DETAIL_COUNT + 1) ui_ow_details_act(ui, id - HIT_OPTION);
+        else if (id == HIT_NO || id == HIT_SCRIM) close_overlay(ui, PD_ACTION_NONE);
+        return;
+    }
     if (ui->overlay == PD_OVERLAY_SPOILERS) {
         // NO SPOILERS hides, SHOW EVERYTHING doesn't; a tap beside it lets it go by (asked again on a later run).
         if (id == HIT_YES || id == HIT_NO) pd_spoil_set(id == HIT_YES);
@@ -700,6 +713,9 @@ static void act(struct pd_ui* ui, int id) {
                 pd_ui_view_pick(ui, pd_views_listed[i]); // at LAYOUT FOR's level
             if ((ui->overlay == PD_OVERLAY_PICK_OPENS || ui->overlay == PD_OVERLAY_OPENS) && i < pd_ui_opens_count(ui))
                 pd_ui_opens_pick(ui, i);
+            if ((ui->overlay == PD_OVERLAY_PICK_OVERWORLD || ui->overlay == PD_OVERLAY_OVERWORLD) &&
+                pd_overworld_offered(i, ui->owTwoScreens))
+                pd_ui_ow_pick(ui, PD_LAYOUT_OVERWORLD, i);
             close_overlay(ui, PD_ACTION_SETTINGS_CHANGED);
         } else if (id == HIT_YES) {
             enum pd_action a = ui->overlay == PD_OVERLAY_CONFIRM_SAVE ? PD_ACTION_SAVE_STATE
@@ -879,6 +895,14 @@ static void act(struct pd_ui* ui, int id) {
     } else if (id == HIT_SETTING + SETTING_OPENS_FOLLOW) {
         pd_ui_opens_pick(ui, PD_LAYOUT_FOLLOWS);
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_OVERWORLD) {
+        int n = ui->owTwoScreens ? PD_OVERWORLDS : PD_OW_BOTH;
+        ui->overlay = ui->owHost && ui->owHostCount >= n ? PD_OVERLAY_OVERWORLD : PD_OVERLAY_PICK_OVERWORLD;
+    } else if (id == HIT_SETTING + SETTING_OW_FOLLOW) {
+        pd_ui_ow_pick(ui, PD_LAYOUT_OVERWORLD, PD_LAYOUT_FOLLOWS);
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_OW_DETAILS) {
+        ui->overlay = PD_OVERLAY_OW_DETAILS;
     } else if (id == HIT_SETTING + SETTING_PANEL_LOOK) {
         ui->settings->panelGlass = !ui->settings->panelGlass;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
@@ -1136,6 +1160,10 @@ void pd_ui_next_tab(struct pd_ui* ui, int dir) {
 }
 
 void pd_ui_focus_move(struct pd_ui* ui, int direction) {
+    // OVERWORLD's DETAILS: LEFT / RIGHT moves the focused detail to that wing (kept there).
+    if (ui->overlay == PD_OVERLAY_OW_DETAILS && direction >= 2 && ui->focusId >= HIT_OPTION &&
+        ui_ow_details_move(ui, ui->focusId - HIT_OPTION, direction == 2 ? -1 : 1))
+        return;
     int cur = focus_index(ui, ui->focusId);
     if (cur < 0) {
         focus_resolve(ui);

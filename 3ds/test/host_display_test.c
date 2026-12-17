@@ -195,6 +195,115 @@ static void test_screen_rows(void) {
         assert(has(&ui, HIT_SETTING + SETTING_GAME_TOUCH) == (kind == PD_SCREEN_NDS));
     }
 }
+// OVERWORLD (pd_overworld.h): the ids both apps share, the wings' balance (the mockup's splitWings, checked against it
+// over every set of details and every pin), the pins, the scope keys, the one-time move from the HUD and the HUD page.
+static void test_overworld(void) {
+    static const char* const looks[PD_OVERWORLDS] = {"game_only", "details", "wings", "both"};
+    static const char* const ids[PD_OW_DETAIL_COUNT] = {"party", "minimap", "repel", "wild", "bag", "pc", "money", "card"};
+    static const int weights[PD_OW_DETAIL_COUNT] = {5, 3, 1, 2, 1, 1, 1, 1};
+    for (int i = 0; i < PD_OVERWORLDS; i++) assert(!strcmp(pd_overworld_id(i), looks[i]));
+    for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) assert(!strcmp(pd_ow_detail_id(d), ids[d]) && pd_ow_weight(d) == weights[d]);
+    assert(!strcmp(pd_overworld_name(PD_OW_DETAILS), "SINGLE SCREEN WITH DETAILS") && !strcmp(pd_ow_detail_name(PD_OWD_CARD), "TRAINER CARD"));
+    assert(PD_OW_DEFAULT == PD_OW_DETAILS && !pd_overworld_offered(PD_OW_BOTH, false) && pd_overworld_offered(PD_OW_BOTH, true));
+    assert(pd_overworld_in_use(PD_OW_BOTH, false) == PD_OW_DETAILS && pd_overworld_in_use(PD_OW_WINGS, false) == PD_OW_WINGS);
+
+    // Party, minimap and repel: the party alone on the left, the rest on the right.
+    struct pd_ow_split sp;
+    int three = 1 << PD_OWD_PARTY | 1 << PD_OWD_MINIMAP | 1 << PD_OWD_REPEL;
+    pd_ow_split(three, 0, &sp);
+    assert(sp.nLeft == 1 && sp.left[0] == PD_OWD_PARTY && sp.nRight == 2 && sp.right[0] == PD_OWD_MINIMAP && sp.right[1] == PD_OWD_REPEL);
+    assert(sp.weightLeft == 5 && sp.weightRight == 4 && sp.side[PD_OWD_BAG] == PD_OW_AUTO);
+    // The party kept on the right: the others go left, smallest first, until the sides are as even as they get.
+    int sides = pd_ow_move(0, PD_OWD_PARTY, PD_OW_RIGHT);
+    pd_ow_split(three, sides, &sp);
+    assert(sp.side[PD_OWD_PARTY] == PD_OW_RIGHT && sp.side[PD_OWD_MINIMAP] == PD_OW_LEFT && sp.side[PD_OWD_REPEL] == PD_OW_LEFT);
+    assert(sp.weightLeft == 4 && sp.weightRight == 5 && pd_ow_any_pinned(three, sides) && !pd_ow_any_pinned(1 << PD_OWD_BAG, sides));
+    // The default six: the party, REPEL STEPS and PC BOX left, the minimap, WILD HERE and BAG right (7 and 6).
+    pd_ow_split(PD_OW_DETAILS_DEFAULT, 0, &sp);
+    assert(sp.side[PD_OWD_PARTY] == PD_OW_LEFT && sp.side[PD_OWD_REPEL] == PD_OW_LEFT && sp.side[PD_OWD_PC] == PD_OW_LEFT);
+    assert(sp.side[PD_OWD_MINIMAP] == PD_OW_RIGHT && sp.side[PD_OWD_WILD] == PD_OW_RIGHT && sp.side[PD_OWD_BAG] == PD_OW_RIGHT);
+    assert(sp.weightLeft == 7 && sp.weightRight == 6);
+    // Pinning one doesn't reshuffle the rest: BAG kept left moves only what evens the sides.
+    pd_ow_split(PD_OW_DETAILS_DEFAULT, pd_ow_move(0, PD_OWD_BAG, PD_OW_LEFT), &sp);
+    assert(sp.side[PD_OWD_BAG] == PD_OW_LEFT && sp.side[PD_OWD_PARTY] == PD_OW_LEFT && sp.side[PD_OWD_MINIMAP] == PD_OW_RIGHT);
+    assert(sp.weightLeft - sp.weightRight <= 1 && sp.weightRight - sp.weightLeft <= 1);
+    // Nothing shown: empty wings. BALANCE ALL AUTOMATICALLY lets go of every pin.
+    pd_ow_split(0, sides, &sp);
+    assert(sp.nLeft == 0 && sp.nRight == 0 && sp.weightLeft == 0);
+    assert(pd_ow_balance_all() == 0 && pd_ow_side_of(sides, PD_OWD_PARTY) == PD_OW_RIGHT && pd_ow_side_of(sides, PD_OWD_BAG) == PD_OW_AUTO);
+    assert(pd_ow_side_of(pd_ow_with_side(sides, PD_OWD_PARTY, PD_OW_AUTO), PD_OWD_PARTY) == PD_OW_AUTO);
+
+    // The scope keys: OVERWORLD per Global, console profile and game, with its details and pins.
+    assert(!strcmp(pd_layout_key_id(PD_LAYOUT_OVERWORLD), "overworld") && !strcmp(pd_layout_key_id(PD_LAYOUT_OW_DETAILS), "details"));
+    assert(!strcmp(pd_layout_key_id(PD_LAYOUT_OW_SIDES), "sides") && !pd_layout_auto_above(PD_LAYOUT_OVERWORLD));
+    assert(pd_layout_valid(PD_LAYOUT_OVERWORLD, PD_OW_BOTH) && !pd_layout_valid(PD_LAYOUT_OVERWORLD, PD_OVERWORLDS));
+    assert(pd_layout_valid(PD_LAYOUT_OW_DETAILS, PD_OW_DETAILS_ALL) && !pd_layout_valid(PD_LAYOUT_OW_DETAILS, PD_OW_DETAILS_ALL + 1));
+    struct pd_layout_scopes ls;
+    int global[PD_LAYOUT_KEYS] = {[PD_LAYOUT_OVERWORLD] = PD_OW_DETAILS, [PD_LAYOUT_OW_DETAILS] = three};
+    pd_layout_begin(&ls, global, PD_LPROFILE_GBA, true);
+    pd_layout_set(&ls, PD_LAYOUT_OVERWORLD, PD_LEVEL_GAME, PD_OW_WINGS);
+    pd_layout_set(&ls, PD_LAYOUT_OW_SIDES, PD_LEVEL_PROFILE, sides);
+    int from = -1;
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_OVERWORLD, &from) == PD_OW_WINGS && from == PD_LEVEL_GAME);
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_OW_SIDES, &from) == sides && from == PD_LEVEL_PROFILE);
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_OW_DETAILS, &from) == three && from == PD_LEVEL_GLOBAL);
+
+    // The one-time move: COMPANION VIEW's WINGS, else the HUD's switch; the details from the HUD's parts.
+    struct pd_settings st;
+    pd_settings_defaults(&st);
+    assert(st.overworld == PD_OW_DETAILS && st.owDetails == PD_OW_DETAILS_DEFAULT && st.owSides == 0);
+    st.companionView = PD_VIEW_WINGS;
+    pd_overworld_move(&st);
+    assert(st.overworld == PD_OW_WINGS && st.owDetails == PD_OW_DETAILS_DEFAULT);
+    st.companionView = PD_VIEW_WINDOW;
+    st.hud = false;
+    st.hudHidden = 1 << PD_HUD_PC | 1 << PD_HUD_BALLS;
+    pd_overworld_move(&st);
+    assert(st.overworld == PD_OW_GAME_ONLY && st.owDetails == (PD_OW_DETAILS_DEFAULT & ~(1 << PD_OWD_PC)));
+    // The HUD follows OVERWORLD (BALLS, not a detail, keeps its own switch) ...
+    st.overworld = PD_OW_DETAILS;
+    st.owDetails = 1 << PD_OWD_MONEY;
+    pd_ow_to_hud(&st);
+    assert(st.hud && !(st.hudHidden >> PD_HUD_MONEY & 1) && st.hudHidden >> PD_HUD_PARTY & 1 && st.hudHidden >> PD_HUD_BALLS & 1);
+    st.overworld = PD_OW_WINGS;
+    pd_ow_to_hud(&st);
+    assert(!st.hud);
+    // ... and the HUD page's switch changes it.
+    st.hud = true;
+    pd_ow_from_hud(&st);
+    assert(st.overworld == PD_OW_DETAILS && st.owDetails == 1 << PD_OWD_MONEY);
+    st.hud = false;
+    pd_ow_from_hud(&st);
+    assert(st.overworld == PD_OW_GAME_ONLY);
+
+    // A file from before OVERWORLD moves once; one written since keeps its own.
+    const char* ini = "pd_overworld_test.ini";
+    FILE* f = fopen(ini, "w");
+    assert(f);
+    fputs("hud=1\nhudhide=16\nview=1\n", f); // PC hidden
+    fclose(f);
+    pd_settings_defaults(&st);
+    pd_settings_load(&st, ini);
+    assert(st.owMoved && st.overworld == PD_OW_DETAILS && !(st.owDetails >> PD_OWD_PC & 1) && st.owDetails >> PD_OWD_BAG & 1);
+    st.overworld = PD_OW_WINGS;
+    st.owSides = sides;
+    pd_settings_save(&st, ini);
+    pd_settings_defaults(&st);
+    pd_settings_load(&st, ini);
+    assert(st.overworld == PD_OW_WINGS && st.owSides == sides && !st.hud);
+    remove(ini);
+
+    // The DETAILS page, with no levels: a tap turns a detail off, LEFT keeps one on the left, BALANCE ALL lets go.
+    struct pd_ui ui;
+    pd_settings_defaults(&st);
+    pd_ui_init(&ui, &st);
+    ui_ow_details_act(&ui, PD_OWD_PC);
+    assert(!(st.owDetails >> PD_OWD_PC & 1) && st.hudHidden >> PD_HUD_PC & 1);
+    assert(!ui_ow_details_move(&ui, PD_OWD_MONEY, -1)); // off: nothing to move
+    assert(ui_ow_details_move(&ui, PD_OWD_MINIMAP, -1) && pd_ow_side_of(st.owSides, PD_OWD_MINIMAP) == PD_OW_LEFT);
+    ui_ow_details_act(&ui, PD_OW_DETAIL_COUNT);
+    assert(st.owSides == 0);
+}
 // LAYOUT FOR (pd_layout_scope.h): the most specific level with a value wins, a level follows the one above until it
 // has its own and can follow it again, THIS GAME ONLY's COMPANION VIEW moves in once, and the rows change the levels.
 static void test_layout_scopes(void) {
@@ -434,6 +543,7 @@ static void test_layout_scopes(void) {
 int main(void) {
     test_screen_rows();
     test_layout_scopes();
+    test_overworld();
     test_handheld_navigation();
     test_crystal_guide();
     test_dex_evolutions();

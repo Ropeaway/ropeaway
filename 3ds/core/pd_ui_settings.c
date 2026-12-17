@@ -101,6 +101,50 @@ void pd_opens_move(int* view, int* opens, bool* glass) {
     if (*opens == PD_OPENS_AUTO) *opens = to;
 }
 
+static const int HUD_OF_DETAIL[PD_OW_DETAIL_COUNT] = {
+    [PD_OWD_PARTY] = PD_HUD_PARTY, [PD_OWD_MINIMAP] = PD_HUD_MAP, [PD_OWD_REPEL] = PD_HUD_REPEL,
+    [PD_OWD_WILD] = PD_HUD_WILD,   [PD_OWD_BAG] = PD_HUD_BAG,     [PD_OWD_PC] = PD_HUD_PC,
+    [PD_OWD_MONEY] = PD_HUD_MONEY, [PD_OWD_CARD] = PD_HUD_CARD,
+};
+
+int pd_hud_part_of_detail(int d) { return d >= 0 && d < PD_OW_DETAIL_COUNT ? HUD_OF_DETAIL[d] : -1; }
+
+int pd_ow_detail_of_hud_part(int part) {
+    for (int d = 0; d < PD_OW_DETAIL_COUNT; d++)
+        if (HUD_OF_DETAIL[d] == part) return d;
+    return -1;
+}
+
+void pd_overworld_move(struct pd_settings* s) {
+    s->overworld = s->companionView == PD_VIEW_WINGS ? PD_OW_WINGS : s->hud ? PD_OW_DETAILS : PD_OW_GAME_ONLY;
+    int details = 0;
+    for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) {
+        int part = HUD_OF_DETAIL[d];
+        // MONEY and TRAINER CARD weren't HUD parts: they start off.
+        if (part != PD_HUD_MONEY && part != PD_HUD_CARD && !(s->hudHidden >> part & 1)) details |= 1 << d;
+    }
+    s->owDetails = details;
+    s->owSides = 0;
+}
+
+void pd_ow_to_hud(struct pd_settings* s) {
+    s->hud = s->overworld == PD_OW_DETAILS || s->overworld == PD_OW_BOTH;
+    for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) {
+        int bit = 1 << HUD_OF_DETAIL[d];
+        s->hudHidden = s->owDetails >> d & 1 ? s->hudHidden & ~bit : s->hudHidden | bit;
+    }
+}
+
+void pd_ow_from_hud(struct pd_settings* s) {
+    bool details = s->overworld == PD_OW_DETAILS || s->overworld == PD_OW_BOTH;
+    if (s->hud && !details) s->overworld = PD_OW_DETAILS;
+    if (!s->hud && details) s->overworld = PD_OW_GAME_ONLY;
+    int d0 = 0;
+    for (int d = 0; d < PD_OW_DETAIL_COUNT; d++)
+        if (!(s->hudHidden >> HUD_OF_DETAIL[d] & 1)) d0 |= 1 << d;
+    s->owDetails = d0;
+}
+
 const char* pd_screen_mode_name(int mode) {
     return mode >= 0 && mode < PD_SCREEN_MODES ? SCREEN_NAMES[mode] : "";
 }
@@ -192,9 +236,83 @@ int pd_ui_opens_in_use(const struct pd_ui* ui) {
     return v >= 0 && v < PD_OPENS_AS ? v : PD_OPENS_SIDE_RIGHT;
 }
 
+static int* ow_field(struct pd_settings* s, int key) {
+    return key == PD_LAYOUT_OVERWORLD ? &s->overworld : key == PD_LAYOUT_OW_DETAILS ? &s->owDetails : &s->owSides;
+}
+
+int pd_ui_ow_shown(const struct pd_ui* ui, int key) {
+    if (ui->layoutScopes) return pd_layout_value_at(ui->layoutScopes, key, ui->layoutScopes->editing, NULL);
+    return *ow_field(ui->settings, key);
+}
+
+void pd_ui_ow_pick(struct pd_ui* ui, int key, int v) {
+    struct pd_layout_scopes* ls = ui->layoutScopes;
+    if (ls) {
+        pd_layout_set(ls, key, ls->editing, v);
+        *ow_field(ui->settings, key) = pd_layout_in_use(ls, key, NULL);
+    } else if (pd_layout_valid(key, v)) {
+        *ow_field(ui->settings, key) = v;
+    }
+    pd_ow_to_hud(ui->settings);
+}
+
+static void toggle_page(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* const* labels,
+                        const bool* on, const bool* muted, int n, const char* note, const char* const* values,
+                        int* firstRow);
+
+// OVERWORLD's DETAILS page: the eight details, then BALANCE ALL AUTOMATICALLY while one is kept on a side.
+enum { OW_ROW_BALANCE = PD_OW_DETAIL_COUNT };
+
+void ui_ow_details_act(struct pd_ui* ui, int i) {
+    int details = pd_ui_ow_shown(ui, PD_LAYOUT_OW_DETAILS), sides = pd_ui_ow_shown(ui, PD_LAYOUT_OW_SIDES);
+    if (i >= 0 && i < PD_OW_DETAIL_COUNT) pd_ui_ow_pick(ui, PD_LAYOUT_OW_DETAILS, details ^ 1 << i);
+    else if (i == OW_ROW_BALANCE && pd_ow_any_pinned(details, sides)) pd_ui_ow_pick(ui, PD_LAYOUT_OW_SIDES, pd_ow_balance_all());
+    else return;
+    ui->action = PD_ACTION_SETTINGS_CHANGED;
+}
+
+bool ui_ow_details_move(struct pd_ui* ui, int i, int dir) {
+    int details = pd_ui_ow_shown(ui, PD_LAYOUT_OW_DETAILS);
+    if (i < 0 || i >= PD_OW_DETAIL_COUNT || !(details >> i & 1) || !dir) return false;
+    int sides = pd_ui_ow_shown(ui, PD_LAYOUT_OW_SIDES);
+    pd_ui_ow_pick(ui, PD_LAYOUT_OW_SIDES, pd_ow_move(sides, i, dir < 0 ? PD_OW_LEFT : PD_OW_RIGHT));
+    ui->action = PD_ACTION_SETTINGS_CHANGED;
+    return true;
+}
+
+static void ow_details_page(struct pd_ui* ui, struct pd_canvas* c) {
+    enum { N = PD_OW_DETAIL_COUNT + 1 };
+    int details = pd_ui_ow_shown(ui, PD_LAYOUT_OW_DETAILS), sides = pd_ui_ow_shown(ui, PD_LAYOUT_OW_SIDES);
+    struct pd_ow_split split;
+    pd_ow_split(details, sides, &split);
+    const char* labels[N];
+    const char* values[N];
+    bool on[N];
+    static char kept[PD_OW_DETAIL_COUNT][40];
+    for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) {
+        labels[d] = pd_ow_detail_name(d);
+        on[d] = details >> d & 1;
+        const char* wing = split.side[d] == PD_OW_LEFT ? "LEFT" : "RIGHT";
+        if (!on[d]) values[d] = "OFF";
+        else if (pd_ow_side_of(sides, d) != PD_OW_AUTO) {
+            snprintf(kept[d], sizeof kept[d], "%s, %s", pd_tr(wing), pd_tr("KEPT"));
+            values[d] = kept[d];
+        } else values[d] = wing;
+    }
+    int n = PD_OW_DETAIL_COUNT;
+    if (pd_ow_any_pinned(details, sides)) {
+        labels[n] = "BALANCE ALL AUTOMATICALLY";
+        values[n] = "";
+        on[n++] = true;
+    }
+    toggle_page(ui, c, "OVERWORLD DETAILS", labels, on, NULL, n, "LEFT / RIGHT on a detail keeps it on that wing.", values,
+                NULL);
+}
+
 // A scoped setting's value as its row names it: AUTO's with what AUTO picks.
 static const char* scoped_name(int key, int v, int opensAuto, char* buf, int size) {
     if (key == PD_LAYOUT_VIEW) return pd_tr(pd_companion_view_name(v));
+    if (key == PD_LAYOUT_OVERWORLD) return pd_tr(pd_overworld_name(v));
     if (v >= 0 && v < PD_OPENS_AS) return pd_tr(pd_opens_as_name(v));
     snprintf(buf, (size_t) size, "%s: %s", pd_tr("AUTO"), pd_tr(pd_opens_as_name(opensAuto)));
     return buf;
@@ -258,6 +376,20 @@ static void companion_view_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, i
         int in = pd_ui_opens_in_use(ui);
         if (in == PD_OPENS_SIDE_RIGHT || in == PD_OPENS_SIDE_LEFT)
             setting(ui, c, ix, yp, iw, SETTING_PANEL_LOOK, "PANEL LOOK", st->panelGlass ? "GLASS" : "SOLID");
+    }
+    if (host->hasOverworld) {
+        ui->owTwoScreens = host->owTwoScreens;
+        int ry = *yp;
+        if (ls)
+            scoped_rows(ui, c, ix, yp, iw, ls, PD_LAYOUT_OVERWORLD, "OVERWORLD", SETTING_OVERWORLD, SETTING_OW_FOLLOW, 0);
+        else
+            setting(ui, c, ix, yp, iw, SETTING_OVERWORLD, "OVERWORLD", pd_overworld_name(st->overworld));
+        if (host->newWide >> (PD_NEW_OVERWORLD - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "OVERWORLD");
+        int details = pd_ui_ow_shown(ui, PD_LAYOUT_OW_DETAILS), on = 0;
+        for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) on += details >> d & 1;
+        char value[24];
+        snprintf(value, sizeof value, "%d %s", on, pd_tr("ON"));
+        setting(ui, c, ix, yp, iw, SETTING_OW_DETAILS, "DETAILS", value);
     }
 }
 
@@ -882,6 +1014,8 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     ui->layoutScopes = host ? host->layoutScopes : NULL;
     ui->opensHost = host ? host->opensLayouts : NULL;
     ui->opensHostCount = host ? host->opensLayoutCount : 0;
+    ui->owHost = host ? host->owLayouts : NULL;
+    ui->owHostCount = host ? host->owLayoutCount : 0;
     int x = MARGIN, w = c->w - 2 * MARGIN;
     int f = pd_title_box(c, x, CONTENT_Y, w, TITLE_H, PD_TITLE_FILL);
     int ty = pd_text_y(CONTENT_Y, TITLE_H);
@@ -1238,25 +1372,34 @@ static void tab_bar_page(struct pd_ui* ui, struct pd_canvas* c) {
     toggle_page(ui, c, "TAB BAR", labels, on, NULL, n, "At most 5 on the bar; the rest open from MORE.", NULL, NULL);
 }
 
+// The HUD page's parts in order: SHINY HUNT's count left off where the host keeps no hunts (the 3DS).
+int ui_hud_parts(const struct pd_ui* ui, int* out) {
+    int n = 0;
+    for (int p = 0; p < PD_HUD_PARTS; p++)
+        if (p != PD_HUD_HUNT || ui_hunt_available(ui)) out[n++] = p;
+    return n;
+}
+
 // FieldHud.kt's fieldHudRows: the switch, LAYOUT / LOOK / SIZE (a press cycles them), then which parts show.
 static void hud_page(struct pd_ui* ui, struct pd_canvas* c) {
     enum { N = 4 + PD_HUD_PARTS };
+    int parts[PD_HUD_PARTS], np = ui_hud_parts(ui, parts);
     const struct pd_settings* s = ui->settings;
     const char* labels[N] = { "HUD", "LAYOUT", "LOOK", "SIZE" };
     const char* values[N] = { NULL, pd_hud_layout_name(s->hudLayout), pd_hud_look_name(s->hudLook),
                               pd_hud_size_name(s->hudSize) };
     bool on[N] = { s->hud, true, true, true }, muted[N] = { false, !s->hud, !s->hud, !s->hud };
-    // SHINY HUNT's count is last: left off where the host keeps no hunts (the 3DS).
-    int n = ui_hunt_available(ui) ? N : N - 1;
-    for (int i = 0; i < PD_HUD_PARTS; i++) {
-        labels[4 + i] = pd_hud_part_name(i);
-        on[4 + i] = !((s->hudHidden >> i) & 1);
+    int n = 4 + np, hunt = -1;
+    for (int i = 0; i < np; i++) {
+        labels[4 + i] = pd_hud_part_name(parts[i]);
+        on[4 + i] = !((s->hudHidden >> parts[i]) & 1);
         muted[4 + i] = !s->hud;
+        if (parts[i] == PD_HUD_HUNT) hunt = 4 + i;
     }
     int row[2];
     toggle_page(ui, c, "HUD", labels, on, muted, n, "Shown over the overworld, off in menus and battles.", values, row);
-    if (n == N && (ui->newTags & (1u << PD_NEW_SHINY_HUNT)))
-        ui_new_badge(c, row[0], row[1] + (4 + PD_HUD_HUNT) * ROW_H, labels[4 + PD_HUD_HUNT]);
+    if (hunt >= 0 && (ui->newTags & (1u << PD_NEW_SHINY_HUNT)))
+        ui_new_badge(c, row[0], row[1] + hunt * ROW_H, labels[hunt]);
 }
 
 // MoreScreen: every tab this game has off the bar as an app tile, a line, and the way to SETTINGS' page for it.
@@ -1445,6 +1588,31 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
         int n = pd_ui_opens_count(ui), v = pd_ui_opens_shown(ui);
         for (int i = 0; i < n; i++) names[i] = pd_opens_as_name(i);
         pick_list(ui, c, "COMPANION OPENS AS", names, n, v >= 0 && v < n ? v : -1);
+        break;
+    }
+    case PD_OVERLAY_PICK_OVERWORLD: {
+        static const char* names[PD_OVERWORLDS];
+        int n = ui->owTwoScreens ? PD_OVERWORLDS : PD_OW_BOTH, v = pd_ui_ow_shown(ui, PD_LAYOUT_OVERWORLD);
+        for (int i = 0; i < n; i++) names[i] = pd_overworld_name(i);
+        pick_list(ui, c, "OVERWORLD", names, n, v >= 0 && v < n ? v : -1);
+        break;
+    }
+    case PD_OVERLAY_OW_DETAILS:
+        ow_details_page(ui, c);
+        break;
+    case PD_OVERLAY_OVERWORLD: {
+        int n = ui->owTwoScreens ? PD_OVERWORLDS : PD_OW_BOTH;
+        if (ui->owHost && ui->owHostCount >= n) {
+            static int tiles[PD_LAYOUT_OPTIONS][4];
+            int sel = ui->pressedId >= HIT_OPTION && ui->pressedId < HIT_OPTION + n ? ui->pressedId - HIT_OPTION : -1;
+            int shown = pd_ui_ow_shown(ui, PD_LAYOUT_OVERWORLD);
+            if (shown < 0 || shown >= n) shown = PD_OW_DETAILS;
+            int focus = ui->focusId >= HIT_OPTION && ui->focusId < HIT_OPTION + n ? ui->focusId - HIT_OPTION : shown;
+            pd_layout_picker_draw(c, "OVERWORLD", ui->owHost, n, shown, focus, sel, &ui->layoutScroll, tiles);
+            ui->startId = HIT_OPTION + shown;
+            for (int i = 0; i < n; i++)
+                if (tiles[i][2]) ui_add_hit(ui, tiles[i][0], tiles[i][1], tiles[i][2], tiles[i][3], HIT_OPTION + i);
+        }
         break;
     }
     case PD_OVERLAY_LAYOUT:
