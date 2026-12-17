@@ -8,8 +8,9 @@ import com.pokedaisy.app.companion.i18n.tk
 /**
  * SETTINGS > SCREEN > DOCKED, the desktop's (linux/docked.h), on Android: playing on a TV or monitor with a controller,
  * nothing touching the screen. AUTO decides it from the screen the game is on and whether a controller is connected; ON
- * and OFF hold it. While docked a DS game keeps a DS LAYOUT of its own ([com.pokedaisy.app.Prefs.dsLayoutTv], WINGS to
- * begin with), a 3DS game a 3DS LAYOUT of its own ([com.pokedaisy.app.Prefs.n3dsLayoutTv], ONE SCREEN), the companion's
+ * and OFF hold it. While docked a DS game keeps a DS LAYOUT of its own ([com.pokedaisy.app.Prefs.dsLayoutTvId], AUTO's
+ * TV pick to begin with: WINGS), a 3DS game a 3DS LAYOUT of its own ([com.pokedaisy.app.Prefs.n3dsLayoutTvId], AUTO's:
+ * ONE SCREEN), the companion's
  * wings, HUD and panel take UI SIZE ON TV ([UiSizeTv]), and the right stick is a stylus on the touch screen ([Stylus]).
  * Saved by id, the desktop's numbers (settings.ini docked=N): append only.
  */

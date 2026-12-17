@@ -3,7 +3,7 @@ package com.pokedaisy.app.n3ds
 import com.pokedaisy.app.companion.i18n.tk
 
 /**
- * 3DS LAYOUT ([com.pokedaisy.app.Prefs.n3dsLayout]): where a 3DS game's top screen (400 x 240) and touch screen
+ * 3DS LAYOUT ([com.pokedaisy.app.Prefs.n3dsLayoutId]): where a 3DS game's top screen (400 x 240) and touch screen
  * (320 x 240) go on one screen, in its pixels. The desktop's 3DS LAYOUT (linux/n3ds/n3ds_layout.h) in Kotlin, the same
  * numbers and the same fallbacks, so a layout looks the same on both: BOTH SCREENS, ONE SCREEN (with the touch screen live
  * and small in the room beside the game when there's room), PICTURE IN PICTURE, LARGE + SMALL, STACKED, SIDE BY SIDE,

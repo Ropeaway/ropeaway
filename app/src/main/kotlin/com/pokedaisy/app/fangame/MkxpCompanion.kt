@@ -105,7 +105,9 @@ class MkxpCompanion : GameCompanion {
     private var scrollPx = 200f
 
     // ---- the views ----
+    /** The view in use ([FanLayout.inUse]) and the one picked by hand (null: it follows AUTO, by the screen). */
     private val fanView = mutableStateOf(FanView.DEFAULT)
+    private val fanPick = mutableStateOf<FanView?>(null)
     private val place = mutableStateOf<FanPlace?>(null)
     private val dot = mutableStateOf(false)
     /** COMPANION OPENS AS for this opening, and PANEL LOOK's GLASS (read again each time the panel opens). */
@@ -136,7 +138,7 @@ class MkxpCompanion : GameCompanion {
         dot.value = (NewFeatures.isNew(NewFeatures.FANGAME_COMPANION) || NewFeatures.isNew(NewFeatures.FANGAME_WINGS)) &&
             !File(activity.filesDir, FanLayout.OPENED).isFile
         filesDir = activity.filesDir
-        fanView.value = FanLayout.load(activity.filesDir)
+        fanPick.value = FanLayout.loadPick(activity.filesDir)
         hotkeys = try { Hotkeys.load(activity.filesDir) } catch (_: Exception) { null }
         layoutKeys = hotkeys?.rawBindings?.get(Hotkeys.Action.DISPLAY_LAYOUT).orEmpty()
             .filter { '+' !in it }.mapNotNull { keyCode(it) }.toSet()
@@ -189,6 +191,8 @@ class MkxpCompanion : GameCompanion {
         val oh = layout.height
         if (ow <= 0 || oh <= 0) return
         val s = state.value
+        // The view that follows AUTO is worked out for the screen as it is now (a turn, a size change).
+        fanView.value = FanLayout.inUse(fanPick.value, autoFan(ow, oh))
         val onMap = s == null || FanLayout.mapShown(s.battle, s.scene, s.wideShown)
         val p = if (open.value && opens.value.side && !glass.value) {
             FanLayout.beside(ow, oh, CompanionViewLayout.panelWidth(ow, oh), opens.value == OpensAs.SIDE_LEFT)
@@ -203,11 +207,18 @@ class MkxpCompanion : GameCompanion {
     /** The next view (the chip, DISPLAY LAYOUT), kept for next time. */
     private fun nextView() = setView(fanView.value.next())
 
-    private fun setView(v: FanView) {
-        fanView.value = v
-        filesDir?.let { FanLayout.save(it, v) }
+    /** Picks [v] by hand (null: FOLLOW AUTO AGAIN), kept for every fan game. */
+    private fun setView(v: FanView?) {
+        fanPick.value = v
+        if (v != null) fanView.value = v
+        filesDir?.let { FanLayout.savePick(it, v) }
         relayout()
     }
+
+    /** The AUTO layout's view for a fan game with a companion on a [w] x [h] screen (wings sideways, full screen
+     * upright). */
+    private fun autoFan(w: Int, h: Int) =
+        AutoLayout.resolve(AutoGame.FAN, AutoDevices.detect(AutoDeviceSignals(w, h))).fan
 
     private fun viewName(v: FanView): String = when (v) {
         FanView.WINGS -> tr("WINGS")
@@ -287,9 +298,10 @@ class MkxpCompanion : GameCompanion {
                         .then(if (o.side && glass.value) Modifier.alpha(GLASS_ALPHA) else Modifier).clickable(tap, null) {},
                     icons = icons,
                     lists = lists,
-                    views = FanView.entries.map(::viewName),
-                    view = fanView.value.ordinal,
-                    onView = { setView(FanView.entries[it]) },
+                    // AUTO first ("AUTO: WINGS"), then the views to pick by hand.
+                    views = listOf(tr("AUTO") + ": " + viewName(fanView.value)) + FanView.entries.map(::viewName),
+                    view = fanPick.value?.let { it.ordinal + 1 } ?: 0,
+                    onView = { setView(if (it == 0) null else FanView.entries[it - 1]) },
                 )
             }
         }

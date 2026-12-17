@@ -83,11 +83,13 @@ class FanLayoutTest {
 
     @Test fun theViewIsKeptInAFile() {
         val dir = tmp.newFolder()
-        assertEquals(FanView.WINGS, FanLayout.load(dir))
-        FanLayout.save(dir, FanView.PANEL)
-        assertEquals(FanView.PANEL, FanLayout.load(dir))
-        FanLayout.save(dir, FanView.FULL_SCREEN)
-        assertEquals(FanView.FULL_SCREEN, FanLayout.load(dir))
+        assertEquals(null, FanLayout.loadPick(dir)) // AUTO
+        FanLayout.savePick(dir, FanView.PANEL)
+        assertEquals(FanView.PANEL, FanLayout.loadPick(dir))
+        FanLayout.savePick(dir, FanView.FULL_SCREEN)
+        assertEquals(FanView.FULL_SCREEN, FanLayout.loadPick(dir))
+        FanLayout.savePick(dir, null) // FOLLOW AUTO AGAIN
+        assertEquals(null, FanLayout.loadPick(dir))
         assertEquals(FanView.WINGS, FanView.of("something else"))
         assertEquals(FanView.FULL_SCREEN, FanView.of(" full\n"))
     }
@@ -117,5 +119,32 @@ class FanLayoutTest {
         // OVERLAY's window: 4:3 at 84% of the height, capped at 90% of the width.
         assertEquals(1344 to 1008, MkxpCompanion.windowSize(1920, 1200))
         assertEquals(1208 to 906, MkxpCompanion.windowSize(1920, 1080))
+    }
+
+    /** AUTO: the view picked by hand wins; following AUTO, the AUTO layout's (by the screen) shows. */
+    @Test fun aViewThatFollowsAutoShowsAutosPick() {
+        assertEquals(FanView.FULL_SCREEN, FanLayout.inUse(null, com.pokedaisy.app.companion.AutoFanView.FULL_SCREEN))
+        assertEquals(FanView.WINGS, FanLayout.inUse(null, com.pokedaisy.app.companion.AutoFanView.WINGS))
+        assertEquals(FanView.PANEL, FanLayout.inUse(FanView.PANEL, com.pokedaisy.app.companion.AutoFanView.FULL_SCREEN))
+        assertEquals(FanView.WINGS, FanLayout.inUse(null, null))
+    }
+
+    /** The one-time move: the view saved before AUTO in the old file moves over once, its WINGS (the old default)
+     * following AUTO, any other staying a pick; the new file is then what counts. */
+    @Test fun theOldViewMovesOverOnce() {
+        val wings = tmp.newFolder()
+        java.io.File(wings, FanLayout.OLD_FILE).writeText("wings")
+        assertEquals(null, FanLayout.loadPick(wings))
+        assertEquals("auto", java.io.File(wings, FanLayout.FILE).readText())
+        val full = tmp.newFolder()
+        java.io.File(full, FanLayout.OLD_FILE).writeText("full")
+        assertEquals(FanView.FULL_SCREEN, FanLayout.loadPick(full))
+        java.io.File(full, FanLayout.OLD_FILE).writeText("panel") // the old file is read only once
+        assertEquals(FanView.FULL_SCREEN, FanLayout.loadPick(full))
+        // A hand-picked WINGS saved after the move stays a pick.
+        FanLayout.savePick(wings, FanView.WINGS)
+        assertEquals(FanView.WINGS, FanLayout.loadPick(wings))
+        assertEquals(null, FanLayout.moved(null))
+        assertEquals("panel", FanLayout.moved("panel"))
     }
 }

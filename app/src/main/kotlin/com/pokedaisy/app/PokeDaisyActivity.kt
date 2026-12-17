@@ -2108,6 +2108,12 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).setDsLayoutFor(dockedNow, layout)
             runOnUiThread { syncGameScreen() }
         }
+        override val dsLayoutFollowsAuto get() = Prefs(this@PokeDaisyActivity).dsLayoutIdFor(dockedNow) == com.pokedaisy.app.companion.LayoutScopes.AUTO
+        override val dsLayoutAutoReason get() = com.pokedaisy.app.companion.AutoFollow.reason(autoPicks().fellBack, com.pokedaisy.app.companion.AutoFollow.Key.DS)
+        override fun followAutoDsLayout() {
+            Prefs(this@PokeDaisyActivity).setDsLayoutFor(dockedNow, null)
+            runOnUiThread { syncGameScreen() }
+        }
         override val dsWingLeft get() = Prefs(this@PokeDaisyActivity).dsWingLeft
         override fun setDsWingLeft(left: Boolean) {
             Prefs(this@PokeDaisyActivity).dsWingLeft = left
@@ -2333,10 +2339,16 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).statusBarOnCompanion = on
             runOnUiThread { syncGameScreen() }
         }
-        override val gameAspect get() = Prefs(this@PokeDaisyActivity).gameAspect
+        override val gameAspect get() = aspectNow()
         override fun setGameAspect(aspect: com.pokedaisy.app.companion.GameAspect) {
             if (aspect == com.pokedaisy.app.companion.GameAspect.WIDE) com.pokedaisy.app.companion.FeatureTips.used(TipId.EXPAND)
             Prefs(this@PokeDaisyActivity).gameAspect = aspect
+            runOnUiThread { syncGameScreen() }
+        }
+        override val gameAspectFollowsAuto get() = Prefs(this@PokeDaisyActivity).gameAspectPick == null
+        override val gameAspectAutoReason get() = com.pokedaisy.app.companion.AutoFollow.reason(autoPicks().fellBack, com.pokedaisy.app.companion.AutoFollow.Key.EXPAND)
+        override fun followAutoAspect() {
+            Prefs(this@PokeDaisyActivity).gameAspectPick = null
             runOnUiThread { syncGameScreen() }
         }
         override val wideSupported get() = wideGame != WideScreen.OFF
@@ -3027,7 +3039,7 @@ class PokeDaisyActivity : Activity() {
         }, "wild-encounters").start()
         Prefs(this).let { p ->
             expandOfferUp.value = wideGame != WideScreen.OFF && !p.expandGameOfferSeen &&
-                p.gameAspect != com.pokedaisy.app.companion.GameAspect.WIDE
+                aspectNow() != com.pokedaisy.app.companion.GameAspect.WIDE
         }
         // FireRed / Emerald party-menu art and region maps come from the ROM
         // itself, once per ROM (see RomArt) - nothing of the game is bundled.
@@ -4466,7 +4478,7 @@ class PokeDaisyActivity : Activity() {
         val stageLayout = statusBar.parent as? GameStageLayout
         // WIDE on a game it doesn't know is ORIGINAL; otherwise the game takes the whole area and
         // the core draws the overworld into the room beside it.
-        val aspect = prefs.gameAspect.let { if (it == GameAspect.WIDE && wideGame == WideScreen.OFF) GameAspect.ORIGINAL else it }
+        val aspect = aspectNow().let { if (it == GameAspect.WIDE && wideGame == WideScreen.OFF) GameAspect.ORIGINAL else it }
         view.overlay = if (!overlayShows()) null else when (val c = OverlayChoice.of(prefs.overlay)) {
             OverlayChoice.None -> null
             is OverlayChoice.BuiltIn -> EmulatorView.OverlaySource.BuiltIn(c.style)
@@ -4512,7 +4524,7 @@ class PokeDaisyActivity : Activity() {
      */
     private fun overlayShows(): Boolean {
         val stageLayout = if (::statusBar.isInitialized) statusBar.parent as? GameStageLayout else null
-        val wide = Prefs(this).gameAspect == GameAspect.WIDE && wideGame != WideScreen.OFF
+        val wide = aspectNow() == GameAspect.WIDE && wideGame != WideScreen.OFF
         return stageLayout?.topAligned != true && !wide && !dsStageOn
     }
 
@@ -4549,7 +4561,7 @@ class PokeDaisyActivity : Activity() {
         battleCardsOn.value = bt == com.pokedaisy.app.companion.Battle.CARDS
         companionWings.update(
             prefs.companionViewFor(layoutWhere), wingsBattle, ::sidePanel.isInitialized && sidePanel.windowOpen,
-            if (gb) 160 else 240, if (gb) 144 else 160, prefs.gameAspect == GameAspect.STRETCH, prefs.wingRoom, ow,
+            if (gb) 160 else 240, if (gb) 144 else 160, aspectNow() == GameAspect.STRETCH, prefs.wingRoom, ow,
             battleLook = bt,
         )
     }
@@ -4561,7 +4573,7 @@ class PokeDaisyActivity : Activity() {
      */
     private fun battleLookNow(): com.pokedaisy.app.companion.Battle {
         val prefs = Prefs(this)
-        val twoShown = romIsNds && prefs.dsLayoutFor(dockedNow) != com.pokedaisy.app.companion.DsLayout.WINGS
+        val twoShown = romIsNds && dsLayoutNow() != com.pokedaisy.app.companion.DsLayout.WINGS
         return com.pokedaisy.app.companion.Battle.inUse(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), twoShown, btAuto())
     }
 
@@ -4697,7 +4709,7 @@ class PokeDaisyActivity : Activity() {
     private fun dockedChanged() {
         if (!dockedNow) hideStylus()
         syncGameScreen()
-        if (dsStageOn) showHud(com.pokedaisy.app.companion.Docked.notice(dockedNow, tr(Prefs(this).dsLayoutFor(dockedNow).label)))
+        if (dsStageOn) showHud(com.pokedaisy.app.companion.Docked.notice(dockedNow, tr(dsLayoutNow().label)))
     }
 
     /** A controller came or went, or SETTINGS > DOCKED changed: DOCKED read again (and the screens with it). */
@@ -4715,8 +4727,13 @@ class PokeDaisyActivity : Activity() {
     /** A DS game's touch screen is on the screen in hand (NdsBottomHost), not on the game's stage. */
     private val ndsTouchInHand: Boolean get() = romIsNds && !dsOnTv
 
-    /** DS LAYOUT in use: DS LAYOUT ON TV while docked. */
-    private fun dsLayoutNow() = Prefs(this).dsLayoutFor(dockedNow)
+    /** DS LAYOUT in use: DS LAYOUT ON TV while docked; AUTO's pick (its TV column while docked, [autoPicks]) while it
+     * follows AUTO, worked out each time so a turn, SINGLE SCREEN, a display or a controller is seen at once. */
+    private fun dsLayoutNow() = Prefs(this).dsLayoutFor(dockedNow, autoPicks().ds)
+
+    /** ASPECT in use: the pick, or AUTO's (EXPAND where the AUTO layout picks it, ORIGINAL with wings for a game EXPAND
+     * doesn't know). */
+    private fun aspectNow() = Prefs(this).gameAspectFor(autoPicks().expand)
 
     /** DOCKED's controller stylus on a DS game's touch screen (companion.Stylus): the right stick moves its pointer, R3
      * presses while it shows. */
@@ -4978,7 +4995,7 @@ class PokeDaisyActivity : Activity() {
         // As the desktop's R3: the next layout that doesn't come out the same as one before it on this screen (WINGS
         // with no room for wings is ONE SCREEN...).
         val next = com.pokedaisy.app.companion.DsLayouts.cycle(
-            prefs.dsLayoutFor(dockedNow), if (::stage.isInitialized) stage.width else 0, if (::stage.isInitialized) stage.height else 0, followed, prefs.wingRoom, com.pokedaisy.app.companion.DsPieces.game(romCode),
+            dsLayoutNow(), if (::stage.isInitialized) stage.width else 0, if (::stage.isInitialized) stage.height else 0, followed, prefs.wingRoom, com.pokedaisy.app.companion.DsPieces.game(romCode),
         )
         prefs.setDsLayoutFor(dockedNow, next)
         syncGameScreen()

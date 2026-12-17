@@ -24,6 +24,7 @@ import com.pokedaisy.app.companion.DsBox
 import com.pokedaisy.app.companion.DsLayout
 import com.pokedaisy.app.companion.DsLayouts
 import com.pokedaisy.app.companion.i18n.tk
+import com.pokedaisy.app.companion.i18n.tr
 
 /*
  * SETTINGS > DS LAYOUT's pick-list (both screens): each layout's name and what it does, beside a miniature of a
@@ -34,7 +35,12 @@ import com.pokedaisy.app.companion.i18n.tk
 
 /** The DS LAYOUT pick-list over the screen; [onPick] with the layout tapped (then it closes, as [OptionSelector] does). */
 @Composable
-fun DsLayoutPicker(current: DsLayout, m: GbaTextMetrics, onPick: (DsLayout) -> Unit, onDismiss: () -> Unit) {
+fun DsLayoutPicker(current: DsLayout, m: GbaTextMetrics, onPick: (DsLayout) -> Unit, onDismiss: () -> Unit,
+    /** The AUTO layout's pick here: an AUTO line first, lit while [autoOn] (the setting follows AUTO); null: no line. */
+    auto: DsLayout? = null,
+    autoOn: Boolean = false,
+    onAuto: () -> Unit = {},
+) {
     OptionOverlay(onDismiss, Modifier.widthIn(max = 560.dp)) {
         // One row lit: the D-pad's, else the current choice.
         var focusedRow by remember { mutableStateOf(-1) }
@@ -45,8 +51,17 @@ fun DsLayoutPicker(current: DsLayout, m: GbaTextMetrics, onPick: (DsLayout) -> U
             Spacer(Modifier.height(m.u * 4))
             OptionListWindow(m, Modifier.fillMaxWidth()) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
+                    auto?.let { a ->
+                        // AUTO: the AUTO layout picks by the game and the screen (FOLLOW AUTO AGAIN).
+                        OptionLine(
+                            tr("AUTO") + ": " + tr(a.label), if (autoOn) "◀" else null, selected = autoOn && focusedRow < 0 || focusedRow == AUTO_ROW, m,
+                            height = rowH, labelWeight = 0.88f, divider = true, subtitle = tk("Picked by the game and the screen"),
+                            onFocus = { focusedRow = AUTO_ROW },
+                            leading = { DsLayoutMiniature(a, Modifier.size(m.u * MINI_W, m.u * MINI_H)) },
+                        ) { onAuto() }
+                    }
                     DsLayout.entries.forEachIndexed { i, layout ->
-                        val on = layout == current
+                        val on = !autoOn && layout == current
                         OptionLine(
                             layout.label, if (on) "◀" else null, selected = on && (focusedRow < 0 || focusedRow == i), m,
                             height = rowH, labelWeight = 0.88f, divider = true, subtitle = layout.subtitle,
@@ -176,3 +191,6 @@ private val PANEL_FILL = Color(0xFFF8F8F0)
 /** The screen WINGS and TOUCH PIECES are laid out on before they're shrunk to a miniature. */
 private const val BIG_W = 1920
 private const val BIG_H = BIG_W * (MINI_H - 2) / (MINI_W - 2)
+
+/** The AUTO line's focus row (the layouts' are their indexes). */
+private const val AUTO_ROW = -2

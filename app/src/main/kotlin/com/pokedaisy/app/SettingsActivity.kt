@@ -270,9 +270,8 @@ class SettingsActivity : ComponentActivity() {
     /** The kind of device the AUTO layout sees from here (the game plays on this screen): the screen's shape and size,
      * the second screen, and a TV, which is DOCKED's for a game started now ([dockedForGame];
      * [com.pokedaisy.app.companion.AutoDevices.detect]). */
-    private fun autoDevice(): com.pokedaisy.app.companion.AutoDevice {
+    private fun autoDevice(tv: Boolean = dockedForGame()): com.pokedaisy.app.companion.AutoDevice {
         val dm = resources.displayMetrics
-        val tv = dockedForGame()
         return com.pokedaisy.app.companion.AutoDevices.detect(
             com.pokedaisy.app.companion.AutoDeviceSignals(
                 dm.widthPixels, dm.heightPixels, resources.configuration.smallestScreenWidthDp, usesSecondScreen,
@@ -290,6 +289,24 @@ class SettingsActivity : ComponentActivity() {
         }
         return com.pokedaisy.app.companion.AutoLayout.resolve(game, autoDevice())
     }
+
+    /** What the AUTO layout picks for a [game] (one it reads) on this screen held as it is, or (with [tv]) on a TV: the
+     * ON TV rows take AUTO's TV column. */
+    private fun autoPicksFor(game: com.pokedaisy.app.companion.AutoGame, tv: Boolean = false) =
+        com.pokedaisy.app.companion.AutoLayout.resolve(game, if (tv) com.pokedaisy.app.companion.AutoDevice.TV else autoDevice(tv = false))
+
+    /** DS LAYOUT (or ON TV) in use: the pick, or AUTO's. */
+    private fun dsNow(tv: Boolean) = prefs.dsLayoutFor(tv, autoPicksFor(com.pokedaisy.app.companion.AutoGame.NDS, tv).ds)
+
+    /** 3DS LAYOUT (or ON TV) in use: the pick, or AUTO's. */
+    private fun n3dsNow(tv: Boolean) = prefs.n3dsLayoutFor(tv, autoPicksFor(com.pokedaisy.app.companion.AutoGame.N3DS, tv).n3ds)
+
+    /** ASPECT in use: the pick, or AUTO's for a GBA game EXPAND knows on this screen. */
+    private fun aspectNow() = prefs.gameAspectFor(autoPicksFor(com.pokedaisy.app.companion.AutoGame.GBA).expand)
+
+    /** A DS or 3DS LAYOUT row's value: [label], or (the saved [id] follows AUTO) "AUTO: <label>". */
+    private fun autoLayoutName(id: Int, label: String) =
+        com.pokedaisy.app.companion.ui.autoName(label.takeIf { id != com.pokedaisy.app.companion.LayoutScopes.AUTO }, label)
 
     private val updates by lazy { AppUpdateFlow(this) }
 
@@ -590,7 +607,7 @@ class SettingsActivity : ComponentActivity() {
                     }
                 }
                 AspectPicker(
-                    prefs.gameAspect, gameScreenAspect(), prefs.statusBar && !prefs.statusBarOnCompanion, shot, m,
+                    aspectNow(), gameScreenAspect(), prefs.statusBar && !prefs.statusBarOnCompanion, shot, m,
                     onPick = { prefs.gameAspect = it; aspectPicker = false; revision++ },
                     onDismiss = { aspectPicker = false },
                 )
@@ -598,17 +615,23 @@ class SettingsActivity : ComponentActivity() {
 
             if (dsLayoutPicker) {
                 com.pokedaisy.app.companion.ui.DsLayoutPicker(
-                    prefs.dsLayoutFor(layoutPickTv), m,
+                    dsNow(layoutPickTv), m,
                     onPick = { prefs.setDsLayoutFor(layoutPickTv, it); dsLayoutPicker = false; revision++ },
                     onDismiss = { dsLayoutPicker = false },
+                    auto = autoPicksFor(com.pokedaisy.app.companion.AutoGame.NDS, layoutPickTv).ds,
+                    autoOn = prefs.dsLayoutIdFor(layoutPickTv) == com.pokedaisy.app.companion.LayoutScopes.AUTO,
+                    onAuto = { prefs.setDsLayoutFor(layoutPickTv, null); dsLayoutPicker = false; revision++ },
                 )
             }
 
             if (n3dsLayoutPicker) {
                 com.pokedaisy.app.companion.ui.N3dsLayoutPicker(
-                    prefs.n3dsLayoutFor(layoutPickTv), m,
+                    n3dsNow(layoutPickTv), m,
                     onPick = { prefs.setN3dsLayoutFor(layoutPickTv, it); n3dsLayoutPicker = false; revision++ },
                     onDismiss = { n3dsLayoutPicker = false },
+                    auto = autoPicksFor(com.pokedaisy.app.companion.AutoGame.N3DS, layoutPickTv).n3ds,
+                    autoOn = prefs.n3dsLayoutIdFor(layoutPickTv) == com.pokedaisy.app.companion.LayoutScopes.AUTO,
+                    onAuto = { prefs.setN3dsLayoutFor(layoutPickTv, null); n3dsLayoutPicker = false; revision++ },
                 )
             }
 
@@ -1464,7 +1487,7 @@ class SettingsActivity : ComponentActivity() {
             },
             // One screen held upright: the companion along the bottom, or right under the game (the touch controls below it).
             com.pokedaisy.app.companion.ui.uprightCompanionRow(
-                prefs.portraitCompanionUnderGame, prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE,
+                prefs.portraitCompanionUnderGame, aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE,
                 touchWouldShow(prefs.touchControlsStyle),
             ) { prefs.portraitCompanionUnderGame = it; revision++ }.takeIf { !usesSecondScreen },
         )
@@ -1518,13 +1541,19 @@ class SettingsActivity : ComponentActivity() {
             },
             groupTitle(tk("SCREEN")),
             // The game at 3:2, stretched to fill the screen, or WIDE (more of the map, BETA); picked by preview.
-            SettingRow(tk("ASPECT"), aspectLabel(prefs.gameAspect),
-                       badge = tk("BETA").takeIf { prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE }, subtitle = "Original shape, stretched, or more of the map") { aspectPicker = true },
+            // AUTO until one is picked: EXPAND where the AUTO layout picks it ("AUTO: EXPAND").
+            SettingRow(tk("ASPECT"), com.pokedaisy.app.companion.ui.autoName(aspectLabel(aspectNow()).takeIf { prefs.gameAspectPick != null }, aspectLabel(aspectNow())),
+                       badge = tk("BETA").takeIf { aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE }, subtitle = "Original shape, stretched, or more of the map",
+                       labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_SCREENS)) { aspectPicker = true },
+            SettingRow(tk("FOLLOW AUTO AGAIN"), null, subtitle = tk("Let go of your own ASPECT")) {
+                prefs.gameAspectPick = null
+                revision++
+            }.takeIf { prefs.gameAspectPick != null },
             // EXPAND only: whether a conversation, sign, menu or picture over the field pulls the zoom in (battles always do).
             SettingRow(tk("AUTO ZOOM IN"), onOff(prefs.expandZoomOnText)) {
                 prefs.expandZoomOnText = !prefs.expandZoomOnText
                 revision++
-            }.takeIf { prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE },
+            }.takeIf { aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE },
             // EXPAND only: the right stick moves the view.
             SettingRow(
                 tk("LOOK AROUND"), onOff(prefs.lookAround), subtitle = "The right stick moves the view",
@@ -1532,7 +1561,7 @@ class SettingsActivity : ComponentActivity() {
             ) {
                 prefs.lookAround = !prefs.lookAround
                 revision++
-            }.takeIf { prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE },
+            }.takeIf { aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE },
             // DS games: the 3D at 2x to 8x the DS's own, drawn on the GPU (nds/pk_nds_gl.h); ORIGINAL keeps the CPU's,
             // pixel for pixel. N/A without OpenGL ES 3.2.
             dsGpu.let { gpu ->
@@ -1561,17 +1590,32 @@ class SettingsActivity : ComponentActivity() {
                 revision++
             }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_CPU_BOOST) },
             // A DS game on one screen held sideways: where its two screens go (DsLayout), picked from miniatures.
+            // AUTO until one is picked: the AUTO layout's, by the game and the screen ("AUTO: TOUCH IN WING").
             SettingRow(
-                tk("DS LAYOUT"), prefs.dsLayout.label, subtitle = "Where a DS game's two screens go",
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_WINGS),
+                tk("DS LAYOUT"), autoLayoutName(prefs.dsLayoutId, dsNow(false).label), subtitle = "Where a DS game's two screens go",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_SCREENS) ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_WINGS),
             ) { layoutPickTv = false; dsLayoutPicker = true }.takeIf {
                 com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
             },
+            SettingRow(tk("FOLLOW AUTO AGAIN"), null, subtitle = tk("Let go of your own DS LAYOUT")) {
+                prefs.setDsLayoutFor(false, null)
+                revision++
+            }.takeIf {
+                prefs.dsLayoutId != com.pokedaisy.app.companion.LayoutScopes.AUTO &&
+                    com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
+            },
             // A 3DS game on one screen: where its two screens go (n3ds.N3dsScreenLayout), the desktop's eight.
             SettingRow(
-                tk("3DS LAYOUT"), prefs.n3dsLayout.label, subtitle = "Where a 3DS game's two screens go",
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.N3DS_LAYOUT),
+                tk("3DS LAYOUT"), autoLayoutName(prefs.n3dsLayoutId, n3dsNow(false).label), subtitle = "Where a 3DS game's two screens go",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_SCREENS) ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.N3DS_LAYOUT),
             ) { layoutPickTv = false; n3dsLayoutPicker = true }.takeIf { FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) },
+            SettingRow(tk("FOLLOW AUTO AGAIN"), null, subtitle = tk("Let go of your own 3DS LAYOUT")) {
+                prefs.setN3dsLayoutFor(false, null)
+                revision++
+            }.takeIf {
+                prefs.n3dsLayoutId != com.pokedaisy.app.companion.LayoutScopes.AUTO &&
+                    FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT)
+            },
             // DOCKED (the desktop's SCREEN row): playing on a TV or monitor with a controller. AUTO says what it would
             // decide for a game started now: the game on a TV (swapped onto one, or this device a TV box) and a pad.
             SettingRow(
@@ -1593,14 +1637,14 @@ class SettingsActivity : ComponentActivity() {
                     com.pokedaisy.app.companion.Docked.uiSizeTv = prefs.uiSizeTv
                 }
             }.takeIf { prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF },
-            SettingRow(tk("DS LAYOUT ON TV"), prefs.dsLayoutTv.label, subtitle = "Where a DS game's two screens go on a TV") {
+            SettingRow(tk("DS LAYOUT ON TV"), autoLayoutName(prefs.dsLayoutTvId, dsNow(true).label), subtitle = "Where a DS game's two screens go on a TV") {
                 layoutPickTv = true
                 dsLayoutPicker = true
             }.takeIf {
                 prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF && com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT &&
                     screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
             },
-            SettingRow(tk("3DS LAYOUT ON TV"), prefs.n3dsLayoutTv.label, subtitle = "Where a 3DS game's two screens go on a TV") {
+            SettingRow(tk("3DS LAYOUT ON TV"), autoLayoutName(prefs.n3dsLayoutTvId, n3dsNow(true).label), subtitle = "Where a 3DS game's two screens go on a TV") {
                 layoutPickTv = true
                 n3dsLayoutPicker = true
             }.takeIf {
@@ -1617,9 +1661,9 @@ class SettingsActivity : ComponentActivity() {
                 revision++
             }.takeIf {
                 com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT) &&
-                    prefs.dsLayout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
+                    dsNow(false) == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
                     FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) &&
-                    prefs.n3dsLayout == com.pokedaisy.app.n3ds.N3dsScreenLayout.TOUCH_IN_WING
+                    n3dsNow(false) == com.pokedaisy.app.n3ds.N3dsScreenLayout.TOUCH_IN_WING
             },
             // The party, a minimap, the balls and BAG / WILD over the game on the field: its own page (layout, look, size, parts).
             SettingRow(tk("HUD"), onOff(prefs.fieldHud), labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.HUD), opensPage = true, subtitle = "Party, minimap and bag over the game") { screen = Screen.FIELD_HUD },
@@ -1655,7 +1699,8 @@ class SettingsActivity : ComponentActivity() {
             ) {}.takeIf {
                 !usesSecondScreen && (
                     prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO ||
-                        prefs.opensAt(layoutLevel, layoutWhere).second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO
+                        prefs.opensAt(layoutLevel, layoutWhere).second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO ||
+                        layoutFor == null && (prefs.gameAspectPick == null || prefs.dsLayoutId == com.pokedaisy.app.companion.LayoutScopes.AUTO)
                     )
             },
             prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).let { (v, at) ->
@@ -1729,7 +1774,7 @@ class SettingsActivity : ComponentActivity() {
                             com.pokedaisy.app.companion.Overworld.of(autoPicks().overworld.id),
                         ) == com.pokedaisy.app.companion.Overworld.WINGS ||
                         (com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT) &&
-                            prefs.dsLayout.usesWingRoom)
+                            dsNow(false).usesWingRoom)
                     )
             },
             // A foldable half open: the game on one side of the hinge, the companion on the other (once the device has
@@ -2081,7 +2126,7 @@ class SettingsActivity : ComponentActivity() {
             onEdit = { touchEditing = true },
             underGame = prefs.portraitCompanionUnderGame.takeIf { !usesSecondScreen },
             setUnderGame = { prefs.portraitCompanionUnderGame = it; revision++ },
-            expand = prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE, touchShown = touchWouldShow(style),
+            expand = aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE, touchShown = touchWouldShow(style),
             skins = skins, skinUi = touchSkinUi, onImportSkin = { pickSkin.launch(arrayOf("*/*")) },
             feel = { TouchHaptics.buzz(this, it) },
         )
@@ -2095,7 +2140,7 @@ class SettingsActivity : ComponentActivity() {
         val skins = remember(revision) { skinStore.list() }
         val stage = touchStage(androidx.compose.ui.platform.LocalDensity.current.density)
         var other by remember { mutableStateOf(false) }
-        val expand = prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE
+        val expand = aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE
         val shown = remember(stage, other, style, revision) {
             if (!other) stage else {
                 val w = stage.h
@@ -2181,7 +2226,7 @@ class SettingsActivity : ComponentActivity() {
             onEdit = { touchEditing = true },
             underGame = prefs.portraitCompanionUnderGame.takeIf { !usesSecondScreen },
             setUnderGame = { prefs.portraitCompanionUnderGame = it; revision++ },
-            expand = prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE, touchShown = touchWouldShow(style),
+            expand = aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE, touchShown = touchWouldShow(style),
             skins = skins, skinUi = touchSkinUi, onImportSkin = { pickSkin.launch(arrayOf("*/*")) },
             feel = { TouchHaptics.buzz(this, it) },
         )
@@ -2193,7 +2238,7 @@ class SettingsActivity : ComponentActivity() {
         com.pokedaisy.app.companion.ui.TouchControlsPage(
             touchStage(androidx.compose.ui.platform.LocalDensity.current.density), style, shot, m, Modifier.fillMaxSize(),
             underGame = prefs.portraitCompanionUnderGame, portraitRatio = prefs.portraitCompanionRatio,
-            expand = prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE, touchShown = touchWouldShow(style),
+            expand = aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE, touchShown = touchWouldShow(style),
             skins = skins, skinUi = touchSkinUi, setStyle = { prefs.touchControlsStyle = it; revision++ },
             onDeleteSkin = { skin ->
                 skinStore.delete(skin.id)
@@ -2219,7 +2264,7 @@ class SettingsActivity : ComponentActivity() {
      * EXPAND with UNDER GAME's strip for the controls. */
     private fun touchStage(density: Float): com.pokedaisy.app.companion.TouchStage {
         val style = prefs.touchControlsStyle
-        val expand = prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE
+        val expand = aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE
         val w = rootSize.width.toFloat()
         val h = rootSize.height.toFloat()
         val strip = if (expand && h > w && prefs.portraitCompanionUnderGame && touchWouldShow(style))

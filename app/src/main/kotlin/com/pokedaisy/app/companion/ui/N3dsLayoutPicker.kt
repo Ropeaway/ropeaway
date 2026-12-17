@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.i18n.tk
+import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.n3ds.N3dsBox
 import com.pokedaisy.app.n3ds.N3dsPlacer
 import com.pokedaisy.app.n3ds.N3dsScreenLayout
@@ -33,7 +34,12 @@ import com.pokedaisy.app.n3ds.N3dsScreenLayout
 
 /** The 3DS LAYOUT pick-list over the screen; [onPick] with the layout tapped. */
 @Composable
-fun N3dsLayoutPicker(current: N3dsScreenLayout, m: GbaTextMetrics, onPick: (N3dsScreenLayout) -> Unit, onDismiss: () -> Unit) {
+fun N3dsLayoutPicker(current: N3dsScreenLayout, m: GbaTextMetrics, onPick: (N3dsScreenLayout) -> Unit, onDismiss: () -> Unit,
+    /** The AUTO layout's pick here: an AUTO line first, lit while [autoOn] (the setting follows AUTO); null: no line. */
+    auto: N3dsScreenLayout? = null,
+    autoOn: Boolean = false,
+    onAuto: () -> Unit = {},
+) {
     OptionOverlay(onDismiss, Modifier.widthIn(max = 560.dp)) {
         var focusedRow by remember { mutableStateOf(-1) }
         val rowH = maxOf(m.u * (MINI_H + 10), m.lineHeight + subtitleMetrics(m).lineHeight + m.u * 12)
@@ -42,8 +48,17 @@ fun N3dsLayoutPicker(current: N3dsScreenLayout, m: GbaTextMetrics, onPick: (N3ds
             Spacer(Modifier.height(m.u * 4))
             OptionListWindow(m, Modifier.fillMaxWidth()) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
+                    auto?.let { a ->
+                        // AUTO: the AUTO layout picks by the game and the screen (FOLLOW AUTO AGAIN).
+                        OptionLine(
+                            tr("AUTO") + ": " + tr(a.label), if (autoOn) "◀" else null, selected = autoOn && focusedRow < 0 || focusedRow == AUTO_ROW, m,
+                            height = rowH, labelWeight = 0.88f, divider = true, subtitle = tk("Picked by the game and the screen"),
+                            onFocus = { focusedRow = AUTO_ROW },
+                            leading = { N3dsLayoutMiniature(a, Modifier.size(m.u * MINI_W, m.u * MINI_H)) },
+                        ) { onAuto() }
+                    }
                     N3dsScreenLayout.entries.forEachIndexed { i, layout ->
-                        val on = layout == current
+                        val on = !autoOn && layout == current
                         OptionLine(
                             layout.label, if (on) "◀" else null, selected = on && (focusedRow < 0 || focusedRow == i), m,
                             height = rowH, labelWeight = 0.88f, divider = true, subtitle = layout.subtitle,
@@ -113,3 +128,6 @@ private val MENU_FRAME = Color(0xFF1E6E3A)
 private val MENU_FILL = Color(0xFFD8F0DC)
 private val BUTTON_A = Color(0xFF3CB060)
 private val BUTTON_B = Color(0xFF58A8E0)
+
+/** The AUTO line's focus row (the layouts' are their indexes). */
+private const val AUTO_ROW = -2

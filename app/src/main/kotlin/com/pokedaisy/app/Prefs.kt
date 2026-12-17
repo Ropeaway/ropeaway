@@ -17,6 +17,7 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         if (!p.getBoolean("overworld_moved", false)) moveOverworld()
         if (!p.getBoolean("battle_moved", false)) moveBattle()
         if (!p.getBoolean("auto_moved", false)) moveAuto()
+        if (!p.getBoolean("auto_moved_3", false)) moveAutoScreens()
     }
 
     var lastRomPath: String?
@@ -617,9 +618,18 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     /** How the game sits on the top screen: the GBA's 3:2, stretched to fill it, or WIDE (more of the
      * map at the sides). Before WIDE this was a boolean, "stretch_game", which still picks STRETCH. */
     var gameAspect: GameAspect
+        get() = com.pokedaisy.app.companion.AutoFollow.aspect(gameAspectPick, autoExpand = false)
+        set(v) { gameAspectPick = v }
+
+    /** ASPECT as the player picked it; null (the default): it follows AUTO, EXPAND where the AUTO layout picks it
+     * ([com.pokedaisy.app.companion.AutoFollow.aspect]). Setting null follows AUTO again. */
+    var gameAspectPick: GameAspect?
         get() = GameAspect.entries.firstOrNull { it.name == p.getString("game_aspect", null) }
-            ?: if (p.getBoolean("stretch_game", false)) GameAspect.STRETCH else GameAspect.ORIGINAL
-        set(v) = p.edit().putString("game_aspect", v.name).remove("stretch_game").apply()
+            ?: if (p.getBoolean("stretch_game", false)) GameAspect.STRETCH else null
+        set(v) = p.edit().apply { if (v == null) remove("game_aspect") else putString("game_aspect", v.name) }.remove("stretch_game").apply()
+
+    /** ASPECT in use: the pick, or AUTO's (EXPAND when [autoExpand]). */
+    fun gameAspectFor(autoExpand: Boolean) = com.pokedaisy.app.companion.AutoFollow.aspect(gameAspectPick, autoExpand)
 
     /** SCREEN > DS RESOLUTION: a DS game's 3D at this many times the DS's own (2-8: the GPU renderer,
      * nds/pk_nds_gl.h) or the DS's own on the CPU (1, the default: melonDS's software renderer, pixel for pixel). */
@@ -645,10 +655,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         p.edit().putString("power_${profile.key}", com.pokedaisy.app.companion.PowerProfiles.encode(v)).apply()
 
     /** SCREEN > DS LAYOUT: where a DS game's two screens go on one screen held sideways
-     * ([com.pokedaisy.app.companion.DsLayout] id; ONE SCREEN, the default: the game alone, its touch screen floating in). */
-    var dsLayout: com.pokedaisy.app.companion.DsLayout
-        get() = com.pokedaisy.app.companion.DsLayout.of(p.getInt("ds_layout", 0))
-        set(v) = p.edit().putInt("ds_layout", v.id).apply()
+     * ([com.pokedaisy.app.companion.DsLayout] id), or [com.pokedaisy.app.companion.LayoutScopes.AUTO] (the default):
+     * the AUTO layout's pick ([dsLayoutFor]). Setting AUTO follows it again. */
+    var dsLayoutId: Int
+        get() = autoId("ds_layout") { id -> com.pokedaisy.app.companion.DsLayout.entries.any { it.id == id } }
+        set(v) = putAutoId("ds_layout", v) { id -> com.pokedaisy.app.companion.DsLayout.entries.any { it.id == id } }
 
     /** SETTINGS > DS WING SIDE (the desktop's, ds-settings.ini wingside): TOUCH LEFT turns DS LAYOUT's wing layouts
      * round ([com.pokedaisy.app.companion.DsLayouts.arrange]); TOUCH RIGHT, the default, as before. */
@@ -657,10 +668,19 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         set(v) = p.edit().putBoolean("ds_wing_left", v).apply()
 
     /** SCREEN > 3DS LAYOUT: where a 3DS game's top and touch screens go on one screen
-     * ([com.pokedaisy.app.n3ds.N3dsScreenLayout] id, the desktop's numbers; BOTH SCREENS, the desktop's default). */
-    var n3dsLayout: com.pokedaisy.app.n3ds.N3dsScreenLayout
-        get() = com.pokedaisy.app.n3ds.N3dsScreenLayout.of(p.getInt("n3ds_layout", com.pokedaisy.app.n3ds.N3dsScreenLayout.DEFAULT.id))
-        set(v) = p.edit().putInt("n3ds_layout", v.id).apply()
+     * ([com.pokedaisy.app.n3ds.N3dsScreenLayout] id, the desktop's numbers), or
+     * [com.pokedaisy.app.companion.LayoutScopes.AUTO] (the default): the AUTO layout's pick ([n3dsLayoutFor]). */
+    var n3dsLayoutId: Int
+        get() = autoId("n3ds_layout") { id -> com.pokedaisy.app.n3ds.N3dsScreenLayout.entries.any { it.id == id } }
+        set(v) = putAutoId("n3ds_layout", v) { id -> com.pokedaisy.app.n3ds.N3dsScreenLayout.entries.any { it.id == id } }
+
+    /** A layout id saved under [key], or AUTO when none (or none [valid]) is. */
+    private fun autoId(key: String, valid: (Int) -> Boolean): Int =
+        p.getInt(key, com.pokedaisy.app.companion.LayoutScopes.AUTO).takeIf(valid) ?: com.pokedaisy.app.companion.LayoutScopes.AUTO
+
+    /** Saves [v] under [key], or (AUTO, or no layout) takes it away so it follows AUTO again. */
+    private fun putAutoId(key: String, v: Int, valid: (Int) -> Boolean) =
+        p.edit().apply { if (valid(v)) putInt(key, v) else remove(key) }.apply()
 
     /** SETTINGS > SCREEN > DOCKED ([com.pokedaisy.app.companion.DockedSetting], the desktop's numbers): AUTO, ON, OFF. */
     var docked: com.pokedaisy.app.companion.DockedSetting
@@ -673,23 +693,44 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         set(v) = p.edit().putInt("ui_size_docked", v.id).apply()
 
     /** DS LAYOUT ON TV: DOCKED's own DS LAYOUT, so the TV and the handheld each keep their pick (the desktop's
-     * dockedlayout); WINGS to begin with, the top screen as large as it goes, the touch screen when the game wants it. */
-    var dsLayoutTv: com.pokedaisy.app.companion.DsLayout
-        get() = com.pokedaisy.app.companion.DsLayout.of(p.getInt("ds_layout_docked", com.pokedaisy.app.companion.DsLayout.WINGS.id))
-        set(v) = p.edit().putInt("ds_layout_docked", v.id).apply()
+     * dockedlayout). AUTO to begin with: the AUTO layout's TV pick (WINGS, the top screen as large as it goes, the touch
+     * screen when the game wants it; TOUCH IN WING for a game whose touch screen isn't followed). */
+    var dsLayoutTvId: Int
+        get() = autoId("ds_layout_docked") { id -> com.pokedaisy.app.companion.DsLayout.entries.any { it.id == id } }
+        set(v) = putAutoId("ds_layout_docked", v) { id -> com.pokedaisy.app.companion.DsLayout.entries.any { it.id == id } }
 
-    /** 3DS LAYOUT ON TV: DOCKED's own 3DS LAYOUT (the desktop's dockedlayout), ONE SCREEN to begin with. */
-    var n3dsLayoutTv: com.pokedaisy.app.n3ds.N3dsScreenLayout
-        get() = com.pokedaisy.app.n3ds.N3dsScreenLayout.of(p.getInt("n3ds_layout_docked", com.pokedaisy.app.n3ds.N3dsScreenLayout.ONE_SCREEN.id))
-        set(v) = p.edit().putInt("n3ds_layout_docked", v.id).apply()
+    /** 3DS LAYOUT ON TV: DOCKED's own 3DS LAYOUT (the desktop's dockedlayout); AUTO to begin with (ONE SCREEN, AUTO's
+     * TV pick). */
+    var n3dsLayoutTvId: Int
+        get() = autoId("n3ds_layout_docked") { id -> com.pokedaisy.app.n3ds.N3dsScreenLayout.entries.any { it.id == id } }
+        set(v) = putAutoId("n3ds_layout_docked", v) { id -> com.pokedaisy.app.n3ds.N3dsScreenLayout.entries.any { it.id == id } }
 
-    /** DS LAYOUT, or DS LAYOUT ON TV while [docked]. */
-    fun dsLayoutFor(docked: Boolean) = if (docked) dsLayoutTv else dsLayout
-    fun setDsLayoutFor(docked: Boolean, v: com.pokedaisy.app.companion.DsLayout) { if (docked) dsLayoutTv = v else dsLayout = v }
+    /** DS LAYOUT's saved id (AUTO: follows it), or DS LAYOUT ON TV's while [docked]. */
+    fun dsLayoutIdFor(docked: Boolean) = if (docked) dsLayoutTvId else dsLayoutId
 
-    /** 3DS LAYOUT, or 3DS LAYOUT ON TV while [docked]. */
-    fun n3dsLayoutFor(docked: Boolean) = if (docked) n3dsLayoutTv else n3dsLayout
-    fun setN3dsLayoutFor(docked: Boolean, v: com.pokedaisy.app.n3ds.N3dsScreenLayout) { if (docked) n3dsLayoutTv = v else n3dsLayout = v }
+    /** DS LAYOUT in use, or DS LAYOUT ON TV's while [docked]: the pick, or [auto] (the AUTO layout's, its TV column
+     * while docked) while it follows AUTO. */
+    fun dsLayoutFor(docked: Boolean, auto: com.pokedaisy.app.companion.DsLayout?) =
+        com.pokedaisy.app.companion.AutoFollow.ds(dsLayoutIdFor(docked), auto)
+
+    /** Picks [v] (null: follows AUTO again). */
+    fun setDsLayoutFor(docked: Boolean, v: com.pokedaisy.app.companion.DsLayout?) {
+        val id = v?.id ?: com.pokedaisy.app.companion.LayoutScopes.AUTO
+        if (docked) dsLayoutTvId = id else dsLayoutId = id
+    }
+
+    /** 3DS LAYOUT's saved id (AUTO: follows it), or 3DS LAYOUT ON TV's while [docked]. */
+    fun n3dsLayoutIdFor(docked: Boolean) = if (docked) n3dsLayoutTvId else n3dsLayoutId
+
+    /** 3DS LAYOUT in use, or ON TV's while [docked]: the pick, or [auto] while it follows AUTO. */
+    fun n3dsLayoutFor(docked: Boolean, auto: com.pokedaisy.app.n3ds.N3dsScreenLayout?) =
+        com.pokedaisy.app.companion.AutoFollow.n3ds(n3dsLayoutIdFor(docked), auto)
+
+    /** Picks [v] (null: follows AUTO again). */
+    fun setN3dsLayoutFor(docked: Boolean, v: com.pokedaisy.app.n3ds.N3dsScreenLayout?) {
+        val id = v?.id ?: com.pokedaisy.app.companion.LayoutScopes.AUTO
+        if (docked) n3dsLayoutTvId = id else n3dsLayoutId = id
+    }
 
     /** SCREEN > TOUCH GROWS: how a tap grows DS LAYOUT TOUCH IN WING's touch screen: false OVER THE GAME (the floating
      * touch window, the default), true BESIDE THE GAME (the game a little smaller, the touch screen larger beside it). */
@@ -1047,6 +1088,21 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         if (com.pokedaisy.app.companion.Overworld.followsAutoAfterMove(p.getInt("overworld", -1))) e.remove("overworld")
         if (com.pokedaisy.app.companion.Battle.followsAutoAfterMove(p.getInt("battle", -1))) e.remove("battle")
         e.putBoolean("auto_moved", true).apply()
+    }
+
+    /**
+     * The one-time move to AUTO for DS LAYOUT, 3DS LAYOUT and ASPECT (the desktop's pd_auto_move): the old defaults
+     * saved before AUTO (ONE SCREEN, BOTH SCREENS, ORIGINAL) weren't picks, so they follow AUTO now. Any other value,
+     * and DS / 3DS LAYOUT ON TV (only ever saved by a pick), stays the player's. The fan game view moves in FanLayout.
+     */
+    private fun moveAutoScreens() {
+        val e = p.edit()
+        if (com.pokedaisy.app.companion.AutoFollow.dsMoves(p.getInt("ds_layout", com.pokedaisy.app.companion.LayoutScopes.AUTO))) e.remove("ds_layout")
+        if (com.pokedaisy.app.companion.AutoFollow.n3dsMoves(p.getInt("n3ds_layout", com.pokedaisy.app.companion.LayoutScopes.AUTO))) e.remove("n3ds_layout")
+        val aspect = GameAspect.entries.firstOrNull { it.name == p.getString("game_aspect", null) }
+        if (com.pokedaisy.app.companion.AutoFollow.aspectMoves(aspect)) e.remove("game_aspect")
+        if (aspect == null && !p.getBoolean("stretch_game", true)) e.remove("stretch_game")
+        e.putBoolean("auto_moved_3", true).apply()
     }
 
     /** COMPANION OPENS AS' side panels: PANEL LOOK > GLASS, see-through over the game, which keeps its place (SOLID: the

@@ -130,12 +130,30 @@ object FanLayout {
     /** Marks that the companion has been opened once (its button's NEW dot goes then). */
     const val OPENED = "fangame_companion_opened"
 
-    const val FILE = "fangame_view.txt"
+    /** The view as picked by hand, or "auto" (AutoFollow.FAN_AUTO): the AUTO layout picks it by the screen. */
+    const val FILE = "fan_view.txt"
 
-    fun load(filesDir: File): FanView =
-        FanView.of(runCatching { File(filesDir, FILE).takeIf { it.isFile }?.readText() }.getOrNull())
+    /** The file from before AUTO: its WINGS was the default, not a pick (the one-time move, [loadPick]). */
+    const val OLD_FILE = "fangame_view.txt"
 
-    fun save(filesDir: File, view: FanView) {
-        runCatching { File(filesDir, FILE).writeText(view.key) }
+    /** The view picked by hand, or null: it follows AUTO (the default). The first time, the view from before AUTO moves
+     * over: WINGS (the old default) follows AUTO, FULL SCREEN and PANEL ONLY stay picks. */
+    fun loadPick(filesDir: File): FanView? {
+        val saved = runCatching { File(filesDir, FILE).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()
+            ?: moved(runCatching { File(filesDir, OLD_FILE).takeIf { it.isFile }?.readText()?.trim() }.getOrNull())
+                .also { savePick(filesDir, it?.let(FanView::of)) }
+        return FanView.entries.firstOrNull { it.key == saved }
     }
+
+    /** The one-time move of a view saved before AUTO: the old default (or none) follows AUTO, any other stays. */
+    fun moved(old: String?): String? = if (com.pokedaisy.app.companion.AutoFollow.fanMoves(old)) null else FanView.of(old).key
+
+    /** Keeps [view] (null: follows AUTO again). */
+    fun savePick(filesDir: File, view: FanView?) {
+        runCatching { File(filesDir, FILE).writeText(view?.key ?: com.pokedaisy.app.companion.AutoFollow.FAN_AUTO) }
+    }
+
+    /** The view in use: [pick], or the AUTO layout's [auto] (the same keys) while it follows AUTO. */
+    fun inUse(pick: FanView?, auto: com.pokedaisy.app.companion.AutoFanView?): FanView =
+        pick ?: FanView.of(com.pokedaisy.app.companion.AutoFollow.fan(com.pokedaisy.app.companion.AutoFollow.FAN_AUTO, auto).key)
 }

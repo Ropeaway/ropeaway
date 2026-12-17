@@ -417,6 +417,8 @@ fun CompanionSettingsScreen(
                 com.pokedaisy.app.companion.DsLayout.entries.firstOrNull { it.label == sel.current } ?: com.pokedaisy.app.companion.DsLayout.ONE_SCREEN, m,
                 onPick = { sel.onPick(it.label); selector = null; tick++ },
                 onDismiss = { selector = null },
+                auto = sel.dsAuto, autoOn = sel.current == AUTO_PICK,
+                onAuto = { sel.onPick(AUTO_PICK); selector = null; tick++ },
             )
         }
         selector?.takeIf { it.companionViews }?.let { sel ->
@@ -505,6 +507,8 @@ private class Selector(
     val note: String? = null,
     /** DS LAYOUT's pick-list with its miniatures ([DsLayoutPicker]): [options] are the layouts' labels. */
     val dsLayouts: Boolean = false,
+    /** ... with an AUTO line first showing this, AUTO's pick ([AUTO_PICK] is [current] while it follows AUTO). */
+    val dsAuto: com.pokedaisy.app.companion.DsLayout? = null,
     /** COMPANION VIEW's pick-list with its miniatures ([CompanionViewPicker]): [options] are the views' labels. */
     val companionViews: Boolean = false,
     /** COMPANION OPENS AS' pick-list with its miniatures ([OpensAsPicker]): [options] are the offered choices' labels. */
@@ -765,6 +769,9 @@ internal fun cardPlaceRows(s: CompanionSettings, changed: () -> Unit): List<Sett
     return rows + listOfNotNull(back)
 }
 
+/** A pick-list's AUTO line ([Selector.dsAuto]), as its picked label. */
+private const val AUTO_PICK = "\u0000AUTO"
+
 /** A layout value as its row names it: [label], or (it follows AUTO) AUTO's with what AUTO picks ("AUTO: WINGS"). */
 internal fun autoName(label: String?, auto: String): String = label ?: (tk("AUTO") + ": " + auto)
 
@@ -774,7 +781,7 @@ private fun opensName(v: Int, auto: com.pokedaisy.app.companion.OpensAs): String
 
 /**
  * AUTO LAYOUT: the kind of device the AUTO layout sees here (PHONE SIDEWAYS, TABLET SIDEWAYS, UPRIGHT, TWO SCREENS, TV),
- * a line to read while COMPANION OPENS AS, OVERWORLD or BATTLE follows AUTO. The desktop has the same row
+ * a line to read while COMPANION OPENS AS, OVERWORLD, BATTLE, DS LAYOUT or ASPECT follows AUTO. The desktop has the same row
  * (3ds/core/pd_ui_settings.c auto_layout_row).
  */
 private fun autoLayoutRow(s: CompanionSettings): SettingRow? {
@@ -783,7 +790,8 @@ private fun autoLayoutRow(s: CompanionSettings): SettingRow? {
         s.overworldAt(com.pokedaisy.app.companion.LayoutScopes.Key.OVERWORLD, game),
         s.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, game).takeIf { s.layoutWhere?.profile != com.pokedaisy.app.companion.LayoutScopes.Profile.FAN },
         s.opensAt(game),
-    ).any { it?.second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO }
+    ).any { it?.second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO } ||
+        s.dsLayout != null && s.dsLayoutFollowsAuto || s.gameAspectFollowsAuto
     if (!follows) return null
     return SettingRow(
         tk("AUTO LAYOUT"), tk(s.autoDevice.word), enabled = false,
@@ -1063,15 +1071,23 @@ private fun homeRows(
         },
         // The game at the GBA's 3:2, stretched to fill the top screen, or WIDE (the overworld drawn past
         // its edges); WIDE is tagged BETA, or NOT YET on a game it doesn't know (which shows it as ORIGINAL).
-        SettingRow(tk("ASPECT"), aspectLabel(s.gameAspect), wideBadge(s, s.gameAspect), subtitle = "Original shape, stretched, or more of the map") {
+        // AUTO (until one is picked): EXPAND where the AUTO layout picks it, ORIGINAL with wings for a game EXPAND
+        // doesn't know ("AUTO: ORIGINAL", and why).
+        SettingRow(
+            tk("ASPECT"), autoName(aspectLabel(s.gameAspect).takeIf { !s.gameAspectFollowsAuto }, aspectLabel(s.gameAspect)),
+            wideBadge(s, s.gameAspect), labelBadge = NewFeatures.badge(NewFeatures.AUTO_SCREENS),
+            subtitle = s.gameAspectAutoReason?.takeIf { s.gameAspectFollowsAuto } ?: "Original shape, stretched, or more of the map",
+        ) {
             val aspects = GameAspect.entries
             select(
                 Selector(
-                    tk("ASPECT"), aspects.map { it.label }, s.gameAspect.label,
+                    tk("ASPECT"), aspects.map { it.label }, if (s.gameAspectFollowsAuto) "" else s.gameAspect.label,
                     badge = { l -> wideBadge(s, aspects.first { it.label == l }) },
                 ) { l -> s.setGameAspect(aspects.first { it.label == l }) },
             )
         },
+        SettingRow(tk("FOLLOW AUTO AGAIN"), null, subtitle = tk("Let go of your own ASPECT")) { s.followAutoAspect(); changed() }
+            .takeIf { !s.gameAspectFollowsAuto },
         // EXPAND only: the zoom step from a list, for a device with no right stick (R3 is the ZOOM hotkey).
         s.zoomSteps.takeIf { s.wideInUse && it.size > 1 }?.let { steps ->
             val labels = steps.map(::zoomLabel)
@@ -1110,17 +1126,23 @@ private fun homeRows(
         },
         // A DS game on one screen held sideways: where its two screens go (DsLayout), picked from miniatures.
         // DOCKED (a TV or monitor with a controller): its own DS LAYOUT then, DS LAYOUT ON TV, as the desktop's row.
+        // AUTO (until one is picked): the AUTO layout's, by the game and the screen ("AUTO: WINGS"; its TV column docked).
         s.dsLayout?.let { layout ->
             val title = if (s.dsLayoutOnTv) tk("DS LAYOUT ON TV") else tk("DS LAYOUT")
+            val auto = s.dsLayoutFollowsAuto
             SettingRow(
-                title, layout.label, labelBadge = NewFeatures.badge(if (s.dsLayoutOnTv) NewFeatures.DOCKED else NewFeatures.DS_WINGS),
-                subtitle = "Where a DS game's two screens go",
+                title, autoName(layout.label.takeIf { !auto }, layout.label),
+                labelBadge = NewFeatures.badge(NewFeatures.AUTO_SCREENS) ?: NewFeatures.badge(if (s.dsLayoutOnTv) NewFeatures.DOCKED else NewFeatures.DS_WINGS),
+                subtitle = s.dsLayoutAutoReason?.takeIf { auto } ?: "Where a DS game's two screens go",
             ) {
-                select(Selector(title, com.pokedaisy.app.companion.DsLayout.entries.map { it.label }, layout.label, dsLayouts = true) { l ->
-                    s.setDsLayout(com.pokedaisy.app.companion.DsLayout.entries.first { it.label == l })
+                select(Selector(title, com.pokedaisy.app.companion.DsLayout.entries.map { it.label }, if (auto) AUTO_PICK else layout.label, dsLayouts = true, dsAuto = layout) { l ->
+                    if (l == AUTO_PICK) s.followAutoDsLayout()
+                    else s.setDsLayout(com.pokedaisy.app.companion.DsLayout.entries.first { it.label == l })
                 })
             }
         },
+        SettingRow(tk("FOLLOW AUTO AGAIN"), null, subtitle = tk("Let go of your own DS LAYOUT")) { s.followAutoDsLayout(); changed() }
+            .takeIf { s.dsLayout != null && !s.dsLayoutFollowsAuto },
         // DS WING SIDE (the desktop's row): the touch screen, the party or the left half in the left wing.
         s.dsLayout?.takeIf { it.hasWingSide }?.let {
             SettingRow(
