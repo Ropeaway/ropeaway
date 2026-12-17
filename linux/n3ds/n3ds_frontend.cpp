@@ -62,6 +62,10 @@ unsigned (*pd_n3ds_host_actions)(void) = nullptr;
 void (*pd_n3ds_present)(void) = nullptr;
 void (*pd_n3ds_point)(float, float, float*, float*) = nullptr;
 bool (*pd_n3ds_docked)(void) = nullptr;
+// 3DS LAYOUT that follows AUTO: the host's AUTO pick (an n3ds::L_*, the same ids) for this game on this window or TV,
+// asked once a frame so it follows a rotation, a resize, another display or a controller; known: the companion knows
+// the game. NULL: BOTH SCREENS, ONE SCREEN on a TV.
+int (*pd_n3ds_auto_layout)(bool known) = nullptr;
 int pd_n3ds_xbox_layout = 0;
 int pd_n3ds_wing_room = DS_WING_ROOM_AUTO;  // WING ROOM (the host's SCREEN setting): TOUCH IN WING's top screen size
 int pd_n3ds_ff_speed = 300;
@@ -161,26 +165,35 @@ bool atomic_file(const fs::path& path, const uint8_t* data, size_t size) {
   return false;
 }
 
-// DATA/n3ds-settings.ini: 3DS LAYOUT, handheld and DOCKED (the TV's own pick, docked.h).
+// DATA/n3ds-settings.ini: 3DS LAYOUT, handheld and DOCKED (the TV's own pick, docked.h). L_AUTO: no pick by hand, so
+// the host's AUTO table (auto_layout.h) picks.
+constexpr int L_AUTO = -1;
 struct Prefs {
-  int layout = n3ds::L_BOTH, dockedLayout = n3ds::L_ONE;
+  int layout = L_AUTO, dockedLayout = L_AUTO;
   int touchGrow = n3ds::GROW_OVER;  // TOUCH GROWS
 };
 Prefs load_prefs(const fs::path& path) {
   Prefs p;
   std::ifstream f(path);
+  bool moved = false;
   for (std::string line; std::getline(f, line);) {
-    int v = -1;
-    if (std::sscanf(line.c_str(), "layout=%d", &v) == 1 && v >= 0 && v < n3ds::L_COUNT) p.layout = v;
-    else if (std::sscanf(line.c_str(), "dockedlayout=%d", &v) == 1 && v >= 0 && v < n3ds::L_COUNT) p.dockedLayout = v;
+    int v = -2;
+    if (std::sscanf(line.c_str(), "layout=%d", &v) == 1 && v >= L_AUTO && v < n3ds::L_COUNT) p.layout = v;
+    else if (std::sscanf(line.c_str(), "dockedlayout=%d", &v) == 1 && v >= L_AUTO && v < n3ds::L_COUNT) p.dockedLayout = v;
     else if (std::sscanf(line.c_str(), "touchgrow=%d", &v) == 1 && v >= 0 && v < n3ds::GROW_COUNT) p.touchGrow = v;
+    else if (std::sscanf(line.c_str(), "automoved=%d", &v) == 1 && v == 1) moved = true;
+  }
+  // Once, when AUTO came: the old defaults (BOTH SCREENS, and ONE SCREEN on a TV) follow AUTO; any other pick stays.
+  if (!moved) {
+    if (p.layout == n3ds::L_BOTH) p.layout = L_AUTO;
+    if (p.dockedLayout == n3ds::L_ONE) p.dockedLayout = L_AUTO;
   }
   return p;
 }
 bool save_prefs(const fs::path& path, const Prefs& p) {
   const std::string text = "# 3DS preferences\nlayout=" + std::to_string(p.layout) +
                            "\ndockedlayout=" + std::to_string(p.dockedLayout) +
-                           "\ntouchgrow=" + std::to_string(p.touchGrow) + "\n";
+                           "\ntouchgrow=" + std::to_string(p.touchGrow) + "\nautomoved=1\n";
   return atomic_file(path, reinterpret_cast<const uint8_t*>(text.data()), text.size());
 }
 
@@ -480,8 +493,23 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   Prefs prefs = load_prefs(config);
   if (const char* v = std::getenv("POCKET_N3DS_LAYOUT")) prefs.layout = prefs.dockedLayout = std::clamp(std::atoi(v), 0, n3ds::L_COUNT - 1);
   bool docked = pd_n3ds_docked && pd_n3ds_docked();
-  int* lay = docked ? &prefs.dockedLayout : &prefs.layout;
-  std::fprintf(stderr, "3DS DOCKED %s, layout %s\n", docked ? "on" : "off", n3ds::layout_name(*lay));
+  // A 3DS LAYOUT that follows AUTO: lay points at autoLay, AUTO's pick, asked again each frame; a step by hand makes it
+  // the player's pick.
+  const bool known = n3ds::title_of(header.titleId) != nullptr;
+  int* lay = nullptr;
+  int autoLay = n3ds::L_BOTH;
+  auto layPick = [&]() -> int& { return docked ? prefs.dockedLayout : prefs.layout; };
+  auto pointLay = [&] {
+    if (layPick() == L_AUTO) {
+      const int a = pd_n3ds_auto_layout ? pd_n3ds_auto_layout(known) : -1;
+      autoLay = a >= 0 && a < n3ds::L_COUNT ? a : docked ? n3ds::L_ONE : n3ds::L_BOTH;
+      lay = &autoLay;
+    } else
+      lay = &layPick();
+  };
+  pointLay();
+  std::fprintf(stderr, "3DS DOCKED %s, layout %s%s\n", docked ? "on" : "off", lay == &autoLay ? "AUTO: " : "",
+               n3ds::layout_name(*lay));
 
   // SHADER / COLORS: this game's own look (DATA/game-looks, as GBA and DS games keep theirs), else the usual one.
   const std::string filename = n3ds::utf8(romPath.filename());
@@ -641,7 +669,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     std::fprintf(stderr, "3DS: %s\n", text.c_str());
   };
   auto stepLayout = [&](int step) {
-    *lay = n3ds::layout_step(*lay, step);
+    layPick() = n3ds::layout_step(*lay, step);  // the player's pick from now on
+    lay = &layPick();
     if (!save_prefs(config, prefs)) std::fprintf(stderr, "3DS: can't write %s\n", n3ds::utf8(config).c_str());
     showToast(n3ds::layout_name(*lay));
   };
@@ -790,9 +819,10 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     // DOCKED changed (a TV plugged in or out): its own layout.
     if (const bool now = pd_n3ds_docked && pd_n3ds_docked(); now != docked) {
       docked = now;
-      lay = docked ? &prefs.dockedLayout : &prefs.layout;
-      showToast(std::string(docked ? "DOCKED: " : "HANDHELD: ") + n3ds::layout_name(*lay));
-    }
+      pointLay();
+      showToast(std::string(docked ? "DOCKED: " : "HANDHELD: ") + (lay == &autoLay ? "AUTO: " : "") + n3ds::layout_name(*lay));
+    } else if (lay == &autoLay)
+      pointLay();  // AUTO again: a rotation, a resize, another display or a controller
 
     for (const auto& a : actions)
       if (a.first == frame) act |= a.second >= 0 && a.second < 31 ? 1u << a.second : 0;
@@ -1396,7 +1426,7 @@ extern "C" const pd_layout_option* pd_n3ds_layouts(int* count) {
   }
   return options;
 }
-// The pick in DATA/n3ds-settings.ini; docked: DOCKED's own (docked.h), else the handheld one.
+// The pick in DATA/n3ds-settings.ini; docked: DOCKED's own (docked.h), else the handheld one. -1: it follows AUTO.
 extern "C" int pd_n3ds_layout_load(const char* root, bool docked) {
   const Prefs p = load_prefs(fs::u8path(root) / "n3ds-settings.ini");
   return docked ? p.dockedLayout : p.layout;
@@ -1404,7 +1434,7 @@ extern "C" int pd_n3ds_layout_load(const char* root, bool docked) {
 extern "C" bool pd_n3ds_layout_save(const char* root, int layout, bool docked) {
   const fs::path path = fs::u8path(root) / "n3ds-settings.ini";
   Prefs p = load_prefs(path);
-  (docked ? p.dockedLayout : p.layout) = std::clamp(layout, 0, n3ds::L_COUNT - 1);
+  (docked ? p.dockedLayout : p.layout) = std::clamp(layout, L_AUTO, n3ds::L_COUNT - 1);
   return save_prefs(path, p);
 }
 // TOUCH GROWS (Settings): how TOUCH IN WING's touch screen grows, 0 OVER THE GAME, 1 BESIDE THE GAME.

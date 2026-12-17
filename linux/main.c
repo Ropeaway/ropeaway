@@ -3668,6 +3668,19 @@ static struct auto_picks auto_picks_now(int ow, int oh) {
   return auto_layout_resolve(opensGb ? AUTO_GAME_GB : AUTO_GAME_GBA, auto_device_now(ow, oh), su);
 }
 static int opens_auto(int ow, int oh) { return auto_picks_now(ow, oh).opensAs; }
+/* DS LAYOUT and 3DS LAYOUT that follow AUTO: AUTO's pick for a DS (a DSL_*) or 3DS game (an L_*, the same ids) on this
+ * window, or the TV's column while DOCKED. The players ask once a frame, so a rotation, a resize, another display or a
+ * controller changes it; Settings shows it as AUTO: <pick>. known: the companion knows the 3DS game. */
+static inline struct auto_picks auto_picks_for(int game, bool known) {
+  int ow = W, oh = H;
+  if (!renderer || SDL_GetRendererOutputSize(renderer, &ow, &oh) < 0 || ow <= 0 || oh <= 0)
+    ow = W, oh = H;
+  struct auto_support su = {.expand = true, .companionReads = true, .dsFollowed = true, .dsPieces = true,
+                            .n3dsGen6 = known, .fanCompanion = true};
+  return auto_layout_resolve(game, auto_device_now(ow, oh), su);
+}
+static inline int auto_ds_now(void) { return auto_ds_desktop(auto_picks_for(AUTO_GAME_NDS, true).ds); }
+static inline int auto_n3ds_now(bool known) { return auto_picks_for(AUTO_GAME_3DS, known).n3ds; }
 /* AUTO's OVERWORLD and BATTLE for this window (pd_layout_set_auto), so the looks that follow AUTO show them; the HUD
  * follows the OVERWORLD in use (ST's, when it changed). */
 static void auto_apply(struct pd_settings *st) {
@@ -3680,6 +3693,10 @@ static void auto_apply(struct pd_settings *st) {
   pd_layout_set_auto(PD_LAYOUT_BATTLE, p.battle);
   if (st && was != pd_layout_auto(PD_LAYOUT_OVERWORLD))
     pd_ow_to_hud(st);
+  // ASPECT that follows AUTO (never picked): EXPAND where AUTO shows the game wide, ORIGINAL upright or for a game
+  // EXPAND doesn't know (its wings then hold the details).
+  if (st && !st->aspectPicked)
+    st->aspect = p.expand ? PD_ASPECT_EXPAND : PD_ASPECT_ORIGINAL;
 }
 /* COMPANION OPENS AS in use: the setting, AUTO's pick when it follows AUTO, SIDE PANEL, RIGHT for SECOND SCREEN with
  * one display. */
@@ -5738,6 +5755,7 @@ extern bool (*pd_ds_rewind_held)(void);
 extern int pd_ds_rewind_on;
 extern int pd_ds_ui_size, pd_ds_ui_size_docked, pd_ds_wing_room, pd_ds_theme;
 extern bool (*pd_ds_docked)(void);
+extern int (*pd_ds_auto_layout)(void);
 extern bool pd_ds_dark, pd_ds_expand, pd_ds_auto_zoom, pd_ds_ff_audio;
 extern int pd_ds_ff_speed;
 extern bool pd_ds_cheats;
@@ -5810,6 +5828,7 @@ extern void (*pd_n3ds_point)(float, float, float *, float *);
 extern int pd_n3ds_xbox_layout, pd_n3ds_wing_room;
 extern unsigned (*pd_n3ds_host_actions)(void);
 extern bool (*pd_n3ds_docked)(void);
+extern int (*pd_n3ds_auto_layout)(bool);
 extern int pd_n3ds_ff_speed, pd_n3ds_shader, pd_n3ds_colors;
 extern char pd_n3ds_preset[200];
 extern bool pd_n3ds_autosave;
@@ -6069,10 +6088,25 @@ static void layout_values_for(int kind, const char *game, const struct pd_settin
   for (int k = 0; k < PD_LAYOUT_KEYS; k++)
     out[k] = pd_layout_in_use(&ls, k, NULL);
 }
-static int layout_view_for(int kind, const char *game, const struct pd_settings *st) {
-  int v[PD_LAYOUT_KEYS];
-  layout_values_for(kind, game, st, v);
-  return v[PD_LAYOUT_VIEW];
+/* The fan game view (COMPANION VIEW for a PC fan game): this game's, the FAN RPG profile's, Global's, or AUTO's. Global's
+ * BATTLE WINGS, the desktop's old default, follows AUTO: FULL SCREEN on a TV or an upright window, WINGS sideways, the
+ * game alone (WINGS' place, nothing in them) when the companion can't read it (auto_layout.h's fan view). */
+static bool fan_view_follows_auto(int level, int view) {
+  return level == PD_LEVEL_GLOBAL && view == PD_VIEW_BATTLE_WINGS;
+}
+static int fan_auto_view(int ow, int oh, bool reads) {
+  struct auto_support su = {.expand = true, .companionReads = reads, .dsFollowed = true, .dsPieces = true,
+                            .n3dsGen6 = true, .fanCompanion = reads};
+  return auto_layout_resolve(AUTO_GAME_FAN, auto_device_now(ow, oh), su).fan == AUTO_FAN_FULL_SCREEN ? PD_VIEW_FULL_SCREEN
+                                                                                                    : PD_VIEW_WINGS;
+}
+static int fan_view_for(const char *game, const struct pd_settings *st, int ow, int oh, bool reads) {
+  struct pd_layout_scopes ls;
+  char pf[1100], gf[1100];
+  int at = PD_LEVEL_GLOBAL;
+  layout_load(&ls, pd_layout_profile_of_kind(PD_SCREEN_FAN), game, st, -1, PD_OPENS_AUTO, pf, sizeof pf, gf, sizeof gf);
+  int v = pd_layout_in_use(&ls, PD_LAYOUT_VIEW, &at);
+  return fan_view_follows_auto(at, v) ? fan_auto_view(ow, oh, reads) : v;
 }
 /* Before S is written: a COMPANION VIEW changed outside the levels (R3, the DISPLAY LAYOUT hotkey) goes to LAYOUT FOR's
  * level, as a pick on its row would; the levels that changed are written; *OUT is S with Global's own values. */
@@ -7394,7 +7428,8 @@ static void pc_play(const char *path) {
   if (getenv("POCKET_PC_WIDE"))
     pcWide = info.companion && atoi(getenv("POCKET_PC_WIDE")) != 0;
   // FULL SCREEN: WIDE VIEW on, in the whole screen's shape; the game starts at its own shape (a title, no map yet).
-  st.companionView = layout_view_for(PD_SCREEN_FAN, stem, &st); // LAYOUT FOR: the FAN RPG profile's or this game's
+  // LAYOUT FOR: this game's, the FAN RPG profile's, Global's, or AUTO's for this window (fan_view_for)
+  st.companionView = fan_view_for(stem, &st, ow, oh, info.companion);
   pcFullW = pcFullH = 0;
   if (info.companion && st.companionView == POCKET_VIEW_FULL_SCREEN) {
     pcWide = true;
@@ -8730,6 +8765,7 @@ static void n3ds_play_here(const char *path, int maxFrames, const char *shot) {
     uiSizeDocked = st.uiSizeDocked;
     tvSafe = st.tvSafe;
     pd_n3ds_docked = docked_hook;
+    pd_n3ds_auto_layout = auto_n3ds_now; // 3DS LAYOUT that follows AUTO
     pd_n3ds_wing_room = st.wingRoom; // WING ROOM: TOUCH IN WING's top screen size
     powerSetting = st.powerProfile;
     memcpy(powerValues, st.power, sizeof powerValues);
@@ -9083,6 +9119,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       uiSizeDocked = st.uiSizeDocked;
       tvSafe = st.tvSafe;
       pd_ds_docked = docked_hook;
+      pd_ds_auto_layout = auto_ds_now; // DS LAYOUT that follows AUTO
       pd_ds_expand = st.aspect == PD_ASPECT_EXPAND; // ASPECT and AUTO ZOOM IN: DS EXPAND and its camera
       pd_ds_auto_zoom = st.autoZoom;
       pd_ds_ff_speed = st.ffSpeed;   // FF SPEED and FF MUSIC: fast-forward's pace, and its sound sped up or none
@@ -11635,6 +11672,8 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       SDL_GetRendererOutputSize(renderer, &ow, &oh);
       host.opensAuto = opens_auto(ow, oh);
       host.autoDevice = auto_device_word(auto_device_now(ow, oh)); // the AUTO LAYOUT row's
+      host.aspectAuto = true; // ASPECT follows AUTO until it's picked
+      host.autoAspect = auto_picks_now(ow, oh).expand ? PD_ASPECT_EXPAND : PD_ASPECT_ORIGINAL;
     }
     bbOn = false;
     // WHERE WAS I: built the first time the game stands on the field (nothing to tell without a party), then up
@@ -13314,7 +13353,8 @@ static bool get_started_in(void) {
       int dsCount = 0;
       const struct pd_layout_option *dsLayouts = pd_ds_layouts(&dsCount);
       snprintf(hint, hintSize, "DS LAYOUT (STEP %d OF %d)", number, steps);
-      int l = layout_pick(hint, dsLayouts, dsCount, pd_ds_layout_load(root, docked_now()));
+      int was = pd_ds_layout_load(root, docked_now());
+      int l = layout_pick(hint, dsLayouts, dsCount, was >= 0 ? was : auto_ds_now());
       if (l < 0) {
         step = SETUP_VIEW;
         break;
@@ -13449,6 +13489,7 @@ enum {
   ROW_OW_BALANCE,    // BALANCE ALL AUTOMATICALLY: every detail's pin let go
   ROW_APP_VIEW,
   ROW_DS,
+  ROW_DS_FOLLOW, // FOLLOW AUTO AGAIN: DS LAYOUT (or DS LAYOUT ON TV) lets go of the player's pick
   ROW_DS_SIDE,
   ROW_DS_POPOUT,
   ROW_DISPLAY,
@@ -13513,6 +13554,7 @@ enum {
   ROW_MY_LOOK,
   ROW_CUSTOMIZE,
   ROW_N3DS,
+  ROW_N3DS_FOLLOW, // FOLLOW AUTO AGAIN: 3DS LAYOUT's
   ROW_TOUCH_GROW,
   ROW_DOCTOR,
   ROW_POWER_EDIT,
@@ -14645,12 +14687,25 @@ static int settings_page_in(bool *foldersChanged) {
         ROW(0, "%sAUTO LAYOUT\t" PD_MENU_MUTED "%s", menu_new(PD_NEW_AUTO_LAYOUT) ? PD_MENU_NEW : "",
             auto_device_word(lautoDevice));
       // OVERWORLD and BATTLE took COMPANION VIEW's place; PC fan games still go by it (FULL SCREEN's wide view).
-      if (LAYOUT_PROFILES[layoutFor] == PD_LPROFILE_FAN)
-        ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s", menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "", views[lviewAt].name);
+      // A fan game's view follows AUTO while nothing but Global's old default (BATTLE WINGS) sets it (fan_view_for).
       if (LAYOUT_PROFILES[layoutFor] == PD_LPROFILE_FAN) {
-        ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lfromLevel, lfrom, sizeof lfrom));
+        const bool fanAuto = fan_view_follows_auto(lfromLevel, lview);
+        const bool globalAuto = fan_view_follows_auto(PD_LEVEL_GLOBAL, st.companionView);
+        if (fanAuto) {
+          int ow = W, oh = H;
+          if (renderer)
+            SDL_GetRendererOutputSize(renderer, &ow, &oh);
+          ROW(ROW_VIEW, "%sCOMPANION VIEW\tAUTO: %s",
+              menu_new(PD_NEW_AUTO_SCREENS) || menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "",
+              fan_auto_view(ow, oh, true) == PD_VIEW_FULL_SCREEN ? "FULL SCREEN" : "WINGS");
+          ROW(0, "SET AT\t" PD_MENU_MUTED "AUTO");
+        } else {
+          ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s",
+              menu_new(PD_NEW_AUTO_SCREENS) || menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "", views[lviewAt].name);
+          ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lfromLevel, lfrom, sizeof lfrom));
+        }
         if (lfromLevel == PD_LEVEL_PROFILE)
-          ROW(ROW_LAYOUT_FOLLOW, "FOLLOW GLOBAL AGAIN");
+          ROW(ROW_LAYOUT_FOLLOW, globalAuto ? "FOLLOW AUTO AGAIN" : "FOLLOW GLOBAL AGAIN");
       }
       ROW(ROW_OPENS, "%sCOMPANION OPENS AS\t%s", menu_new(PD_NEW_OPENS_AS) ? PD_MENU_NEW : "", lopensName);
       if (layoutFor || lopensFrom != PD_LEVEL_GLOBAL) {
@@ -14704,8 +14759,13 @@ static int settings_page_in(bool *foldersChanged) {
       } else if (lbtLook == PD_BT_CARDS)
         ROW(ROW_BT_CARDS, "CARD PLACES\t%s" PD_MENU_PAGE, pd_bt_cards_moved(lbtCards) ? "MOVED" : "AS THEY START");
       if (dsLayouts) {
-        // While DOCKED the row is the TV's own pick (docked.h).
-        ROW(ROW_DS, "%s\t%s", docked_now() ? "DS LAYOUT ON TV" : "DS LAYOUT", dsLayouts[dsLayout].name);
+        // While DOCKED the row is the TV's own pick (docked.h); AUTO: <pick> while it follows AUTO.
+        int dl = dsLayout >= 0 && dsLayout < dsCount ? dsLayout : auto_ds_now();
+        ROW(ROW_DS, "%s%s\t%s%s", menu_new(PD_NEW_AUTO_SCREENS) ? PD_MENU_NEW : "",
+            docked_now() ? "DS LAYOUT ON TV" : "DS LAYOUT", dsLayout < 0 ? "AUTO: " : "",
+            dsLayouts[dl >= 0 && dl < dsCount ? dl : 0].name);
+        if (dsLayout >= 0)
+          ROW(ROW_DS_FOLLOW, "FOLLOW AUTO AGAIN");
         ROW(ROW_DS_SIDE, "DS WING SIDE\tTOUCH %s", dsWingLeft ? "LEFT" : "RIGHT");
         ROW(ROW_DS_POPOUT, "TOUCH WINDOW\t%s", dsPopout ? "ON" : "OFF");
       }
@@ -14713,9 +14773,13 @@ static int settings_page_in(bool *foldersChanged) {
       {
         int n3dsCount = 0;
         const struct pd_layout_option *n3dsLayouts = pd_n3ds_layouts(&n3dsCount);
-        int l = pd_n3ds_layout_load(root, docked_now());
-        ROW(ROW_N3DS, "%s%s\t%s", menu_new(PD_NEW_N3DS_ONE_SCREEN) ? PD_MENU_NEW : "",
-            docked_now() ? "3DS LAYOUT ON TV" : "3DS LAYOUT", n3dsLayouts[l >= 0 && l < n3dsCount ? l : 0].name);
+        int l = pd_n3ds_layout_load(root, docked_now()), shown = l >= 0 && l < n3dsCount ? l : auto_n3ds_now(true);
+        ROW(ROW_N3DS, "%s%s\t%s%s",
+            menu_new(PD_NEW_AUTO_SCREENS) || menu_new(PD_NEW_N3DS_ONE_SCREEN) ? PD_MENU_NEW : "",
+            docked_now() ? "3DS LAYOUT ON TV" : "3DS LAYOUT", l < 0 ? "AUTO: " : "",
+            n3dsLayouts[shown >= 0 && shown < n3dsCount ? shown : 0].name);
+        if (l >= 0)
+          ROW(ROW_N3DS_FOLLOW, "FOLLOW AUTO AGAIN");
       }
 #endif
       {
@@ -15182,12 +15246,20 @@ static int settings_page_in(bool *foldersChanged) {
     case ROW_DS:
 #ifdef POCKET_DS
     {
-      int l = layout_pick("DS LAYOUT", dsLayouts, dsCount, dsLayout);
+      int l = layout_pick("DS LAYOUT", dsLayouts, dsCount, dsLayout >= 0 ? dsLayout : auto_ds_now());
       if (l >= 0 && !pd_ds_layout_save(root, l, docked_now()))
         notice("Couldn't save DS LAYOUT");
     }
 #endif
       save = false;
+      break;
+    case ROW_DS_FOLLOW:
+#ifdef POCKET_DS
+      if (!pd_ds_layout_save(root, -1, docked_now()))
+        notice("Couldn't save DS LAYOUT");
+#endif
+      save = false;
+      focusId = ROW_DS;
       break;
     case ROW_TOUCH_GROW: {
       int grow = touch_grow_load(root);
@@ -15201,12 +15273,21 @@ static int settings_page_in(bool *foldersChanged) {
     {
       int n3dsCount = 0;
       const struct pd_layout_option *n3dsLayouts = pd_n3ds_layouts(&n3dsCount);
-      int l = layout_pick("3DS LAYOUT", n3dsLayouts, n3dsCount, pd_n3ds_layout_load(root, docked_now()));
+      int now = pd_n3ds_layout_load(root, docked_now());
+      int l = layout_pick("3DS LAYOUT", n3dsLayouts, n3dsCount, now >= 0 ? now : auto_n3ds_now(true));
       if (l >= 0 && !pd_n3ds_layout_save(root, l, docked_now()))
         notice("Couldn't save 3DS LAYOUT");
     }
 #endif
       save = false;
+      break;
+    case ROW_N3DS_FOLLOW:
+#ifdef POCKET_N3DS
+      if (!pd_n3ds_layout_save(root, -1, docked_now()))
+        notice("Couldn't save 3DS LAYOUT");
+#endif
+      save = false;
+      focusId = ROW_N3DS;
       break;
     case ROW_DS_SIDE:
 #ifdef POCKET_DS

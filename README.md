@@ -1106,6 +1106,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `UPRIGHT`, `TWO SCREENS` or `TV` (while `DOCKED` is on). It looks again as the screen
   changes. `FOLLOW AUTO AGAIN` at `GLOBAL` gives a look back to it; the old first choices (`SINGLE SCREEN WITH
   DETAILS`, `BATTLE WINGS`) at `GLOBAL` moved over to `AUTO` once.
+- **AUTO for the screens** on both apps: `ASPECT`, `DS LAYOUT`, `3DS LAYOUT` and a fan game's view follow `AUTO` too
+  until you pick one (`EXPAND` sideways, `ORIGINAL` with wings upright or where `EXPAND` doesn't know the game; DS
+  `ONE SCREEN`, `TOUCH IN WING`, `STACKED` or `WINGS` and 3DS `WINGS`, `TOUCH IN WING`, `STACKED` or `ONE SCREEN` by
+  the screen; fan games `FULL SCREEN` on a TV). `DS LAYOUT ON TV` and `3DS LAYOUT ON TV` stay their own picks and
+  follow the TV column until set. `FOLLOW AUTO AGAIN` gives a row back; each old first choice moved over to `AUTO`
+  once, a hand pick of the same value too.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `GAME ONLY`, `WINGS` and `FULL SCREEN`: the game stays full screen in a battle and two cards in the look come up over its
   edges (or in the side bars when they're wide enough), the foe's (name, level, HP rope, kinds, a wild one's catch
   chance) and your moves' (`Strong`, `Weak` or `No effect` against it). `R3` puts them away for that battle.

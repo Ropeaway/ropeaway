@@ -115,10 +115,12 @@ bool atomic_file(const std::string& path,const uint8_t* data,size_t size){
 // A DS state carries the cart's save memory, so loading one would write the state's (maybe older) save over the file.
 // States never carry the save here, as the GBA host's don't: DsCore::loadState(keepBattery) puts back the battery save
 // the console held before the load, still waiting for its flush if it was.
+// DS LAYOUT's AUTO: no pick by hand, so the host's AUTO table (auto_layout.h) picks for the game and the window.
+constexpr int DSL_AUTO=-1;
 struct DsPrefs {
   bool bottom=false, resume=false, hud=true;
-  int battle=0, layout=DSL_ONE;
-  int dockedLayout=DSL_WINGS;  // DS LAYOUT while DOCKED (docked.h): the top screen large, the touch screen when wanted
+  int battle=0, layout=DSL_AUTO;
+  int dockedLayout=DSL_AUTO;  // DS LAYOUT while DOCKED (docked.h): AUTO's TV pick, or the player's own
   int shader=POCKET_SHADER_OFF, colors=POCKET_COLORS_ORIGINAL;bool dim=false;  // SHADER / COLORS / DIM COMPANION (shader.h)
   bool wingLeft=false;  // WING SIDE: TOUCH IN WING's touch screen (and WINGS' party) in the left wing
   int touchGrow=0;  // TOUCH GROWS: TOUCH IN WING's tapped touch screen 0 OVER THE GAME, 1 BESIDE THE GAME (ds_wing_beside)
@@ -130,15 +132,16 @@ struct DsPrefs {
   int look()const{return background==POCKET_BACKGROUND_AUTO?POCKET_BACKGROUND_BLACK:pocket_background_resolve(background,true,false);}
 };
 DsPrefs load_prefs(const std::string& path){
-  DsPrefs p;std::ifstream f(path);std::string line;
+  DsPrefs p;std::ifstream f(path);std::string line;bool moved=false;
   while(std::getline(f,line)){
     if(!line.empty() && line.back()=='\r')line.pop_back();
     if(line=="battle=0")p.battle=0;else if(line=="battle=1")p.battle=1;else if(line=="battle=2")p.battle=1;
     else if(line=="hud=1")p.hud=true;else if(line=="hud=0")p.hud=false;
     else if(line=="bottom=1")p.bottom=true;else if(line=="bottom=0")p.bottom=false;
     else if(line=="resume=1")p.resume=true;else if(line=="resume=0")p.resume=false;
-    else if(line.rfind("layout=",0)==0){int v=std::atoi(line.c_str()+7);if(v>=0 && v<DSL_COUNT)p.layout=v;}
-    else if(line.rfind("dockedlayout=",0)==0){int v=std::atoi(line.c_str()+13);if(v>=0 && v<DSL_COUNT)p.dockedLayout=v;}
+    else if(line.rfind("layout=",0)==0){int v=std::atoi(line.c_str()+7);if(v>=DSL_AUTO && v<DSL_COUNT)p.layout=v;}
+    else if(line.rfind("dockedlayout=",0)==0){int v=std::atoi(line.c_str()+13);if(v>=DSL_AUTO && v<DSL_COUNT)p.dockedLayout=v;}
+    else if(line=="automoved=1")moved=true;
     else if(line.rfind("shader=",0)==0){int v=std::atoi(line.c_str()+7);if(v>=0 && v<POCKET_SHADERS)p.shader=v;}
     else if(line.rfind("colors=",0)==0){int v=std::atoi(line.c_str()+7);if(v>=0 && v<POCKET_COLORS_COUNT)p.colors=v;}
     else if(line=="dim=1")p.dim=true;else if(line=="dim=0")p.dim=false;
@@ -149,10 +152,12 @@ DsPrefs load_prefs(const std::string& path){
     else if(line=="popout=1")p.popout=true;else if(line=="popout=0")p.popout=false;
     else if(line.rfind("popwindow=",0)==0){int x,y,w,h;if(std::sscanf(line.c_str()+10,"%d,%d,%d,%d",&x,&y,&w,&h)==4 && w>=128 && h>=96 && w<=8192 && h<=8192){p.popX=x;p.popY=y;p.popW=w;p.popH=h;}}
   }
+  // Once, when AUTO came: the old defaults (ONE SCREEN, and WINGS while DOCKED) follow AUTO; any other pick stays.
+  if(!moved){if(p.layout==DSL_ONE)p.layout=DSL_AUTO;if(p.dockedLayout==DSL_WINGS)p.dockedLayout=DSL_AUTO;}
   return p;
 }
 bool save_prefs(const std::string& path,const DsPrefs& p){
-  std::string text="# " PRODUCT_NAME " DS preferences\nbottom="+std::to_string(p.bottom)+"\nresume="+std::to_string(p.resume)+"\nbattle="+std::to_string(p.battle)+"\nhud="+std::to_string(p.hud)+"\nlayout="+std::to_string(p.layout)+"\ndockedlayout="+std::to_string(p.dockedLayout)+"\nshader="+std::to_string(p.shader)+"\ncolors="+std::to_string(p.colors)+"\ndim="+std::to_string(p.dim)+"\nwingside="+std::to_string(p.wingLeft)+"\ntouchgrow="+std::to_string(p.touchGrow)+"\nbackground="+std::to_string(p.background)+"\npopout="+std::to_string(p.popout)+"\nresolution="+std::to_string(p.resolution)+"\n";
+  std::string text="# " PRODUCT_NAME " DS preferences\nbottom="+std::to_string(p.bottom)+"\nresume="+std::to_string(p.resume)+"\nbattle="+std::to_string(p.battle)+"\nhud="+std::to_string(p.hud)+"\nlayout="+std::to_string(p.layout)+"\ndockedlayout="+std::to_string(p.dockedLayout)+"\nshader="+std::to_string(p.shader)+"\ncolors="+std::to_string(p.colors)+"\ndim="+std::to_string(p.dim)+"\nwingside="+std::to_string(p.wingLeft)+"\ntouchgrow="+std::to_string(p.touchGrow)+"\nbackground="+std::to_string(p.background)+"\npopout="+std::to_string(p.popout)+"\nresolution="+std::to_string(p.resolution)+"\nautomoved=1\n";
   if(p.popW>0)text+="popwindow="+std::to_string(p.popX)+","+std::to_string(p.popY)+","+std::to_string(p.popW)+","+std::to_string(p.popH)+"\n";
   return atomic_file(path,reinterpret_cast<const uint8_t*>(text.data()),text.size());
 }
@@ -214,13 +219,13 @@ const pd_layout_option* ds_layout_options(){
 }
 // For the host's Settings (main.c): DS LAYOUT's drawings, and the pick in DATA/ds-settings.ini.
 extern "C" const pd_layout_option* pd_ds_layouts(int* count){*count=DSL_COUNT;return ds_layout_options();}
-// docked: DOCKED's own pick (docked.h), else the handheld one.
+// docked: DOCKED's own pick (docked.h), else the handheld one. DSL_AUTO (-1): it follows AUTO.
 extern "C" int pd_ds_layout_load(const char* root,bool docked){
   DsPrefs p=load_prefs((std::filesystem::u8path(root)/"ds-settings.ini").string());return docked?p.dockedLayout:p.layout;
 }
 extern "C" bool pd_ds_layout_save(const char* root,int layout,bool docked){
   std::string path=(std::filesystem::u8path(root)/"ds-settings.ini").string();
-  DsPrefs p=load_prefs(path);(docked?p.dockedLayout:p.layout)=std::clamp(layout,0,DSL_COUNT-1);return save_prefs(path,p);
+  DsPrefs p=load_prefs(path);(docked?p.dockedLayout:p.layout)=std::clamp(layout,DSL_AUTO,DSL_COUNT-1);return save_prefs(path,p);
 }
 extern "C" bool pd_ds_wing_left_load(const char* root){return load_prefs((std::filesystem::u8path(root)/"ds-settings.ini").string()).wingLeft;}
 extern "C" bool pd_ds_wing_left_save(const char* root,bool left){
@@ -646,6 +651,9 @@ extern "C" { bool pd_ds_full_screen=false; int pd_ds_app_theme=0; }
 extern "C" { int pd_ds_battle=PD_BT_WINGS; int pd_ds_bt_details=PD_BT_DETAILS_DEFAULT; int pd_ds_bt_sides=0; }
 // DOCKED (the host's SCREEN setting, docked.h): asked once a frame; NULL = a handheld.
 extern "C" { bool (*pd_ds_docked)(void)=nullptr; }
+// DS LAYOUT that follows AUTO: the host's AUTO pick (a DSL_*) for this game on this window or TV, asked once a frame,
+// so it follows a rotation, a resize, another display or a controller. NULL: ONE SCREEN, WINGS on a TV.
+extern "C" { int (*pd_ds_auto_layout)(void)=nullptr; }
 // The host's present (its screenshot, then the picture turned for DISPLAY ORIENTATION), and a window point (0..1)
 // in drawing pixels, turned back the same way; GAME TOUCH OFF leaves the DS touch screen to the D-pad.
 extern "C" { void (*pd_ds_present)(void)=nullptr; void (*pd_ds_point)(float,float,float*,float*)=nullptr;
@@ -1202,7 +1210,18 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // the game's window goes to the TV and back. The controller stylus: the right stick moves a pointer over the touch
   // screen (floating it in where the layout hides it), R3 presses while it shows. It and SELECT + the D-pad share one
   // point (touchX / touchY), so either picks up where the other left it.
-  bool docked=pd_ds_docked && pd_ds_docked();int* lay=fsBattle?&fsLayout:docked?&prefs.dockedLayout:&prefs.layout;dsDocked=docked;
+  // A DS LAYOUT that follows AUTO: lay points at autoLay, AUTO's pick, asked again each frame; a layout stepped to by
+  // hand (a hotkey, R3, the picker) becomes the player's pick.
+  bool docked=pd_ds_docked && pd_ds_docked();int* lay=nullptr;int autoLay=DSL_ONE,autoLayWas=DSL_ONE;dsDocked=docked;
+  auto layPick=[&]()->int&{return docked?prefs.dockedLayout:prefs.layout;};
+  auto pointLay=[&]{
+    if(layPick()==DSL_AUTO){
+      int a=pd_ds_auto_layout?pd_ds_auto_layout():-1;
+      autoLay=a>=0 && a<DSL_COUNT?a:docked?DSL_WINGS:DSL_ONE;autoLayWas=autoLay;
+    }
+    lay=fsBattle?&fsLayout:layPick()==DSL_AUTO?&autoLay:&layPick();
+  };
+  pointLay();
   std::fprintf(stderr,"DS DOCKED %s, layout %s\n",docked?"on":"off",ds_layout_name(*lay));
   pocket_stylus stylus{};bool stylusR3=false;float rightX=0,rightY=0;uint32_t stylusTick=SDL_GetTicks();
   // Tests: the right stick held, frame:x:y:frames (x and y -1..1), comma separated.
@@ -1218,9 +1237,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   while(!done && keepRunning() && (!limit || frame<limit)) {
     DsPrefs previous=prefs;
     if(bool now=pd_ds_docked && pd_ds_docked();now!=docked){
-      docked=now;dsDocked=docked;lay=fsBattle?&fsLayout:docked?&prefs.dockedLayout:&prefs.layout;
-      showToast((std::string(docked?"DOCKED: ":"HANDHELD: ")+ds_layout_name(*lay)).c_str());
-    }
+      docked=now;dsDocked=docked;pointLay();
+      showToast((std::string(docked?"DOCKED: ":"HANDHELD: ")+(lay==&autoLay?"AUTO: ":"")+ds_layout_name(*lay)).c_str());
+    }else if(lay==&autoLay || (fsBattle && layPick()==DSL_AUTO))pointLay();
     int powerFf=0,powerDs=0;bool powerSimple=false;
     if(pd_ds_power)if(const char* t=pd_ds_power(&powerFf,&powerDs,&powerSimple))showToast(t);
     // FF SPEED under the profile's FF LIMIT (MAX becomes the limit), DS RESOLUTION under its DS RESOLUTION LIMIT.
@@ -1447,7 +1466,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     int fieldBits=field?pk_nds_field_state(field,read32,write32,0):battleField?pk_nds_field_state(battleField,read32,nullptr,0):0;
     bool inBattle=(fieldBits&PK_NDS_FIELD_BATTLE)!=0;
     if(fullScreen && inBattle!=fsBattle){  // FULL SCREEN CARDS: ONE SCREEN for the battle, DS LAYOUT's own after it
-      fsBattle=inBattle;lay=fsBattle?&fsLayout:docked?&prefs.dockedLayout:&prefs.layout;
+      fsBattle=inBattle;pointLay();
       if(!fsBattle){peekPin=peekHold=false;pointerDown=false;}
     }
     useHost.fieldBits=fieldBits;
@@ -1772,6 +1791,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(!pop.tex){std::fprintf(stderr,"TOUCH WINDOW: %s\n",SDL_GetError());pop.close();prefs.popout=false;showToast("NO TOUCH WINDOW HERE");}
       else{pop.id=SDL_GetWindowID(pop.win);if(game)SDL_RaiseWindow(game);pointerDown=false;}
     }else if(!prefs.popout && pop.win){pop.close();pointerDown=false;}
+    if(lay==&autoLay && autoLay!=autoLayWas){layPick()=autoLay;pointLay();}  // stepped by hand: the player's pick now
     if(prefs!=previous){
       DsPrefs usual=prefs;
       if(gameLook){  // the game's look to its own file; ds-settings.ini keeps the usual one
@@ -1829,7 +1849,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       shell->settings.theme=pd_ds_theme;shell->darkMode=pd_ds_dark;
       // SET: the facts (TRAINER, PLACE, MONEY, DEX, or what this cart is), then this app's DS settings.
       char money[32];pd_ui_format_money(shellSnap.valid?shellSnap.money:-1,money,sizeof money);
-      const std::string values[]={bottom?"BOTTOM":"TOP",ds_layout_name((*lay)),prefs.resume?"ON":"OFF",prefs.battle?"AUTO":"OFF",prefs.hud?"ON":"OFF",
+      const std::string values[]={bottom?"BOTTOM":"TOP",(lay==&autoLay?std::string("AUTO: "):std::string())+ds_layout_name((*lay)),prefs.resume?"ON":"OFF",prefs.battle?"AUTO":"OFF",prefs.hud?"ON":"OFF",
         prefs.shader!=POCKET_SHADER_PRESET?std::string(pocket_shader_name(prefs.shader)):presetRel().empty()?std::string("PRESET (PICK IN SETTINGS)"):[&]{char n[48];pocket_slang_name(presetRel().c_str(),n,sizeof n);return std::string(n);}(),pocket_colors_name(prefs.colors),gameLook?"THIS GAME":"USUAL",prefs.dim?"ON":"OFF",std::string("TOUCH ")+(prefs.wingLeft?"LEFT":"RIGHT"),pocket_background_name(look),prefs.popout?"ON":"OFF",
         !nds->cheatsSupported()?"N/A":!pd_ds_cheats?"OFF":std::to_string(pd_cheats_enabled_count(&cheats))+" ON",
         // N/A: DSperate, or no OpenGL 3.2 here; EXPAND draws from the software renderer, so it says so while it's on.

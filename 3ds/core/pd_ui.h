@@ -275,6 +275,9 @@ struct pd_settings {
     // OVERWORLD and BATTLE follow AUTO (PD_LAYOUT_FOLLOWS) until one is picked: whether their old defaults moved to
     // AUTO once (pd_auto_move).
     bool autoMoved;
+    // ASPECT follows AUTO until it's picked (hosts with pd_settings_expand_default): whether an EXPAND picked before AUTO,
+    // the desktop's old default, moved to AUTO once.
+    bool screensMoved;
     bool updateCheck; // hosts with hasUpdateCheck: look for a newer release at start
     int language;     // hosts with hasLanguage: LANGUAGE, PD_LANG_AUTO or an enum pd_lang (pd_tr.h)
     int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ / PRESET) ...
@@ -550,6 +553,11 @@ struct pd_host_info {
     // auto_device_name), for the AUTO LAYOUT row while OVERWORLD, BATTLE or COMPANION OPENS AS follows AUTO (NULL: no
     // row). The host sets AUTO's picks themselves with pd_layout_set_auto.
     const char* autoDevice;
+    // Optional: ASPECT follows AUTO while the player hasn't picked one (settings.aspectPicked false): its row reads
+    // AUTO: <pick>, and FOLLOW AUTO AGAIN lets go of a pick. The host keeps settings.aspect at AUTO's pick (autoAspect,
+    // EXPAND or ORIGINAL) while it follows.
+    bool aspectAuto;
+    int autoAspect;
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
     bool hasLanguage;      // Optional: LANGUAGE's row in APP (settings.language; the host calls pd_look_apply)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
@@ -1009,6 +1017,7 @@ struct pd_ui {
     const struct pd_layout_option* opensHost; // ... and COMPANION OPENS AS' drawings
     int opensHostCount;
     int opensAuto;    // ... and its AUTO pick
+    int autoAspect;   // ASPECT's AUTO pick, from the host as the rows are drawn (FOLLOW AUTO AGAIN's)
     bool opensSecond; // ... and whether SECOND SCREEN is offered
     const struct pd_layout_option* owHost; // ... and OVERWORLD's drawings
     int owHostCount;

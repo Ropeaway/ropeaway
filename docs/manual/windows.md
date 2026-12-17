@@ -1361,7 +1361,7 @@ can decide for one run: add `--docked` (or `--handheld`) to the command line,
 or set `POCKET_DOCKED=1` (or `0`).
 
 While docked, DS games keep a `DS LAYOUT` of their own, so the TV and the
-handheld each remember their pick. It starts on `WINGS`: the top screen as
+handheld each remember their pick. It starts on `AUTO`, `WINGS` there: the top screen as
 large as it goes, with your party and the map in the bars beside it, and the
 touch screen only when the game wants it. The `SETTINGS` row reads
 `DS LAYOUT ON TV` while you're docked.
@@ -1813,6 +1813,28 @@ Pick a look and it's yours: `AUTO` stops changing it. `FOLLOW AUTO AGAIN`, at
 with its own look keeps it. If `OVERWORLD` was on `SINGLE SCREEN WITH DETAILS`
 or `BATTLE` on `BATTLE WINGS` (the old first choices) at `GLOBAL`, the program
 moved them over to `AUTO` once; any other look you had stays.
+
+`ASPECT`, `DS LAYOUT`, `3DS LAYOUT` and a PC fan game's `COMPANION VIEW`
+follow `AUTO` too, until you pick one, and their rows say `AUTO: ...` with the
+pick. `FOLLOW AUTO AGAIN` under a row you picked gives it back.
+
+- `ASPECT`: `EXPAND` in a window wider than it is tall, `ORIGINAL` upright or
+  in a game `EXPAND` doesn't know (its details then go in `WINGS`).
+- `DS LAYOUT`: `ONE SCREEN` in a usual window, `TOUCH IN WING` in a very wide
+  one, `STACKED` upright, `WINGS` on a TV.
+- `3DS LAYOUT`: `WINGS` in a usual window, `TOUCH IN WING` in a very wide one,
+  `STACKED` upright, `ONE SCREEN` on a TV.
+- A fan game's `COMPANION VIEW`, at the `FAN RPG` profile: `WINGS` in a window
+  held sideways, `FULL SCREEN` upright or on a TV. It follows `AUTO` while
+  nothing but `GLOBAL`'s `BATTLE WINGS` sets it, and is read as the game starts.
+
+`DS LAYOUT ON TV` and `3DS LAYOUT ON TV` stay your own picks for the TV; until
+you pick one, they follow `AUTO` on the TV. The DS and 3DS layouts look again
+as the window changes, while the game runs. If `DS LAYOUT` was on
+`ONE SCREEN`, `DS LAYOUT ON TV` on `WINGS`, `3DS LAYOUT` on `BOTH SCREENS`,
+`3DS LAYOUT ON TV` on `ONE SCREEN` or `ASPECT` on `EXPAND` (the old first
+choices), the program moved it over to `AUTO` once, even if you had picked it
+yourself. Any other choice you had stays.
 
 ### The views
 
