@@ -48,6 +48,8 @@ class SharedPreferences {
     fun getBoolean(k: String, d: Boolean) = (m[k] as Boolean?) ?: d
     fun getLong(k: String, d: Long) = (m[k] as Long?) ?: d
     fun contains(k: String) = k in m
+    /** A copy, as Android's getAll() returns, so a caller can edit while it walks the entries. */
+    val all: Map<String, *> get() = HashMap(m)
     fun edit() = Editor(this)
 
     class Editor(val p: SharedPreferences) {
