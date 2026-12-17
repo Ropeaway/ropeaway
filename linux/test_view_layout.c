@@ -16,7 +16,7 @@ static int failures;
 
 static struct view_state gba(int w, int h) {
   struct view_state s = {w, h, 240, 160, false, false, false, VIEW_WING_ROOM_GAME_FIRST, false, false,
-                         VIEW_OPENS_OVERLAY, false, false, 0};
+                         VIEW_OPENS_OVERLAY, false, false, 0, false, 0};
   return s;
 }
 
@@ -231,8 +231,9 @@ int main(void) {
   overworld(1920, 1080); // 16:9
   overworld(1920, 1200); // 16:10
   overworld(1280, 800);
-  // FULL SCREEN: the game never moves for a battle; the cards come up with it, go with the companion or R3, and
-  // stay on the screen and clear of the game's middle at 16:9, 16:10 and the Deck, GBA and Game Boy alike.
+  // FULL SCREEN CARDS (BATTLE): the game never moves for a battle; the cards come up with it, go with the companion or
+  // HIDE CARDS, and all four stay on the screen, GBA and Game Boy alike. BATTLE WINGS gives a battle the wings whatever
+  // OVERWORLD is; SAME AS OVERWORLD a battle looks like the field.
   {
     static const int sizes[][2] = {{1920, 1080}, {1280, 720}, {1920, 1200}, {1280, 800}, {2560, 1600}};
     static const int frames[][2] = {{240, 160}, {160, 144}};
@@ -241,46 +242,37 @@ int main(void) {
         struct view_state s = gba(sizes[i][0], sizes[i][1]);
         s.frameW = frames[f][0];
         s.frameH = frames[f][1];
-        struct view_layout walk, fight;
-        view_layout(POCKET_VIEW_FULL_SCREEN, &s, &walk);
+        s.owSet = s.btSet = true;
+        s.overworld = VIEW_OW_DETAILS;
+        s.battleLook = VIEW_BT_CARDS;
+        struct view_layout walk, fight, wings, same;
+        view_layout(POCKET_VIEW_WINDOW, &s, &walk);
         s.battle = true;
-        view_layout(POCKET_VIEW_FULL_SCREEN, &s, &fight);
+        view_layout(POCKET_VIEW_WINDOW, &s, &fight);
         CHECK(!walk.cards && fight.cards);
         CHECK(!memcmp(&walk.game, &fight.game, sizeof walk.game));
         CHECK(!view_has_side(&fight));
-        struct battle_cards_place p;
-        battle_cards_place(s.screenW, s.screenH, fight.game, false, &p);
-        struct battle_card_info full = {.foe = "X", .maxHp = 1, .kind = {"A", "B"}, .hint = "H", .moves = 4};
-        float g0 = (float)fight.game.y, gh = (float)fight.game.h;
-        CHECK(p.w >= 8 * p.em);
-        CHECK(p.x[0] >= 0 && p.x[1] + p.w <= s.screenW && p.x[0] + p.w <= p.x[1]);
-        CHECK(p.side != p.compact);
-        for (int k = 0; k < 2; k++)
-          CHECK(p.y[k] >= 0 && p.y[k] + battle_cards_moves_em(&full) * p.em <= s.screenH);
-        // Never over the game's middle third.
-        CHECK(p.x[0] + p.w <= fight.game.x + fight.game.w / 3.f);
-        CHECK(p.x[1] >= fight.game.x + fight.game.w * 2 / 3.f);
-        if (p.side)
-          CHECK(p.x[0] + p.w <= fight.game.x && p.x[1] >= fight.game.x + fight.game.w);
-        else {
-          // Over the game: the foe's card under the foe's box and above the text box, the moves' card above your
-          // box (right of the middle, from 46% down).
-          CHECK(p.y[0] >= g0 + gh * 0.38f && p.y[0] + battle_cards_foe_em(&full, true) * p.em <= g0 + gh * 0.70f);
-          CHECK(p.y[1] + battle_cards_moves_em(&full) * p.em <= g0 + gh * 0.46f);
-        }
-        // BATTLE BUTTONS reach into the right bar: the moves' card goes under the foe's in the left one.
-        struct battle_cards_place pb;
-        battle_cards_place(s.screenW, s.screenH, fight.game, true, &pb);
-        if (pb.side)
-          CHECK(pb.movesUnder && pb.x[1] == pb.x[0] &&
-                pb.y[0] + (battle_cards_foe_em(&full, false) + 0.6f + battle_cards_moves_em(&full)) * pb.em <= s.screenH);
+        struct battle_card_info full = {.foe = "X", .maxHp = 1, .kind = {"A", "B"}, .hint = "H", .moves = 4,
+                                        .you = "Y", .youMaxHp = 1};
+        struct battle_cards_slots p;
+        battle_cards_slots(s.screenW, s.screenH, 0, &full, &p);
+        for (int k = 0; k < 4; k++)
+          CHECK(p.show[k] && p.x[k] >= 0 && p.y[k] >= 0 && p.x[k] + p.w[k] <= s.screenW &&
+                p.y[k] + p.h[k] <= s.screenH);
         s.cardsHidden = true;
-        view_layout(POCKET_VIEW_FULL_SCREEN, &s, &fight);
+        view_layout(POCKET_VIEW_WINDOW, &s, &fight);
         CHECK(!fight.cards);
         s.cardsHidden = false;
         s.companionOpen = true;
-        view_layout(POCKET_VIEW_FULL_SCREEN, &s, &fight);
+        view_layout(POCKET_VIEW_WINDOW, &s, &fight);
         CHECK(!fight.cards && fight.companion.w > 0 && fight.dim);
+        s.companionOpen = false;
+        s.battleLook = VIEW_BT_WINGS;
+        view_layout(POCKET_VIEW_WINDOW, &s, &wings);
+        CHECK(view_has_side(&wings) && !wings.cards);
+        s.battleLook = VIEW_BT_SAME;
+        view_layout(POCKET_VIEW_WINDOW, &s, &same);
+        CHECK(!same.cards && !view_has_side(&same) && same.hud && !memcmp(&same.game, &walk.game, sizeof walk.game));
       }
     CHECK(!strcmp(battle_cards_word(200), "Strong") && !strcmp(battle_cards_word(50), "Weak"));
     CHECK(!strcmp(battle_cards_word(0), "No effect") && !*battle_cards_word(100) && !*battle_cards_word(-1));

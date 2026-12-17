@@ -1,5 +1,6 @@
-/* FULL SCREEN's battle cards (battle_cards.c) drawn by SDL's software renderer over a stand-in battle picture (no game
- * frames: blocks where a GBA battle keeps its boxes) in each new look at 16:9, 16:10 and the Deck's size.
+/* FULL SCREEN CARDS (battle_cards.c) drawn by SDL's software renderer over a stand-in battle picture (no game frames:
+ * blocks where a GBA battle keeps its boxes) in each new look at 16:9, 16:10 and the Deck's size: the four cards in
+ * their places, moved and swapped, found by a press.
  * PD_CARDS_SHOTS=<dir> writes them as PNGs to look at. GPL-3.0, see ../NOTICE. */
 #include <SDL.h>
 #include <assert.h>
@@ -10,6 +11,7 @@
 #include "../3ds/desktop/pd_png.h"
 #include "app_theme.h"
 #include "battle_cards.h"
+#include "../3ds/core/pd_battle.h"
 #include "ui_kit.h"
 #include "view_layout.h"
 
@@ -40,7 +42,8 @@ int main(void) {
   struct battle_card_info in = {.foe = "Emberpup", .level = 23, .hp = 17, .maxHp = 52, .kind = {"Fire", ""},
                                 .hint = "Catch: fair chance", .moves = 4,
                                 .move = {"Water jet", "Quick tackle", "Leaf blade", "Mud splash"},
-                                .pct = {200, 100, 50, 200}};
+                                .pct = {200, 100, 50, 200}, .you = "Sparky", .youLevel = 21, .youHp = 40,
+                                .youMaxHp = 61, .trainer = false};
   const char *shots = getenv("PD_CARDS_SHOTS");
   static const int SIZES[][2] = {{1920, 1080}, {1280, 720}, {1920, 1200}, {1280, 800}, {2560, 1600}};
   static const int THEMES[] = {APP_THEME_STICKER, APP_THEME_HANDHELD, APP_THEME_NIGHT};
@@ -51,23 +54,56 @@ int main(void) {
     assert(s && r);
     struct ukit *u = uk_open(r);
     assert(u);
-    struct view_state st = {W, H, 240, 160, false, true, false, VIEW_WING_ROOM_GAME_FIRST, false, false,
-                            VIEW_OPENS_OVERLAY, false, false, 0};
+    struct view_state st = {.screenW = W, .screenH = H, .frameW = 240, .frameH = 160, .battle = true,
+                            .opensAs = VIEW_OPENS_OVERLAY, .btSet = true, .battleLook = VIEW_BT_CARDS};
     struct view_layout l;
-    view_layout(POCKET_VIEW_FULL_SCREEN, &st, &l);
+    view_layout(POCKET_VIEW_WINDOW, &st, &l);
     assert(l.cards);
+    // Where the cards start, and moved: the foe to the bottom middle, then onto your moves' place (they swap).
+    int moved = pd_bt_put_card(pd_bt_put_card(0, PD_BTC_FOE, PD_BTS_BOTTOM_MIDDLE), PD_BTC_FOE, PD_BTS_BOTTOM_RIGHT);
+    const int ARRANGEMENTS[2] = {0, moved};
+    for (int a = 0; a < 2; a++) {
+      struct battle_cards_slots p;
+      battle_cards_slots(W, H, ARRANGEMENTS[a], &in, &p);
+      for (int c = 0; c < PD_BT_CARD_COUNT; c++) {
+        assert(p.show[c]);
+        // On the screen, in its place's third and half, clear of the others.
+        assert(p.x[c] >= 0 && p.y[c] >= 0 && p.x[c] + p.w[c] <= W && p.y[c] + p.h[c] <= H);
+        int slot = pd_bt_card_slot(ARRANGEMENTS[a], c);
+        assert(battle_cards_slot_at(W, H, p.x[c] + p.w[c] / 2, p.y[c] + p.h[c] / 2) == slot);
+        for (int o = 0; o < c; o++)
+          assert(p.x[c] + p.w[c] <= p.x[o] || p.x[o] + p.w[o] <= p.x[c] || p.y[c] + p.h[c] <= p.y[o] ||
+                 p.y[o] + p.h[o] <= p.y[c]);
+        // A press in its middle finds it.
+        int button;
+        assert(battle_cards_hit(&p, &in, p.x[c] + p.w[c] / 2, p.y[c] + p.h[c] / 2, &button) == c);
+      }
+      // FIGHT is the commands card's top left button, your second move the moves card's top right one.
+      int button;
+      float em = p.em;
+      assert(battle_cards_hit(&p, &in, p.x[PD_BTC_COMMANDS] + 1.2f * em, p.y[PD_BTC_COMMANDS] + 1.2f * em, &button) ==
+                 PD_BTC_COMMANDS &&
+             button == 0);
+      assert(battle_cards_hit(&p, &in, p.x[PD_BTC_MOVES] + p.w[PD_BTC_MOVES] - 1.2f * em,
+                              p.y[PD_BTC_MOVES] + 1.2f * em, &button) == PD_BTC_MOVES &&
+             button == 1);
+      if (a == 1) {
+        assert(pd_bt_card_slot(moved, PD_BTC_FOE) == PD_BTS_BOTTOM_RIGHT);
+        assert(pd_bt_card_slot(moved, PD_BTC_MOVES) == PD_BTS_BOTTOM_MIDDLE);
+      }
+    }
     for (int t = 0; t < 3; t++) {
       struct uk_look look;
       uk_look_for(THEMES[t], THEMES[t] == APP_THEME_NIGHT, &look);
       stand_in(r, W, H, l.game);
-      battle_cards_draw(u, &look, W, H, l.game, false, &in);
+      battle_cards_draw_slots(u, &look, W, H, 0, &in, true, -1, 0, 0);
       SDL_RenderPresent(r);
       const uint32_t *px = s->pixels;
-      // The cards were drawn: the look's card colour inside each.
-      struct battle_cards_place p;
-      battle_cards_place(W, H, l.game, false, &p);
-      for (int k = 0; k < 2; k++) {
-        uint32_t c = px[(int)(p.y[k] + 2 * p.em) * W + (int)(p.x[k] + p.w - 0.4f * p.em)] & 0xFFFFFF;
+      // The cards were drawn: the look's card colour inside each, by its right edge.
+      struct battle_cards_slots p;
+      battle_cards_slots(W, H, 0, &in, &p);
+      for (int k = 0; k < PD_BT_CARD_COUNT; k++) {
+        uint32_t c = px[(int)(p.y[k] + p.h[k] / 2) * W + (int)(p.x[k] + p.w[k] - 0.3f * p.em)] & 0xFFFFFF;
         if (c != look.card)
           fprintf(stderr, "card %d at %dx%d: %06X, not %06X\n", k, W, H, c, look.card);
         assert(c == look.card);

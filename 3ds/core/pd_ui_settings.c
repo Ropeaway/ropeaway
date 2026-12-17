@@ -237,7 +237,15 @@ int pd_ui_opens_in_use(const struct pd_ui* ui) {
 }
 
 static int* ow_field(struct pd_settings* s, int key) {
-    return key == PD_LAYOUT_OVERWORLD ? &s->overworld : key == PD_LAYOUT_OW_DETAILS ? &s->owDetails : &s->owSides;
+    switch (key) {
+    case PD_LAYOUT_OVERWORLD: return &s->overworld;
+    case PD_LAYOUT_OW_DETAILS: return &s->owDetails;
+    case PD_LAYOUT_BATTLE: return &s->battle;
+    case PD_LAYOUT_BT_DETAILS: return &s->btDetails;
+    case PD_LAYOUT_BT_SIDES: return &s->btSides;
+    case PD_LAYOUT_BT_CARDS: return &s->btCards;
+    default: return &s->owSides;
+    }
 }
 
 int pd_ui_ow_shown(const struct pd_ui* ui, int key) {
@@ -309,10 +317,94 @@ static void ow_details_page(struct pd_ui* ui, struct pd_canvas* c) {
                 NULL);
 }
 
+// BATTLE WINGS' DETAILS page: the six details, then BALANCE ALL AUTOMATICALLY while one is kept on a side.
+enum { BT_ROW_BALANCE = PD_BT_DETAIL_COUNT };
+
+void ui_bt_details_act(struct pd_ui* ui, int i) {
+    int details = pd_ui_ow_shown(ui, PD_LAYOUT_BT_DETAILS), sides = pd_ui_ow_shown(ui, PD_LAYOUT_BT_SIDES);
+    if (i >= 0 && i < PD_BT_DETAIL_COUNT) pd_ui_ow_pick(ui, PD_LAYOUT_BT_DETAILS, details ^ 1 << i);
+    else if (i == BT_ROW_BALANCE && pd_bt_any_pinned(details, sides)) pd_ui_ow_pick(ui, PD_LAYOUT_BT_SIDES, pd_ow_balance_all());
+    else return;
+    ui->action = PD_ACTION_SETTINGS_CHANGED;
+}
+
+bool ui_bt_details_move(struct pd_ui* ui, int i, int dir) {
+    int details = pd_ui_ow_shown(ui, PD_LAYOUT_BT_DETAILS);
+    if (i < 0 || i >= PD_BT_DETAIL_COUNT || !(details >> i & 1) || !dir) return false;
+    int sides = pd_ui_ow_shown(ui, PD_LAYOUT_BT_SIDES);
+    pd_ui_ow_pick(ui, PD_LAYOUT_BT_SIDES, pd_ow_move(sides, i, dir < 0 ? PD_OW_LEFT : PD_OW_RIGHT));
+    ui->action = PD_ACTION_SETTINGS_CHANGED;
+    return true;
+}
+
+static void bt_details_page(struct pd_ui* ui, struct pd_canvas* c) {
+    enum { N = PD_BT_DETAIL_COUNT + 1 };
+    int details = pd_ui_ow_shown(ui, PD_LAYOUT_BT_DETAILS), sides = pd_ui_ow_shown(ui, PD_LAYOUT_BT_SIDES);
+    struct pd_ow_split split;
+    pd_bt_split(details, sides, &split);
+    const char* labels[N];
+    const char* values[N];
+    bool on[N];
+    static char kept[PD_BT_DETAIL_COUNT][40];
+    for (int d = 0; d < PD_BT_DETAIL_COUNT; d++) {
+        labels[d] = pd_bt_detail_name(d);
+        on[d] = details >> d & 1;
+        const char* wing = split.side[d] == PD_OW_LEFT ? "LEFT" : "RIGHT";
+        if (!on[d]) values[d] = "OFF";
+        else if (pd_ow_side_of(sides, d) != PD_OW_AUTO) {
+            snprintf(kept[d], sizeof kept[d], "%s, %s", pd_tr(wing), pd_tr("KEPT"));
+            values[d] = kept[d];
+        } else values[d] = wing;
+    }
+    int n = PD_BT_DETAIL_COUNT;
+    if (pd_bt_any_pinned(details, sides)) {
+        labels[n] = "BALANCE ALL AUTOMATICALLY";
+        values[n] = "";
+        on[n++] = true;
+    }
+    toggle_page(ui, c, "BATTLE DETAILS", labels, on, NULL, n, "LEFT / RIGHT on a detail keeps it on that wing.", values,
+                NULL);
+}
+
+// FULL SCREEN CARDS' places: a row a card, its place beside it; A steps it on to the next place (a card there takes
+// its old one), then PUT THE CARDS BACK while one has moved.
+enum { BT_ROW_CARDS_BACK = PD_BT_CARD_COUNT };
+
+void ui_bt_cards_act(struct pd_ui* ui, int i) {
+    int cards = pd_ui_ow_shown(ui, PD_LAYOUT_BT_CARDS);
+    if (i >= 0 && i < PD_BT_CARD_COUNT)
+        pd_ui_ow_pick(ui, PD_LAYOUT_BT_CARDS, pd_bt_put_card(cards, i, pd_bt_next_slot(pd_bt_card_slot(cards, i))));
+    else if (i == BT_ROW_CARDS_BACK && pd_bt_cards_moved(cards)) pd_ui_ow_pick(ui, PD_LAYOUT_BT_CARDS, 0);
+    else return;
+    ui->action = PD_ACTION_SETTINGS_CHANGED;
+}
+
+static void bt_cards_page(struct pd_ui* ui, struct pd_canvas* c) {
+    enum { N = PD_BT_CARD_COUNT + 1 };
+    int cards = pd_ui_ow_shown(ui, PD_LAYOUT_BT_CARDS);
+    const char* labels[N];
+    const char* values[N];
+    bool on[N];
+    for (int k = 0; k < PD_BT_CARD_COUNT; k++) {
+        labels[k] = pd_bt_card_name(k);
+        values[k] = pd_bt_slot_name(pd_bt_card_slot(cards, k));
+        on[k] = true;
+    }
+    int n = PD_BT_CARD_COUNT;
+    if (pd_bt_cards_moved(cards)) {
+        labels[n] = "PUT THE CARDS BACK";
+        values[n] = "";
+        on[n++] = true;
+    }
+    toggle_page(ui, c, "CARD PLACES", labels, on, NULL, n, "A card moved onto another's place swaps with it.", values,
+                NULL);
+}
+
 // A scoped setting's value as its row names it: AUTO's with what AUTO picks.
 static const char* scoped_name(int key, int v, int opensAuto, char* buf, int size) {
     if (key == PD_LAYOUT_VIEW) return pd_tr(pd_companion_view_name(v));
     if (key == PD_LAYOUT_OVERWORLD) return pd_tr(pd_overworld_name(v));
+    if (key == PD_LAYOUT_BATTLE) return pd_tr(pd_battle_name(v));
     if (v >= 0 && v < PD_OPENS_AS) return pd_tr(pd_opens_as_name(v));
     snprintf(buf, (size_t) size, "%s: %s", pd_tr("AUTO"), pd_tr(pd_opens_as_name(opensAuto)));
     return buf;
@@ -364,7 +456,9 @@ static void companion_view_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, i
         int ry = *yp;
         setting(ui, c, ix, yp, iw, SETTING_LAYOUT_FOR, "LAYOUT FOR", pd_layout_level_name(ls, ls->editing, level, sizeof level));
         if (host->newWide >> (PD_NEW_LAYOUT_SCOPES - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "LAYOUT FOR");
-        scoped_rows(ui, c, ix, yp, iw, ls, PD_LAYOUT_VIEW, "COMPANION VIEW", SETTING_VIEW, SETTING_LAYOUT_FOLLOW, 0);
+        // OVERWORLD and BATTLE took COMPANION VIEW's place; a PC fan game still goes by it (FULL SCREEN's wide view).
+        if (!host->hasOverworld || ls->profileId == PD_LPROFILE_FAN)
+            scoped_rows(ui, c, ix, yp, iw, ls, PD_LAYOUT_VIEW, "COMPANION VIEW", SETTING_VIEW, SETTING_LAYOUT_FOLLOW, 0);
         if (host->hasOpensAs) {
             ry = *yp;
             scoped_rows(ui, c, ix, yp, iw, ls, PD_LAYOUT_OPENS, "COMPANION OPENS AS", SETTING_OPENS_AS,
@@ -390,6 +484,22 @@ static void companion_view_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, i
         char value[24];
         snprintf(value, sizeof value, "%d %s", on, pd_tr("ON"));
         setting(ui, c, ix, yp, iw, SETTING_OW_DETAILS, "DETAILS", value);
+        ry = *yp;
+        if (ls)
+            scoped_rows(ui, c, ix, yp, iw, ls, PD_LAYOUT_BATTLE, "BATTLE", SETTING_BATTLE, SETTING_BT_FOLLOW, 0);
+        else
+            setting(ui, c, ix, yp, iw, SETTING_BATTLE, "BATTLE", pd_battle_name(st->battle));
+        if (host->newWide >> (PD_NEW_BATTLE - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "BATTLE");
+        int look = pd_ui_ow_shown(ui, PD_LAYOUT_BATTLE);
+        if (look == PD_BT_WINGS) {
+            int bd = pd_ui_ow_shown(ui, PD_LAYOUT_BT_DETAILS), bon = 0;
+            for (int d = 0; d < PD_BT_DETAIL_COUNT; d++) bon += bd >> d & 1;
+            snprintf(value, sizeof value, "%d %s", bon, pd_tr("ON"));
+            setting(ui, c, ix, yp, iw, SETTING_BT_DETAILS, "BATTLE DETAILS", value);
+        } else if (look == PD_BT_CARDS) {
+            setting(ui, c, ix, yp, iw, SETTING_BT_CARDS, "CARD PLACES",
+                    pd_bt_cards_moved(pd_ui_ow_shown(ui, PD_LAYOUT_BT_CARDS)) ? "MOVED" : "AS THEY START");
+        }
     }
 }
 
@@ -1599,6 +1709,19 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
     }
     case PD_OVERLAY_OW_DETAILS:
         ow_details_page(ui, c);
+        break;
+    case PD_OVERLAY_PICK_BATTLE: {
+        static const char* names[PD_BATTLES];
+        int v = pd_ui_ow_shown(ui, PD_LAYOUT_BATTLE);
+        for (int i = 0; i < PD_BATTLES; i++) names[i] = pd_battle_name(i);
+        pick_list(ui, c, "BATTLE", names, PD_BATTLES, v >= 0 && v < PD_BATTLES ? v : -1);
+        break;
+    }
+    case PD_OVERLAY_BT_DETAILS:
+        bt_details_page(ui, c);
+        break;
+    case PD_OVERLAY_BT_CARDS:
+        bt_cards_page(ui, c);
         break;
     case PD_OVERLAY_OVERWORLD: {
         int n = ui->owTwoScreens ? PD_OVERWORLDS : PD_OW_BOTH;

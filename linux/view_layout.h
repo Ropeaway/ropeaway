@@ -51,14 +51,19 @@ struct view_state {
   bool panelLocked;     // a side panel stays beside the game, closed too (the game plays beside it)
   int wingRoom;         // WING ROOM: VIEW_WING_ROOM_* (0, GAME FIRST, is the old layout)
   bool stretch;         // STRETCH: the game may lose its shape by up to VIEW_STRETCH_PERCENT to fill its room
-  bool cardsHidden;     // FULL SCREEN: R3 put the battle cards away
+  bool cardsHidden;     // FULL SCREEN CARDS: HIDE CARDS put the battle cards away
   int opensAs;          // COMPANION OPENS AS: a VIEW_OPENS_*
   bool panelGlass;      // a side panel's GLASS look: see-through over the game, which keeps its size
   bool owSet;           // OVERWORLD decides what shows off a battle (else COMPANION VIEW does, as before) ...
   int overworld;        // ... a VIEW_OW_*: GAME ONLY (no HUD), DETAILS (the HUD), WINGS, BOTH (as DETAILS here)
+  bool btSet;           // BATTLE decides what shows in a battle (else COMPANION VIEW does, as before) ...
+  int battleLook;       // ... a VIEW_BT_*: BATTLE WINGS, FULL SCREEN CARDS, SAME AS OVERWORLD
 };
 
-/* OVERWORLD, in enum pd_overworld's order (pd_overworld.h). Battles keep COMPANION VIEW's look. */
+/* BATTLE, in enum pd_battle's order (pd_battle.h). */
+enum view_battle { VIEW_BT_WINGS, VIEW_BT_CARDS, VIEW_BT_SAME, VIEW_BT_COUNT };
+
+/* OVERWORLD, in enum pd_overworld's order (pd_overworld.h). Battles go by BATTLE (view_battle). */
 enum view_overworld { VIEW_OW_GAME_ONLY, VIEW_OW_DETAILS, VIEW_OW_WINGS, VIEW_OW_BOTH, VIEW_OW_COUNT };
 
 struct view_layout {

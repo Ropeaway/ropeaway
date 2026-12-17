@@ -19,6 +19,10 @@ enum pd_layout_key {
     PD_LAYOUT_OVERWORLD,  // OVERWORLD, an enum pd_overworld (pd_overworld.h)
     PD_LAYOUT_OW_DETAILS, // ... its details, a bit per enum pd_ow_detail
     PD_LAYOUT_OW_SIDES,   // ... and the wings' pins, two bits a detail
+    PD_LAYOUT_BATTLE,     // BATTLE, an enum pd_battle (pd_battle.h)
+    PD_LAYOUT_BT_DETAILS, // ... BATTLE WINGS' details, a bit per enum pd_bt_detail
+    PD_LAYOUT_BT_SIDES,   // ... their pins, two bits a detail
+    PD_LAYOUT_BT_CARDS,   // ... and FULL SCREEN CARDS' places, three bits a card
     PD_LAYOUT_KEYS
 };
 
@@ -43,7 +47,7 @@ struct pd_layout_scopes {
 };
 
 // The ids both apps share ("gba", "gb", "nds", "3ds", "fan"; "global", "profile", "game"; "view", "opens",
-// "overworld", "details", "sides").
+// "overworld", "details", "sides", "battle", "battle_details", "battle_sides", "cards").
 const char* pd_layout_profile_id(int profile);
 // What a profile is called on screen: "GBA", "GB/GBC", "NDS", "3DS", "FAN RPG".
 const char* pd_layout_profile_name(int profile);

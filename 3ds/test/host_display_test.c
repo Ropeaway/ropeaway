@@ -317,6 +317,119 @@ static void test_overworld(void) {
     ui_ow_details_act(&ui, PD_OW_DETAIL_COUNT);
     assert(st.owSides == 0);
 }
+// BATTLE (pd_battle.h): its looks and ids, BATTLE WINGS' details balanced by weight and kept on a side, FULL SCREEN
+// CARDS' places (four cards in six, a drop on a taken place swaps), the one-time move from COMPANION VIEW, R3's tap
+// and hold, and the settings pages.
+static void test_battle(void) {
+    static const char* const looks[PD_BATTLES] = {"wings", "cards", "same"};
+    static const char* const ids[PD_BT_DETAIL_COUNT] = {"foe", "moves", "side", "party_hp", "caught", "field"};
+    static const int weights[PD_BT_DETAIL_COUNT] = {3, 3, 2, 1, 1, 1};
+    static const char* const cardIds[PD_BT_CARD_COUNT] = {"foe", "side", "commands", "moves"};
+    static const char* const slotIds[PD_BT_SLOT_COUNT] = {"top_left", "top_middle", "top_right", "bottom_left",
+                                                          "bottom_middle", "bottom_right"};
+    for (int i = 0; i < PD_BATTLES; i++) assert(!strcmp(pd_battle_id(i), looks[i]));
+    for (int d = 0; d < PD_BT_DETAIL_COUNT; d++) assert(!strcmp(pd_bt_detail_id(d), ids[d]) && pd_bt_weight(d) == weights[d]);
+    for (int k = 0; k < PD_BT_CARD_COUNT; k++) assert(!strcmp(pd_bt_card_id(k), cardIds[k]));
+    for (int k = 0; k < PD_BT_SLOT_COUNT; k++) assert(!strcmp(pd_bt_slot_id(k), slotIds[k]));
+    assert(!strcmp(pd_battle_name(PD_BT_CARDS), "FULL SCREEN CARDS") && PD_BT_DEFAULT == PD_BT_WINGS);
+    // NDS: BATTLE WINGS only while one screen shows; two screens give the cards.
+    assert(pd_battle_in_use(PD_BT_WINGS, false) == PD_BT_WINGS && pd_battle_in_use(PD_BT_WINGS, true) == PD_BT_CARDS);
+    assert(pd_battle_in_use(PD_BT_SAME, true) == PD_BT_SAME && pd_battle_in_use(PD_BT_CARDS, false) == PD_BT_CARDS);
+
+    // The defaults: FOE, MOVES, PARTY HP and CAUGHT; FOE and MOVES (3 each) on different wings, the rest balanced.
+    struct pd_ow_split split;
+    pd_bt_split(PD_BT_DETAILS_DEFAULT, 0, &split);
+    assert(!(PD_BT_DETAILS_DEFAULT >> PD_BTD_SIDE & 1) && !(PD_BT_DETAILS_DEFAULT >> PD_BTD_FIELD & 1));
+    assert(split.nLeft + split.nRight == 4 && split.side[PD_BTD_FOE] != split.side[PD_BTD_MOVES]);
+    assert(split.weightLeft == 4 && split.weightRight == 4);
+    // A detail kept on the left stays there whatever the balance says; BALANCE ALL lets go.
+    int sides = pd_ow_move(0, PD_BTD_MOVES, PD_OW_LEFT);
+    pd_bt_split(PD_BT_DETAILS_ALL, sides, &split);
+    assert(split.side[PD_BTD_MOVES] == PD_OW_LEFT && pd_bt_any_pinned(PD_BT_DETAILS_ALL, sides));
+    assert(!pd_bt_any_pinned(PD_BT_DETAILS_ALL & ~(1 << PD_BTD_MOVES), sides));
+
+    // Card places: 0 is the defaults (foe top left, your side top right, commands bottom left, moves bottom right).
+    assert(pd_bt_card_slot(0, PD_BTC_FOE) == PD_BTS_TOP_LEFT && pd_bt_card_slot(0, PD_BTC_SIDE) == PD_BTS_TOP_RIGHT);
+    assert(pd_bt_card_slot(0, PD_BTC_COMMANDS) == PD_BTS_BOTTOM_LEFT && pd_bt_card_slot(0, PD_BTC_MOVES) == PD_BTS_BOTTOM_RIGHT);
+    assert(pd_bt_card_at(0, PD_BTS_TOP_MIDDLE) == -1 && pd_bt_card_at(0, PD_BTS_TOP_RIGHT) == PD_BTC_SIDE);
+    assert(!pd_bt_cards_moved(0) && !pd_bt_cards_moved(pd_bt_cards_default()));
+    // To an empty place: it moves, the rest stay.
+    int c = pd_bt_put_card(0, PD_BTC_FOE, PD_BTS_TOP_MIDDLE);
+    assert(pd_bt_card_slot(c, PD_BTC_FOE) == PD_BTS_TOP_MIDDLE && pd_bt_card_at(c, PD_BTS_TOP_LEFT) == -1 && pd_bt_cards_moved(c));
+    assert(pd_bt_card_slot(c, PD_BTC_SIDE) == PD_BTS_TOP_RIGHT);
+    // Onto a taken place: the two swap.
+    c = pd_bt_put_card(c, PD_BTC_FOE, PD_BTS_BOTTOM_RIGHT);
+    assert(pd_bt_card_slot(c, PD_BTC_FOE) == PD_BTS_BOTTOM_RIGHT && pd_bt_card_slot(c, PD_BTC_MOVES) == PD_BTS_TOP_MIDDLE);
+    // A bad drop or a broken packing changes nothing / reads as the defaults.
+    assert(pd_bt_put_card(c, PD_BTC_FOE, -1) == c && pd_bt_put_card(c, PD_BTC_FOE, PD_BT_SLOT_COUNT) == c);
+    int broken = 0; // two cards in one place
+    for (int k = 0; k < PD_BT_CARD_COUNT; k++) broken |= (PD_BTS_TOP_LEFT + 1) << (3 * k);
+    assert(pd_bt_card_slot(broken, PD_BTC_SIDE) == PD_BTS_TOP_RIGHT);
+    // Moving a card back where it started gives the defaults again.
+    c = pd_bt_put_card(pd_bt_put_card(0, PD_BTC_SIDE, PD_BTS_TOP_MIDDLE), PD_BTC_SIDE, PD_BTS_TOP_RIGHT);
+    assert(!pd_bt_cards_moved(c));
+    // Every packing lies in the scope key's range.
+    assert(pd_bt_put_card(0, PD_BTC_MOVES, PD_BTS_BOTTOM_MIDDLE) < PD_BT_CARDS_COUNT);
+
+    // The one-time move: FULL SCREEN to the cards, BATTLE WINGS and WINGS to the wings, the rest SAME AS OVERWORLD.
+    assert(pd_battle_move(PD_VIEW_FULL_SCREEN) == PD_BT_CARDS && pd_battle_move(PD_VIEW_BATTLE_WINGS) == PD_BT_WINGS);
+    assert(pd_battle_move(PD_VIEW_WINGS) == PD_BT_WINGS && pd_battle_move(PD_VIEW_WINDOW) == PD_BT_SAME);
+    assert(pd_battle_move(PD_VIEW_GLASS_DRAWER) == PD_BT_SAME && pd_battle_move(PD_VIEW_STEP_BACK) == PD_BT_SAME);
+    assert(pd_battle_move(PD_VIEW_SIDE_PANEL) == PD_BT_SAME);
+
+    // R3: let go short of the hold a tap, held to it a hold (whether or not it's let go), nothing while still short.
+    assert(pd_r3_press(100, false) == PD_R3_TAP && pd_r3_press(PD_R3_HOLD_MS - 1, false) == PD_R3_TAP);
+    assert(pd_r3_press(100, true) == PD_R3_NOTHING && pd_r3_press(PD_R3_HOLD_MS, true) == PD_R3_HOLD);
+    assert(pd_r3_press(PD_R3_HOLD_MS + 500, false) == PD_R3_HOLD);
+    assert(pd_r3_tap_battle(PD_BT_WINGS) == PD_BT_CARDS && pd_r3_tap_battle(PD_BT_CARDS) == PD_BT_WINGS);
+    assert(pd_r3_tap_battle(PD_BT_SAME) == PD_BT_WINGS);
+    assert(pd_r3_tap_overworld(PD_OW_WINGS) == PD_OW_DETAILS && pd_r3_tap_overworld(PD_OW_DETAILS) == PD_OW_WINGS);
+    assert(pd_r3_tap_overworld(PD_OW_GAME_ONLY) == PD_OW_WINGS && pd_r3_tap_overworld(PD_OW_BOTH) == PD_OW_WINGS);
+
+    // Settings: the defaults, a file from before BATTLE moves once, one written since keeps its own.
+    struct pd_settings st;
+    pd_settings_defaults(&st);
+    assert(st.battle == PD_BT_WINGS && st.btDetails == PD_BT_DETAILS_DEFAULT && st.btSides == 0 && st.btCards == 0);
+    const char* ini = "pd_battle_test.ini";
+    FILE* f = fopen(ini, "w");
+    assert(f);
+    fprintf(f, "view=%d\n", PD_VIEW_FULL_SCREEN);
+    fclose(f);
+    pd_settings_load(&st, ini);
+    assert(st.btMoved && st.battle == PD_BT_CARDS);
+    st.battle = PD_BT_SAME;
+    st.btSides = sides;
+    st.btCards = pd_bt_put_card(0, PD_BTC_FOE, PD_BTS_TOP_MIDDLE);
+    st.btDetails = PD_BT_DETAILS_ALL;
+    pd_settings_save(&st, ini);
+    pd_settings_defaults(&st);
+    pd_settings_load(&st, ini);
+    assert(st.battle == PD_BT_SAME && st.btSides == sides && st.btDetails == PD_BT_DETAILS_ALL);
+    assert(pd_bt_card_slot(st.btCards, PD_BTC_FOE) == PD_BTS_TOP_MIDDLE);
+    remove(ini);
+    // The scope keys the Android app shares.
+    assert(!strcmp(pd_layout_key_id(PD_LAYOUT_BATTLE), "battle") && !strcmp(pd_layout_key_id(PD_LAYOUT_BT_CARDS), "cards"));
+    assert(!strcmp(pd_layout_key_id(PD_LAYOUT_BT_DETAILS), "battle_details") &&
+           !strcmp(pd_layout_key_id(PD_LAYOUT_BT_SIDES), "battle_sides"));
+
+    // The pages, with no levels: a tap turns a detail on, LEFT keeps one there, BALANCE ALL lets go; A steps a card on
+    // and PUT THE CARDS BACK puts them back.
+    struct pd_ui ui;
+    pd_settings_defaults(&st);
+    pd_ui_init(&ui, &st);
+    ui_bt_details_act(&ui, PD_BTD_FIELD);
+    assert(st.btDetails >> PD_BTD_FIELD & 1);
+    assert(!ui_bt_details_move(&ui, PD_BTD_SIDE, -1)); // off: nothing to move
+    assert(ui_bt_details_move(&ui, PD_BTD_FOE, 1) && pd_ow_side_of(st.btSides, PD_BTD_FOE) == PD_OW_RIGHT);
+    ui_bt_details_act(&ui, PD_BT_DETAIL_COUNT);
+    assert(st.btSides == 0);
+    ui_bt_cards_act(&ui, PD_BTC_FOE);
+    assert(pd_bt_card_slot(st.btCards, PD_BTC_FOE) == PD_BTS_TOP_MIDDLE);
+    ui_bt_cards_act(&ui, PD_BTC_FOE); // onto your side's place: they swap
+    assert(pd_bt_card_slot(st.btCards, PD_BTC_FOE) == PD_BTS_TOP_RIGHT && pd_bt_card_slot(st.btCards, PD_BTC_SIDE) == PD_BTS_TOP_MIDDLE);
+    ui_bt_cards_act(&ui, PD_BT_CARD_COUNT);
+    assert(!pd_bt_cards_moved(st.btCards));
+}
 // LAYOUT FOR (pd_layout_scope.h): the most specific level with a value wins, a level follows the one above until it
 // has its own and can follow it again, THIS GAME ONLY's COMPANION VIEW moves in once, and the rows change the levels.
 static void test_layout_scopes(void) {
@@ -557,6 +670,7 @@ int main(void) {
     test_screen_rows();
     test_layout_scopes();
     test_overworld();
+    test_battle();
     test_handheld_navigation();
     test_crystal_guide();
     test_dex_evolutions();
