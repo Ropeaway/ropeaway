@@ -206,6 +206,19 @@ static void test_overworld(void) {
     assert(!strcmp(pd_overworld_name(PD_OW_DETAILS), "SINGLE SCREEN WITH DETAILS") && !strcmp(pd_ow_detail_name(PD_OWD_CARD), "TRAINER CARD"));
     assert(PD_OW_DEFAULT == PD_OW_DETAILS && !pd_overworld_offered(PD_OW_BOTH, false) && pd_overworld_offered(PD_OW_BOTH, true));
     assert(pd_overworld_in_use(PD_OW_BOTH, false) == PD_OW_DETAILS && pd_overworld_in_use(PD_OW_WINGS, false) == PD_OW_WINGS);
+    // Each detail's wing section: the party is drawn on its own, TRAINER CARD as the badges and the play time.
+    {
+        int secs[2];
+        assert(pd_ow_detail_sections(PD_OWD_PARTY, secs) == 0);
+        assert(pd_ow_detail_sections(PD_OWD_MINIMAP, secs) == 1 && secs[0] == PD_WS_MAP);
+        assert(pd_ow_detail_sections(PD_OWD_REPEL, secs) == 1 && secs[0] == PD_WS_REPEL);
+        assert(pd_ow_detail_sections(PD_OWD_WILD, secs) == 1 && secs[0] == PD_WS_HERE);
+        assert(pd_ow_detail_sections(PD_OWD_BAG, secs) == 1 && secs[0] == PD_WS_QUICK_BAG);
+        assert(pd_ow_detail_sections(PD_OWD_PC, secs) == 1 && secs[0] == PD_WS_PC_BOX);
+        assert(pd_ow_detail_sections(PD_OWD_MONEY, secs) == 1 && secs[0] == PD_WS_MONEY);
+        assert(pd_ow_detail_sections(PD_OWD_CARD, secs) == 2 && secs[0] == PD_WS_BADGES && secs[1] == PD_WS_PLAY_TIME);
+        assert(!strcmp(pd_wing_section_names[PD_WS_REPEL], "REPEL STEPS") && !strcmp(pd_wing_section_names[PD_WS_PC_BOX], "PC BOX"));
+    }
 
     // Party, minimap and repel: the party alone on the left, the rest on the right.
     struct pd_ow_split sp;
