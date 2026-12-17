@@ -173,6 +173,10 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->opensAs = PD_OPENS_AUTO;
     s->panelGlass = false;
     s->opensMoved = true; // nothing to move without a file
+    s->overworld = PD_OW_DEFAULT;
+    s->owDetails = PD_OW_DETAILS_DEFAULT;
+    s->owSides = 0;
+    s->owMoved = true;
     s->updateCheck = true;
     s->language = PD_LANG_AUTO;
     s->shader = 0;
@@ -279,6 +283,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     bool sawHotkeys = false;
     s->hotkeysRev = 0; // a file without hotkeysrev is from before it
     s->opensMoved = false; // a file without opensmoved is from before COMPANION OPENS AS
+    s->owMoved = false;    // ... and one without owmoved from before OVERWORLD
     int saver = -1;
     while (fgets(line, sizeof(line), f)) {
         char* eq = strchr(line, '=');
@@ -342,6 +347,10 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "opens")) int_in(value, PD_OPENS_AUTO, PD_OPENS_AS - 1, &s->opensAs);
         else if (!strcmp(key, "panelglass")) s->panelGlass = atoi(value) != 0;
         else if (!strcmp(key, "opensmoved")) s->opensMoved = atoi(value) != 0;
+        else if (!strcmp(key, "overworld")) int_in(value, 0, PD_OVERWORLDS - 1, &s->overworld);
+        else if (!strcmp(key, "owdetails")) int_in(value, 0, PD_OW_DETAILS_ALL, &s->owDetails);
+        else if (!strcmp(key, "owsides")) int_in(value, 0, PD_OW_SIDES_COUNT - 1, &s->owSides);
+        else if (!strcmp(key, "owmoved")) s->owMoved = atoi(value) != 0;
         else if (!strcmp(key, "autozoom")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->autoZoom = on;
@@ -537,6 +546,10 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     // COMPANION VIEW from before COMPANION OPENS AS: its WINDOW, SIDE PANEL, GLASS DRAWER and STEP BACK move over once.
     if (!s->opensMoved) pd_opens_move(&s->companionView, &s->opensAs, &s->panelGlass);
     s->opensMoved = true;
+    // ... and the HUD and COMPANION VIEW from before OVERWORLD, once; after that the HUD follows OVERWORLD.
+    if (!s->owMoved) pd_overworld_move(s);
+    s->owMoved = true;
+    pd_ow_to_hud(s);
     s->hotkeysRev = PD_HOTKEYS_REV;
     // A tab bar picked before HOME existed gets HOME first, once (tabshome: saved since, so a HOME taken off stays off).
     if (tabsSeen && !homeSeen && pd_settings_has_home) s->tabBar = pd_settings_with_home(s->tabBar);
@@ -566,6 +579,8 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "hudlayout=%d\nhudlook=%d\nhudsize=%d\n", s->hudLayout, s->hudLook, s->hudSize);
     fprintf(f, "view=%d\npanellock=%d\n", s->companionView, s->panelLocked ? 1 : 0);
     fprintf(f, "opens=%d\npanelglass=%d\nopensmoved=%d\n", s->opensAs, s->panelGlass ? 1 : 0, s->opensMoved ? 1 : 0);
+    fprintf(f, "overworld=%d\nowdetails=%d\nowsides=%d\nowmoved=%d\n", s->overworld, s->owDetails, s->owSides,
+            s->owMoved ? 1 : 0);
     fprintf(f, "shinyodds=%d\n", s->shinyOdds);
     fprintf(f, "ffsteady=%d\n", s->ffSteady ? 1 : 0);
     fprintf(f, "scaling=%d\nffaudio=%d\nrewind=%d\nrunindoors=%d\n", s->scaling, s->ffAudio ? 1 : 0,

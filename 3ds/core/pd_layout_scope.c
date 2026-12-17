@@ -21,6 +21,9 @@ static const struct {
 } KEYS[PD_LAYOUT_KEYS] = {
     [PD_LAYOUT_VIEW] = {"view", PD_COMPANION_VIEWS, false},
     [PD_LAYOUT_OPENS] = {"opens", PD_OPENS_AS, true},
+    [PD_LAYOUT_OVERWORLD] = {"overworld", PD_OVERWORLDS, false},
+    [PD_LAYOUT_OW_DETAILS] = {"details", PD_OW_DETAILS_ALL + 1, false},
+    [PD_LAYOUT_OW_SIDES] = {"sides", PD_OW_SIDES_COUNT, false},
 };
 
 const char* pd_layout_profile_id(int p) { return p >= 0 && p < PD_LPROFILES ? PROFILE_IDS[p] : ""; }

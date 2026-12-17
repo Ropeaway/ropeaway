@@ -10,6 +10,7 @@
 #include "pd_map.h"
 #include "pd_style.h"
 #include "pd_tables.h"
+#include "pd_tr.h"
 #include "quick_menu.h"
 #include <stdio.h>
 #include <string.h>
@@ -60,6 +61,8 @@ struct hud {
   int balls;            // ball kinds shown, most first
   bool repel, map;      // REPEL STEPS showing; MINIMAP on and something to show
   bool hunt;            // SHINY HUNT's count showing
+  char info[2][32];     // MONEY and TRAINER CARD (OVERWORLD's details): a line each, in INFO's window
+  int infoN;
   int button[5], buttons; // the buttons shown, in order (enum hud_target)
 };
 
@@ -757,21 +760,39 @@ static void buttons(struct hud *u, int x, int y, bool vertical, bool framed) {
   }
 }
 
+// ---- MONEY and TRAINER CARD --------------------------------------------------------------------
+
+// A small window with a line for each that's on: the money, then the badges and the play time.
+static int info_w(const struct hud *u) {
+  int w = 0;
+  for (int i = 0; i < u->infoN; i++)
+    if (pd_text_width(u->info[i]) > w)
+      w = pd_text_width(u->info[i]);
+  return 2 * PAD + w + 2;
+}
+static int info_h(const struct hud *u) { return 2 * PAD + u->infoN * LINE + 2; }
+static void info_panel(struct hud *u, int x, int y) {
+  panel(u, x, y, info_w(u), info_h(u));
+  for (int i = 0; i < u->infoN; i++)
+    text(u, x + PAD, y + PAD - 2 + i * LINE, u->info[i], u->L->text);
+}
+
 // ---- A column of windows: REPEL STEPS, the balls, the buttons -----------------------------------
 
-enum piece { P_REPEL, P_HUNT, P_BALLS, P_BUTTONS };
-#define PIECES 4
+enum piece { P_REPEL, P_HUNT, P_BALLS, P_BUTTONS, P_INFO };
+#define PIECES 5
 
 static bool piece_on(const struct hud *u, enum piece p) {
-  return p == P_REPEL ? u->repel : p == P_HUNT ? u->hunt : p == P_BALLS ? u->balls > 0 : u->buttons > 0;
+  return p == P_REPEL ? u->repel : p == P_HUNT ? u->hunt : p == P_BALLS ? u->balls > 0
+         : p == P_INFO ? u->infoN > 0 : u->buttons > 0;
 }
 static int piece_w(const struct hud *u, enum piece p, bool vertical) {
   return !piece_on(u, p) ? 0 : p == P_REPEL ? repel_w(u, vertical) : p == P_HUNT ? hunt_w(u, vertical)
-                               : p == P_BALLS ? balls_w(u, vertical) : buttons_w(u, vertical);
+                               : p == P_BALLS ? balls_w(u, vertical) : p == P_INFO ? info_w(u) : buttons_w(u, vertical);
 }
 static int piece_h(const struct hud *u, enum piece p, bool vertical) {
   return !piece_on(u, p) ? 0 : p == P_REPEL ? REPEL_H : p == P_HUNT ? HUNT_H : p == P_BALLS ? balls_h(u, vertical)
-                                                                                            : buttons_h(u, vertical);
+                               : p == P_INFO ? info_h(u) : buttons_h(u, vertical);
 }
 
 static int column_w(const struct hud *u, const enum piece *p, int n, bool vertical) {
@@ -802,6 +823,8 @@ static void column(struct hud *u, const enum piece *p, int n, bool vertical, int
       hunt_panel(u, px, y, vertical);
     else if (p[i] == P_BALLS)
       balls_panel(u, px, y, vertical);
+    else if (p[i] == P_INFO)
+      info_panel(u, px, y);
     else
       buttons(u, px, y, vertical, true);
     y += piece_h(u, p[i], vertical) + GAP;
@@ -810,8 +833,8 @@ static void column(struct hud *u, const enum piece *p, int n, bool vertical, int
 
 // ---- Layouts ------------------------------------------------------------------------------------
 
-static const enum piece BOTTOM_UP[] = {P_REPEL, P_HUNT, P_BALLS, P_BUTTONS}; // buttons toward the screen's edge
-static const enum piece TOP_DOWN[] = {P_BUTTONS, P_BALLS, P_HUNT, P_REPEL};
+static const enum piece BOTTOM_UP[] = {P_INFO, P_REPEL, P_HUNT, P_BALLS, P_BUTTONS}; // buttons toward the edge
+static const enum piece TOP_DOWN[] = {P_BUTTONS, P_BALLS, P_HUNT, P_REPEL, P_INFO};
 
 // The compact HUD (CompactLayout): no party or minimap - the balls over the buttons and a MAP button, bottom left.
 static void compact(struct hud *u) {
@@ -954,6 +977,14 @@ bool hud_draw(struct pd_canvas *c, const struct pd_game *g, const struct pd_snap
   u.repel = shows(&u, PD_HUD_REPEL) && h->repel > 0;
   u.hunt = shows(&u, PD_HUD_HUNT) && h->hunting;
   u.map = shows(&u, PD_HUD_MAP) && has_minimap(&u);
+  if (shows(&u, PD_HUD_MONEY) && s->money >= 0)
+    snprintf(u.info[u.infoN++], sizeof u.info[0], "$%ld", (long)s->money);
+  if (shows(&u, PD_HUD_CARD) && g && g->cfg && g->cfg->badgeFlag > 0) {
+    int badges = 0;
+    for (int i = 0; i < 8; i++)
+      badges += pd_flag(s, g->cfg->badgeFlag + i);
+    snprintf(u.info[u.infoN++], sizeof u.info[0], "%d %s  %d:%02d", badges, pd_tr("BADGES"), s->playHours, s->playMinutes);
+  }
   bool bag = false;
   for (int p = 0; s->bagOk && p < PD_POCKET_COUNT; p++)
     bag |= s->bag[p].count > 0;

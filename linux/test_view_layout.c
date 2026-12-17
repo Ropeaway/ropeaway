@@ -16,7 +16,7 @@ static int failures;
 
 static struct view_state gba(int w, int h) {
   struct view_state s = {w, h, 240, 160, false, false, false, VIEW_WING_ROOM_GAME_FIRST, false, false,
-                         VIEW_OPENS_OVERLAY, false};
+                         VIEW_OPENS_OVERLAY, false, false, 0};
   return s;
 }
 
@@ -172,6 +172,41 @@ static void upright(int w, int h, int scale) {
   }
 }
 
+/* OVERWORLD decides the field once set: GAME ONLY with no HUD, SINGLE SCREEN WITH DETAILS (and BOTH SCREENS on one
+ * screen) as GAME ONLY with the HUD, WINGS as COMPANION VIEW's WINGS; a battle keeps COMPANION VIEW's look. */
+static void overworld(int w, int h) {
+  struct view_state s = gba(w, h);
+  struct view_layout plain, wings, l;
+  view_layout(POCKET_VIEW_WINDOW, &s, &plain);
+  view_layout(POCKET_VIEW_WINGS, &s, &wings);
+  s.owSet = true;
+  for (int v = 0; v < 2; v++) { // whatever COMPANION VIEW says
+    int view = v ? POCKET_VIEW_BATTLE_WINGS : POCKET_VIEW_WINDOW;
+    s.overworld = VIEW_OW_GAME_ONLY;
+    view_layout(view, &s, &l);
+    CHECK(!l.hud && !view_has_side(&l) && !memcmp(&l.game, &plain.game, sizeof l.game));
+    s.overworld = VIEW_OW_DETAILS;
+    view_layout(view, &s, &l);
+    CHECK(l.hud && !view_has_side(&l) && !memcmp(&l.game, &plain.game, sizeof l.game));
+    s.overworld = VIEW_OW_BOTH;
+    view_layout(view, &s, &l);
+    CHECK(l.hud && !memcmp(&l.game, &plain.game, sizeof l.game));
+    s.overworld = VIEW_OW_WINGS;
+    view_layout(view, &s, &l);
+    CHECK(!l.hud && view_has_side(&l) && !memcmp(&l.game, &wings.game, sizeof l.game));
+    // The game at a whole-number size, the wings either side of it.
+    CHECK(l.game.w == 240 * l.scale && l.left.w > 0 && l.right.w > 0 && l.left.x + l.left.w <= l.game.x);
+  }
+  // A battle: COMPANION VIEW's own look, OVERWORLD or not.
+  s.battle = true;
+  s.overworld = VIEW_OW_GAME_ONLY;
+  struct view_layout fight, before;
+  view_layout(POCKET_VIEW_BATTLE_WINGS, &s, &fight);
+  s.owSet = false;
+  view_layout(POCKET_VIEW_BATTLE_WINGS, &s, &before);
+  CHECK(!memcmp(&fight, &before, sizeof fight));
+}
+
 static void animation(void) {
   struct view_rect a = {0, 0, 1920, 1080}, b = {240, 60, 1440, 960};
   struct view_rect r = view_rect_lerp(a, b, 0);
@@ -193,6 +228,9 @@ static void animation(void) {
 }
 
 int main(void) {
+  overworld(1920, 1080); // 16:9
+  overworld(1920, 1200); // 16:10
+  overworld(1280, 800);
   // FULL SCREEN: the game never moves for a battle; the cards come up with it, go with the companion or R3, and
   // stay on the screen and clear of the game's middle at 16:9, 16:10 and the Deck, GBA and Game Boy alike.
   {

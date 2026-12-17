@@ -80,6 +80,7 @@ enum pd_new_feature {
     PD_NEW_WING_ROOM,   // SETTINGS > SCREEN > WING ROOM: AUTO now steps DS ZOOM from where it stands (pd_screen_rows.h)
     PD_NEW_LAYOUT_SCOPES, // SETTINGS > SCREEN > LAYOUT FOR: COMPANION VIEW per Global, console profile or game (pd_layout_scope.h)
     PD_NEW_OPENS_AS,    // SETTINGS > SCREEN > COMPANION OPENS AS: a side panel, an overlay, full screen or a second display
+    PD_NEW_OVERWORLD,   // SETTINGS > SCREEN > OVERWORLD: game only, details, wings you arrange, both screens (pd_overworld.h)
     PD_NEW_COUNT
 };
 

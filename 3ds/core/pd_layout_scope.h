@@ -16,6 +16,9 @@ enum pd_layout_level { PD_LEVEL_GLOBAL, PD_LEVEL_PROFILE, PD_LEVEL_GAME, PD_LEVE
 enum pd_layout_key {
     PD_LAYOUT_VIEW,  // COMPANION VIEW, an enum pd_companion_view
     PD_LAYOUT_OPENS, // COMPANION OPENS AS, an enum pd_opens_as; Global may follow AUTO (PD_LAYOUT_FOLLOWS)
+    PD_LAYOUT_OVERWORLD,  // OVERWORLD, an enum pd_overworld (pd_overworld.h)
+    PD_LAYOUT_OW_DETAILS, // ... its details, a bit per enum pd_ow_detail
+    PD_LAYOUT_OW_SIDES,   // ... and the wings' pins, two bits a detail
     PD_LAYOUT_KEYS
 };
 
@@ -39,7 +42,8 @@ struct pd_layout_scopes {
     bool profileDirty, gameDirty; // a level changed since its file was written
 };
 
-// The ids both apps share ("gba", "gb", "nds", "3ds", "fan"; "global", "profile", "game"; "view", "opens").
+// The ids both apps share ("gba", "gb", "nds", "3ds", "fan"; "global", "profile", "game"; "view", "opens",
+// "overworld", "details", "sides").
 const char* pd_layout_profile_id(int profile);
 // What a profile is called on screen: "GBA", "GB/GBC", "NDS", "3DS", "FAN RPG".
 const char* pd_layout_profile_name(int profile);

@@ -1696,6 +1696,41 @@ app moved it over once: `COMPANION VIEW` became `GAME ONLY`, and
 `COMPANION OPENS AS` is for Game Boy and GBA games. DS games and PC fan games
 keep their own way of showing the companion for now.
 
+### The overworld
+
+`OVERWORLD` (in the companion's `SETTINGS` > `SCREEN`, and in the game list's
+`SETTINGS`) picks what shows while you walk around, out of a battle. Its picker
+draws each choice as a small picture of the screen:
+
+- **`GAME ONLY`**: the game fills the screen with nothing over it.
+- **`SINGLE SCREEN WITH DETAILS`** (the first choice): the game fills the
+  screen with the HUD's details in its corners, as before.
+- **`WINGS`**: the game at the largest whole size that leaves room on both
+  sides, with the details in the wings beside it.
+- **`BOTH SCREENS`**: offered for DS games, which show both of their screens.
+
+`DETAILS`, under it, opens `OVERWORLD DETAILS`: `PARTY`, `MINIMAP`, the steps left
+on the spray, `WILD HERE`, `BAG`, `PC BOX`, `MONEY` and `TRAINER CARD` (your
+badges and play time), each on or off. The same details show in the HUD's
+corners and in the wings, and the HUD's own part switches change them too.
+Where the window leaves room for a bar above the game, your money, badges and
+play time show in that bar, so `MONEY` and `TRAINER CARD` don't repeat them in
+a wing.
+
+With `WINGS`, the details share the two wings so that neither side is much
+fuller than the other: the party counts the most, then the minimap, then the
+wild ones here. Each row says which wing a detail is on. To move one, drag it
+to the other wing with the mouse or a finger, or pick it on the
+`OVERWORLD DETAILS` page and press Left or Right on the D-pad. It then stays
+there (the row says `KEPT`), and the others only move as little as they need
+to keep the sides even. `BALANCE ALL AUTOMATICALLY` lets every detail go back
+to wherever the balance puts it. In the game list's `SETTINGS`, pick a detail
+again to keep it on the other wing, and once more to turn it off.
+
+A battle still shows the way `COMPANION VIEW` says. `LAYOUT FOR` keeps
+`OVERWORLD` and its details per console and per game, the same way as
+`COMPANION VIEW` (below).
+
 ### The views
 
 `LAYOUT FOR`, right above `COMPANION VIEW`, picks the level the view is kept
@@ -1910,7 +1945,7 @@ sense on a phone (touch controls, a dual-screen device's own rows, sign ins) are
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
-| `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `LAYOUT FOR`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER`, `STEP BACK` and `FULL SCREEN` |
+| `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `LAYOUT FOR`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER`, `STEP BACK` and `FULL SCREEN`; `OVERWORLD` and its `DETAILS` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `MENU SCALE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | `SECOND SCREEN` (the companion on a phone's browser) |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` (`STYLE`, `OPEN`, `ACTIONS`) | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
