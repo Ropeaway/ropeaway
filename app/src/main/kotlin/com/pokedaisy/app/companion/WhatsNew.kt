@@ -913,7 +913,7 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "Desktop BATTLE: battle wings, full screen cards you drag to swap, or the overworld layout.",
-                    "R3: a tap switches OVERWORLD or BATTLE, a hold opens its picker.",
+                    "Desktop R3: a tap switches OVERWORLD or BATTLE, a hold opens its picker.",
                 ),
             ),
         ),
