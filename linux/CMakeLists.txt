@@ -398,6 +398,10 @@ if(BUILD_TESTING)
     # ANDROID: System.uptime in seconds (the player gives microseconds), so Essentials v21 games move on the map.
     add_test(NAME fangame-system-uptime COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_system_uptime.rb
              ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/system_uptime.rb)
+    # ANDROID: every patch the fan player ships is on its preload list, on every start or only when asked for.
+    add_test(NAME fangame-preloads COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_preloads.rb
+             ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/java/com/hatkid/mkxpz/MainActivity.java
+             ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches)
     # ANDROID: a game's own rbconfig.rb is found (Reborn loads rubygems at start).
     add_test(NAME fangame-game-stdlib COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_game_stdlib.rb
              ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/game_stdlib.rb)

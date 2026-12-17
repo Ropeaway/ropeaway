@@ -585,8 +585,8 @@ its map, walked, saved from its own menu and loaded that save back.
 | Fire Ash | Plays: a save loads onto the map, you walk, save from its menu and load that save back; `BAG` and `GUIDE` fill in |
 | Tectonic | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back |
 | Desolation | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back |
-| Eon Guardians | Plays: a save loads onto the map, you walk, save from its menu and load that save back. `A` opens its menu |
-| Indigo | Plays: a new game starts, in English; a save loads onto the map, you walk, save from its menu and load that save back |
+| Eon Guardians | Plays: a save loads onto the map, you walk, save from its menu and load that save back. `A` opens its menu. A save made on Android before version 0.4.93 keeps the far too long play time it shows; the app doesn't change your saves, and from now on the time counts right |
+| Indigo | Plays: a new game starts, in English; a save loads onto the map, you walk, save from its menu and load that save back. Its play time is as for Eon Guardians |
 | Itinerant | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back. `A` opens its menu |
 | Keishou | Plays: a new game, a save, and that save loaded back; your party, the place, `BAG`, `DEX` and `GUIDE` fill in. You type names with the phone's keyboard and confirm with its Enter key. To bring a PC save, copy `Keishou.rxdata` with `File A.rxdata`: the game's load screen reads both |
 | Reborn | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back. Zoom with `L2` / `R2` and the touch zoom buttons, back to the game's size in its menu |

@@ -84,6 +84,20 @@ check('desktop Graphics.delta', desktop_graphics.delta, 0.016)
 # A player with no uptime at all.
 check('no uptime left alone', RopeawaySystemUptime.apply(Module.new), false)
 
+# Essentials v21's play time (Game_Stats#play_time) adds the System.uptime since its last refresh to the time the save
+# holds, and never works it out again: a save from the PC with 5 minutes on it gains a second over 60 frames (it gained
+# a million before), and the time already in the save is kept as it is.
+System.now = 50_000_000
+play_time = 300.0
+last = System.uptime
+60.times do
+  System.now += 16_667
+  now = System.uptime
+  play_time += now - last
+  last = now
+end
+check('play time gains about a second', (play_time - 301.0).abs < 0.01, true)
+
 if $fails.zero?
   puts 'system uptime: OK'
 else
