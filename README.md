@@ -343,19 +343,20 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
   and all eight on an Android emulator through a new game, a save and that save
   loaded back. The newer games were each started on an Android emulator (the
   phone build of the player, not yet on a phone): ✅ goes from its title into a new game or a save with the companion
-  reading it.
+  reading it. In the last sweep each of the 20 also loaded a save onto its map, walked, saved from its own menu and
+  loaded that save back.
 
 | Game | Built on | Windows | Android | Checked on Windows |
 | --- | --- | --- | --- | --- |
-| Reborn | Essentials (Reborn's own) | ◐ PARTLY: party, place, battle with the foe's card | ✅ a new game starts | Run on copy |
+| Reborn | Essentials (Reborn's own) | ◐ PARTLY: party, place, battle with the foe's card | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
 | Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game, a save and loading it back; its own `Updates` line reads `Up to date` (the app keeps it from patching the game) | Run on copy |
-| Desolation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
-| Tectonic | Essentials v19.1 | ◐ PARTLY: party, place, dex counts | ✅ a new game starts | Run on copy |
-| Fire Ash | Essentials v19.1 | ◐ PARTLY: party, place, battle, zoom | ✅ a save loads; `BAG` and `GUIDE` fill in | Run on copy |
-| Eon Guardians | Essentials v21.1 | ◐ PARTLY: party, place, battle | ✅ a new game starts | Run on copy |
-| Indigo | Essentials v21.1 | ◐ PARTLY: party, place; starts in English | ✅ a new game starts, in English | Run on copy |
-| Itinerant | Essentials v20.1 | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
-| Floral Tempest | Essentials v20.1 | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
+| Desolation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
+| Tectonic | Essentials v19.1 | ◐ PARTLY: party, place, dex counts | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
+| Fire Ash | Essentials v19.1 | ◐ PARTLY: party, place, battle, zoom | ✅ a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back; `BAG` and `GUIDE` fill in | Run on copy |
+| Eon Guardians | Essentials v21.1 | ◐ PARTLY: party, place, battle | ✅ a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back (`A` opens its menu); before this fix nobody moved on the map | Run on copy |
+| Indigo | Essentials v21.1 | ◐ PARTLY: party, place; starts in English | ✅ a new game starts, in English; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back; before this fix nobody moved on the map | Run on copy |
+| Itinerant | Essentials v20.1 | ◐ PARTLY: party, place | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
+| Floral Tempus | Essentials v20.1 | ◐ PARTLY: party, place | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
 | Awakening | Essentials v17.2 | ◐ PARTLY: party, place; controller works | ◐ PARTLY: its language menu and title filling the screen, a new game onto its first map (the name typed on the phone's keyboard), a walk, the pause menu, a save, quitting and that save loaded back; `BAG`, `DEX` and `GUIDE` fill in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
 | Empire | Essentials v17.2 | ◐ PARTLY: party, place | ◐ PARTLY: a new game, a walk over its first two maps, the pause menu, a save, quitting and that save loaded back; the place, `BAG`, `DEX` and `GUIDE` fill in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
 | Bushido | Essentials v18.1 | ◐ PARTLY: party, place | ◐ PARTLY: a new game onto its first maps (the name typed on the phone's keyboard), a walk, the pause menu, a save and that save loaded back; the place, `GUIDE`, the battle and the party (the creatures its opening battle lends you) fill in (on an emulator, not yet a phone) | Run on copy |
@@ -364,9 +365,9 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game, a save and that save loaded back, in English, filling the screen; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
 | Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game, a save and that save loaded back, in English, filling the screen; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
 | Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: its language menu (English picked), its title filling the screen, a new game onto its first map, a walk, the pause menu, a save, quitting and that save loaded back, all with a controller; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
-| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game starts, in English, with the companion panel | Run on copy |
-| Keishou | Essentials | ◐ PARTLY: party, place | ✅ a new game, a save and that save loaded back; party, place, `BAG`, `DEX` and `GUIDE` fill in | Run on copy |
-| Giovanni Origins | Essentials | ◐ PARTLY: party, place | ◐ PARTLY: a new game starts | Run on copy |
+| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ✅ a new game starts, in English; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
+| Keishou | Essentials | ◐ PARTLY: party, place | ✅ a new game, a save and that save loaded back; party, place, `BAG`, `DEX` and `GUIDE` fill in; a PC save needs `Keishou.rxdata` copied with it | Run on copy |
+| Giovanni Origins | Essentials | ◐ PARTLY: party, place | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
 | Phoenix Rising | Its own player | ▶ PLAY ONLY: zoom, xBRZ, clock and play time beside it | ❌ (not RPG Maker) | Run on copy |
 
 Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
@@ -727,7 +728,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   every device on the same synced ROMs folder shares one save; `SAVES FOLDER` keeps them in one folder instead. Saves the
   app kept in its own folder move beside their game when it next starts (copied and read back, the old copy kept).
 - **SAVE SLOTS follow a fan game's own save names**: a game with save slots of its own (Indigo's "Partida 1", Floral
-  Tempest's "File A", Rejuvenation's `Game_2`, GS Vitro's slot, Fire Ash's and Tectonic's `Save Files` folders) is
+  Tempus's "File A", Rejuvenation's `Game_2`, GS Vitro's slot, Fire Ash's and Tectonic's `Save Files` folders) is
   asked which file it saves to now, where only `Game.rxdata` was assumed; and a game folder holding data files of its
   own (Awakening's `PWT Lobby.rxdata`) still gets the saves it lacks copied over on the first play.
 - **Older Essentials fan games play on Android**: games written for Ruby 1.8 (Awakening, Bushido, Empire, GS Vitro,
@@ -784,7 +785,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
 - **Accented PC fan game titles read right**: a title saved in the old Windows code page (Floral Tempus, Keishou)
-  shows its "é" in the game list, the game menu and the log, where it came out as a broken character.
+  shows its "é" in the game list, the game menu and the log, where it came out as a broken character. The Android fan
+  player's own game list reads it right too.
+- **Essentials v21 fan games move on the map on Android** (Eon Guardians, Indigo): the Android player gave the game
+  its clock in millionths of a second where these games count in seconds, so every frame looked too long to move in,
+  nobody walked and play time ran far too fast. The player now gives the clock in seconds, as on Windows; older
+  Essentials games, which count in millionths, are left as they were.
 - **No more twice-a-second hitch in Fire Ash**: the companion counts the dex's seen and caught again only when a new
   species is seen or caught (and every 30 seconds), not every half second (it took 40 to 80 ms each time).
 - **`WIDE VIEW` fills the picture in older PC fan games**: a game whose scripts keep their own screen size (older
@@ -813,7 +819,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
 - **PC fan games start when Ropeaway's data folder has an accented letter in its path** (a user name like José): the
   companion's scripts are given to the game by a plain path too (the short name, or a junction), where only the game's
-  folder was before; Floral Tempest stayed on a black screen. A game's window a pixel off at 125% scaling is no longer
+  folder was before; Floral Tempus stayed on a black screen. A game's window a pixel off at 125% scaling is no longer
   moved back hundreds of times a minute.
 - **PC fan games save in their own folder** on the desktop host: the companion answers `System.data_directory` (v19+)
   and `RTP.getSaveFolder` (older Essentials) with the game's folder, so a folder synced with a phone plays one save on
@@ -1858,7 +1864,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   them from the game (Essentials v15 to v21 and Reborn style games) and writes `book.json` every few seconds while
   they change. The battle hook is checked again every few seconds, so a game whose scripts define the battle again
   after it loads (the foe's card stayed empty) is followed too.
-- **The controller in mkxp-z fan games** (Fire Ash, Floral Tempest, Reborn, Tectonic, ...) goes through
+- **The controller in mkxp-z fan games** (Fire Ash, Floral Tempus, Reborn, Tectonic, ...) goes through
   PokeDaisy: the game's player reads only the first controller Windows lists, which on some handhelds isn't the
   built in one (stuck on a CONTROLS screen, or `A` and `B` swapped), so the player sees no controller and
   PokeDaisy presses its keys for your buttons, by `BUTTON LAYOUT`. `START` opens the game's menu there too. The

@@ -318,6 +318,12 @@ public class MainActivity extends SDLActivity
             File windowsText = extractAsset("patches/windows_text.rb", "patch_windows_text.rb");
             if (windowsText != null)
                 preload.put(windowsText.getAbsolutePath());
+            // Ropeaway: System.uptime and Graphics.delta in seconds, as on the desktop (this player gives whole
+            // microseconds), so Essentials v21 games (Eon Guardians, Indigo) move on the map and keep their waits and
+            // play time.
+            File uptime = extractAsset("patches/system_uptime.rb", "patch_system_uptime.rb");
+            if (uptime != null)
+                preload.put(uptime.getAbsolutePath());
             // Ropeaway: the game keeps filling the screen when its scripts size a window of their own (Essentials'
             // screen size option: Graphics.fullscreen = false and Graphics.scale), which drew it in a corner.
             File screen = extractAsset("patches/android_screen.rb", "patch_android_screen.rb");

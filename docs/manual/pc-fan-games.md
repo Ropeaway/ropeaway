@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, zoom in, zoom out, l2, r2, magnifying glass, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, reminiscencia, games checked, rgss104e]
+keywords: [android, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, zoom in, zoom out, l2, r2, magnifying glass, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, floral tempus, reminiscencia, games checked, rgss104e]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -299,7 +299,7 @@ after it starts is followed too).
 Zoom (`LT` and `RT`) and `WIDE VIEW` were checked on the map
 in Reborn, Tectonic, Fire Ash, Eon Guardians, Awakening, Bushido, Desolation,
 Empire, Insurgence, Indigo, Opalo, Realidea, GS Vitro, Africanvs, Reminiscencia,
-Rejuvenation, Floral Tempest, Itinerant, Keishou and Giovanni Origins, and none
+Rejuvenation, Floral Tempus, Itinerant, Keishou and Giovanni Origins, and none
 of them turned `ZOOM OFF`. Reborn, Desolation and Rejuvenation zoom out to 80%
 at most (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instant-text)).
 
@@ -320,7 +320,7 @@ at most (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instan
 | Africanvs | `PARTLY` | Party, place; starts in English |
 | Reminiscencia | `PARTLY` | Party, place; starts in English |
 | Rejuvenation | `PARTLY` | Party, place |
-| Floral Tempest | `PARTLY` | Party, place |
+| Floral Tempus | `PARTLY` | Party, place |
 | Itinerant | `PARTLY` | Party, place |
 | Phoenix Rising | `PLAY ONLY` | Its own player, drawn whole full screen; xBRZ from its real pixels, the left stick moves you, zoom with the right stick, clock and play time beside it |
 
@@ -577,22 +577,23 @@ screen and some of its place names stay in Spanish, as the game wrote them.
 Each game below was started in the app on `mkxp-z`, from a copy of its
 folder, on an Android emulator (not yet on a phone). `Plays` means it went
 from its title screen into a new game or a save with the touch buttons, and
-the companion read it.
+the companion read it. In the last sweep each game also loaded a save onto
+its map, walked, saved from its own menu and loaded that save back.
 
 | Game | On Android |
 | --- | --- |
-| Fire Ash | Plays: a save loads onto the map, and `BAG` and `GUIDE` fill in |
-| Tectonic | Plays: a new game starts |
-| Desolation | Plays: a new game starts |
-| Eon Guardians | Plays: a new game starts |
-| Indigo | Plays: a new game starts, in English |
-| Itinerant | Plays: a new game starts |
-| Keishou | Plays: a new game, a save, and that save loaded back; your party, the place, `BAG`, `DEX` and `GUIDE` fill in. You type names with the phone's keyboard and confirm with its Enter key |
-| Reborn | Plays: a new game starts, and a save loads onto the map. Zoom with `L2` / `R2` and the touch zoom buttons, back to the game's size in its menu |
-| Rejuvenation | Plays: a new game starts, saves and loads back; its `Updates` line reads `Up to date` (see below) |
-| Floral Tempest | Plays: a new game starts |
-| Giovanni Origins | Plays: a new game starts |
-| Reminiscencia | Plays: a new game starts, in English |
+| Fire Ash | Plays: a save loads onto the map, you walk, save from its menu and load that save back; `BAG` and `GUIDE` fill in |
+| Tectonic | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back |
+| Desolation | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back |
+| Eon Guardians | Plays: a save loads onto the map, you walk, save from its menu and load that save back. `A` opens its menu |
+| Indigo | Plays: a new game starts, in English; a save loads onto the map, you walk, save from its menu and load that save back |
+| Itinerant | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back. `A` opens its menu |
+| Keishou | Plays: a new game, a save, and that save loaded back; your party, the place, `BAG`, `DEX` and `GUIDE` fill in. You type names with the phone's keyboard and confirm with its Enter key. To bring a PC save, copy `Keishou.rxdata` with `File A.rxdata`: the game's load screen reads both |
+| Reborn | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back. Zoom with `L2` / `R2` and the touch zoom buttons, back to the game's size in its menu |
+| Rejuvenation | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back; its `Updates` line reads `Up to date` (see below) |
+| Floral Tempus | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back. `A` opens its menu |
+| Giovanni Origins | Plays: a new game starts; a save loads onto the map, you walk, save from its menu and load that save back. `A` opens its menu |
+| Reminiscencia | Plays: a new game starts, in English; a save loads onto the map, you walk, save from its menu and load that save back. Its download has the game one folder down: copy that inner folder |
 | Insurgence | Plays: a new game onto its first maps, a save, and that save loaded back; your party and the place fill in. See [Older fan games on Android](#older-fan-games-on-android) |
 | Opalo | Plays: a new game, a save, and that save loaded back, filling the screen; the place fills in. Zoom with `L2` / `R2` and the touch zoom buttons, back to the game's size in its menu. See [Older fan games on Android](#older-fan-games-on-android) |
 | Realidea | Plays: a new game onto its first map, in English, a save, and that save loaded back; the place fills in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
