@@ -237,14 +237,17 @@ private fun GridCard(
                     val hot = k == primary
                     val dim = off(k)
                     val tap = remember { MutableInteractionSource() }
-                    Box(
-                        Modifier.weight(1f).height(t.em * SLOT_BUTTON_EM).clip(shape).background(if (hot) t.c.accent else t.c.sel)
-                            .border(maxOf(1f, t.em.value * t.c.edgeW).dp, t.c.edge, shape)
-                            .then(if (onPress != null && !dim) Modifier.clickable(tap, null) { onPress(k) } else Modifier),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LookText(t, item.first, 0.72f, color = if (hot) t.c.onAccent else t.c.onSel, bold = true, alpha = if (dim) 0.45f else 1f)
-                        if (item.second.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).offset(y = -t.em * 0.45f)) {
+                    // The tag sits on the button's top edge, outside its clip (the desktop's).
+                    Box(Modifier.weight(1f)) {
+                        Box(
+                            Modifier.fillMaxWidth().height(t.em * SLOT_BUTTON_EM).clip(shape).background(if (hot) t.c.accent else t.c.sel)
+                                .border(maxOf(1f, t.em.value * t.c.edgeW).dp, t.c.edge, shape)
+                                .then(if (onPress != null && !dim) Modifier.clickable(tap, null) { onPress(k) } else Modifier),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            LookText(t, item.first, 0.72f, color = if (hot) t.c.onAccent else t.c.onSel, bold = true, alpha = if (dim) 0.45f else 1f)
+                        }
+                        if (item.second.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).offset(x = -t.em * 0.3f, y = -t.em * 0.45f)) {
                             CardTag(t, item.second, if (strong(k)) t.c.accent else t.c.ink, if (strong(k)) t.c.onAccent else t.c.card)
                         }
                     }

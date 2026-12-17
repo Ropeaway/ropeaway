@@ -353,6 +353,9 @@ class PokeDaisyActivity : Activity() {
     private val hudSingleScreen = androidx.compose.runtime.mutableStateOf(false)
     private val coreFrame = androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     private val battlePicking = androidx.compose.runtime.mutableStateOf(false)
+    /** FULL SCREEN CARDS up over a battle: the touch controls' input windows stand down so a press on a card is the
+     * card's (the drawn pad, under the HUD, still takes the fingers that miss the cards). */
+    private val battleSlotsUp = androidx.compose.runtime.mutableStateOf(false)
     /** The companion beside the game when there's no second screen (see [SidePanel]). */
     private lateinit var sidePanel: SidePanel
     /** COMPANION VIEW's wings beside the game, one screen held sideways (BATTLE WINGS, WINGS, STEP BACK). */
@@ -4698,6 +4701,7 @@ class PokeDaisyActivity : Activity() {
     /** R3 (DISPLAY LAYOUT) went down at this uptime; its hold has gone off. */
     private var r3Down = 0L
     private var r3Held = false
+    private var r3IsDown = false
     private val r3Hold = Runnable {
         r3Held = true
         openLayoutPicker()
@@ -4707,12 +4711,17 @@ class PokeDaisyActivity : Activity() {
     private fun r3(pressed: Boolean) {
         val handler = window.decorView.handler ?: return
         if (pressed) {
+            // A held key repeats its down: only the first one starts the timing.
+            if (r3IsDown) return
+            r3IsDown = true
             r3Down = android.os.SystemClock.uptimeMillis()
             r3Held = false
             handler.removeCallbacks(r3Hold)
             handler.postDelayed(r3Hold, com.pokedaisy.app.companion.R3.HOLD_MS)
             return
         }
+        if (!r3IsDown) return
+        r3IsDown = false
         handler.removeCallbacks(r3Hold)
         if (r3Held) return
         val held = android.os.SystemClock.uptimeMillis() - r3Down
@@ -5230,7 +5239,10 @@ class PokeDaisyActivity : Activity() {
                 // so BATTLE BUTTONS stay away meanwhile. A card dragged onto another place goes there.
                 // A DS game (ONE SCREEN in the battle): the foe's card at the battle strip's left end, in the message's
                 // room; the strip's move cards already say how each move does. HIDE CARDS puts them away.
-                androidx.compose.runtime.SideEffect { dsFoeCard.value = if (romIsNds) cardInfo else null }
+                androidx.compose.runtime.SideEffect {
+                    dsFoeCard.value = if (romIsNds) cardInfo else null
+                    battleSlotsUp.value = slotsUp && cardLook != null
+                }
                 if (slotsUp && cardLook != null && cardInfo != null) com.pokedaisy.app.companion.ui.look.LookBattleSlots(
                     cardLook, com.pokedaisy.app.companion.ui.theme.DarkMode.on, cardInfo, battleCardsAt.intValue,
                     onAction = if (battleRead) ({ k -> if (!(k == 3 && cardInfo.trainer)) battleInput.selectAction(k) }) else null,
@@ -5533,7 +5545,7 @@ class PokeDaisyActivity : Activity() {
     private fun touchWindowsAllowed(): Boolean {
         // HOLD from the touch controls' QUICK MENU button: its finger stays with them until it lifts.
         if (quickTouchHold && quickMenu.held) return true
-        if (touchEditor != null || keyCapture.request != null || quickMenu.open || hudPanelOpen.value || battlePicking.value ||
+        if (touchEditor != null || keyCapture.request != null || quickMenu.open || hudPanelOpen.value || battlePicking.value || battleSlotsUp.value ||
             autosaveCard.value != null) return false
         if (::sidePanel.isInitialized && sidePanel.overGame) return false
         if (coopOverlay.takesKeys || coopOverlay.linkWait != null) return false
