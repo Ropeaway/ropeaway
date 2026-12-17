@@ -187,7 +187,7 @@ Until you pick a look, `OVERWORLD` and `BATTLE` follow `AUTO`, as `COMPANION OPE
 
 In a game the companion can't read, `AUTO` picks `GAME ONLY` and `SAME AS OVERWORLD`. Pick a look and it's yours: `AUTO` stops changing it. `FOLLOW AUTO AGAIN`, at `GLOBAL`, gives the choice back to `AUTO`. A console's profile or a game with its own look keeps it whatever `AUTO` picks. If `OVERWORLD` was on `SINGLE SCREEN WITH DETAILS` or `BATTLE` on `BATTLE WINGS` (the old first choices) at `GLOBAL`, the app moved them over to `AUTO` once; any other look you had stays.
 
-#### Screens that follow AUTO
+### Screens that follow AUTO
 
 `ASPECT`, `DS LAYOUT`, `3DS LAYOUT` and a fan game's view follow `AUTO` too, until you pick one. Their rows say `AUTO: ...` with the pick, and a short line under the row says why when `AUTO` had to go around something the game lacks, such as `No EXPAND for this game`. `FOLLOW AUTO AGAIN` under a row you picked gives it back.
 
