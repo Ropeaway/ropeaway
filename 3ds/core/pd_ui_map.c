@@ -1074,6 +1074,12 @@ static int wing_section(struct pd_canvas* c, int sec, const struct pd_game* g, c
     }
 }
 
+// Where the last map panel drew its sections (detail: the section) and the map, for pd_ui_ow_wing's hits.
+static struct pd_ow_hit wingHits[PD_WING_LIST_MAX];
+static int wingHitCount;
+struct pd_ow_hit pd_ui_ow_hits[PD_OW_DETAIL_COUNT];
+int pd_ui_ow_hit_count;
+
 // The sections from TOP down to FOOT, in the list's order: each that has something to say while it fits, the rest
 // dropped; HERE takes what's left over, so what follows it sits at the foot.
 static void wing_sections(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s, const int* list,
@@ -1091,7 +1097,10 @@ static void wing_sections(struct pd_canvas* c, const struct pd_game* g, const st
         used += sh;
     }
     if (here >= 0) h[here] += avail - used;
-    for (int i = 0, y = top; i < n; y += h[i], i++) wing_section(c, sec[i], g, s, x, y, w, h[i]);
+    for (int i = 0, y = top; i < n; y += h[i], i++) {
+        wing_section(c, sec[i], g, s, x, y, w, h[i]);
+        if (c && wingHitCount < PD_WING_LIST_MAX) wingHits[wingHitCount++] = (struct pd_ow_hit) {sec[i], y, y + h[i]};
+    }
 }
 
 // COMPANION VIEW's map panel (the Linux / Windows host's right wing off a battle): the place's name over the map, as
@@ -1101,6 +1110,7 @@ void pd_ui_map_panel(struct pd_canvas* c, const struct pd_game* g, const struct 
     int f = pd_title_box(c, 0, 0, c->w, c->h, PD_TITLE_FILL);
     int x = f + 4, y = f + 3, w = c->w - 2 * (f + 4);
     memset(pd_ui_wing_buttons, 0, sizeof(pd_ui_wing_buttons));
+    wingHitCount = 0;
     const int* list = pd_ui_wing_list ? pd_ui_wing_list : pd_wing_default;
     int count = pd_ui_wing_list ? pd_ui_wing_count : pd_wing_default_count;
     bool mapOn = false, buttonsOn = false, sectionsOn = false;
@@ -1171,6 +1181,7 @@ void pd_ui_map_panel(struct pd_canvas* c, const struct pd_game* g, const struct 
     view.x = (c->w - vw) / 2;
     view.y = y + FRAME;
     frame(c, view.x - FRAME, view.y - FRAME, view.w + 2 * FRAME, view.h + 2 * FRAME);
+    wingHits[wingHitCount++] = (struct pd_ow_hit) {PD_WS_MAP, 0, view.y + view.h + FRAME};
     draw_page(c, art->page[page]);
     if (window && s->valid) wing_sections(c, g, s, list, count, x, view.y + view.h + FRAME + 6, w, foot);
     if (!hasPlayer || page != playerPage) return;
@@ -1199,6 +1210,20 @@ int pd_ow_detail_sections(int detail, int* out) {
 }
 
 // SUB drawn into C at row Y, and the marks and buttons it left moved with it.
+// The map panel's sections as details, moved down by Y, into pd_ui_ow_hits.
+static void ow_hits_from_sections(const int* details, int n, int y) {
+    for (int i = 0; i < wingHitCount; i++)
+        for (int k = 0; k < n; k++) {
+            int secs[2], m = pd_ow_detail_sections(details[k], secs);
+            bool match = false;
+            for (int j = 0; j < m; j++) match |= secs[j] == wingHits[i].detail;
+            if (!match || pd_ui_ow_hit_count >= PD_OW_DETAIL_COUNT) continue;
+            struct pd_ow_hit* last = pd_ui_ow_hit_count ? &pd_ui_ow_hits[pd_ui_ow_hit_count - 1] : NULL;
+            if (last && last->detail == details[k]) last->y1 = wingHits[i].y1 + y; // TRAINER CARD's two rows
+            else pd_ui_ow_hits[pd_ui_ow_hit_count++] = (struct pd_ow_hit) {details[k], wingHits[i].y0 + y, wingHits[i].y1 + y};
+        }
+}
+
 static void ow_paste(struct pd_canvas* c, const struct pd_canvas* sub, int y, int marks0, bool buttons) {
     for (int r = 0; r < sub->h && y + r < c->h; r++)
         memcpy(c->px + (size_t) (y + r) * c->w, sub->px + (size_t) r * sub->w, (size_t) sub->w * sizeof(uint32_t));
@@ -1230,11 +1255,15 @@ void pd_ui_ow_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd
     pd_ui_wing_list = list;
     pd_ui_wing_count = count;
     memset(pd_ui_wing_buttons, 0, sizeof(pd_ui_wing_buttons));
+    pd_ui_ow_hit_count = 0;
+    wingHitCount = 0;
     if (!wParty) {
         if (count) pd_ui_map_panel(c, g, s, false);
         else pd_fill(c, 0, 0, c->w, c->h, PD_TITLE_FILL);
+        ow_hits_from_sections(details, n, 0);
     } else if (!count) {
         pd_ui_party_panel(c, g, s);
+        pd_ui_ow_hits[pd_ui_ow_hit_count++] = (struct pd_ow_hit) {PD_OWD_PARTY, 0, c->h};
     } else {
         // The party gets its weight's share of the height, never under 45% (six rows) nor over 75%.
         int ph = c->h * wParty / (wAll > 0 ? wAll : 1);
@@ -1249,6 +1278,8 @@ void pd_ui_ow_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd
         pd_canvas_init(&sub, c->w, c->h - ph, scratch);
         pd_ui_map_panel(&sub, g, s, false);
         ow_paste(c, &sub, ph, marks0, true);
+        pd_ui_ow_hits[pd_ui_ow_hit_count++] = (struct pd_ow_hit) {PD_OWD_PARTY, 0, ph};
+        ow_hits_from_sections(details, n, ph);
     }
     pd_ui_wing_list = savedList;
     pd_ui_wing_count = savedCount;

@@ -1170,6 +1170,12 @@ void pd_ui_map_panel(struct pd_canvas*, const struct pd_game*, const struct pd_s
 // then EXTRA (the RIGHT WING sections that aren't details, for the right wing). SCRATCH holds a canvas as big as C.
 void pd_ui_ow_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s, const int* details, int n,
                    const int* extra, int extraN, uint32_t* scratch);
+// Where pd_ui_ow_wing drew each detail, in its canvas's rows, for a drag to pick it up (the last wing drawn).
+struct pd_ow_hit {
+    int detail, y0, y1;
+};
+extern struct pd_ow_hit pd_ui_ow_hits[PD_OW_DETAIL_COUNT];
+extern int pd_ui_ow_hit_count;
 // The wing section a detail shows as (PD_OWD_CARD: BADGES and PLAY TIME), into OUT; returns how many (0: the party).
 int pd_ow_detail_sections(int detail, int* out);
 void pd_ui_strip(struct pd_canvas*, const char* left, const char* middle, const char* right);
