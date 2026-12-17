@@ -1009,6 +1009,32 @@ private fun homeRows(
         // This game's cheats on / off (the codes are typed or imported in the top screen's Settings).
         SettingRow(tk("CHEATS"), cheatsValue(s), opensPage = true) { navigate(Page.CHEATS) },
         groupTitle(tk("SCREEN")),
+        // DOCKED (the desktop's SETTINGS > SCREEN row): playing on a TV or monitor with a controller. AUTO says what it
+        // decided; ON and OFF hold it.
+        s.docked?.let { d ->
+            SettingRow(
+                tk("DOCKED"), com.pokedaisy.app.companion.Docked.rowValue(d, s.dockedNow),
+                labelBadge = NewFeatures.badge(NewFeatures.DOCKED), subtitle = "On a TV with a controller",
+            ) {
+                val all = com.pokedaisy.app.companion.DockedSetting.entries
+                select(
+                    Selector(tk("DOCKED"), all.map { it.label }, d.label, detail = { l -> all.first { it.label == l }.subtitle }) { l ->
+                        s.setDocked(all.first { it.label == l }); changed()
+                    },
+                )
+            }
+        },
+        // UI SIZE ON TV: the wings, HUD and panel bigger (or smaller) while docked, the handheld's size left alone.
+        s.docked?.takeIf { it != com.pokedaisy.app.companion.DockedSetting.OFF }?.let {
+            val sizes = com.pokedaisy.app.companion.UiSizeTv.entries
+            SettingRow(tk("UI SIZE ON TV"), s.uiSizeTv.label, subtitle = "The companion's size on a TV") {
+                select(
+                    Selector(tk("UI SIZE ON TV"), sizes.map { it.label }, s.uiSizeTv.label, detail = { l -> sizes.first { it.label == l }.subtitle }) { l ->
+                        s.setUiSizeTv(sizes.first { it.label == l }); changed()
+                    },
+                )
+            }
+        },
         // The game at the GBA's 3:2, stretched to fill the top screen, or WIDE (the overworld drawn past
         // its edges); WIDE is tagged BETA, or NOT YET on a game it doesn't know (which shows it as ORIGINAL).
         SettingRow(tk("ASPECT"), aspectLabel(s.gameAspect), wideBadge(s, s.gameAspect), subtitle = "Original shape, stretched, or more of the map") {
@@ -1057,12 +1083,14 @@ private fun homeRows(
             ) { s.setDsCpuBoost(!on); changed() }
         },
         // A DS game on one screen held sideways: where its two screens go (DsLayout), picked from miniatures.
+        // DOCKED (a TV or monitor with a controller): its own DS LAYOUT then, DS LAYOUT ON TV, as the desktop's row.
         s.dsLayout?.let { layout ->
+            val title = if (s.dsLayoutOnTv) tk("DS LAYOUT ON TV") else tk("DS LAYOUT")
             SettingRow(
-                tk("DS LAYOUT"), layout.label, labelBadge = NewFeatures.badge(NewFeatures.DS_WINGS),
+                title, layout.label, labelBadge = NewFeatures.badge(if (s.dsLayoutOnTv) NewFeatures.DOCKED else NewFeatures.DS_WINGS),
                 subtitle = "Where a DS game's two screens go",
             ) {
-                select(Selector(tk("DS LAYOUT"), com.pokedaisy.app.companion.DsLayout.entries.map { it.label }, layout.label, dsLayouts = true) { l ->
+                select(Selector(title, com.pokedaisy.app.companion.DsLayout.entries.map { it.label }, layout.label, dsLayouts = true) { l ->
                     s.setDsLayout(com.pokedaisy.app.companion.DsLayout.entries.first { it.label == l })
                 })
             }

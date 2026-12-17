@@ -128,6 +128,26 @@ object Screens {
         else -> false
     }
 
+    /**
+     * DOCKED's AUTO ([com.pokedaisy.app.companion.Docked]): the game's picture is on a screen that isn't built in. That's
+     * [gameSecond] (the second screen SWAP SCREENS put the game on) when it's [isExternal], [activity]'s own display when
+     * it was moved to one (a desktop mode on a monitor), or a device with no screen of its own (a TV box: Android's
+     * television mode), as the desktop counts a PC with no built-in screen.
+     */
+    fun gameOnExternal(activity: Activity, gameSecond: Display?): Boolean {
+        if (gameSecond != null && isExternal(gameSecond)) return true
+        val own = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) runCatching { activity.display }.getOrNull()
+        else @Suppress("DEPRECATION") activity.windowManager.defaultDisplay
+        if (own != null && own.displayId != Display.DEFAULT_DISPLAY && isExternal(own)) return true
+        val ui = activity.getSystemService(android.app.UiModeManager::class.java)
+        return ui?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    }
+
+    /** [gameOnExternal] for a game started now from [activity]: its picture goes to the second screen when SWAP SCREENS
+     * puts it there (a TV's is on by default). */
+    fun gameOnExternalNow(activity: Activity, prefs: Prefs): Boolean =
+        gameOnExternal(activity, forGame(activity, prefs)?.takeIf { swapped(activity, prefs, it) })
+
     /** Display.getType(), or null where it can't be read. */
     fun typeOf(display: Display): Int? = runCatching { displayType?.invoke(display) as? Int }.getOrNull()
 

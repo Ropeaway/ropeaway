@@ -337,6 +337,10 @@ object NewFeatures {
      * places, SAME AS OVERWORLD. The tag sits on BATTLE (the desktop's PD_NEW_BATTLE, "battle"). */
     const val BATTLE = "battle"
 
+    /** SCREEN > DOCKED ([Docked]): on a TV or monitor with a controller, DS LAYOUT ON TV, 3DS LAYOUT ON TV, UI SIZE ON TV
+     * and the right stick as a stylus. The tag sits on DOCKED (the desktop's PD_NEW_DOCKED, "docked"). */
+    const val DOCKED = "docked"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -394,6 +398,7 @@ object NewFeatures {
         OPENS_AS,
         OVERWORLD,
         BATTLE,
+        DOCKED,
     )
 
     private const val DAYS = 7

@@ -493,7 +493,8 @@ fun FieldHud(
     // SIZE: a density whose GBA pixel (rememberGbaTextMetrics' 20dp / 16) is exactly the wanted whole screen pixels.
     val base = LocalDensity.current
     val baseK = with(base) { (20.dp.toPx() / 16f).roundToInt().coerceAtLeast(2) }
-    val k = (baseK + style.size.step).coerceAtLeast(2)
+    // UI SIZE ON TV while docked (companion.Docked): the HUD's pixels a size up or down.
+    val k = ((baseK + style.size.step) * com.pokedaisy.app.companion.Docked.uiScale).roundToInt().coerceAtLeast(2)
     val hudDensity = remember(k, base.fontScale) { Density(k * 16f / 20f, base.fontScale) }
     val scale = HUD_SCALE
 

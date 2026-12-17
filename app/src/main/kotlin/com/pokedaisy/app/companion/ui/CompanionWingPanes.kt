@@ -70,8 +70,10 @@ fun CompanionWingPane(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val outer = LocalDensity.current
         val strip = pane == WingPane.TOP || pane == WingPane.BOTTOM
-        val d = if (strip) minOf(outer.density, constraints.maxHeight / STRIP_MIN_DP)
-        else minOf(outer.density, constraints.maxWidth / WING_MIN_DP)
+        // UI SIZE ON TV while docked (companion.Docked), as far as the wing has room.
+        val ui = com.pokedaisy.app.companion.Docked.uiScale
+        val d = if (strip) minOf(outer.density * ui, constraints.maxHeight / STRIP_MIN_DP)
+        else minOf(outer.density * ui, constraints.maxWidth / WING_MIN_DP)
         val game = snapshot.game
         if (game != null && !strip) GameBackdrop(game)
         CompositionLocalProvider(LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale)) {
@@ -305,7 +307,7 @@ fun DsWingPanel(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val outer = LocalDensity.current
-        val d = minOf(outer.density, constraints.maxWidth / WING_MIN_DP)
+        val d = minOf(outer.density * com.pokedaisy.app.companion.Docked.uiScale, constraints.maxWidth / WING_MIN_DP)
         snapshot.game?.let { GameBackdrop(it) }
         CompositionLocalProvider(LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale)) {
             if (battleDetails != null) BtWing(battleDetails, snapshot, if (index == 0) OwSide.RIGHT else OwSide.LEFT, onOpen, onBattleMove)

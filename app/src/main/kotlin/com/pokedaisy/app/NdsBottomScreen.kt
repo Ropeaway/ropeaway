@@ -60,6 +60,11 @@ object NdsBottomFrame {
      * reach the game (it's behind the held picture). Emu thread. */
     @Volatile var held = false
 
+    /** Every touch screen drawn again (the stylus's pointer moved or went, the game maybe paused). */
+    fun redraw() {
+        for (v in views) v.postInvalidateOnAnimation()
+    }
+
     /** Emu thread, after each frame the screen shows. */
     fun publish() {
         if (held) return
@@ -174,10 +179,24 @@ class NdsBottomHost(
 }
 
 /** The DS's bottom screen, as large as fits at its own 4:3, top-centred; touches on it are the stylus. */
+/**
+ * DOCKED's controller stylus on a DS touch screen ([com.pokedaisy.app.companion.Stylus], moved by PokeDaisyActivity):
+ * where its pointer is, in the touch screen's pixels, drawn by every [NdsTouchScreenView] while it shows.
+ */
+object DsStylusPointer {
+    @Volatile var x = 0
+    @Volatile var y = 0
+    @Volatile var shown = false
+    /** R3 held: pressing the touch screen there. */
+    @Volatile var down = false
+}
+
 class NdsTouchScreenView(context: Context) : View(context) {
     private val bitmap = Bitmap.createBitmap(NdsBottomFrame.W, NdsBottomFrame.H, Bitmap.Config.ARGB_8888)
     private val paint = Paint().apply { isFilterBitmap = false }
     private val dst = Rect()
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
 
     init { CompanionColors.trackGame(this) }
 
@@ -203,6 +222,23 @@ class NdsTouchScreenView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         NdsBottomFrame.copyInto(bitmap)
         canvas.drawBitmap(bitmap, null, dst, paint)
+        if (DsStylusPointer.shown && !dst.isEmpty) drawPointer(canvas)
+    }
+
+    /** The stylus's pointer: a white ring with a dark edge (seen on any picture), filled while R3 presses. */
+    private fun drawPointer(canvas: Canvas) {
+        val k = dst.width().toFloat() / NdsBottomFrame.W
+        val cx = dst.left + (DsStylusPointer.x + 0.5f) * k
+        val cy = dst.top + (DsStylusPointer.y + 0.5f) * k
+        val r = 5f * k
+        ring.strokeWidth = 3f * k
+        ring.color = 0xCC000000.toInt()
+        canvas.drawCircle(cx, cy, r, ring)
+        ring.strokeWidth = 1.5f * k
+        ring.color = 0xFFFFFFFF.toInt()
+        canvas.drawCircle(cx, cy, r, ring)
+        dot.color = if (DsStylusPointer.down) 0xFFFFFFFF.toInt() else 0xCCFFFFFF.toInt()
+        canvas.drawCircle(cx, cy, if (DsStylusPointer.down) r * 0.7f else k, dot)
     }
 
     @SuppressLint("ClickableViewAccessibility")

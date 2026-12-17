@@ -102,6 +102,17 @@ interface CompanionSettings {
 
     /** DS LAYOUT ([com.pokedaisy.app.Prefs.dsLayout]): null when there's no row (not a DS game, or one on two screens). */
     val dsLayout: DsLayout? get() = null
+    /** DS LAYOUT's row is DOCKED's own, DS LAYOUT ON TV ([com.pokedaisy.app.Prefs.dsLayoutTv]): the game is docked now. */
+    val dsLayoutOnTv: Boolean get() = false
+
+    /** SCREEN > DOCKED ([Docked]): null when there's no row. */
+    val docked: DockedSetting? get() = null
+    fun setDocked(v: DockedSetting) {}
+    /** Docked now (the row says what AUTO decided). */
+    val dockedNow: Boolean get() = false
+    /** UI SIZE ON TV ([UiSizeTv]), shown with DOCKED. */
+    val uiSizeTv: UiSizeTv get() = UiSizeTv.LARGE
+    fun setUiSizeTv(v: UiSizeTv) {}
     fun setDsLayout(layout: DsLayout) {}
     /** DS WING SIDE ([com.pokedaisy.app.Prefs.dsWingLeft]): shown with [dsLayout] when it has wings. */
     val dsWingLeft: Boolean get() = false

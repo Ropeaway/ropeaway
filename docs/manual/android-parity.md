@@ -74,6 +74,14 @@ the fork's README.
   TV or monitor plugged in or cast to, `SHADERS`' `SIMPLE` turns `SMOOTHING`
   off, and `REDRAW`'s `HALF` has the companion read the game half as often.
 
+- **Docked**: `DOCKED` (`AUTO`, `ON`, `OFF`) in `SETTINGS` > `SCREEN`, with
+  `DS LAYOUT ON TV`, `3DS LAYOUT ON TV`, `UI SIZE ON TV` and the controller
+  stylus on the right stick (see
+  [Windows](windows.md#docked-playing-on-a-tv-or-monitor) and
+  [Devices](devices.md#docked-playing-on-a-tv-with-a-controller)). On Android,
+  a TV is a second screen: a docked DS game plays whole on the TV and your
+  phone keeps the companion, and the stylus only shows while you're docked.
+
 ## Done the desktop's way
 
 - **One screen, many views**: instead of a second screen, `OVERWORLD` says
@@ -115,7 +123,7 @@ the fork's README.
 ## Only on the desktop
 
 `RUMBLE`, `THIS GAME ONLY` (settings per game),
-ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
+ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
 the DS time of day and Berry Pots in the DS wings, the `DEX` tab in Modern Emerald, and the quick menu's `ACTIONS`
 page (on Android the actions are listed on the `QUICK MENU` page itself),
 and `SECOND SCREEN` (the companion's panels on a phone's browser, see

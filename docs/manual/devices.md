@@ -3,7 +3,7 @@ title: Screens and devices
 summary: How Ropeaway uses two screens, one screen, a phone held upright or a folding phone, and the settings that move the game and companion around.
 section: start
 order: 3
-keywords: [nds, nintendo ds, touch screen, stylus, platinum, heartgold, soulsilver, dual screen, two screens, thor, ayn, retroid, duo, anbernic, rg ds, single screen, pocket 6, phone, portrait, landscape, rotate, rotation, tablet, side panel, window, modal, popup, loading, slow loading, companion view, display, bottom screen, top screen, foldable, folding phone, fold, flip, galaxy z fold, pixel fold, hinge, tabletop, flex mode, book, half open]
+keywords: [nds, nintendo ds, touch screen, stylus, platinum, heartgold, soulsilver, dual screen, two screens, thor, ayn, retroid, duo, anbernic, rg ds, single screen, pocket 6, phone, portrait, landscape, rotate, rotation, tablet, side panel, window, modal, popup, loading, slow loading, companion view, display, bottom screen, top screen, foldable, folding phone, fold, flip, galaxy z fold, pixel fold, hinge, tabletop, flex mode, book, half open, docked, dock, tv, television, couch, monitor, hdmi, usb-c dock, cast, controller, ui size on tv, ds layout on tv, 3ds layout on tv, stylus, pointer, right stick, r3]
 ---
 
 Ropeaway works with two screens or one. With two, the game is on top and the companion below. With one, the companion slides in beside the game, and on a phone held upright it sits under it. This page covers each setup and the settings that go with it.
@@ -32,6 +32,18 @@ You'll find it in the `SCREEN` group of Settings on the top screen and of the co
 ### On a TV
 
 Casting your phone to a TV (Smart View, screen mirroring) or plugging one in gives your device a second screen. Ropeaway puts the game on the TV and keeps the companion on your phone, so you can play on the big screen with your party, bag and map in hand. Want it the other way round? Turn off `SWAP SCREENS`. A TV keeps its own choice, apart from a built-in second screen's.
+
+### Docked: playing on a TV with a controller
+
+`DOCKED` (in the `SCREEN` group of Settings on the top screen and of the companion's `SETTINGS`) is for playing on a TV or monitor with a controller in your hands. It starts on `AUTO`: docked when the game is on a TV or monitor (plugged in, through a USB-C dock, or cast to) and a controller is connected. Your device's own screens stay a handheld's, even with a controller connected. The row says what `AUTO` decided (`AUTO, ON A TV` or `AUTO, HANDHELD`). Set it to `ON` or `OFF` to decide yourself. Plug a TV or a controller in, or take it away, and the game follows.
+
+While you're docked:
+
+- A DS game plays whole on the TV, both of its screens placed by `DS LAYOUT ON TV`, while your phone keeps the companion. It starts on `WINGS`: the top screen as large as it goes, your party and the map beside it, and the touch screen only when the game wants it. The TV and the handheld each remember their own pick, and a short notice over the game names the layout when you dock or undock.
+- A 3DS game played on a TV alone (an Android TV box, or your phone's desktop mode on a monitor) takes `3DS LAYOUT ON TV`, which starts on `ONE SCREEN`.
+- `UI SIZE ON TV` sizes the wings, the HUD and the side panel for the couch: `SMALL` (more on screen), `MEDIUM` (the usual) or `LARGE` (big text, from a distance), the first pick. It shows unless `DOCKED` is `OFF`, and the handheld's size stays as it is.
+
+**The controller stylus.** In a DS or 3DS game while you're docked, push the right stick and a pointer appears on the touch screen, which floats in over the game if your layout hides it. Press R3 (the right stick) to tap where the pointer is; hold it and move the stick to drag. A small push moves the pointer slowly for small buttons, a full push crosses the screen in about a second. The pointer fades a few seconds after you last move it. While it shows, R3 taps; once it fades, R3 goes back to its `DISPLAY LAYOUT` job (a tap switches the layout, a hold opens its list), so a tap with the stylus never changes your layout.
 
 ### CLOSE COMPANION
 

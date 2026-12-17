@@ -184,6 +184,8 @@ class SettingsActivity : ComponentActivity() {
     private var dsLayoutPicker by mutableStateOf(false)
     /** SCREEN > 3DS LAYOUT's pick-list (N3dsLayoutPicker) is open. */
     private var n3dsLayoutPicker by mutableStateOf(false)
+    /** The open DS / 3DS LAYOUT pick-list is DOCKED's own (DS LAYOUT ON TV, 3DS LAYOUT ON TV). */
+    private var layoutPickTv by mutableStateOf(false)
     /** SCREEN > COMPANION VIEW's pick-list with its miniatures (CompanionViewPicker) is open. */
     private var companionViewPicker by mutableStateOf(false)
     /** SCREEN > COMPANION OPENS AS' pick-list with its miniatures (OpensAsPicker) is open. */
@@ -572,16 +574,16 @@ class SettingsActivity : ComponentActivity() {
 
             if (dsLayoutPicker) {
                 com.pokedaisy.app.companion.ui.DsLayoutPicker(
-                    prefs.dsLayout, m,
-                    onPick = { prefs.dsLayout = it; dsLayoutPicker = false; revision++ },
+                    prefs.dsLayoutFor(layoutPickTv), m,
+                    onPick = { prefs.setDsLayoutFor(layoutPickTv, it); dsLayoutPicker = false; revision++ },
                     onDismiss = { dsLayoutPicker = false },
                 )
             }
 
             if (n3dsLayoutPicker) {
                 com.pokedaisy.app.companion.ui.N3dsLayoutPicker(
-                    prefs.n3dsLayout, m,
-                    onPick = { prefs.n3dsLayout = it; n3dsLayoutPicker = false; revision++ },
+                    prefs.n3dsLayoutFor(layoutPickTv), m,
+                    onPick = { prefs.setN3dsLayoutFor(layoutPickTv, it); n3dsLayoutPicker = false; revision++ },
                     onDismiss = { n3dsLayoutPicker = false },
                 )
             }
@@ -772,6 +774,12 @@ class SettingsActivity : ComponentActivity() {
             .flatMap { it.listFiles().orEmpty().asList() }
             .filter { it.isFile && it.name.matches(Regex("ss\\d+\\.png")) }
             .maxByOrNull { it.lastModified() }
+
+    /** DOCKED's AUTO for a game started now (companion.Docked): its picture on a TV and a controller connected. */
+    private fun dockedForGame(): Boolean {
+        val signals = com.pokedaisy.app.companion.DockSignals(Screens.gameOnExternalNow(this, prefs), Controllers.anyConnected())
+        return com.pokedaisy.app.companion.Docked.resolve(prefs.docked, signals)
+    }
 
     /** A pick-one list for a multi-choice setting; [options] are display labels. */
     private class Selector(
@@ -1532,14 +1540,49 @@ class SettingsActivity : ComponentActivity() {
             SettingRow(
                 tk("DS LAYOUT"), prefs.dsLayout.label, subtitle = "Where a DS game's two screens go",
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_WINGS),
-            ) { dsLayoutPicker = true }.takeIf {
+            ) { layoutPickTv = false; dsLayoutPicker = true }.takeIf {
                 com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
             },
             // A 3DS game on one screen: where its two screens go (n3ds.N3dsScreenLayout), the desktop's eight.
             SettingRow(
                 tk("3DS LAYOUT"), prefs.n3dsLayout.label, subtitle = "Where a 3DS game's two screens go",
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.N3DS_LAYOUT),
-            ) { n3dsLayoutPicker = true }.takeIf { FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) },
+            ) { layoutPickTv = false; n3dsLayoutPicker = true }.takeIf { FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) },
+            // DOCKED (the desktop's SCREEN row): playing on a TV or monitor with a controller. AUTO says what it would
+            // decide for a game started now: the game on a TV (swapped onto one, or this device a TV box) and a pad.
+            SettingRow(
+                tk("DOCKED"), com.pokedaisy.app.companion.Docked.rowValue(prefs.docked, dockedForGame()),
+                subtitle = "On a TV with a controller",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DOCKED),
+            ) {
+                val all = com.pokedaisy.app.companion.DockedSetting.entries
+                selector = Selector(tk("DOCKED"), all.map { it.label }, prefs.docked.label, detail = { l -> all.first { it.label == l }.subtitle }) { l ->
+                    prefs.docked = all.first { it.label == l }
+                }
+            },
+            // While docked: the companion's own size, and each console's own layout, so the TV and the handheld each keep
+            // their pick. Shown unless DOCKED is OFF, so the TV's picks can be set before a game is on it.
+            SettingRow(tk("UI SIZE ON TV"), prefs.uiSizeTv.label, subtitle = "The companion's size on a TV") {
+                val sizes = com.pokedaisy.app.companion.UiSizeTv.entries
+                selector = Selector(tk("UI SIZE ON TV"), sizes.map { it.label }, prefs.uiSizeTv.label, detail = { l -> sizes.first { it.label == l }.subtitle }) { l ->
+                    prefs.uiSizeTv = sizes.first { it.label == l }
+                    com.pokedaisy.app.companion.Docked.uiSizeTv = prefs.uiSizeTv
+                }
+            }.takeIf { prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF },
+            SettingRow(tk("DS LAYOUT ON TV"), prefs.dsLayoutTv.label, subtitle = "Where a DS game's two screens go on a TV") {
+                layoutPickTv = true
+                dsLayoutPicker = true
+            }.takeIf {
+                prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF && com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT &&
+                    screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
+            },
+            SettingRow(tk("3DS LAYOUT ON TV"), prefs.n3dsLayoutTv.label, subtitle = "Where a 3DS game's two screens go on a TV") {
+                layoutPickTv = true
+                n3dsLayoutPicker = true
+            }.takeIf {
+                prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF && FeatureFlags.n3dsInApk() &&
+                    screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT)
+            },
             // TOUCH IN WING: a tap on its touch screen grows it over the game (the floating window) or beside it.
             SettingRow(
                 tk("TOUCH GROWS"), if (prefs.dsTouchGrowsBeside) tk("BESIDE THE GAME") else tk("OVER THE GAME"),

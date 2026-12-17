@@ -134,7 +134,9 @@ class N3dsActivity : ComponentActivity() {
                 if (r.earlier == N3dsSaves.Out.BOTH_CHANGED) notice = bothChanged()
             }
         }
-        layout = prefs.n3dsLayout
+        // DOCKED (companion.Docked): 3DS LAYOUT ON TV while on a TV with a controller.
+        readDocked()
+        layout = prefs.n3dsLayoutFor(docked)
         hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir)
         val s = startSession()
         // Views, not Compose, under the menu: a touch the touch controls let through (passMisses) has to reach the game
@@ -159,6 +161,8 @@ class N3dsActivity : ComponentActivity() {
             addView(N3dsLookView(this@N3dsActivity).also { lookView = it }, FrameLayout.LayoutParams(-1, -1))
             if (presentation == null) {
                 addView(N3dsFrameView(this@N3dsActivity).also { frame = it }, FrameLayout.LayoutParams(-1, -1))
+                // DOCKED's stylus pointer, over the touch screen wherever it's placed.
+                addView(N3dsStylusView(this@N3dsActivity).also { stylusView = it }, FrameLayout.LayoutParams(-1, -1))
             }
             addView(ComposeView(this@N3dsActivity).apply { setContent { AppTheme { StatusBar() } } }.also { statusView = it },
                 FrameLayout.LayoutParams(-1, -1))
@@ -244,16 +248,128 @@ class N3dsActivity : ComponentActivity() {
         v.layoutParams = lp
     }
 
-    /** DISPLAY LAYOUT (R3) or the pick-list: [next] from now on, kept for the next 3DS game too. */
+    /** DISPLAY LAYOUT (R3) or the pick-list: [next] from now on, kept for the next 3DS game too (3DS LAYOUT ON TV's while
+     * docked, so the TV and the handheld each keep their pick). */
     private fun setLayout(next: N3dsScreenLayout, say: Boolean) {
         if (next == layout) return
         layout = next
-        prefs.n3dsLayout = next
+        prefs.setN3dsLayoutFor(docked, next)
         touchByHand = false
         wingGrown = false
+        stylusTouchIn = false
         session?.releaseTouch()
         applyLayout()
-        if (say) toast(tr("3DS LAYOUT") + ": " + tr(next.label))
+        if (say) toast(tr(if (docked) "3DS LAYOUT ON TV" else "3DS LAYOUT") + ": " + tr(next.label))
+    }
+
+    // ---- DOCKED (companion.Docked, the desktop's docked.h) ---------------------------------------------------------
+
+    /** DOCKED now: SETTINGS > DOCKED, AUTO deciding from this game's screen (a TV box, a monitor it was moved to) and
+     * whether a controller is connected. */
+    private var docked = false
+
+    private fun readDocked(): Boolean {
+        com.pokedaisy.app.companion.Docked.uiSizeTv = prefs.uiSizeTv
+        val now = com.pokedaisy.app.companion.Docked.resolve(
+            prefs.docked, com.pokedaisy.app.companion.DockSignals(Screens.gameOnExternal(this, null), Controllers.anyConnected()),
+        )
+        com.pokedaisy.app.companion.Docked.now = now
+        val changed = now != docked
+        docked = now
+        return changed
+    }
+
+    /** A controller or a screen came or went: DOCKED read again; a change brings the TV's (or the handheld's) 3DS
+     * LAYOUT and says so, as the desktop's DOCKED: / HANDHELD: notice. */
+    private fun recheckDocked() {
+        if (!readDocked()) return
+        if (!docked) hideStylus()
+        val next = prefs.n3dsLayoutFor(docked)
+        layout = next
+        touchByHand = false
+        wingGrown = false
+        stylusTouchIn = false
+        session?.releaseTouch()
+        applyLayout()
+        toast(com.pokedaisy.app.companion.Docked.notice(docked, tr(next.label)))
+    }
+
+    private val dockWatch = object : android.hardware.input.InputManager.InputDeviceListener,
+        android.hardware.display.DisplayManager.DisplayListener {
+        override fun onInputDeviceAdded(deviceId: Int) = recheckDocked()
+        override fun onInputDeviceRemoved(deviceId: Int) = recheckDocked()
+        override fun onInputDeviceChanged(deviceId: Int) {}
+        override fun onDisplayAdded(displayId: Int) = recheckDocked()
+        override fun onDisplayRemoved(displayId: Int) = recheckDocked()
+        override fun onDisplayChanged(displayId: Int) = recheckDocked()
+    }
+
+    /** DOCKED's controller stylus (companion.Stylus) on the touch screen's 320 x 240 pixels. */
+    private val stylus = com.pokedaisy.app.companion.Stylus(320, 240)
+    private var stylusView: N3dsStylusView? = null
+    private var stylusX = 0f
+    private var stylusY = 0f
+    private var stylusAt = 0L
+    private var stylusTicking = false
+    /** The touch screen brought in for the pointer (ONE SCREEN's floats in, as TOUCH SCREEN brings it): it goes again as
+     * the pointer fades. */
+    private var stylusTouchIn = false
+
+    /** The stylus works now: docked, the 3DS LAYOUT on this screen, nothing over the game. */
+    private val stylusActive get() = docked && presentation == null && !menu && !picker && !lookList && notice == null && !leaving
+
+    private fun stylusStick(x: Float, y: Float) {
+        stylusX = x
+        stylusY = y
+        val pushed = com.pokedaisy.app.companion.Stylus.curve(x) != 0f || com.pokedaisy.app.companion.Stylus.curve(y) != 0f
+        if (stylusActive && pushed && !stylusTicking) {
+            stylusTicking = true
+            stylusAt = android.os.SystemClock.uptimeMillis()
+            window.decorView.post(stylusFrame)
+        }
+    }
+
+    private val stylusFrame = object : Runnable {
+        override fun run() {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (!stylusActive) { stylusTicking = false; hideStylus(); return }
+            val dt = now - stylusAt
+            stylusAt = now
+            if (stylus.move(stylusX, stylusY, dt, now) && stylus.down) session?.stylusTouch(stylus.px, stylus.py, N3dsNative.TOUCH_MOVE)
+            showStylus(now)
+            val pushed = com.pokedaisy.app.companion.Stylus.curve(stylusX) != 0f || com.pokedaisy.app.companion.Stylus.curve(stylusY) != 0f
+            if (pushed || stylus.shown(now)) window.decorView.postDelayed(this, STYLUS_FRAME_MS) else stylusTicking = false
+        }
+    }
+
+    /** The pointer drawn over the touch screen (brought in for it when the layout keeps it away), or put away. */
+    private fun showStylus(now: Long) {
+        val shown = stylus.shown(now)
+        if (shown && !placement.touch.shown && !touchIn) { stylusTouchIn = true; setTouchIn(true) }
+        if (!shown && stylusTouchIn) { stylusTouchIn = false; if (touchIn) setTouchIn(false) }
+        val box = placement.touch.takeIf { it.shown }
+        stylusView?.show(if (shown && box != null) box else null, stylus.px, stylus.py, stylus.down)
+    }
+
+    private fun hideStylus() {
+        if (stylus.down) session?.stylusTouch(stylus.px, stylus.py, N3dsNative.TOUCH_UP)
+        stylus.hide()
+        if (stylusTouchIn) { stylusTouchIn = false; if (touchIn) setTouchIn(false) }
+        stylusView?.show(null, 0, 0, false)
+    }
+
+    /** R3 on the stylus's showing pointer: a press on the touch screen there, never DISPLAY LAYOUT's step (as the
+     * desktop's: only the press itself decides). True: the stylus took it. */
+    private fun stylusR3(down: Boolean, repeat: Boolean): Boolean {
+        if (!stylusActive && !stylus.down) return false
+        val now = android.os.SystemClock.uptimeMillis()
+        if (!stylus.r3(down, repeat, now)) return false
+        if (!repeat) {
+            session?.stylusTouch(stylus.px, stylus.py, if (down) N3dsNative.TOUCH_DOWN else N3dsNative.TOUCH_UP)
+            showStylus(now)
+            if (!stylusTicking) { stylusTicking = true; stylusAt = now; window.decorView.post(stylusFrame) }
+        }
+        return true
     }
 
     /** The touch screen in or out by hand (TOUCH SCREEN); TOUCH IN WING's grows instead. */
@@ -553,7 +669,8 @@ class N3dsActivity : ComponentActivity() {
             if (menu) {
                 BackHandler { closeMenu() }
                 OptionSelector(
-                    N3dsCart.title(titleId) ?: rom.nameWithoutExtension, MenuItem.entries, MenuItem.RESUME, { tr(it.label) }, m,
+                    N3dsCart.title(titleId) ?: rom.nameWithoutExtension, MenuItem.entries, MenuItem.RESUME,
+                    { if (it == MenuItem.LAYOUT && docked) tr("3DS LAYOUT ON TV") else tr(it.label) }, m,
                     onPick = ::pick, onDismiss = ::closeMenu,
                     badge = { if (it == MenuItem.SHADERS) NewFeatures.badge(NewFeatures.N3DS_LOOK) else null },
                 )
@@ -716,6 +833,9 @@ class N3dsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         OptionColors.inGame = true
+        getSystemService(android.hardware.input.InputManager::class.java)?.registerInputDeviceListener(dockWatch, null)
+        getSystemService(android.hardware.display.DisplayManager::class.java)?.registerDisplayListener(dockWatch, null)
+        recheckDocked()
         // TOUCH SCREEN (L2) is this game's while it shows, and DS LAYOUT steps 3DS LAYOUT as DISPLAY LAYOUT does.
         Hotkeys.dsActive = { it == Hotkeys.Action.TOUCH_SCREEN || it == Hotkeys.Action.DS_LAYOUT }
         goImmersive()
@@ -726,6 +846,9 @@ class N3dsActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        runCatching { getSystemService(android.hardware.input.InputManager::class.java)?.unregisterInputDeviceListener(dockWatch) }
+        runCatching { getSystemService(android.hardware.display.DisplayManager::class.java)?.unregisterDisplayListener(dockWatch) }
+        hideStylus()
         Hotkeys.dsActive = { false }
         input.releaseAll()
         session?.releaseTouch()
@@ -770,6 +893,8 @@ class N3dsActivity : ComponentActivity() {
             return true
         }
         if (down && event.repeatCount > 0) return input.buttonFor(event.keyCode) != null || super.dispatchKeyEvent(event)
+        // DOCKED's stylus first: R3 on its showing pointer presses the touch screen, never steps 3DS LAYOUT.
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR && stylusR3(down, event.repeatCount > 0)) return true
         if (layoutHotkey(event.keyCode, down)) return true
         if (input.onKey(event.keyCode, down)) {
             if (touchControls?.visibility == View.VISIBLE && prefs.touchControlsStyle.show == TouchShow.AUTO) syncTouchControls()
@@ -803,6 +928,11 @@ class N3dsActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (menu || picker || lookList || notice != null || leaving || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
         session?.onMotion(event)
+        // Docked, the right stick is the stylus (companion.Stylus). Most pads report it as Z / RZ, some as RX / RY.
+        if (docked) {
+            fun axis(a: Int, b: Int) = event.getAxisValue(a).let { v -> if (kotlin.math.abs(v) > 0.05f) v else event.getAxisValue(b) }
+            stylusStick(axis(MotionEvent.AXIS_Z, MotionEvent.AXIS_RX), axis(MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY))
+        }
         return true
     }
 
@@ -820,11 +950,50 @@ class N3dsActivity : ComponentActivity() {
         private const val WING_READ_MS = 1500L
         /** How long a layout change waits for the boot before trying again. */
         private const val BOOT_WAIT_MS = 500L
+        /** How often DOCKED's stylus moves while the stick is pushed (about a frame). */
+        private const val STYLUS_FRAME_MS = 16L
         private const val FIRST_PLACE_MS = 120L
         /** The wing panels' width at the companion's size, in its pixels (the desktop's). */
         private const val WING_DESIGN_W = 150
         private const val PAUSE_SETTLE_MS = 300L
         private const val SAVE_STILL_MS = 1500L
         private const val SAVE_STILL_WAIT_MS = 6000L
+    }
+}
+
+/** DOCKED's stylus pointer over the 3DS touch screen ([box], in this view's pixels; null: none), drawn as the DS's is. */
+private class N3dsStylusView(context: android.content.Context) : View(context) {
+    private var box: N3dsBox? = null
+    private var x = 0
+    private var y = 0
+    private var down = false
+    private val ring = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE }
+    private val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+
+    init { setWillNotDraw(false) }
+
+    fun show(box: N3dsBox?, x: Int, y: Int, down: Boolean) {
+        if (box == this.box && x == this.x && y == this.y && down == this.down) return
+        this.box = box
+        this.x = x
+        this.y = y
+        this.down = down
+        invalidate()
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val b = box ?: return
+        val k = b.w / 320f
+        val cx = b.x + (x + 0.5f) * k
+        val cy = b.y + (y + 0.5f) * (b.h / 240f)
+        val r = 5f * k
+        ring.strokeWidth = 3f * k
+        ring.color = 0xCC000000.toInt()
+        canvas.drawCircle(cx, cy, r, ring)
+        ring.strokeWidth = 1.5f * k
+        ring.color = 0xFFFFFFFF.toInt()
+        canvas.drawCircle(cx, cy, r, ring)
+        dot.color = if (down) 0xFFFFFFFF.toInt() else 0xCCFFFFFF.toInt()
+        canvas.drawCircle(cx, cy, if (down) r * 0.7f else k, dot)
     }
 }

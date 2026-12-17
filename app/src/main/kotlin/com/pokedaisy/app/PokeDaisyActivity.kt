@@ -124,12 +124,14 @@ class PokeDaisyActivity : Activity() {
                 showHud(tr("Controller connected: {0}", it.name))
             }
             syncTouchControls()
+            recheckDocked() // DOCKED's AUTO: a controller with the game on a TV
         }
         override fun onInputDeviceRemoved(id: Int) {
             pads.remove(id)?.let { showHud(tr("Controller disconnected: {0}", it)) }
             // A keyboard-mode controller (see physicalPadUsed) may have been the one that went.
             physicalPadUsed = false
             syncTouchControls()
+            recheckDocked()
         }
         override fun onInputDeviceChanged(id: Int) = syncTouchControls()
     }
@@ -2089,9 +2091,21 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).dsCpuBoost = on
             if (::engine.isInitialized) engine.ndsCpuBoost = on
         }
-        override val dsLayout get() = if (romIsNds && secondScreen() == null) Prefs(this@PokeDaisyActivity).dsLayout else null
+        override val dsLayout get() = if (romIsNds && (secondScreen() == null || dsOnTv)) dsLayoutNow() else null
+        override val dsLayoutOnTv get() = dockedNow
+        override val docked get() = Prefs(this@PokeDaisyActivity).docked
+        override fun setDocked(v: com.pokedaisy.app.companion.DockedSetting) {
+            Prefs(this@PokeDaisyActivity).docked = v
+            runOnUiThread { recheckDocked() }
+        }
+        override val dockedNow get() = this@PokeDaisyActivity.dockedNow
+        override val uiSizeTv get() = Prefs(this@PokeDaisyActivity).uiSizeTv
+        override fun setUiSizeTv(v: com.pokedaisy.app.companion.UiSizeTv) {
+            Prefs(this@PokeDaisyActivity).uiSizeTv = v
+            com.pokedaisy.app.companion.Docked.uiSizeTv = v
+        }
         override fun setDsLayout(layout: com.pokedaisy.app.companion.DsLayout) {
-            Prefs(this@PokeDaisyActivity).dsLayout = layout
+            Prefs(this@PokeDaisyActivity).setDsLayoutFor(dockedNow, layout)
             runOnUiThread { syncGameScreen() }
         }
         override val dsWingLeft get() = Prefs(this@PokeDaisyActivity).dsWingLeft
@@ -4128,8 +4142,16 @@ class PokeDaisyActivity : Activity() {
     /** The display this activity was on at the last [syncPresentation]: a move to another one re-arranges the screens. */
     private var shownOnDisplay = Display.DEFAULT_DISPLAY
 
+    /** The screens arranged for now's displays, DOCKED read again first: docking changed, the game's screen follows
+     * (DS LAYOUT ON TV, a DS game's touch screen or the companion in hand) and says so. */
     private fun syncPresentation() {
         if (!::engine.isInitialized) return
+        val changed = readDocked()
+        arrangeScreens()
+        if (changed) dockedChanged()
+    }
+
+    private fun arrangeScreens() {
         val target: Display? = secondScreen()
         // A DS game's touch screen stays up whatever CLOSE COMPANION says: the companion is on the game's screen, as on
         // one-screen devices. SWAP SCREENS trades its two screens like a GBA game's: the top one (the stage) goes to
@@ -4156,7 +4178,7 @@ class PokeDaisyActivity : Activity() {
         sidePanel.setFullScreen(false)
         val current = presentation
         if (current != null && target != null && current.display.displayId == target.displayId &&
-            current.isShowing && swap == (mainCompanion != null)
+            current.isShowing && swap == (mainCompanion != null) && (!swap || (mainCompanion is NdsBottomHost) == ndsTouchInHand)
         ) return
         setBottomFocus(false)
         current?.let { it.dismiss(); it.releaseContent() }
@@ -4168,7 +4190,8 @@ class PokeDaisyActivity : Activity() {
         dsOneScreen.value = romIsNds && target == null && !debugMirror
         // One screen: the companion goes in a panel beside / under the game instead
         // (not with the debug mirror, which already shows it there).
-        syncSingleScreen((target == null || romIsNds) && !debugMirror)
+        // A DS game docked on the TV ([dsOnTv]) is one screen there, as a GBA game swapped onto it: no panel here.
+        syncSingleScreen((target == null || romIsNds && !dsOnTv) && !debugMirror)
         if (swap) showMainCompanion() else showStage()
         if (target == null) return
         presentation = runCatching {
@@ -4387,7 +4410,7 @@ class PokeDaisyActivity : Activity() {
      *  screen with the companion behind the COMPANION toggle ([NdsBottomHost]), as on the bottom display unswapped. */
     private fun showMainCompanion() {
         val shown = mainCompanion
-        if (shown != null && (shown is NdsBottomHost) == romIsNds) {
+        if (shown != null && (shown is NdsBottomHost) == ndsTouchInHand) {
             dsBottom = shown as? NdsBottomHost
             return
         }
@@ -4401,10 +4424,10 @@ class PokeDaisyActivity : Activity() {
             DualScreenPresentation.companionView(
                 this, telemetry, stateSlots, companionSettings, battleInput, companionBack, playClick, RetroAchievements,
                 initialTab = companionStartTab, initialSettingsRow = companionStartRow, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort,
-                keys = bottomKeys.takeIf { !romIsNds }, focus = { bottomFocus.value },
+                keys = bottomKeys.takeIf { !ndsTouchInHand }, focus = { bottomFocus.value },
             )
         }
-        val view = if (romIsNds) {
+        val view = if (ndsTouchInHand) {
             NdsBottomHost(this, companion, Prefs(this).dsBottomCompanion) { on -> Prefs(this).dsBottomCompanion = on }.also { dsBottom = it }
         } else companion()
         view.apply {
@@ -4535,7 +4558,7 @@ class PokeDaisyActivity : Activity() {
      */
     private fun battleLookNow(): com.pokedaisy.app.companion.Battle {
         val prefs = Prefs(this)
-        val twoShown = romIsNds && prefs.dsLayout != com.pokedaisy.app.companion.DsLayout.WINGS
+        val twoShown = romIsNds && prefs.dsLayoutFor(dockedNow) != com.pokedaisy.app.companion.DsLayout.WINGS
         return com.pokedaisy.app.companion.Battle.inUse(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), twoShown)
     }
 
@@ -4618,9 +4641,147 @@ class PokeDaisyActivity : Activity() {
         syncWings()
     }
 
+    // ---- DOCKED (companion.Docked, the desktop's docked.h) ------------------------------------------------------------
+
+    /** DOCKED now: SETTINGS > DOCKED, AUTO deciding from the game's screen and the controllers ([readDocked]). */
+    private var dockedNow = false
+    /** [readDocked] has run once: a change after that is said over the game. */
+    private var dockedRead = false
+
+    /** The second screen the game's picture is on: SWAP SCREENS put it there (a TV's own SWAP SCREENS is on by default). */
+    private fun gameSecondScreen(): Display? =
+        secondScreen()?.takeIf { !debugMirror && Screens.swapped(this, Prefs(this), it) }
+
+    /** What AUTO looks at: the game's picture on a screen that isn't built in, and a controller connected. */
+    private fun dockSignals() = com.pokedaisy.app.companion.DockSignals(
+        external = Screens.gameOnExternal(this, gameSecondScreen()),
+        controller = Controllers.anyConnected(),
+    )
+
+    /** DOCKED read again for now's screens and controllers. True: it changed since the last read. */
+    private fun readDocked(): Boolean {
+        val prefs = Prefs(this)
+        com.pokedaisy.app.companion.Docked.uiSizeTv = prefs.uiSizeTv
+        val now = com.pokedaisy.app.companion.Docked.resolve(prefs.docked, dockSignals())
+        com.pokedaisy.app.companion.Docked.now = now
+        val changed = dockedRead && now != dockedNow
+        dockedRead = true
+        dockedNow = now
+        return changed
+    }
+
+    /** Docking changed mid-game: the stylus goes, the stage takes the TV's (or the handheld's) layout, and the layout now
+     * in use is said over the game, as the desktop's DOCKED: / HANDHELD: notice. */
+    private fun dockedChanged() {
+        if (!dockedNow) hideStylus()
+        syncGameScreen()
+        if (dsStageOn) showHud(com.pokedaisy.app.companion.Docked.notice(dockedNow, tr(Prefs(this).dsLayoutFor(dockedNow).label)))
+    }
+
+    /** A controller came or went, or SETTINGS > DOCKED changed: DOCKED read again (and the screens with it). */
+    private fun recheckDocked() {
+        if (!::engine.isInitialized) return
+        if (readDocked()) { arrangeScreens(); dockedChanged() }
+    }
+
+    /**
+     * A DS game docked with its picture swapped onto the TV: the whole game is the TV's, laid out by DS LAYOUT ON TV as on
+     * one screen (nothing touches a TV: the stylus reaches its touch screen), and the screen in hand keeps the companion.
+     */
+    private val dsOnTv: Boolean get() = romIsNds && dockedNow && gameSecondScreen() != null
+
+    /** A DS game's touch screen is on the screen in hand (NdsBottomHost), not on the game's stage. */
+    private val ndsTouchInHand: Boolean get() = romIsNds && !dsOnTv
+
+    /** DS LAYOUT in use: DS LAYOUT ON TV while docked. */
+    private fun dsLayoutNow() = Prefs(this).dsLayoutFor(dockedNow)
+
+    /** DOCKED's controller stylus on a DS game's touch screen (companion.Stylus): the right stick moves its pointer, R3
+     * presses while it shows. */
+    private val stylus = com.pokedaisy.app.companion.Stylus(NdsBottomFrame.W, NdsBottomFrame.H)
+    private var stylusX = 0f
+    private var stylusY = 0f
+    private var stylusAt = 0L
+    private var stylusTicking = false
+    /** The touch screen floats in for the pointer where the layout doesn't show it in a box of its own (ONE SCREEN,
+     * WINGS, TOUCH PIECES), as the desktop's; [com.pokedaisy.app.companion.ui.DsTouchWindow] opens for it. */
+    private val dsStylusWindow = androidx.compose.runtime.mutableStateOf(false)
+    /** The layout shows the touch screen in a box of its own (beside, inset, in a wing): the pointer's drawn there. */
+    private var dsTouchBoxed = false
+
+    /** The stylus works now: docked, a DS game on its stage, nothing over the game taking the controller. */
+    private val stylusActive: Boolean
+        get() = dockedNow && dsStageOn && ::engine.isInitialized && !quickMenu.open && !bottomFocus.value &&
+            !(::sidePanel.isInitialized && sidePanel.windowOpen)
+
+    /** The right stick's push (from [onGenericMotionEvent]): the pointer moves on [stylusFrame] while it's pushed. */
+    private fun stylusStick(x: Float, y: Float) {
+        stylusX = x
+        stylusY = y
+        if (stylusActive && !stylusTicking && (com.pokedaisy.app.companion.Stylus.curve(x) != 0f || com.pokedaisy.app.companion.Stylus.curve(y) != 0f)) {
+            stylusTicking = true
+            stylusAt = android.os.SystemClock.uptimeMillis()
+            window.decorView.post(stylusFrame)
+        }
+    }
+
+    /** About once a frame while the stick is pushed or the pointer shows: moves it (dragging while R3 presses), shows the
+     * touch screen for it, and lets it fade. */
+    private val stylusFrame = object : Runnable {
+        override fun run() {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (!stylusActive) { stylusTicking = false; hideStylus(); return }
+            val dt = now - stylusAt
+            stylusAt = now
+            if (stylus.move(stylusX, stylusY, dt, now) && stylus.down) MgbaCore.pkNdsTouch(true, stylus.px, stylus.py)
+            showStylus(now)
+            val pushed = com.pokedaisy.app.companion.Stylus.curve(stylusX) != 0f || com.pokedaisy.app.companion.Stylus.curve(stylusY) != 0f
+            if (pushed || stylus.shown(now)) window.decorView.postDelayed(this, STYLUS_FRAME_MS)
+            else { stylusTicking = false; showStylus(now) }
+        }
+    }
+
+    /** The pointer drawn where the stylus is (or put away), the touch screen floated in for it where it's hidden. */
+    private fun showStylus(now: Long) {
+        val shown = stylus.shown(now)
+        DsStylusPointer.x = stylus.px
+        DsStylusPointer.y = stylus.py
+        DsStylusPointer.down = stylus.down
+        DsStylusPointer.shown = shown
+        dsStylusWindow.value = shown && !dsTouchBoxed
+        NdsBottomFrame.redraw()
+    }
+
+    /** The stylus put away at once (docking ended, the layout went): its press lets go, R3 is the layout's again. */
+    private fun hideStylus() {
+        if (stylus.down) runCatching { MgbaCore.pkNdsTouch(false, 0, 0) }
+        stylus.hide()
+        DsStylusPointer.shown = false
+        DsStylusPointer.down = false
+        dsStylusWindow.value = false
+        NdsBottomFrame.redraw()
+    }
+
+    /**
+     * R3 with the stylus's pointer showing: it presses the touch screen there (held, a drag), and the layout (DISPLAY
+     * LAYOUT's tap and hold, BATTLE's switch) never sees that press or its let-go, as the desktop's. Only the press
+     * itself decides: with no pointer showing, R3 is the layout's as before. True: the stylus took it.
+     */
+    private fun stylusR3(down: Boolean, repeat: Boolean): Boolean {
+        if (!romIsNds || !stylusActive && !stylus.down) return false
+        val now = android.os.SystemClock.uptimeMillis()
+        if (!stylus.r3(down, repeat, now)) return false
+        if (!repeat) {
+            if (down) MgbaCore.pkNdsTouch(true, stylus.px, stylus.py) else MgbaCore.pkNdsTouch(false, 0, 0)
+            showStylus(now)
+            if (!stylusTicking) { stylusTicking = true; stylusAt = now; window.decorView.post(stylusFrame) }
+        }
+        return true
+    }
+
     /** The DS layouts are on: a DS game on one screen (or SINGLE SCREEN), held sideways, the game in this activity. */
     private val dsStageOn: Boolean
-        get() = romIsNds && secondScreen() == null && !debugMirror && !companionOverGame.value && foldActive == null &&
+        get() = dsOnTv || romIsNds && secondScreen() == null && !debugMirror && !companionOverGame.value && foldActive == null &&
             resources.configuration.orientation != android.content.res.Configuration.ORIENTATION_PORTRAIT
 
     /**
@@ -4631,7 +4792,7 @@ class PokeDaisyActivity : Activity() {
     private fun syncDsStage(aspect: GameAspect) {
         if (!::stage.isInitialized || !::dsBackdropView.isInitialized) return
         val on = dsStageOn
-        val chosen = Prefs(this).dsLayout.forGame(com.pokedaisy.app.companion.DsLayout.followed(romCode) || romOrigin)
+        val chosen = dsLayoutNow().forGame(com.pokedaisy.app.companion.DsLayout.followed(romCode) || romOrigin)
         // A menu screen (the party, the bag, the Pokédex...) has something to say on both screens: side by side then, not
         // the touch screen over the top one (whose 4:3 left bars beside it in EXPAND).
         // FULL SCREEN CARDS: a battle plays in ONE SCREEN (the battle strip, the foe's card), and the layout comes back
@@ -4664,6 +4825,8 @@ class PokeDaisyActivity : Activity() {
         dsTouchView.setBackgroundColor(if (pip) Color.WHITE else Color.TRANSPARENT)
         dsBackdropView.visibility = if (on) View.VISIBLE else View.GONE
         dsTouchView.visibility = if (on && layout.touchPlaced) View.VISIBLE else View.GONE
+        dsTouchBoxed = on && layout.touchPlaced
+        if (!on) hideStylus()
         dsFloats.value = on && layout.floats
         dsPip.value = on && pip
         dsFill.value = on && fill
@@ -4793,11 +4956,11 @@ class PokeDaisyActivity : Activity() {
         // As the desktop's R3: the next layout that doesn't come out the same as one before it on this screen (WINGS
         // with no room for wings is ONE SCREEN...).
         val next = com.pokedaisy.app.companion.DsLayouts.cycle(
-            prefs.dsLayout, if (::stage.isInitialized) stage.width else 0, if (::stage.isInitialized) stage.height else 0, followed, prefs.wingRoom, com.pokedaisy.app.companion.DsPieces.game(romCode),
+            prefs.dsLayoutFor(dockedNow), if (::stage.isInitialized) stage.width else 0, if (::stage.isInitialized) stage.height else 0, followed, prefs.wingRoom, com.pokedaisy.app.companion.DsPieces.game(romCode),
         )
-        prefs.dsLayout = next
+        prefs.setDsLayoutFor(dockedNow, next)
         syncGameScreen()
-        showHud(tr("DS LAYOUT") + ": " + tr(next.label))
+        showHud(tr(if (dockedNow) "DS LAYOUT ON TV" else "DS LAYOUT") + ": " + tr(next.label))
     }
 
     /** DS LAYOUT puts the touch screen in the screen's bottom right corner (LARGE + SMALL, PICTURE IN PICTURE): the HUD
@@ -4902,7 +5065,7 @@ class PokeDaisyActivity : Activity() {
                         if (!dsStageOn || !e.running) continue
                         val overworld = dsWide && e.onField.value && !e.dsTouchWanted.value && !dsWindowManual.value
                         if (overworld) dsShots.capture(intoField = true)
-                        else if (!dsWide || !Prefs(this@PokeDaisyActivity).dsLayout.floats) dsShots.capture(intoField = false)
+                        else if (!dsWide || !dsLayoutNow().floats) dsShots.capture(intoField = false)
                     }
                 }
             }
@@ -4966,7 +5129,8 @@ class PokeDaisyActivity : Activity() {
                 }
                 // (A page for both screens goes side by side, not in the window: at once, before the layout follows.)
                 // TOUCH IN WING: only by hand (a tap on the wing's touch screen); the game wanting it there needs no window.
-                val wantedNow = (floats && (wanted || manual) || dsWing.value && manual) && !menu
+                // DOCKED's stylus: its pointer shows on a touch screen the layout doesn't show ([dsStylusWindow]).
+                val wantedNow = (floats && (wanted || manual) || dsWing.value && manual || dsStylusWindow.value) && !menu
                 // A window already up when its touch screen goes black (the X menu into the party, the party back out) stays
                 // up with a loader in it - one modal loading its next page, not one closing and another opening a moment
                 // later. Only through the black between two screens, or a short blank: a touch screen left one colour
@@ -5681,6 +5845,8 @@ class PokeDaisyActivity : Activity() {
         sheetTakes(event)?.let { return it }
         quickMenuTakes(event)?.let { return it }
         dsBattleTakes(event)?.let { return it }
+        // DOCKED's stylus first: R3 on its showing pointer is a press on the touch screen, never the layout's.
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR && stylusR3(down, event.repeatCount > 0)) return true
         if (hotkeyTakes(event.keyCode, down)) return true
         // FULL SCREEN CARDS in a battle, R3 with no hotkey of its own: still DISPLAY LAYOUT's tap and hold there.
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR && battleCardsOn.value && telemetry.snapshot.value.inBattle) {
@@ -6089,8 +6255,12 @@ class PokeDaisyActivity : Activity() {
         if (event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
             // The right stick: WIDE's look-around (WideCamera). Most pads report it as Z / RZ, some as RX / RY.
             fun axis(a: Int, b: Int) = event.getAxisValue(a).let { v -> if (kotlin.math.abs(v) > 0.05f) v else event.getAxisValue(b) }
+            // Docked in a DS game, it's the stylus instead (companion.Stylus).
+            if (romIsNds && dockedNow) stylusStick(axis(MotionEvent.AXIS_Z, MotionEvent.AXIS_RX), axis(MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY))
+            else {
             view.camera.stickX = axis(MotionEvent.AXIS_Z, MotionEvent.AXIS_RX)
             view.camera.stickY = axis(MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY)
+            }
             if (view.wide && maxOf(kotlin.math.abs(view.camera.stickX), kotlin.math.abs(view.camera.stickY)) > 0.6f) {
                 com.pokedaisy.app.companion.FeatureTips.used(TipId.ZOOM)
             }
@@ -6778,6 +6948,8 @@ class PokeDaisyActivity : Activity() {
         /** BIKE / ROD's SELECT presses before giving up, and the frames each waits to see it take (~3 s in all at 1x). */
         /** How long a tap beside the floating touch screen holds B for the game (a few frames at 1x). */
         private const val DS_B_PRESS_MS = 80L
+        /** How often DOCKED's stylus moves while the stick is pushed (about a frame). */
+        private const val STYLUS_FRAME_MS = 16L
         /** How often [DsShots] takes the game's picture. */
         private const val DS_SHOT_MS = 1000L
         /** The overworld's picture over the black between a menu and the field fades out over this once the game is back. */

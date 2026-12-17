@@ -12,5 +12,7 @@ object Screens {
     fun bringToMainDisplay(activity: Any) {}
     /** The Thor's bottom screen is built in: SWAP SCREENS is [Prefs.swapScreens]. */
     fun swapped(context: android.content.Context, prefs: Prefs): Boolean = prefs.swapScreens
+    /** The preview's game is on the Thor's own screens, never a TV: DOCKED's AUTO reads HANDHELD. */
+    fun gameOnExternalNow(activity: Any, prefs: Prefs) = false
     fun setSwapped(context: android.content.Context, prefs: Prefs, on: Boolean) { prefs.swapScreens = on }
 }
