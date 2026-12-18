@@ -6080,7 +6080,8 @@ static void layout_begin(int kind, const char *game, struct pd_settings *st, int
   layoutOn = true;
 }
 static void layout_end(void) { layoutOn = false; }
-/* The layout values in use for a game a run starts from its own settings (a DS or fan game), from settings.ini's ST. */
+#ifdef POCKET_DS
+/* The layout values in use for a game a run starts from its own settings (a DS game), from settings.ini's ST. */
 static void layout_values_for(int kind, const char *game, const struct pd_settings *st, int out[PD_LAYOUT_KEYS]) {
   struct pd_layout_scopes ls;
   char pf[1100], gf[1100];
@@ -6088,6 +6089,7 @@ static void layout_values_for(int kind, const char *game, const struct pd_settin
   for (int k = 0; k < PD_LAYOUT_KEYS; k++)
     out[k] = pd_layout_in_use(&ls, k, NULL);
 }
+#endif
 /* The fan game view (COMPANION VIEW for a PC fan game): this game's, the FAN RPG profile's, Global's, or AUTO's. Global's
  * BATTLE WINGS, the desktop's old default, follows AUTO: FULL SCREEN on a TV or an upright window, WINGS sideways, the
  * game alone (WINGS' place, nothing in them) when the companion can't read it (auto_layout.h's fan view). */
