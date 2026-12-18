@@ -100,10 +100,17 @@ interface CompanionSettings {
     val dsCpuBoost: Boolean? get() = null
     fun setDsCpuBoost(on: Boolean) {}
 
-    /** DS LAYOUT ([com.pokedaisy.app.Prefs.dsLayout]): null when there's no row (not a DS game, or one on two screens). */
+    /** DS LAYOUT in use ([com.pokedaisy.app.Prefs.dsLayoutFor]; AUTO's pick while it follows AUTO): null when there's
+     * no row (not a DS game, or one on two screens). */
     val dsLayout: DsLayout? get() = null
-    /** DS LAYOUT's row is DOCKED's own, DS LAYOUT ON TV ([com.pokedaisy.app.Prefs.dsLayoutTv]): the game is docked now. */
+    /** DS LAYOUT's row is DOCKED's own, DS LAYOUT ON TV ([com.pokedaisy.app.Prefs.dsLayoutTvId]): the game is docked now. */
     val dsLayoutOnTv: Boolean get() = false
+    /** ... no layout picked by hand: [dsLayout] is the AUTO layout's ("AUTO: WINGS"), [dsLayoutAutoReason] why it went
+     * around its first pick (null: it didn't). */
+    val dsLayoutFollowsAuto: Boolean get() = false
+    val dsLayoutAutoReason: String? get() = null
+    /** FOLLOW AUTO AGAIN: DS LAYOUT (or ON TV, while docked) follows AUTO from now on. */
+    fun followAutoDsLayout() {}
 
     /** SCREEN > DOCKED ([Docked]): null when there's no row. */
     val docked: DockedSetting? get() = null
@@ -393,6 +400,12 @@ interface CompanionSettings {
     /** How the game sits on the top screen: 3:2, stretched or WIDE - see [Prefs.gameAspect]. */
     val gameAspect: GameAspect
     fun setGameAspect(aspect: GameAspect)
+    /** ... no ASPECT picked by hand: [gameAspect] is the AUTO layout's ("AUTO: EXPAND"), [gameAspectAutoReason] why it
+     * isn't EXPAND where it would be ("No EXPAND for this game"). */
+    val gameAspectFollowsAuto: Boolean get() = false
+    val gameAspectAutoReason: String? get() = null
+    /** FOLLOW AUTO AGAIN: ASPECT follows AUTO from now on. */
+    fun followAutoAspect() {}
 
     /** Whether WIDE knows the running game (WideScreen.gameFor); it shows as ORIGINAL otherwise. */
     val wideSupported: Boolean get() = false

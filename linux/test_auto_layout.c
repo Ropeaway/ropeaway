@@ -174,8 +174,45 @@ static void words(void) {
   assert(auto_ds_desktop(AUTO_NONE) == AUTO_NONE);
 }
 
+/* DS LAYOUT, 3DS LAYOUT, ASPECT and a fan game's view that follow AUTO: what the desktop host gives its players. A
+ * window on a TV (DOCKED: an external screen, a controller) is the TV column; a window sideways or upright is the
+ * screen's. DS LAYOUT ON TV and 3DS LAYOUT ON TV start here too until the player picks one. */
+static void desktop_follow(void) {
+  struct auto_device_signals tv = {.w = 1920, .h = 1080, .gameOnExternal = true, .controller = true};
+  struct auto_device_signals sideways = {.w = 1280, .h = 720};
+  struct auto_device_signals upright = {.w = 720, .h = 1280};
+  assert(auto_device_detect(tv) == AUTO_DEVICE_TV);
+  // The TV column: a GBA game full screen with EXPAND, a GB game in wings, DS WINGS, 3DS ONE SCREEN, a fan game full
+  // screen.
+  struct auto_picks p = auto_layout_resolve(AUTO_GAME_GBA, auto_device_detect(tv), ALL);
+  assert(p.expand && p.battle == FC);
+  p = auto_layout_resolve(AUTO_GAME_GB, auto_device_detect(tv), ALL);
+  assert(!p.expand && p.overworld == WI);
+  assert(auto_ds_desktop(auto_layout_resolve(AUTO_GAME_NDS, auto_device_detect(tv), ALL).ds) == 6); // DSL_WINGS
+  assert(auto_layout_resolve(AUTO_GAME_3DS, auto_device_detect(tv), ALL).n3ds == AUTO_3DS_ONE_SCREEN);
+  assert(auto_layout_resolve(AUTO_GAME_FAN, auto_device_detect(tv), ALL).fan == AUTO_FAN_FULL_SCREEN);
+  // A DS game whose touch screen isn't followed: TOUCH IN WING on the TV instead.
+  struct auto_support notFollowed = ALL;
+  notFollowed.dsFollowed = false;
+  assert(auto_ds_desktop(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_TV, notFollowed).ds) == 2); // DSL_WING
+  // A window: ONE SCREEN and BOTH SCREENS... as the handheld picks went before AUTO (a 16:9 window is a tablet's),
+  // STACKED upright; ASPECT EXPAND sideways, ORIGINAL upright or for a game EXPAND doesn't know.
+  assert(auto_device_detect(sideways) == AUTO_DEVICE_TABLET && auto_device_detect(upright) == AUTO_DEVICE_UPRIGHT);
+  assert(auto_ds_desktop(auto_layout_resolve(AUTO_GAME_NDS, auto_device_detect(sideways), ALL).ds) == 0); // DSL_ONE
+  assert(auto_ds_desktop(auto_layout_resolve(AUTO_GAME_NDS, auto_device_detect(upright), ALL).ds) == 3); // DSL_STACKED
+  assert(auto_layout_resolve(AUTO_GAME_3DS, auto_device_detect(sideways), ALL).n3ds == AUTO_3DS_WINGS);
+  assert(auto_layout_resolve(AUTO_GAME_GBA, auto_device_detect(sideways), ALL).expand);
+  assert(!auto_layout_resolve(AUTO_GAME_GBA, auto_device_detect(upright), ALL).expand);
+  struct auto_support noExpand = ALL;
+  noExpand.expand = false;
+  p = auto_layout_resolve(AUTO_GAME_GBA, auto_device_detect(sideways), noExpand);
+  assert(!p.expand && (p.fellBack & AUTO_FELL_NO_EXPAND) && p.overworld == WI); // ORIGINAL with wings
+  assert(auto_layout_resolve(AUTO_GAME_FAN, auto_device_detect(sideways), ALL).fan == AUTO_FAN_WINGS);
+}
+
 int main(void) {
   table();
+  desktop_follow();
   fallbacks();
   detector();
   words();

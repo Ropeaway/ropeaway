@@ -39,8 +39,8 @@ Casting your phone to a TV (Smart View, screen mirroring) or plugging one in giv
 
 While you're docked:
 
-- A DS game plays whole on the TV, both of its screens placed by `DS LAYOUT ON TV`, while your phone keeps the companion. It starts on `WINGS`: the top screen as large as it goes, your party and the map beside it, and the touch screen only when the game wants it. The TV and the handheld each remember their own pick, and a short notice over the game names the layout when you dock or undock.
-- A 3DS game played on a TV alone (an Android TV box, or your phone's desktop mode on a monitor) takes `3DS LAYOUT ON TV`, which starts on `ONE SCREEN`.
+- A DS game plays whole on the TV, both of its screens placed by `DS LAYOUT ON TV`, while your phone keeps the companion. It starts on `AUTO`, which picks `WINGS`: the top screen as large as it goes, your party and the map beside it, and the touch screen only when the game wants it. The TV and the handheld each remember their own pick, and a short notice over the game names the layout when you dock or undock.
+- A 3DS game played on a TV alone (an Android TV box, or your phone's desktop mode on a monitor) takes `3DS LAYOUT ON TV`, which starts on `AUTO`: `ONE SCREEN`.
 - `UI SIZE ON TV` sizes the wings, the HUD and the side panel for the couch: `SMALL` (more on screen), `MEDIUM` (the usual) or `LARGE` (big text, from a distance), the first pick. It shows unless `DOCKED` is `OFF`, and the handheld's size stays as it is.
 
 **The controller stylus.** In a DS or 3DS game while you're docked, push the right stick and a pointer appears on the touch screen, which floats in over the game if your layout hides it. Press R3 (the right stick) to tap where the pointer is; hold it and move the stick to drag. A small push moves the pointer slowly for small buttons, a full push crosses the screen in about a second. The pointer fades a few seconds after you last move it. While it shows, R3 taps; once it fades, R3 goes back to its `DISPLAY LAYOUT` job (a tap switches the layout, a hold opens its list), so a tap with the stylus never changes your layout.
@@ -186,6 +186,21 @@ Until you pick a look, `OVERWORLD` and `BATTLE` follow `AUTO`, as `COMPANION OPE
 | DS | on a phone `BOTH SCREENS` and `FULL SCREEN CARDS`; on a tablet `SINGLE SCREEN WITH DETAILS` and `BATTLE WINGS` | `BOTH SCREENS`, `SAME AS OVERWORLD` | `BOTH SCREENS`, `BATTLE WINGS` | `WINGS`, `BATTLE WINGS` |
 
 In a game the companion can't read, `AUTO` picks `GAME ONLY` and `SAME AS OVERWORLD`. Pick a look and it's yours: `AUTO` stops changing it. `FOLLOW AUTO AGAIN`, at `GLOBAL`, gives the choice back to `AUTO`. A console's profile or a game with its own look keeps it whatever `AUTO` picks. If `OVERWORLD` was on `SINGLE SCREEN WITH DETAILS` or `BATTLE` on `BATTLE WINGS` (the old first choices) at `GLOBAL`, the app moved them over to `AUTO` once; any other look you had stays.
+
+### Screens that follow AUTO
+
+`ASPECT`, `DS LAYOUT`, `3DS LAYOUT` and a fan game's view follow `AUTO` too, until you pick one. Their rows say `AUTO: ...` with the pick, and a short line under the row says why when `AUTO` had to go around something the game lacks, such as `No EXPAND for this game`. `FOLLOW AUTO AGAIN` under a row you picked gives it back.
+
+| Setting | Held sideways | Upright | Two screens | TV |
+| --- | --- | --- | --- | --- |
+| `ASPECT` | `EXPAND`, or `ORIGINAL` (with `WINGS`) in a game `EXPAND` doesn't know | `ORIGINAL` | as sideways | as sideways |
+| `DS LAYOUT` | on a phone `TOUCH IN WING`; on a tablet `ONE SCREEN` | `STACKED` | `ONE SCREEN`, the touch screen on the other screen | `WINGS` |
+| `3DS LAYOUT` | on a phone `TOUCH IN WING`; on a tablet `WINGS` | `STACKED` | `ONE SCREEN` | `ONE SCREEN` |
+| Fan game view | `WINGS` | `FULL SCREEN` | `FULL SCREEN` | `FULL SCREEN` |
+
+A DS game whose touch screen the companion doesn't follow gets `LARGE + SMALL` or `PICTURE IN PICTURE` instead of `ONE SCREEN`, and `TOUCH IN WING` on a TV. A game the companion can't read gets no wings: `LARGE + SMALL` or `ONE SCREEN` for a DS game, `BOTH SCREENS` for a 3DS game, `PANEL ONLY` for a fan game. `DS LAYOUT ON TV` and `3DS LAYOUT ON TV` are still your own picks for the TV; until you pick one, they follow the TV column.
+
+If `DS LAYOUT` was on `ONE SCREEN`, `3DS LAYOUT` on `BOTH SCREENS`, `ASPECT` on `ORIGINAL` or a fan game's view on `WINGS` (the old first choices), the app moved it over to `AUTO` once, even if you had picked it yourself. Any other choice you had stays.
 
 On a tall screen, about 2.5 inches high or more like the Retroid Pocket 6, the companion's text is a little smaller in the window, so more fits on each page. On a tablet the window stops at about a handheld's size, and so do the HUD's map and a Pokémon's summary, so the game still shows around them.
 

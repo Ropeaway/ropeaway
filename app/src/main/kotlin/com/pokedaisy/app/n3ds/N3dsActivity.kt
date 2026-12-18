@@ -157,7 +157,7 @@ class N3dsActivity : ComponentActivity() {
         }
         // DOCKED (companion.Docked): 3DS LAYOUT ON TV while on a TV with a controller.
         readDocked()
-        layout = prefs.n3dsLayoutFor(docked)
+        layout = layoutNow()
         hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir)
         val s = startSession()
         // Views, not Compose, under the menu: a touch the touch controls let through (passMisses) has to reach the game
@@ -235,6 +235,14 @@ class N3dsActivity : ComponentActivity() {
         val view = stage ?: return
         val s = session ?: return
         if (view.width <= 0 || view.height <= 0) return
+        // 3DS LAYOUT that follows AUTO: its pick for the screen as it is now (a turn, a display or a controller).
+        layoutNow().let { now ->
+            if (now != layout) {
+                layout = now
+                touchByHand = false
+                wingGrown = false
+            }
+        }
         // Azahar holds its surfaces through the boot: a move now would hold the UI thread until it's done, so it waits.
         if ((placedOnce || presentation != null) && s.started && !s.showing) {
             if (!movePending) { movePending = true; view.postDelayed({ movePending = false; applyLayout() }, BOOT_WAIT_MS) }
@@ -302,7 +310,7 @@ class N3dsActivity : ComponentActivity() {
     /** DISPLAY LAYOUT (R3) or the pick-list: [next] from now on, kept for the next 3DS game too (3DS LAYOUT ON TV's while
      * docked, so the TV and the handheld each keep their pick). */
     private fun setLayout(next: N3dsScreenLayout, say: Boolean) {
-        if (next == layout) return
+        if (next == layout && prefs.n3dsLayoutIdFor(docked) != LayoutScopes.AUTO) return
         layout = next
         prefs.setN3dsLayoutFor(docked, next)
         touchByHand = false
@@ -335,7 +343,7 @@ class N3dsActivity : ComponentActivity() {
     private fun recheckDocked() {
         if (!readDocked()) return
         if (!docked) hideStylus()
-        val next = prefs.n3dsLayoutFor(docked)
+        val next = layoutNow()
         layout = next
         touchByHand = false
         wingGrown = false
@@ -605,14 +613,24 @@ class N3dsActivity : ComponentActivity() {
     }
 
     /** The AUTO layout's pick for a 3DS game on this screen (the desktop's auto_layout_resolve). */
-    private fun opensAuto(): OpensAs {
+    private fun opensAuto(): OpensAs = OpensAs.fromAuto(autoPicks().opensAs)
+
+    /** What the AUTO layout picks for this 3DS game on this screen: held as it is, the second screen it uses, and a TV
+     * while DOCKED (its TV column, as 3DS LAYOUT ON TV's). Worked out each time it's asked. */
+    private fun autoPicks(): com.pokedaisy.app.companion.AutoPicks {
         val dm = resources.displayMetrics
         val device = AutoDevices.detect(
-            AutoDeviceSignals(dm.widthPixels, dm.heightPixels, resources.configuration.smallestScreenWidthDp, presentation != null),
+            AutoDeviceSignals(
+                dm.widthPixels, dm.heightPixels, resources.configuration.smallestScreenWidthDp, presentation != null,
+                gameOnExternal = docked, controller = docked,
+            ),
         )
         val known = N3dsGen6.configFor(titleId) != null
-        return OpensAs.fromAuto(AutoLayout.resolve(AutoGame.N3DS, device, AutoSupport(n3dsGen6 = known)).opensAs)
+        return AutoLayout.resolve(AutoGame.N3DS, device, AutoSupport(n3dsGen6 = known))
     }
+
+    /** 3DS LAYOUT in use (3DS LAYOUT ON TV's while docked): the pick, or AUTO's while it follows AUTO. */
+    private fun layoutNow(): N3dsScreenLayout = prefs.n3dsLayoutFor(docked, autoPicks().n3ds)
 
     /** The COMPANION hotkey: the panel opens, or closes when it's open (a side panel locked open too). */
     private fun toggleCompanion() {
@@ -893,7 +911,16 @@ class N3dsActivity : ComponentActivity() {
             }
             if (picker) {
                 BackHandler { closePicker() }
-                N3dsLayoutPicker(layout, m, onPick = { setLayout(it, say = false); closePicker() }, onDismiss = ::closePicker)
+                N3dsLayoutPicker(
+                    layout, m, onPick = { setLayout(it, say = false); closePicker() }, onDismiss = ::closePicker,
+                    auto = autoPicks().n3ds, autoOn = prefs.n3dsLayoutIdFor(docked) == LayoutScopes.AUTO,
+                    onAuto = {
+                        // FOLLOW AUTO AGAIN: the AUTO layout's pick from now on.
+                        prefs.setN3dsLayoutFor(docked, null)
+                        applyLayout()
+                        closePicker()
+                    },
+                )
             }
             notice?.let { text ->
                 OptionConfirm(

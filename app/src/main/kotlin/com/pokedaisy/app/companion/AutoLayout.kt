@@ -1,5 +1,6 @@
 package com.pokedaisy.app.companion
 
+import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.n3ds.N3dsScreenLayout
 
 /*
@@ -25,7 +26,8 @@ import com.pokedaisy.app.n3ds.N3dsScreenLayout
  * on a DS or 3DS game only where its main screen shows one screen; with both on it, the full screen cards.
  *
  * COMPANION OPENS AS, OVERWORLD and BATTLE follow it while no level picks them (LayoutScopes' AUTO level,
- * PokeDaisyActivity.autoPicks). DS LAYOUT, 3DS LAYOUT, EXPAND and the fan game view don't yet.
+ * PokeDaisyActivity.autoPicks). DS LAYOUT, 3DS LAYOUT (and their ON TV picks, from the TV column), EXPAND and the fan
+ * game view follow it until one is picked by hand ([AutoFollow]).
  */
 
 /** The game types (the console profiles). */
@@ -282,4 +284,53 @@ object AutoLayout {
         }
         return picks.copy(fellBack = fell)
     }
+}
+
+/**
+ * DS LAYOUT, 3DS LAYOUT, EXPAND and the fan game view while they follow AUTO: a saved value of [LayoutScopes.AUTO] (or
+ * none) shows AUTO's pick; any other is the player's own. The one-time move (Prefs' auto_moved_3, the desktop's
+ * pd_auto_move): a value saved as the old default (DS ONE SCREEN, 3DS BOTH SCREENS, ORIGINAL, fan WINGS) wasn't
+ * picked, so it follows AUTO from then on. DS LAYOUT ON TV and 3DS LAYOUT ON TV take AUTO's TV column.
+ */
+object AutoFollow {
+    /** DS LAYOUT's id [saved], or (AUTO) [auto]; ONE SCREEN when AUTO has no DS pick. */
+    fun ds(saved: Int, auto: DsLayout?): DsLayout = DsLayout.entries.firstOrNull { it.id == saved } ?: auto ?: DsLayout.ONE_SCREEN
+
+    /** 3DS LAYOUT's id [saved], or (AUTO) [auto]; BOTH SCREENS when AUTO has no 3DS pick. */
+    fun n3ds(saved: Int, auto: N3dsScreenLayout?): N3dsScreenLayout =
+        N3dsScreenLayout.entries.firstOrNull { it.id == saved } ?: auto ?: N3dsScreenLayout.DEFAULT
+
+    /** ASPECT: [picked], or (AUTO, null) EXPAND when AUTO's pick has it, else ORIGINAL (with wings beside it). */
+    fun aspect(picked: GameAspect?, autoExpand: Boolean): GameAspect = picked ?: if (autoExpand) GameAspect.WIDE else GameAspect.ORIGINAL
+
+    /** The fan game view's saved key [saved], or (AUTO: "auto", or nothing) [auto]'s; WINGS without one. */
+    fun fan(saved: String?, auto: AutoFanView?): AutoFanView =
+        AutoFanView.entries.firstOrNull { it.key == saved } ?: auto ?: AutoFanView.WINGS
+
+    /** The saved key that follows AUTO (FanLayout's file). */
+    const val FAN_AUTO = "auto"
+
+    /** The one-time move: a saved id equal to the old default follows AUTO now. */
+    fun dsMoves(saved: Int) = saved == DsLayout.ONE_SCREEN.id
+    fun n3dsMoves(saved: Int) = saved == N3dsScreenLayout.BOTH_SCREENS.id
+    fun aspectMoves(saved: GameAspect?) = saved == GameAspect.ORIGINAL
+    fun fanMoves(saved: String?) = saved == null || saved == AutoFanView.WINGS.key
+
+    /** Why AUTO went around its first pick, for a row that follows AUTO (the first that applies to [key]); null: none. */
+    fun reason(fell: Set<AutoFallback>, key: Key): String? = when (key) {
+        Key.EXPAND -> if (AutoFallback.NO_EXPAND in fell) tk("No EXPAND for this game") else null
+        Key.DS -> when {
+            AutoFallback.NOT_FOLLOWED in fell -> tk("Its touch screen isn't followed")
+            AutoFallback.NO_COMPANION_READ in fell -> tk("The companion can't read this game")
+            else -> null
+        }
+        Key.N3DS -> when {
+            AutoFallback.NO_3DS_TITLE in fell -> tk("The companion doesn't know this game")
+            AutoFallback.NO_COMPANION_READ in fell -> tk("The companion can't read this game")
+            else -> null
+        }
+        Key.FAN -> if (AutoFallback.NO_FAN_COMPANION in fell) tk("No companion for this game") else null
+    }
+
+    enum class Key { DS, N3DS, EXPAND, FAN }
 }

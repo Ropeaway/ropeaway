@@ -184,6 +184,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->btCards = 0;
     s->btMoved = true;
     s->autoMoved = true;
+    s->screensMoved = true;
     s->updateCheck = true;
     s->language = PD_LANG_AUTO;
     s->shader = 0;
@@ -293,6 +294,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     s->owMoved = false;    // ... and one without owmoved from before OVERWORLD
     s->btMoved = false;    // ... and one without btmoved from before BATTLE
     s->autoMoved = false;  // ... and one without automoved from before the AUTO layout
+    s->screensMoved = false; // ... and one without screensmoved from before ASPECT's AUTO
     int saver = -1;
     while (fgets(line, sizeof(line), f)) {
         char* eq = strchr(line, '=');
@@ -366,6 +368,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "btcards")) int_in(value, 0, PD_BT_CARDS_COUNT - 1, &s->btCards);
         else if (!strcmp(key, "btmoved")) s->btMoved = atoi(value) != 0;
         else if (!strcmp(key, "automoved")) s->autoMoved = atoi(value) != 0;
+        else if (!strcmp(key, "screensmoved")) s->screensMoved = atoi(value) != 0;
         else if (!strcmp(key, "autozoom")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->autoZoom = on;
@@ -570,6 +573,10 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     // ... and OVERWORLD and BATTLE from before AUTO, once: the old defaults (SINGLE SCREEN WITH DETAILS, BATTLE WINGS)
     // weren't picked, so they follow AUTO now; any other look was, and stays.
     pd_auto_move(s);
+    // ... and ASPECT, once: an EXPAND, the desktop's old default, follows AUTO (any other pick stays the player's).
+    if (!s->screensMoved && pd_settings_expand_default && s->aspectPicked && s->aspect == PD_ASPECT_EXPAND)
+        s->aspectPicked = false;
+    s->screensMoved = true;
     pd_ow_to_hud(s);
     s->hotkeysRev = PD_HOTKEYS_REV;
     // A tab bar picked before HOME existed gets HOME first, once (tabshome: saved since, so a HOME taken off stays off).
@@ -604,7 +611,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->owMoved ? 1 : 0);
     fprintf(f, "battle=%d\nbtdetails=%d\nbtsides=%d\nbtcards=%d\nbtmoved=%d\n", s->battle, s->btDetails, s->btSides,
             s->btCards, s->btMoved ? 1 : 0);
-    fprintf(f, "automoved=%d\n", s->autoMoved ? 1 : 0);
+    fprintf(f, "automoved=%d\nscreensmoved=%d\n", s->autoMoved ? 1 : 0, s->screensMoved ? 1 : 0);
     fprintf(f, "shinyodds=%d\n", s->shinyOdds);
     fprintf(f, "ffsteady=%d\n", s->ffSteady ? 1 : 0);
     fprintf(f, "scaling=%d\nffaudio=%d\nrewind=%d\nrunindoors=%d\n", s->scaling, s->ffAudio ? 1 : 0,

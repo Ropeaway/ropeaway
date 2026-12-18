@@ -394,6 +394,64 @@ static void test_auto_follow(void) {
     pd_layout_set_auto(PD_LAYOUT_BATTLE, PD_BT_WINGS);
 }
 
+// ASPECT follows AUTO on the desktop (pd_settings_expand_default) until it's picked: the one-time move takes only an
+// EXPAND picked before AUTO (the old default), the row reads AUTO: <pick>, FOLLOW AUTO AGAIN lets go of a pick.
+static void test_auto_aspect(void) {
+    const bool wasDefault = pd_settings_expand_default;
+    pd_settings_expand_default = true;
+    struct pd_settings st;
+    pd_settings_defaults(&st);
+    assert(st.screensMoved && !st.aspectPicked && st.aspect == PD_ASPECT_EXPAND);
+    const char* ini = "pd_auto_aspect_test.ini";
+    static const struct { const char* text; bool picked; int aspect; } files[] = {
+        {"aspect=1\naspectpicked=1\n", false, PD_ASPECT_EXPAND},                 // the old default: AUTO now
+        {"aspect=0\naspectpicked=1\n", true, PD_ASPECT_ORIGINAL},                // any other pick stays
+        {"aspect=2\naspectpicked=1\n", true, PD_ASPECT_ZOOM_OUT},
+        {"aspect=1\naspectpicked=1\nscreensmoved=1\n", true, PD_ASPECT_EXPAND}, // picked since AUTO came
+        {"aspect=0\naspectpicked=0\n", false, PD_ASPECT_EXPAND},                 // never picked: AUTO as before
+    };
+    for (unsigned i = 0; i < sizeof files / sizeof files[0]; i++) {
+        FILE* f = fopen(ini, "w");
+        assert(f);
+        fputs(files[i].text, f);
+        fclose(f);
+        pd_settings_load(&st, ini);
+        assert(st.screensMoved && st.aspectPicked == files[i].picked && st.aspect == files[i].aspect);
+        pd_settings_save(&st, ini); // written since: the move doesn't come again
+        pd_settings_load(&st, ini);
+        assert(st.screensMoved && st.aspectPicked == files[i].picked && st.aspect == files[i].aspect);
+    }
+    remove(ini);
+
+    // The rows: AUTO: <pick> while it follows (no FOLLOW AUTO AGAIN), the pick and FOLLOW AUTO AGAIN once picked; a
+    // tap on it gives the host's AUTO pick back.
+    pd_settings_defaults(&st);
+    st.aspect = PD_ASPECT_ORIGINAL; // the host keeps AUTO's pick here: upright, ORIGINAL
+    struct pd_ui ui;
+    pd_ui_init(&ui, &st);
+    ui.tab = PD_TAB_SETTINGS;
+    struct pd_snapshot snap = {0};
+    struct pd_game game = {0};
+    struct pd_canvas c;
+    pd_canvas_init(&c, 512, 384, pixels);
+    struct pd_host_info host = {.hasExpand = true, .expandGame = true, .aspectAuto = true, .autoAspect = PD_ASPECT_EXPAND,
+                                .batteryPct = -1};
+    pd_ui_draw(&ui, &c, &game, &snap, &host);
+    assert(has(&ui, HIT_SETTING + SETTING_ASPECT) && !has(&ui, HIT_SETTING + SETTING_ASPECT_FOLLOW));
+    st.aspect = PD_ASPECT_ZOOM_OUT;
+    st.aspectPicked = true;
+    pd_ui_draw(&ui, &c, &game, &snap, &host);
+    assert(has(&ui, HIT_SETTING + SETTING_ASPECT_FOLLOW));
+    tap(&ui, HIT_SETTING + SETTING_ASPECT_FOLLOW);
+    assert(!st.aspectPicked && st.aspect == PD_ASPECT_EXPAND);
+    // A host without AUTO's ASPECT (the 3DS) has neither.
+    host.aspectAuto = false;
+    st.aspectPicked = true;
+    pd_ui_draw(&ui, &c, &game, &snap, &host);
+    assert(has(&ui, HIT_SETTING + SETTING_ASPECT) && !has(&ui, HIT_SETTING + SETTING_ASPECT_FOLLOW));
+    pd_settings_expand_default = wasDefault;
+}
+
 // BATTLE (pd_battle.h): its looks and ids, BATTLE WINGS' details balanced by weight and kept on a side, FULL SCREEN
 // CARDS' places (four cards in six, a drop on a taken place swaps), the one-time move from COMPANION VIEW, R3's tap
 // and hold, and the settings pages.
@@ -749,6 +807,7 @@ int main(void) {
     test_overworld();
     test_battle();
     test_auto_follow();
+    test_auto_aspect();
     test_handheld_navigation();
     test_crystal_guide();
     test_dex_evolutions();

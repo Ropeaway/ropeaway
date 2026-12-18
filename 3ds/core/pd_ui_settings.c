@@ -425,6 +425,21 @@ static const char* scoped_name(int key, int v, int opensAuto, char* buf, int siz
     return buf;
 }
 
+// ASPECT's row, then FOLLOW AUTO AGAIN while the player's own pick is in use (hosts with aspectAuto): AUTO: <pick>
+// while it follows AUTO, which the host keeps in settings.aspect.
+static void aspect_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp, int iw, const struct pd_host_info* host,
+                        const struct pd_settings* st) {
+    char buf[80];
+    const bool follows = host->aspectAuto && !st->aspectPicked;
+    ui->autoAspect = host->autoAspect;
+    if (follows) snprintf(buf, sizeof buf, "%s: %s", pd_tr("AUTO"), pd_tr(pd_aspect_name(st->aspect)));
+    int ry = *yp;
+    setting(ui, c, ix, yp, iw, SETTING_ASPECT, "ASPECT", follows ? buf : pd_aspect_name(st->aspect));
+    if (host->aspectAuto && (host->newWide >> (PD_NEW_AUTO_SCREENS - PD_NEW_FIRST_WIDE) & 1))
+        ui_new_badge(c, ix, ry, "ASPECT");
+    if (host->aspectAuto && st->aspectPicked) setting(ui, c, ix, yp, iw, SETTING_ASPECT_FOLLOW, "FOLLOW AUTO AGAIN", "");
+}
+
 // AUTO LAYOUT: what the AUTO layout goes by (the host's word for the screen), while a layout row in use follows AUTO.
 static void auto_layout_row(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp, int iw,
                             const struct pd_host_info* host, const struct pd_settings* st) {
@@ -1033,7 +1048,7 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     ui->pixelOff = host->expandGame && st->aspect != PD_ASPECT_ORIGINAL;
     if (host->hasExpand) {
         if (host->expandGame) {
-            setting(ui, c, ix, &y, iw, SETTING_ASPECT, "ASPECT", pd_aspect_name(st->aspect));
+            aspect_rows(ui, c, ix, &y, iw, host, st);
             zoom_row(ui, c, ix, &y, iw, host, st);
             if (st->aspect == PD_ASPECT_ZOOM_OUT)
                 setting(ui, c, ix, &y, iw, SETTING_AUTO_ZOOM, "AUTO ZOOM IN", on_off(st->autoZoom));
@@ -1338,7 +1353,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
                 pd_screen_mode_name(ui->pixelOff && st->screenMode == PD_SCREEN_PIXEL ? PD_SCREEN_SHARP_125 : st->screenMode));
     if (host && host->hasExpand) {
         if (host->expandGame) {
-            setting(ui, c, ix, &y, iw, SETTING_ASPECT, "ASPECT", pd_aspect_name(st->aspect));
+            aspect_rows(ui, c, ix, &y, iw, host, st);
             zoom_row(ui, c, ix, &y, iw, host, st);
             // Two values: flips in place (the app's rule for pick-lists is more than two). Only
             // ZOOM OUT has anything to step back from.

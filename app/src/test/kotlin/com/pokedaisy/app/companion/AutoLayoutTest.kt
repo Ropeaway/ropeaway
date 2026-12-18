@@ -196,4 +196,65 @@ class AutoLayoutTest {
         assertEquals(FanView.FULL_SCREEN, FanView.of(AutoFanView.FULL_SCREEN.key))
         assertEquals(FanView.PANEL, FanView.of(AutoFanView.PANEL.key))
     }
+
+    /** DS LAYOUT, 3DS LAYOUT, ASPECT and the fan view (AutoFollow): a pick by hand wins; with none (AUTO), AUTO's pick
+     * for the screen shows; with no AUTO pick for the game type, the old defaults. */
+    @Test fun aPickByHandWinsOverAuto() {
+        val auto = LayoutScopes.AUTO
+        assertEquals(DsLayout.TOUCH_IN_WING, AutoFollow.ds(auto, pick(AutoGame.NDS, AutoDevice.PHONE).ds))
+        assertEquals(DsLayout.STACKED, AutoFollow.ds(DsLayout.STACKED.id, pick(AutoGame.NDS, AutoDevice.PHONE).ds))
+        assertEquals(DsLayout.ONE_SCREEN, AutoFollow.ds(auto, null))
+        assertEquals(DsLayout.ONE_SCREEN, AutoFollow.ds(99, null))
+        assertEquals(N3dsScreenLayout.WINGS, AutoFollow.n3ds(auto, pick(AutoGame.N3DS, AutoDevice.TABLET).n3ds))
+        assertEquals(N3dsScreenLayout.SIDE_BY_SIDE, AutoFollow.n3ds(N3dsScreenLayout.SIDE_BY_SIDE.id, N3dsScreenLayout.WINGS))
+        assertEquals(N3dsScreenLayout.BOTH_SCREENS, AutoFollow.n3ds(auto, null))
+        assertEquals(GameAspect.WIDE, AutoFollow.aspect(null, pick(AutoGame.GBA, AutoDevice.PHONE).expand))
+        assertEquals(GameAspect.STRETCH, AutoFollow.aspect(GameAspect.STRETCH, true))
+        assertEquals(GameAspect.ORIGINAL, AutoFollow.aspect(GameAspect.ORIGINAL, true))
+        assertEquals(GameAspect.ORIGINAL, AutoFollow.aspect(null, pick(AutoGame.GBA, AutoDevice.UPRIGHT).expand))
+        assertEquals(AutoFanView.FULL_SCREEN, AutoFollow.fan(AutoFollow.FAN_AUTO, pick(AutoGame.FAN, AutoDevice.UPRIGHT).fan))
+        assertEquals(AutoFanView.PANEL, AutoFollow.fan("panel", AutoFanView.WINGS))
+        assertEquals(AutoFanView.WINGS, AutoFollow.fan(null, null))
+    }
+
+    /** EXPAND: AUTO's pick where the game has it; a game EXPAND doesn't know gets ORIGINAL with wings, and says why. */
+    @Test fun autoExpandAndItsFallback() {
+        val none = pick(AutoGame.GBA, AutoDevice.TABLET, AutoSupport(expand = false))
+        assertEquals(GameAspect.ORIGINAL, AutoFollow.aspect(null, none.expand))
+        assertEquals(wings, none.overworld)
+        assertEquals("No EXPAND for this game", AutoFollow.reason(none.fellBack, AutoFollow.Key.EXPAND))
+        assertEquals(null, AutoFollow.reason(pick(AutoGame.GBA, AutoDevice.TABLET).fellBack, AutoFollow.Key.EXPAND))
+        val notFollowed = pick(AutoGame.NDS, AutoDevice.TABLET, AutoSupport(dsFollowed = false))
+        assertEquals("Its touch screen isn't followed", AutoFollow.reason(notFollowed.fellBack, AutoFollow.Key.DS))
+        val unknown3ds = pick(AutoGame.N3DS, AutoDevice.TABLET, AutoSupport(n3dsGen6 = false))
+        assertEquals("The companion doesn't know this game", AutoFollow.reason(unknown3ds.fellBack, AutoFollow.Key.N3DS))
+        assertEquals(N3dsScreenLayout.BOTH_SCREENS, AutoFollow.n3ds(LayoutScopes.AUTO, unknown3ds.n3ds))
+        val noFan = pick(AutoGame.FAN, AutoDevice.TABLET, AutoSupport(fanCompanion = false))
+        assertEquals("No companion for this game", AutoFollow.reason(noFan.fellBack, AutoFollow.Key.FAN))
+    }
+
+    /** ON TV: DS LAYOUT ON TV and 3DS LAYOUT ON TV that follow AUTO take its TV column (the old ON TV defaults, WINGS
+     * and ONE SCREEN, for games it knows), GBA EXPAND with the full screen cards, Game Boy wings. A pick by hand stays. */
+    @Test fun theTvColumn() {
+        val auto = LayoutScopes.AUTO
+        assertEquals(DsLayout.WINGS, AutoFollow.ds(auto, pick(AutoGame.NDS, AutoDevice.TV).ds))
+        assertEquals(DsLayout.TOUCH_IN_WING, AutoFollow.ds(auto, pick(AutoGame.NDS, AutoDevice.TV, AutoSupport(dsFollowed = false)).ds))
+        assertEquals(DsLayout.SIDE_BY_SIDE, AutoFollow.ds(DsLayout.SIDE_BY_SIDE.id, pick(AutoGame.NDS, AutoDevice.TV).ds))
+        assertEquals(N3dsScreenLayout.ONE_SCREEN, AutoFollow.n3ds(auto, pick(AutoGame.N3DS, AutoDevice.TV).n3ds))
+        val gba = pick(AutoGame.GBA, AutoDevice.TV)
+        assertEquals(GameAspect.WIDE, AutoFollow.aspect(null, gba.expand))
+        assertEquals(FULL_SCREEN_CARDS, gba.battle)
+        assertEquals(wings, pick(AutoGame.GB, AutoDevice.TV).overworld)
+    }
+
+    /** The one-time move: only the old defaults (DS ONE SCREEN, 3DS BOTH SCREENS, ORIGINAL, fan WINGS or nothing) follow
+     * AUTO after it; every other value stays a pick. */
+    @Test fun theOneTimeMoveTakesOnlyTheOldDefaults() {
+        assertEquals(listOf(DsLayout.ONE_SCREEN), DsLayout.entries.filter { AutoFollow.dsMoves(it.id) })
+        assertEquals(listOf(N3dsScreenLayout.BOTH_SCREENS), N3dsScreenLayout.entries.filter { AutoFollow.n3dsMoves(it.id) })
+        assertEquals(listOf(GameAspect.ORIGINAL), GameAspect.entries.filter { AutoFollow.aspectMoves(it) })
+        assertEquals(false, AutoFollow.aspectMoves(null))
+        assertEquals(listOf(AutoFanView.WINGS), AutoFanView.entries.filter { AutoFollow.fanMoves(it.key) })
+        assertEquals(true, AutoFollow.fanMoves(null))
+    }
 }

@@ -148,6 +148,18 @@ with tempfile.TemporaryDirectory(prefix='pd-ds-docked-') as directory:
     assert 'DS DOCKED off, layout ONE SCREEN' in log, log
     log = docked({'POCKET_DOCKED': '1'})
     assert 'DS DOCKED on, layout' in log and 'layout WINGS' not in log, log  # R3 stepped the docked pick on
+    # AUTO: the handheld pick follows it (upright, STACKED), the docked one is the player's since R3.
+    ini = (Path(directory) / 'ds-settings.ini').read_text()
+    assert 'layout=-1\n' in ini and 'dockedlayout=-1' not in ini and 'automoved=1' in ini, ini
+    log = docked({'POCKET_WINDOW': '720x1280'}, '--handheld')
+    assert 'DS DOCKED off, layout STACKED' in log, log
+    # The one-time move: the old defaults (ONE SCREEN, WINGS on the TV) follow AUTO; a file written since keeps them.
+    (Path(directory) / 'ds-settings.ini').write_text('layout=0\ndockedlayout=6\n')
+    assert 'DS DOCKED off, layout STACKED' in docked({'POCKET_WINDOW': '720x1280'}, '--handheld')
+    (Path(directory) / 'ds-settings.ini').write_text('layout=0\ndockedlayout=6\nautomoved=1\n')
+    assert 'DS DOCKED off, layout ONE SCREEN' in docked({'POCKET_WINDOW': '720x1280'}, '--handheld')
+    (Path(directory) / 'ds-settings.ini').write_text('layout=4\n')  # SIDE BY SIDE, picked before AUTO: kept
+    assert 'DS DOCKED off, layout SIDE BY SIDE' in docked({'POCKET_WINDOW': '720x1280'}, '--handheld')
     # TV SAFE AREA LARGE: docked, everything is drawn 5% in from each edge (the shot is that picture); handheld, the
     # whole window.
     (Path(directory) / 'settings.ini').write_text('tvsafe=2\n')

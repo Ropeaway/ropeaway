@@ -268,8 +268,9 @@ enum setting_row {
     SETTING_BT_FOLLOW,     // ... FOLLOW ... AGAIN for it
     SETTING_BT_DETAILS,    // ... BATTLE WINGS' DETAILS page (PD_OVERLAY_BT_DETAILS)
     SETTING_BT_CARDS,      // ... FULL SCREEN CARDS' places (PD_OVERLAY_BT_CARDS)
+    SETTING_ASPECT_FOLLOW, // hosts with aspectAuto: FOLLOW AUTO AGAIN, ASPECT lets go of the player's pick
 };
-_Static_assert(SETTING_BT_CARDS < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
+_Static_assert(SETTING_ASPECT_FOLLOW < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB,
                      PAGE_POWER, PAGE_QUICK_ACTIONS, PAGE_LAST = PAGE_QUICK_ACTIONS };

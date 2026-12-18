@@ -1029,6 +1029,10 @@ static void act(struct pd_ui* ui, int id) {
     } else if (id == HIT_SETTING + SETTING_PERF) {
         ui->settings->showPerf = !ui->settings->showPerf;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_ASPECT_FOLLOW) { // FOLLOW AUTO AGAIN: AUTO's ASPECT, from the host
+        ui->settings->aspectPicked = false;
+        if (ui->autoAspect >= 0 && ui->autoAspect < PD_ASPECTS) ui->settings->aspect = ui->autoAspect;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_AUTO_ZOOM) {
         ui->settings->autoZoom = !ui->settings->autoZoom;
         ui->action = PD_ACTION_SETTINGS_CHANGED;

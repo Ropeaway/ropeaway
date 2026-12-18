@@ -5,7 +5,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * SETTINGS > DS LAYOUT ([com.pokedaisy.app.Prefs.dsLayout]): where a DS game's two screens go on one screen held
+ * SETTINGS > DS LAYOUT ([com.pokedaisy.app.Prefs.dsLayoutId]): where a DS game's two screens go on one screen held
  * sideways. ONE SCREEN (the default) gives the game the whole screen (EXPAND's view where ASPECT says so) and floats the
  * touch screen in over it whenever the game wants it there (PokeDaisyActivity's DS touch window); the others lay both
  * screens out side by side, one large and one small, one inset in the other's corner or one over the other, the game's

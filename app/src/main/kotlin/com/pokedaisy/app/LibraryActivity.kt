@@ -398,7 +398,7 @@ class LibraryActivity : ComponentActivity() {
         // Only once ScreenScraper is on (FeatureFlags): until then nobody is asked, so it still comes when it ships.
         ssIntro = ScreenScraperClient.enabled && !prefs.screenScraperAsked && prefs.screenScraperAccount == null
         // EXPAND's introduction, once: to everyone not already on it (first-time setup goes first).
-        expandIntro = !prefs.expandIntroSeen && prefs.gameAspect != com.pokedaisy.app.companion.GameAspect.WIDE
+        expandIntro = !prefs.expandIntroSeen && prefs.gameAspectPick.let { it != null && it != com.pokedaisy.app.companion.GameAspect.WIDE }
         // BATTLE STYLE's pick, once: to everyone (first-time setup and EXPAND's introduction go first).
         battleStyleIntro = !prefs.battleStyleAsked
         // WHAT'S NEW, once after an update to a version with notes. A fresh install has nothing to tell: its version

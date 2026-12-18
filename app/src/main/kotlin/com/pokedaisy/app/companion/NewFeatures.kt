@@ -350,6 +350,11 @@ object NewFeatures {
      * PD_NEW_AUTO_LAYOUT, "autolayout"). */
     const val AUTO_LAYOUT = "autolayout"
 
+    /** AUTO for DS LAYOUT, 3DS LAYOUT, ASPECT (EXPAND) and the fan game view ([AutoFollow]): each follows AUTO until one
+     * is picked, their ON TV picks from AUTO's TV column. The tag sits on ASPECT, DS LAYOUT and 3DS LAYOUT (the
+     * desktop's PD_NEW_AUTO_SCREENS, "autoscreens"). */
+    const val AUTO_SCREENS = "autoscreens"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -410,6 +415,7 @@ object NewFeatures {
         DOCKED,
         N3DS_COMPANION,
         AUTO_LAYOUT,
+        AUTO_SCREENS,
     )
 
     private const val DAYS = 7
