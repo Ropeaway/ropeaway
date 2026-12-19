@@ -1284,6 +1284,7 @@ moves = 'moveDataTmt2'
 typeNames = 'typeNamesTmt2'
 typeChart = 'typeEffectivenessTmt2'
 speciesTypes = 'speciesTypeDataTmt2'
+mapsecs = 'mapSecDataEmerald + mapSecNamesTmt2'
 
 [text.recharged_yellow_v1_8_0]
 species = 'speciesNamesRechargedYellow'

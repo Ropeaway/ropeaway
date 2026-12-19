@@ -205,9 +205,10 @@ private val ROM_TEXT_SPIRITS_OF_THE_STORM = RomTextDesc(
     moveCount = 935,
     itemsBase = 0x08650854L,
     itemCount = 829,
-    sectionsBase = 0x08C3559CL,
+    sectionsBase = 0x08C3557CL,
     speciesStride = 0x104,
     itemStride = 0x2c,
+    sectionsCount = 217,
 )
 
 private val ROM_TEXT_SUPER_EMERALD = RomTextDesc(

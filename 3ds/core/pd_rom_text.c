@@ -31,10 +31,11 @@ const struct pd_rom_text_desc pd_rom_text_super_emerald = {
     PD_ROM_TEXT_EXPANSION, 0x08AF441C, 1573, 0x08AE5348, 0x40, 935, 0x08ADA8E8, 909, 0x0902A9D8, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, false,
 };
-// Spirits of the Storm (expansion 1.13.1): species 0x104 apart, items 0x2C, moves 0x30, Hoenn's map sections.
+// Spirits of the Storm (expansion 1.13.1): species 0x104 apart, items 0x2C, moves 0x30. Its map sections: the table its
+// code reads (four literals), its own four (Porta Bella City...) before Hoenn's, 217 in all; the copy 0x20 past it is unread.
 const struct pd_rom_text_desc pd_rom_text_spirits_of_the_storm = {
-    PD_ROM_TEXT_EXPANSION, 0x08693DC0, 1525, 0x0866F270, 0x30, 935, 0x08650854, 829, 0x08C3559C, 0x104, 0, 0x2C,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, false,
+    PD_ROM_TEXT_EXPANSION, 0x08693DC0, 1525, 0x0866F270, 0x30, 935, 0x08650854, 829, 0x08C3557C, 0x104, 0, 0x2C,
+    0, 0, 0, 0, 0, 0, 217, 0, 0, false,
 };
 // Investigations: Turnabout at Sea (expansion 1.18.0): its GF header's gSpeciesInfo / gItemsInfo / gMovesInfo, Hoenn's map
 // sections (gRegionMapEntries, matched into a 1.18.0 reference build).

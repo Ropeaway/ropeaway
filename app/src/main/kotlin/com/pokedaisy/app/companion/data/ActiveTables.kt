@@ -71,6 +71,7 @@ fun englishMapSecName(mapsec: Int, shown: String): String =
 private inline val seaglass get() = activeGame == GameKind.EMERALD_SEAGLASS
 private inline val celia get() = activeGame == GameKind.CELIA
 private inline val tmt2 get() = activeGame == GameKind.TMT2
+private val tmt2MapSecs by lazy { sectionTable(mapSecDataEmerald, mapSecNamesTmt2) }
 private inline val hns get() = activeGame == GameKind.HEART_AND_SOUL
 private inline val lazarus get() = activeGame == GameKind.LAZARUS
 private inline val soulGold get() = activeGame == GameKind.SOULGOLD
@@ -621,7 +622,9 @@ val activeMapSecData: Map<Int, MapSecInfo> get() = localText?.mapSecData ?: when
     // Seaglass keeps vanilla Hoenn mapsec ids (0x00 = Littleroot, confirmed live).
     // A hack the desktop reads, run as Emerald: its own sections where it has them (DesktopHacksGen.kt).
     emerald -> runningEmeraldHack?.sections ?: mapSecDataEmerald
-    seaglass || tmt2 -> mapSecDataEmerald
+    seaglass -> mapSecDataEmerald
+    // Emerald's, with the few it renamed (STINKY PATH...).
+    tmt2 -> tmt2MapSecs
     // Own regions' names, text-only (no region-map image yet).
     hns -> mapSecDataHns
     lazarus -> mapSecDataLazarus
