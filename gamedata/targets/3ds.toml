@@ -1802,6 +1802,7 @@ species = 'speciesNames + hackTextLightPlatinum.species'
 items = 'itemNames + hackTextLightPlatinum.items'
 moves = 'moveData + hackTextLightPlatinum.moves'
 speciesTypes = 'speciesTypeData + hackTextLightPlatinum.types'
+mapsecs = 'mapSecDataEmerald + hackTextLightPlatinum.mapSecs'
 
 [text.recharged_emerald_v2_2_5]
 species = 'speciesNames + hackTextRechargedEmerald.species'
