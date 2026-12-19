@@ -72,6 +72,7 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Link
@@ -609,6 +610,8 @@ class LibraryActivity : ComponentActivity() {
 
     private var renaming by mutableStateOf<File?>(null)
     private var deleting by mutableStateOf<File?>(null)
+    /** STATUS: the game whose play status is being picked ([PlayStatus]). */
+    private var statusPickFor by mutableStateOf<File?>(null)
 
     /** The launch splash is up (the first frames of a fresh launch). */
     internal var splashOn by mutableStateOf(false)
@@ -743,6 +746,8 @@ class LibraryActivity : ComponentActivity() {
         val azaharRoms = remember(revision, library) {
             library.filter { com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) && playsAzahar(it) }.toSet()
         }
+        // PLAY STATUS (PlayStatus): each game's, from its folder's file (read again whenever the list changes).
+        val statuses = remember(revision, library) { PlayStatus.Cache(filesDir).let { c -> library.associateWith { c.get(it).status } } }
         val model = run {
             val games = library.map { rom ->
                 val azahar = rom in azaharRoms
@@ -758,6 +763,7 @@ class LibraryActivity : ComponentActivity() {
                         RomPatchFlow.newerVersion(patched, rom, facts.label)?.let {
                             com.pokedaisy.app.companion.ui.look.HomeTag(tr("NEW VERSION {0}", it), com.pokedaisy.app.companion.ui.look.HomeTagKind.RED)
                         },
+                        statusTag(statuses[rom] ?: PlayStatus.NEW),
                     ) + ropeTags(facts.category, info) +
                         listOfNotNull(com.pokedaisy.app.companion.ui.look.HomeTag("New", com.pokedaisy.app.companion.ui.look.HomeTagKind.GREEN)
                             .takeIf { platform == RomCategory.N3DS && com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.N3DS_GAMES) }) +
@@ -1046,6 +1052,18 @@ class LibraryActivity : ComponentActivity() {
         )
     }
 
+    /** PLAY STATUS's tag on a card: every one but NEW, in the desktop's colours. */
+    private fun statusTag(status: Int): com.pokedaisy.app.companion.ui.look.HomeTag? {
+        if (status == PlayStatus.NEW || status !in 0 until PlayStatus.COUNT) return null
+        val kind = when (status) {
+            PlayStatus.UP_NEXT -> com.pokedaisy.app.companion.ui.look.HomeTagKind.TAN
+            PlayStatus.PLAYING -> com.pokedaisy.app.companion.ui.look.HomeTagKind.GREEN
+            PlayStatus.DONE -> com.pokedaisy.app.companion.ui.look.HomeTagKind.PURPLE
+            else -> com.pokedaisy.app.companion.ui.look.HomeTagKind.PLAIN
+        }
+        return com.pokedaisy.app.companion.ui.look.HomeTag(PlayStatus.TITLES[status], kind)
+    }
+
     /** The card's tags, as on the desktop: Hard (red), the creatures, the first of its own; else ROMHACK / the console. */
     private fun ropeTags(category: RomCategory?, info: com.pokedaisy.app.companion.ui.look.RopeGameInfo?): List<com.pokedaisy.app.companion.ui.look.HomeTag> {
         return buildList {
@@ -1280,6 +1298,15 @@ class LibraryActivity : ComponentActivity() {
                 )
             }
             if (searching) SearchWindow(m, small)
+            statusPickFor?.let { rom ->
+                val now = remember(rom) { PlayStatus.read(filesDir, rom).status }
+                OptionSelector(
+                    tr("STATUS: {0}", com.pokedaisy.app.companion.ui.look.shortGameName(romLabel(rom))), (0 until PlayStatus.COUNT).toList(), now, { tr(PlayStatus.NAMES[it]) }, m,
+                    onPick = { statusPickFor = null; setPlayStatus(rom, it) },
+                    onDismiss = { statusPickFor = null },
+                    detail = { tr(PlayStatus.HINTS[it]) },
+                )
+            }
             if (pickingSort) {
                 OptionSelector(
                     tr("SORT BY"), LibrarySort.entries.toList(), sort, { tr(it.label) }, m,
@@ -1811,6 +1838,7 @@ class LibraryActivity : ComponentActivity() {
             } else {
                 add(RomMenuItem(tr("FAVORITE"), Icons.Filled.Star, pixel = com.pokedaisy.app.companion.ui.PixelIcons.star) { setFavorite(rom, true) })
             }
+            add(statusMenuItem(rom))
             add(RomMenuItem(tr("INFO"), Icons.Filled.Info, opens = true) { showInfo(rom) })
             add(RomMenuItem(tr("RENAME"), Icons.Filled.Edit, opens = true, onClick = onRename))
             add(RomMenuItem(tr("REPLACE COVER"), Icons.Filled.Search, opens = true) { coverError = null; coverPickerFor = rom })
@@ -1885,6 +1913,24 @@ class LibraryActivity : ComponentActivity() {
         }
     }
 
+    /** STATUS: where the player is with the game (NEW, UP NEXT, PLAYING...), its picker. */
+    private fun statusMenuItem(rom: File): RomMenuItem {
+        val now = PlayStatus.read(filesDir, rom).status
+        return RomMenuItem(
+            tr("STATUS: {0}", tr(PlayStatus.NAMES[now])), Icons.Filled.Flag, opens = true,
+            isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.PLAY_STATUS),
+        ) { statusPickFor = rom }
+    }
+
+    /** STATUS picked: set by hand (its hour starts again) and kept in the game's folder and the app's copy. */
+    private fun setPlayStatus(rom: File, status: Int) {
+        val r = PlayStatus.read(filesDir, rom)
+        if (r.status == status) return
+        val ok = PlayStatus.write(filesDir, rom, PlayStatus.set(r, status, System.currentTimeMillis() / 1000, true))
+        Toast.makeText(this, if (ok) tr("Status: {0}", tr(PlayStatus.NAMES[status])) else tr("Couldn't save the status"), Toast.LENGTH_SHORT).show()
+        bump()
+    }
+
     /** A fan game's menu, or a 3DS cart's that can't play here ([cover]: SET COVER too): the ROMs' save, cheat, patch
      * and player tools don't apply, and the files are the player's own (HIDE, never DELETE). */
     private fun foundMenuItems(rom: File, onRename: () -> Unit, cover: Boolean): List<RomMenuItem> = buildList {
@@ -1893,6 +1939,7 @@ class LibraryActivity : ComponentActivity() {
         } else {
             add(RomMenuItem(tr("FAVORITE"), Icons.Filled.Star, pixel = com.pokedaisy.app.companion.ui.PixelIcons.star) { setFavorite(rom, true) })
         }
+        add(statusMenuItem(rom))
         add(RomMenuItem(tr("RENAME"), Icons.Filled.Edit, opens = true, onClick = onRename))
         if (cover) {
             add(RomMenuItem(tr("SET COVER"), Icons.Filled.Image, opens = true) { pendingCoverTarget = rom; pickCoverImage.launch("image/*") })
@@ -1909,6 +1956,7 @@ class LibraryActivity : ComponentActivity() {
         } else {
             add(RomMenuItem(tr("FAVORITE"), Icons.Filled.Star, pixel = com.pokedaisy.app.companion.ui.PixelIcons.star) { setFavorite(rom, true) })
         }
+        add(statusMenuItem(rom))
         add(RomMenuItem(tr("RENAME"), Icons.Filled.Edit, opens = true, onClick = onRename))
         add(RomMenuItem(tr("SET COVER"), Icons.Filled.Image, opens = true) { pendingCoverTarget = rom; pickCoverImage.launch("image/*") })
         val isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.NATIVE3DS_ANDROID)

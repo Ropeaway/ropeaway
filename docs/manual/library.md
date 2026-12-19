@@ -234,6 +234,19 @@ Favorites always come first, whatever the order. To make a game a favorite, open
 
 A game that appeared in the last 24 hours wears a green `NEW` tag. Games that were already in your library when you set Ropeaway up (or when you linked a folder) don't get one, so the tag only marks real arrivals.
 
+## Play status
+
+Each game has a play status: `NEW`, `UP NEXT`, `PLAYING`, `ON HOLD`, `DONE` or `DROPPED`. Every game starts as `NEW`. Pick `STATUS` in the game's menu to change it. Home's cards show every status but `NEW` as a tag.
+
+Two changes happen by themselves:
+
+- A game that is `NEW`, `UP NEXT` or `ON HOLD` becomes `PLAYING` after an hour of real play since its status was set, with at least 3 Pokémon caught where the companion reads the Pokédex. Only time with a button pressed in the last two minutes counts, so a game left idle on its title or menu stops counting.
+- A game becomes `DONE` when you enter the Hall of Fame while playing it, unless you set it to `DROPPED`.
+
+`DONE` and `DROPPED` never change by themselves. Picking a status yourself starts its hour again.
+
+The status is kept in a small file, `ropeaway-status.txt`, in the folder that holds the game (for a fan game, the folder that holds its folder). When that folder is synced between devices, for example with Syncthing, the status follows the game to every device that opens it, Windows, Linux and Android alike. If two devices change it at once, the newest change wins. Ropeaway also keeps a copy in its own data, so a folder you can't write to still works on that device.
+
 ## The game menu
 
 Long-press a game, in the list or the grid, to open its menu. In list view, the three dots at the end of a row open it too. With a controller, press **X** on a game. The menu is a list in your look: move with the D-pad, press A to pick an entry and B to close it. When it closes, the outline is back on the game you were on. Every window it opens wears your look too: the game's info, Patch a ROM, the update and What's new windows, and the first-time notes on EXPAND and battle styles. This is the same on Windows, where the game's menu and Patch a ROM (dropping a patch on the window) open in your look as well.
@@ -243,6 +256,7 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 | Entry | What it does |
 | --- | --- |
 | `FAVORITE` / `UNFAVORITE` | Pins the game to the top of the library with a gold star, or takes it off. |
+| `STATUS` | Where you are with the game: `NEW`, `UP NEXT`, `PLAYING`, `ON HOLD`, `DONE` or `DROPPED` (see [Play status](#play-status)). |
 | `INFO` | Everything about the game, its save and its save states (see [Game info](#game-info)). |
 | `RENAME` | Changes the name the library shows. |
 | `REPLACE COVER` | Opens the cover picker (see [Cover art](#cover-art)). |
