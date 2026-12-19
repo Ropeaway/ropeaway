@@ -48,9 +48,9 @@ GAMES = {
         sha1="3b0d97f9",
         # rev 0's gItems sit 0x1C below rev 1's (MASTER BALL's record at 0x083C5590). Its moves are a table of its own,
         # 511 of them (the code's 42 / 132 literals point there; rev 0's place keeps an older copy nothing reads).
-        at=dict(items=0x083C5564, move_names=0x08B1EED0, battle_moves=0x08B193D0, sections=0x083E73CC), moves=512,
+        at=dict(items=0x083C5564, move_names=0x08B1EED0, battle_moves=0x08B193D0, sections=0x083E73C4), moves=512,
         checks=dict(species={252: "Turtwig", 411: "Reshiram"}, moves={148: ("Lava Surf", 10, 95), 415: ("Leaf Storm", 12, 140)},
-                    items={1: "Master Ball", 13: "Potion"}, sections={0: "Central City", 1: "Esmerald City"}),
+                    items={1: "Master Ball", 13: "Potion"}, sections={0: "Yellow Town", 1: "Central City"}),
     ),
     # Pokemon Emerald Extended Cut (32 MB, BPEE): retail Emerald rebuilt from the decomp with agbcc, its RAM retail's
     # (functions matched into retail by pret's symbols), its tables moved: each found the same way.
