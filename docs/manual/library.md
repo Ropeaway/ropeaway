@@ -54,7 +54,7 @@ Beside the `View` switch are `Sort`, `Group` and `Filter`. `Sort` and `Group` op
 
 | Row | What it does |
 | --- | --- |
-| `Sort by` | `Name`, `Recently played`, `Platform` (oldest console first), `Play order` (the order the project suggests playing the games in), `Difficulty` or `Date added`. |
+| `Sort by` | `Name`, `Recently played`, `Platform` (oldest console first), `Play order` (the play order in use: the built-in one, or one you made in `PLAY ORDERS`), `Difficulty` or `Date added`. |
 | `Order` | Either way round, such as `A to Z` or `Z to A`. Games with nothing to sort by always come last. |
 | `Group by` | `None`, `Platform`, `Type` (`Original`, `Romhack`, `Fan game`), `Region`, `Status` (the play status you gave each game: `New`, `Up next`, `Playing`, `On hold`, `Done`, `Dropped`), `Built on` (the game a romhack is made from, such as `FireRed` or `Emerald`) or `Fakemon`. |
 
@@ -92,6 +92,7 @@ Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTI
 | Tool | What it does |
 | --- | --- |
 | `PATCH A ROM` | Turns a `.bps`, `.ups`, `.ips` or `.xdelta` patch into a game (see [Patch a ROM hack](#patch-a-rom-hack)). |
+| `PLAY ORDERS` | Makes your own play order with a few questions and any AI chat, and keeps as many orders as you like (see [Make your own play order](#make-your-own-play-order)). |
 | `IMPORT SAVES` | Brings in saves other emulators made (RetroArch, DraStic, Pizza Boy, My Boy and more) for the games in your library (see [Import saves from other emulators](saves.md#import-saves-from-other-emulators)). |
 | `LINK PLAY` | Runs two to four GBA games joined as if by a link cable, to trade and battle between them (see [Link play](link-play.md)). |
 | `SAVE EDITOR` | Opens a game's save: rearrange the PC, change the bag, money and moves (see [Save editor and save trades](save-trade.md)). |
@@ -100,6 +101,28 @@ Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTI
 A green dot on `TOOLS` means one of them is new. `BACK` on the tools takes you back to your games.
 
 ![TOOLS open: a card for each tool, with its icon, its name and a line on what it does](shots/library-tools.png "The tools")
+
+## Make your own play order
+
+`Sort by` > `Play order` puts your games in the order to play them in. Ropeaway comes with one, `Story climb`: it starts with the games closest to the originals and climbs through bigger stories, better looks and harder fights, with the biggest custom regions saved for last. `TOOLS` > `PLAY ORDERS` lets you make your own and pick which one the library follows.
+
+1. Pick `MAKE A PLAY ORDER`. Ropeaway asks a few questions, one at a time: do you want the best games first or saved for last, how you feel about new, made-up creatures, whether you play in phases, how hard, how long, whether to finish one region before the next, and more. Each question shows the built-in order's answer, and `NO PREFERENCE` skips it. `B` goes back a question. At the end you can type anything else you want it to know.
+2. Ropeaway writes a prompt with your answers and a line about every game in your library. `COPY THE PROMPT` (or `SEND IT TO AN AI APP` on a phone, or `SAVE IT AS A FILE` on Windows) and paste it into any AI chat you like.
+3. Copy the chat's whole answer and pick `PASTE THE ANSWER`, or save it as a `.txt` file and pick `OPEN THE ANSWER FILE`. You don't need to tidy it: Ropeaway finds the play order in the answer, and lists any game it named that isn't in your library as `NOT IN YOUR GAMES`, so you know what to get.
+4. Give it a name, then `USE IT NOW` or `SEE IT FIRST`.
+
+If you have your own Claude key, `CLAUDE KEY` lets you set it once and `ASK CLAUDE NOW` builds the order straight away, without copying anything. The key stays on your device, and the answer is a play order like any other.
+
+Each order you keep is listed under `YOUR PLAY ORDERS`. Pick one to:
+
+| Choice | What it does |
+| --- | --- |
+| `USE THIS ORDER` | The library's `Play order` sort follows it. |
+| `SEE THE ORDER` | Shows it phase by phase, with why each game sits where it does, and the games it left out. |
+| `REPLACE WITH THE CLIPBOARD`, `REPLACE WITH A FILE` | Puts a new answer in its place, keeping its name. |
+| `RENAME`, `MAKE A COPY`, `DELETE` | What they say. Deleting the order in use goes back to `Story climb`. |
+
+`Story climb` itself can't be changed, but `SAVE A COPY TO CHANGE` gives you one that can. An order is a plain text file, so you can share it with a friend and they can open it with `OPEN A FILE`.
 
 ## Quick views
 

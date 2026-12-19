@@ -66,6 +66,8 @@ void settings_view_case(char *s, bool words) {
   }
   for (char *at = strstr(s, "ropeaway"); at; at = strstr(at + 1, "ropeaway")) // the app's own name
     *at = 'R';
+  for (char *at = strstr(s, "claude"); at; at = strstr(at + 1, "claude")) // PLAY ORDERS' CLAUDE KEY, ASK CLAUDE NOW
+    *at = 'C';
 }
 
 /* ---------- a row of the pd_menu, taken apart ---------- */
