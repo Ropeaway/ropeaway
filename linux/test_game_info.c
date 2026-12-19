@@ -4,7 +4,10 @@
 #include <string.h>
 
 #include "game_info.h"
+#include "patch_naming.h"
 #include "pd_pack.h"
+#include <stdlib.h>
+#include <sys/stat.h>
 
 int main(void) {
   char p[64];
@@ -63,6 +66,47 @@ int main(void) {
   pd_pack_active = NULL;
   assert(strcmp(game_info_find("Radical Red")->synopsis, "Fixed words."));
   pd_pack_free(&pk);
+
+  // builds.toml: a build by its fingerprint, its entry by id, and NEW VERSION when the entry knows a newer one.
+  const struct game_build *b = game_build_find("32deb6855a9893d10a0bf8136c113de738b4c83a");
+  assert(b && !strcmp(b->id, "phoenix_red") && !strcmp(b->version, "2.0"));
+  assert(!game_build_find("0000000000000000000000000000000000000000") && !game_build_find("") && !game_build_find(NULL));
+  const struct game_info *pr = game_info_by_id(b->id);
+  assert(pr && !strcmp(pr->id, "phoenix_red") && !game_info_by_id("no_such_game"));
+  char newer[32];
+  assert(!patch_newer_version_of(pr, b->version, newer, sizeof newer)); // the newest
+  assert(patch_newer_version_of(pr, "1.0", newer, sizeof newer) && !strcmp(newer, pr->version));
+  assert(!patch_newer_version_of(NULL, "1.0", newer, sizeof newer));
+  // A fan game: the size of its scripts (a stub's says nothing), else its archive's; version.txt's bare version.
+  char dir[] = "/tmp/game-build-XXXXXX", path[300], fp[48], ver[32];
+  assert(mkdtemp(dir));
+  assert(!game_build_pc_fingerprint(dir, fp, sizeof fp) && !game_build_pc_file_version(dir, ver, sizeof ver));
+  snprintf(path, sizeof path, "%s/Data", dir);
+  mkdir(path, 0700);
+  snprintf(path, sizeof path, "%s/Data/Scripts.rxdata", dir);
+  FILE *f = fopen(path, "wb");
+  fputs("stub", f);
+  fclose(f);
+  snprintf(path, sizeof path, "%s/Game.rgssad", dir);
+  f = fopen(path, "wb");
+  fwrite("x", 1, 5, f);
+  fclose(f);
+  assert(game_build_pc_fingerprint(dir, fp, sizeof fp) && !strcmp(fp, "rgssad:5"));
+  snprintf(path, sizeof path, "%s/Data/Scripts.rxdata", dir);
+  f = fopen(path, "wb");
+  for (int i = 0; i < 20000; i++)
+    fputc(i & 0xFF, f);
+  fclose(f);
+  assert(game_build_pc_fingerprint(dir, fp, sizeof fp) && !strcmp(fp, "scripts:20000"));
+  snprintf(path, sizeof path, "%s/version.txt", dir);
+  f = fopen(path, "wb");
+  fputs("\xEF\xBB\xBFv6.0.0\r\n", f);
+  fclose(f);
+  assert(game_build_pc_file_version(dir, ver, sizeof ver) && !strcmp(ver, "6.0.0"));
+  f = fopen(path, "wb");
+  fputs("Thanks for playing!\n", f);
+  fclose(f);
+  assert(!game_build_pc_file_version(dir, ver, sizeof ver));
   puts("game info ok");
   return 0;
 }

@@ -181,6 +181,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names, `DEX` with `EVOLVE`, `MOVES` and `AREA`, `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) |
 | Dreams | 1.5.3 | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Crown | Beta 1 v9 | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
+| Phoenix Red | 2.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names and types, place names; no `DEX` or `GUIDE` |
 | Investigations: Turnabout at Sea | the build in circulation | `PARTY`, `BAG` (its evidence with the key items), `BATTLE` with the foe's team, place names |
 | Emerald Wally Version | the build in circulation | `PARTY`, `DEX`, `MAP`, `BAG`, `BATTLE` as Emerald has them, no `GUIDE` |
 | Spirits of the Storm | expansion 1.13.1 build | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE` and `WHERE IS`), `BATTLE` with the foe's team, place names, its names read from the game |

@@ -138,6 +138,7 @@ until each one has been tried on a real cart.
 | Pokémon Light Platinum | the build in circulation (party, bag, battle, its own names, dex, guide) |
 | Pokémon Dreams | 1.5.3 (party, bag, dex, guide, battle, place names) |
 | Pokémon Crown | Beta 1 v9 (party, bag, dex, guide, battle, place names) |
+| Pokémon Phoenix Red | 2.0 (party, bag, battle, names, types and place names read from the game) |
 | Pokémon Investigations: Turnabout at Sea | the build in circulation (party, bag, battle, place names, Pokédex, guide) |
 | Pokémon Emerald Wally Version | the build in circulation (everything Emerald has but the guide) |
 | Pokémon Spirits of the Storm | the expansion 1.13.1 build (party, bag, dex, guide, battle, names read from the game) |

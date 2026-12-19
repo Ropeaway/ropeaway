@@ -33,6 +33,7 @@ internal val DESKTOP_HACK_ROMS: Map<String, DesktopHackRom> by lazy {
         "4ce89980f030d1923be73a24a690368dd241cf51" to DesktopHackRom("team_rocket_jj", GameKind.FIRERED, "Pokémon Team Rocket: Jessie & James", guide = true, config = { PACK_CONFIGS.getValue("team_rocket_jj")().copy(partyMenu = 0x0203B0A0L) }, text = { desktopHackText_team_rocket_jj }),
         "ab4206b55f9b82c4b09e0d0bcbc684188100ed1f" to DesktopHackRom("dreams", GameKind.FIRERED, "Pokémon Dreams", guide = true, config = { PACK_CONFIGS.getValue("dreams")().copy(partyMenu = 0x0203B0A0L) }, text = { desktopHackText_dreams }),
         "fe815c5f41912f7c311dd5252d39d14f1e2a1d7e" to DesktopHackRom("crown", GameKind.FIRERED, "Pokémon Crown", guide = true, config = { PACK_CONFIGS.getValue("crown")().copy(partyMenu = 0x0203B0A0L) }, text = { desktopHackText_crown }),
+        "32deb6855a9893d10a0bf8136c113de738b4c83a" to DesktopHackRom("phoenix_red", GameKind.FIRERED, "Pokémon Phoenix Red", guide = false, config = { PACK_CONFIGS.getValue("phoenix_red")().copy(partyMenu = 0x0203B0A0L) }, text = null, romText = ROM_TEXT_PHOENIX_RED),
         "34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0" to DesktopHackRom("rhythm_v1_7_0", GameKind.FIRERED, "Pokémon Rhythm 1.7.0", guide = true, config = { PACK_CONFIGS.getValue("rhythm_v1_7_0")().copy(partyMenu = 0x0203B0A0L) }, text = { desktopHackText_rhythm_v1_7_0 }),
         "8a6940ae3fb9a27577ab24833d7c928eb4d8db87" to DesktopHackRom("tmt2", GameKind.TMT2, "Pokémon Too Many Types 2 (unverified)", guide = true, config = { PACK_CONFIGS.getValue("tmt2")().copy(partyMenu = 0x0203242CL) }, text = null),
         "1c8aafdaed6d2e0b8346b44f5e6d4df69d3fa329" to DesktopHackRom("anime_version", GameKind.FIRERED, "Pokémon Anime Version", guide = false, config = { PACK_CONFIGS.getValue("anime_version")() }, text = { desktopHackText_anime_version }),
@@ -171,6 +172,28 @@ private val ROM_TEXT_PETALBURG_DYNASTY = RomTextDesc(
     itemsBase = 0x086F9188L,
     itemCount = 1018,
     sectionsBase = 0x08D10688L,
+)
+
+private val ROM_TEXT_PHOENIX_RED = RomTextDesc(
+    expansion = false,
+    speciesBase = 0x08245EE0L,
+    speciesCount = 412,
+    movesBase = 0x08247094L,
+    moveStride = 13,
+    moveCount = 355,
+    itemsBase = 0x083DB028L,
+    itemCount = 375,
+    sectionsBase = 0x083F1CACL,
+    speciesStride = 11,
+    itemStride = 44,
+    statsBase = 0x08254784L,
+    statsStride = 28,
+    battleBase = 0x08250C04L,
+    battleStride = 12,
+    battlePowerOff = 1,
+    battleTypeOff = 2,
+    typeNamesBase = 0x08739200L,
+    typeNamesCount = 19,
 )
 
 private val ROM_TEXT_SPIRITS_OF_THE_STORM = RomTextDesc(

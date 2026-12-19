@@ -5170,6 +5170,23 @@ val NATIVE_PETALBURG_DYNASTY = NativeConfig(
     itemDescs = ItemDescTable(0x086F919CL, 0x30, -8, count = 1018),
 )
 
+// ---- gamedata/gen3/hacks/phoenix_red.toml ----
+
+// Pokémon Phoenix Red v2.0 (16 MB, BPRE, FireRed 1.0 rev 0 edited in place, sha1 32deb685…): rev 0's RAM and code (the
+// AUTO scan, pd_autoscan.c, finds the party, its count, SaveBlock2, the bag and gMain all at rev 0's addresses; 2,866 of
+// its 4,096 4 KB blocks are rev 0's bytes) and rev 0's table addresses with its own contents: 79 creatures, 65 moves and
+// one item swapped in place, their icons drawn over rev 0's, and a FAIRY type (18; its own type names at 0x08739200, the
+// old table's place overwritten). Names, types and place names come from the cart (pd_rom_text_phoenix_red). No DEX or
+// GUIDE: its trainers, wild areas and Pokédex text are its own; no one-press picks until they are checked in a battle.
+val NATIVE_PHOENIX_RED = NATIVE_FIRERED_REV0.copy(
+    pokemonStoragePtr = 0x03005010L,
+    pcStorage = PLAIN_PC_STORAGE,
+    enemyParty = NATIVE_FIRERED_REV1.enemyParty,
+    battlerPartyIndexes = NATIVE_FIRERED_REV1.battlerPartyIndexes,
+    battleStructPtr = NATIVE_FIRERED_REV1.battleStructPtr,
+    monToSwitchIntoOff = NATIVE_FIRERED_REV1.monToSwitchIntoOff,
+)
+
 // ---- gamedata/gen3/hacks/quetzal.toml ----
 
 // Pokémon Quetzal English Alpha 9 v0 - BPEE, 32 MB ("PKM QUETZAL"), TenmaRH's own
@@ -7220,6 +7237,7 @@ val PACK_CONFIGS: Map<String, () -> NativeConfig> = mapOf(
     "orange_islands" to { NATIVE_ORANGE_ISLANDS },
     "petalburg" to { NATIVE_PETALBURG },
     "petalburg_dynasty" to { NATIVE_PETALBURG_DYNASTY },
+    "phoenix_red" to { NATIVE_PHOENIX_RED },
     "port_axpd0" to { NATIVE_PORT_AXPD0 },
     "port_axpd1" to { NATIVE_PORT_AXPD1 },
     "port_axpe0" to { NATIVE_PORT_AXPE0 },

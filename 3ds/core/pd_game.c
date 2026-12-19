@@ -626,6 +626,7 @@ static const struct {
     {"8879916a227b4ddc5bdc415ef3217cbf67d9e055", &pd_rom_text_tourmaline},
     {"8d864746d3769b1f16308ada6294903184841de5", &pd_rom_text_mu_magma},
     {"a023a48a52035131064aa0d60b61970976b9dada", &pd_rom_text_gen3_evolved_v1_1_3},
+    {"32deb6855a9893d10a0bf8136c113de738b4c83a", &pd_rom_text_phoenix_red},
 };
 
 // The KNOWN_ROMS with Epsilon Emerald's packed bag (pd_snapshot.c's read_packed_bag; pd_packed_bag_gen.c's tables):
@@ -722,6 +723,8 @@ static const struct known_rom KNOWN_ROMS[] = {
      "Pokémon Team Rocket: Jessie & James", PD_GUIDE_TEAM_ROCKET_JJ},
     {"ab4206b55f9b82c4b09e0d0bcbc684188100ed1f", &PD_CONFIG_DREAMS, PD_GAME_FIRERED, "Pokémon Dreams", PD_GUIDE_DREAMS},
     {"fe815c5f41912f7c311dd5252d39d14f1e2a1d7e", &PD_CONFIG_CROWN, PD_GAME_FIRERED, "Pokémon Crown", PD_GUIDE_CROWN},
+    // Phoenix Red v2.0: FireRed rev 0 edited in place (gamedata/gen3/hacks/phoenix_red.toml), names from the cart.
+    {"32deb6855a9893d10a0bf8136c113de738b4c83a", &PD_CONFIG_PHOENIX_RED, PD_GAME_FIRERED, "Pokémon Phoenix Red", PD_GUIDE_NONE},
     // Rhythm 1.7.0: 1.6.0's tables word for word (names, types, icons and item descriptions where 1.6.0 has them).
     {"34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0", &PD_CONFIG_RHYTHM_V1_7_0, PD_GAME_FIRERED, "Pokémon Rhythm 1.7.0", PD_GUIDE_RHYTHM_V1_7_0},
     {"033d05374ae34eb84fae62c693ca8f3da23dd1bd", &PD_CONFIG_ROCKET_EDITION, PD_GAME_FIRERED, "Pokémon FireRed Rocket Edition",

@@ -68,6 +68,16 @@ const struct pd_rom_text_desc pd_rom_text_tourmaline = {
     .battlePowerOff = 2, .battleTypeOff = 4, .sectionsCount = 0xD5, .typeNamesBase = 0x08418DA8, .typeNamesCount = 19,
 };
 
+// Phoenix Red v2.0 (FireRed rev 0 edited in place): rev 0's fixed-width tables at rev 0's addresses (species names
+// 0x08245EE0, base stats 0x08254784, move names 0x08247094, battle moves 0x08250C04, items 0x083DB028, the place names'
+// pointers from section 0x58 at 0x083F1CAC) with its own swapped-in creatures and moves, and its own type names (FAIRY 18).
+const struct pd_rom_text_desc pd_rom_text_phoenix_red = {
+    .kind = PD_ROM_TEXT_MERCURY, .speciesBase = 0x08245EE0, .speciesCount = 412, .movesBase = 0x08247094, .moveStride = 13,
+    .moveCount = 355, .itemsBase = 0x083DB028, .itemCount = 375, .sectionsBase = 0x083F1CAC, .speciesStride = 11,
+    .itemStride = 44, .statsBase = 0x08254784, .statsStride = 28, .battleBase = 0x08250C04, .battleStride = 12,
+    .battlePowerOff = 1, .battleTypeOff = 2, .typeNamesBase = 0x08739200, .typeNamesCount = 19,
+};
+
 static uint32_t u32le(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t) p[3] << 24; }
 static uint16_t u16le(const uint8_t* p) { return (uint16_t) (p[0] | p[1] << 8); }
 

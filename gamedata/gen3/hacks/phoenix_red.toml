@@ -1,0 +1,16 @@
+# Gen 3 configs (hacks). The format and the commands: gamedata/README.md.
+
+# Pokémon Phoenix Red v2.0 (16 MB, BPRE, FireRed 1.0 rev 0 edited in place, sha1 32deb685…): rev 0's RAM and code (the
+# AUTO scan, pd_autoscan.c, finds the party, its count, SaveBlock2, the bag and gMain all at rev 0's addresses; 2,866 of
+# its 4,096 4 KB blocks are rev 0's bytes) and rev 0's table addresses with its own contents: 79 creatures, 65 moves and
+# one item swapped in place, their icons drawn over rev 0's, and a FAIRY type (18; its own type names at 0x08739200, the
+# old table's place overwritten). Names, types and place names come from the cart (pd_rom_text_phoenix_red). No DEX or
+# GUIDE: its trainers, wild areas and Pokédex text are its own; no one-press picks until they are checked in a battle.
+[config.phoenix_red]
+base = 'firered_rev0'
+pokemonStoragePtr = 0x03005010
+pcStorage = 'PLAIN_PC_STORAGE'
+enemyParty = { from = 'firered_rev1' }
+battlerPartyIndexes = { from = 'firered_rev1' }
+battleStructPtr = { from = 'firered_rev1' }
+monToSwitchIntoOff = { from = 'firered_rev1' }

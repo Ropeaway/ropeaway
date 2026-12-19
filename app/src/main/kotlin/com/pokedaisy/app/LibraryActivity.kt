@@ -760,7 +760,7 @@ class LibraryActivity : ComponentActivity() {
                     console = (platform ?: RomCategory.GBA).label,
                     art = ropeArt["${rom.absolutePath}#$revision"],
                     tags = listOfNotNull(
-                        RomPatchFlow.newerVersion(patched, rom, facts.label)?.let {
+                        (RomPatchFlow.newerVersion(patched, rom, facts.label) ?: GameBuilds.newerVersion(this, rom, facts.label))?.let {
                             com.pokedaisy.app.companion.ui.look.HomeTag(tr("NEW VERSION {0}", it), com.pokedaisy.app.companion.ui.look.HomeTagKind.RED)
                         },
                         statusTag(statuses[rom] ?: PlayStatus.NEW),
@@ -795,6 +795,10 @@ class LibraryActivity : ComponentActivity() {
                     info?.let { com.pokedaisy.app.companion.ui.look.RopeGameInfo.supportText(it.android) }.orEmpty(),
                     info?.region.orEmpty(),
                     info?.author?.takeIf { it.isNotEmpty() }?.let { "by $it" }.orEmpty(),
+                    // The version this file is (GameBuilds: builds.toml by its hash), and a newer one when one is out.
+                    GameBuilds.version(this, rom)?.let { v ->
+                        GameBuilds.newerVersion(this, rom, facts.label)?.let { tr("{0}, {1} is out", v, it) } ?: v
+                    }.orEmpty(),
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
                 // A 3DS game keeps one save beside it (no slots); the save editor reads X to Ultra Moon's.
                 val n3ds = com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) || rom.absolutePath in fanDirs
@@ -3893,6 +3897,7 @@ class LibraryActivity : ComponentActivity() {
             RomFolder.checkImported(this)
             val roms = listRoms()
             GameTitles.identify(this, roms)
+            GameBuilds.scan(this, roms)
             // Box art the player keeps beside the games (synced in, or picked on the desktop): no network, so every scan.
             val arted = runCatching { CoverArtSync.folderPass(roms.filter { it.isFile }, ::coverFile, prefs, ::romLabel) }.getOrDefault(false)
             // The linked folders' ROMs are dated now (as the library being set up, not NEW).
@@ -3915,12 +3920,30 @@ class LibraryActivity : ComponentActivity() {
 
     private fun romLabel(rom: File) = GameTitles.label(this, prefs, rom)
 
+    /** NEW VERSION's toast: the games with a newer version out, once for each new set (the desktop's notice). */
+    private fun tellNewVersions(roms: List<File>) {
+        val newer = (roms + fanDirs.map(::File)).distinct().mapNotNull { rom ->
+            val label = romLabel(rom)
+            GameBuilds.newerVersion(this, rom, label)?.let { "${com.pokedaisy.app.companion.ui.look.shortGameName(label)} $it" }
+        }.sorted()
+        val key = newer.joinToString("|")
+        val seen = getSharedPreferences("game-builds", android.content.Context.MODE_PRIVATE)
+        if (newer.isEmpty() || seen.getString("told", null) == key) return
+        seen.edit().putString("told", key).apply()
+        val shown = newer.take(3).joinToString(", ") + if (newer.size > 3) tr(" and {0} more", newer.size - 3) else ""
+        Toast.makeText(this, tr("New version out: {0}", shown), Toast.LENGTH_LONG).show()
+    }
+
     /** Names the library's games ([GameTitles]: hashes new ROMs) off the UI thread,
      * redrawing once any name changed. The folder scan does the same for what it finds. */
     private fun identifyGames() {
         Thread({
             val roms = listRoms() + RomFolder.hiddenRoms(this, prefs)
-            if (GameTitles.identify(this, roms)) runOnUiThread { bump() }
+            val named = GameTitles.identify(this, roms)
+            // Which build each ROM is (its version on the card, NEW VERSION): hashed once, kept by size and time.
+            val built = GameBuilds.scan(this, roms)
+            if (named || built) runOnUiThread { bump() }
+            runOnUiThread { tellNewVersions(roms) }
         }, "pokedaisy-game-titles").apply { isDaemon = true; start() }
     }
 

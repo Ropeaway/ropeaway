@@ -1,7 +1,11 @@
 /* GPL-3.0, see ../NOTICE. Game info (game_info.h). */
 #include "game_info.h"
 
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "game_info_gen.h"
 #include "pd_pack.h"
@@ -117,4 +121,80 @@ int game_info_play_rank(const struct game_info *gi) {
     if (!strcmp(GAME_PLAY_ORDER[i], gi->id))
       return i;
   return -1;
+}
+
+const struct game_info *game_info_by_id(const char *id) {
+  for (int i = 0; id && i < GAME_INFO_COUNT; i++)
+    if (!strcmp(GAME_INFO[i].id, id)) {
+      // Through its first name, so a DATA PACK's entry (a newer version, say) wins as it does for the card.
+      const struct game_info *gi = game_info_find(GAME_INFO[i].names[0]);
+      return gi && !strcmp(gi->id, id) ? gi : &GAME_INFO[i];
+    }
+  return NULL;
+}
+
+static int build_cmp(const void *key, const void *b) {
+  return strcmp((const char *)key, ((const struct game_build *)b)->fingerprint);
+}
+
+const struct game_build *game_build_find(const char *fingerprint) {
+  if (!fingerprint || !*fingerprint || !GAME_BUILDS_COUNT)
+    return NULL;
+  return bsearch(fingerprint, GAME_BUILDS, (size_t)GAME_BUILDS_COUNT, sizeof GAME_BUILDS[0], build_cmp);
+}
+
+static long long file_size(const char *dir, const char *name) {
+  char p[1200];
+  struct stat st;
+  snprintf(p, sizeof p, "%s/%s", dir, name);
+  return !stat(p, &st) && S_ISREG(st.st_mode) ? (long long)st.st_size : -1;
+}
+
+bool game_build_pc_fingerprint(const char *dir, char *out, size_t size) {
+  if (!dir || !out || !size)
+    return false;
+  *out = 0;
+  // A few games keep a stub Scripts.rxdata that loads scripts from a folder: its size says nothing about the build.
+  long long n = file_size(dir, "Data/Scripts.rxdata");
+  if (n >= 10240) {
+    snprintf(out, size, "scripts:%lld", n);
+    return true;
+  }
+  static const char *const archives[] = {"Game.rgssad", "Game.rgss2a", "Game.rgss3a"};
+  for (size_t i = 0; i < sizeof archives / sizeof archives[0]; i++)
+    if ((n = file_size(dir, archives[i])) > 0) {
+      snprintf(out, size, "rgssad:%lld", n);
+      return true;
+    }
+  return false;
+}
+
+bool game_build_pc_file_version(const char *dir, char *out, size_t size) {
+  if (!dir || !out || !size)
+    return false;
+  *out = 0;
+  char p[1200], line[64] = "";
+  snprintf(p, sizeof p, "%s/version.txt", dir);
+  FILE *f = fopen(p, "r");
+  if (!f)
+    return false;
+  bool got = fgets(line, sizeof line, f) != NULL;
+  fclose(f);
+  if (!got)
+    return false;
+  char *s = line;
+  if ((unsigned char)s[0] == 0xEF && (unsigned char)s[1] == 0xBB && (unsigned char)s[2] == 0xBF)
+    s += 3; // a BOM
+  s[strcspn(s, "\r\n")] = 0;
+  if (*s == 'v' || *s == 'V')
+    s++;
+  // Only a bare version ("6.0.0", "1.2"): digits and dots, a digit first and last.
+  size_t len = strlen(s);
+  if (!len || len >= size || !isdigit((unsigned char)s[0]) || !isdigit((unsigned char)s[len - 1]))
+    return false;
+  for (size_t i = 0; i < len; i++)
+    if (!isdigit((unsigned char)s[i]) && s[i] != '.')
+      return false;
+  memcpy(out, s, len + 1);
+  return true;
 }
