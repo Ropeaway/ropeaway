@@ -95,6 +95,7 @@
 #include "wing_toast.h"
 #include "safety_net.h"
 #include "autosave.h"
+#include "play_status.h"
 #include "autosave_card.h"
 #include "power_profile.h"
 #include "shader.h"
@@ -9042,9 +9043,89 @@ static void pc_autosave_start(const char *path, int maxFrames, const char *shot)
 }
 static void run_game_in(const char *path, int maxFrames, const char *shot);
 /* A Game Boy or GBA game, then SECOND SCREEN's window put away with it. */
+/* PLAY STATUS (play_status.h): the run's real play, from the buttons (an event watch, so every console's loop counts
+ * alike), the POKEDEX's caught count and whether the Hall of Fame was entered while playing; put into the game's
+ * status when the run ends. */
+static struct play_clock playClock;
+static int playCaught = -1;
+static int playChampion = -1; // in the Hall of Fame when the run first read it (-1 not read yet)
+static bool playHallOfFame;   // entered it during this run
+static int SDLCALL play_input_watch(void *user, SDL_Event *e) {
+  (void)user;
+  switch (e->type) {
+  case SDL_KEYDOWN:
+  case SDL_CONTROLLERBUTTONDOWN:
+  case SDL_JOYBUTTONDOWN:
+  case SDL_MOUSEBUTTONDOWN:
+  case SDL_FINGERDOWN:
+    play_clock_input(&playClock, SDL_GetTicks());
+    break;
+  case SDL_CONTROLLERAXISMOTION:
+    if (e->caxis.value > 16000 || e->caxis.value < -16000)
+      play_clock_input(&playClock, SDL_GetTicks());
+    break;
+  default:
+    break;
+  }
+  return 0;
+}
+/* What the companion read this turn: the POKEDEX's caught count (-1 not known) and the Hall of Fame. */
+static void play_seen(int caught, bool champion) {
+  if (caught >= 0)
+    playCaught = caught;
+  if (playChampion < 0)
+    playChampion = champion;
+  else if (champion && !playChampion)
+    playHallOfFame = true;
+}
+static void play_run_begin(void) {
+  static bool watching;
+  if (!watching) {
+    SDL_AddEventWatch(play_input_watch, NULL);
+    watching = true;
+  }
+  memset(&playClock, 0, sizeof playClock);
+  playCaught = playChampion = -1;
+  playHallOfFame = false;
+}
+/* The run's end: its minutes (a PC fan game's window is its own, so the time it was open), CAUGHT and the Hall of
+ * Fame into the game's status; a move it made by itself said in a notice. A headless check writes nothing unless
+ * POCKET_PLAY_STATUS is set (POCKET_PLAY_MINUTES adds minutes, POCKET_PLAY_HOF=1 enters the Hall of Fame). */
+static void play_run_end(const char *path, uint32_t startedAt, int maxFrames) {
+  if (maxFrames && !getenv("POCKET_PLAY_STATUS"))
+    return;
+  uint32_t now = SDL_GetTicks();
+  int minutes;
+  if (pc_game_path(path))
+    minutes = (int)((now - startedAt) / 60000u);
+  else {
+    play_clock_end(&playClock, now);
+    minutes = play_clock_minutes(&playClock);
+  }
+  if (getenv("POCKET_PLAY_MINUTES"))
+    minutes += atoi(getenv("POCKET_PLAY_MINUTES"));
+  if (getenv("POCKET_PLAY_HOF"))
+    playHallOfFame = true;
+  if (minutes <= 0 && playCaught < 0 && !playHallOfFame)
+    return;
+  struct play_record r;
+  play_status_read(root, path, &r);
+  int to = play_status_auto(&r, minutes, playCaught, playHallOfFame, (long long)time(NULL));
+  if (!play_status_write(root, path, &r))
+    fprintf(stderr, "play status: not written\n");
+  if (to >= 0) {
+    char line[160];
+    snprintf(line, sizeof line, "%s now: STATUS in the game's options changes it", PLAY_STATUS_NAMES[to]);
+    notice(line);
+    fprintf(stderr, "play status: %s\n", PLAY_STATUS_WORDS[to]);
+  }
+}
 static void run_game(const char *path, int maxFrames, const char *shot) {
+  play_run_begin();
+  uint32_t startedAt = SDL_GetTicks();
   run_game_in(path, maxFrames, shot);
   second_close();
+  play_run_end(path, startedAt, maxFrames);
 }
 static void run_game_in(const char *path, int maxFrames, const char *shot) {
   layout_end(); // the last game's levels (layout_begin starts this one's)
@@ -11326,6 +11407,12 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     companionWas = companion;
     rumbleOn = settings.rumble;
     rumble_events(&snap, (fieldFlags & PK_FIELD_BATTLE) != 0);
+    // PLAY STATUS: the POKEDEX's caught count and the Hall of Fame, once a second.
+    if (frames % 60 == 0 && snap.valid && snap.partyCount > 0) {
+      struct pd_card_info card;
+      if (pd_card_info(&game, &snap, &card))
+        play_seen(card.dexCaught, card.hofDebut != 0);
+    }
     // AUTOSAVE: a state after each big moment, once back on the field (autosave.h); the save's summary when it saves.
     if (host.hasAutosave && !autosaveAsk && frames % 15 == 0) {
       if (saveStatus.syncs != autosaveSyncs) {
@@ -22353,8 +22440,31 @@ static void fulldex_player_menu(const char *path, const char *name) {
     return;
   }
 }
+/* STATUS: the six to pick from, the game's own first in focus; true when it changed (and was saved). */
+static bool library_status_pick(const char *path, const char *name, struct play_record *r) {
+  char text[PLAY_STATUSES][64];
+  const char *rows[PLAY_STATUSES];
+  for (int i = 0; i < PLAY_STATUSES; i++) {
+    snprintf(text[i], sizeof text[i], "%s\t%s", PLAY_STATUS_NAMES[i], i == r->status ? "SET NOW" : PLAY_STATUS_HINTS[i]);
+    rows[i] = text[i];
+  }
+  char title[300];
+  snprintf(title, sizeof title, "Status: %s", name);
+  int pick = menu_pick(title, rows, PLAY_STATUSES, r->status);
+  if (pick < 0 || pick == r->status)
+    return false;
+  play_status_set(r, pick, (long long)time(NULL), true);
+  if (!play_status_write(root, path, r)) {
+    notice("Couldn't save the status");
+    return false;
+  }
+  char line[96];
+  snprintf(line, sizeof line, "Status: %s", PLAY_STATUS_NAMES[pick]);
+  notice(line);
+  return true;
+}
 static int library_options(struct library *l, int g, bool *reload, bool *finding) {
-  enum { OPT_PLAY, OPT_INFO, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
+  enum { OPT_PLAY, OPT_INFO, OPT_STATUS, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
          OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS, OPT_BUTTONS, OPT_SLOTS, OPT_PLAYER, OPT_IMPORT };
   (void)finding; // CHOOSE BOX ART no longer starts a search of its own
   const char *label = l->games.labels[g];
@@ -22401,6 +22511,12 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   } while (0)
   OPT(OPT_PLAY, "PLAY");
   OPT(OPT_INFO, "INFO\tITS FILE, FOLDER, COPIES");
+  struct play_record status; // STATUS: where you are with it (play_status.h)
+  play_status_read(root, l->games.paths[g], &status);
+  char statusRow[96];
+  snprintf(statusRow, sizeof statusRow, "%sSTATUS\t%s", menu_new(PD_NEW_PLAY_STATUS) ? PD_MENU_NEW : "",
+           PLAY_STATUS_NAMES[status.status]);
+  OPT(OPT_STATUS, statusRow);
   if (!hiddenNow)
     OPT(OPT_FAVORITE, starred ? "UNFAVORITE\tIN FAVORITES" : "FAVORITE\tADD TO FAVORITES");
   OPT(OPT_ART, "CHOOSE BOX ART");
@@ -22516,6 +22632,10 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
       *reload = true;
     } else
       notice("Couldn't save the hidden list");
+    break;
+  case OPT_STATUS:
+    if (library_status_pick(l->games.paths[g], l->games.names[g], &status))
+      *reload = true;
     break;
   case OPT_FAVORITE:
     if (library_stamp(root, "favorites.txt", label, starred ? 0 : (long long)time(NULL))) {
@@ -22750,6 +22870,7 @@ static void home_build(struct home_state *h, struct library *l) {
     snprintf(ini, sizeof ini, "%s/patched.ini", root);
     patched_load(&patched, ini);
   }
+  struct play_cache statuses = {0};
   for (int i = 0; i < l->count; i++) {
     struct home_game *g = &h->games[i];
     int sys = l->art[i].system >= 0 && l->art[i].system < BOXART_SYSTEMS ? l->art[i].system : 0;
@@ -22762,6 +22883,14 @@ static void home_build(struct home_state *h, struct library *l) {
     int t = 0;
     g->tags[t] = l->items[i].hack ? "Romhack" : sys == BOXART_PC ? "Fan game" : "Original";
     g->tagKinds[t++] = l->items[i].hack || sys == BOXART_PC ? HOME_TAG_PURPLE : HOME_TAG_TAN;
+    // PLAY STATUS (play_status.h): every one but NEW, set or moved by itself.
+    struct play_record ps;
+    play_cache_get(&statuses, root, l->games.paths[i], &ps);
+    if (ps.status != PLAY_NEW) {
+      static const int KIND[PLAY_STATUSES] = {HOME_TAG_PLAIN, HOME_TAG_TAN, HOME_TAG_GREEN, HOME_TAG_PLAIN,
+                                              HOME_TAG_PURPLE, HOME_TAG_PLAIN};
+      g->tags[t] = PLAY_STATUS_TITLES[ps.status], g->tagKinds[t++] = KIND[ps.status];
+    }
     // NEW VERSION: a game PATCH A ROM made (DATA/patched.ini) that GAME INFO knows a newer version of.
     const struct patched_entry *pe = patched_find(&patched, file_leaf(l->games.paths[i]));
     char newer[32];
@@ -22790,6 +22919,7 @@ static void home_build(struct home_state *h, struct library *l) {
       g->tags[t] = gi->tags[0], g->tagKinds[t++] = HOME_TAG_PLAIN;
   }
   patched_free(&patched);
+  play_cache_free(&statuses);
   // KEEP PLAYING: every game played, the last first.
   struct library_stamps played;
   library_stamps_load(&played, root, "played.txt");

@@ -627,6 +627,46 @@ class PokeDaisyActivity : Activity() {
         )
     }
 
+    /** PLAY STATUS ([PlayStatus]): the run's real play from the presses (keys, the sticks, touches), the POKEDEX's
+     * caught count and whether the Hall of Fame was entered while playing; put into the game's status at each pause. */
+    private val playClock = PlayStatus.Clock()
+    @Volatile private var playCaught = -1
+    @Volatile private var playChampion = -1 // in the Hall of Fame when first read (-1 not read yet)
+    @Volatile private var playHallOfFame = false
+
+    private fun playPress() = playClock.input(android.os.SystemClock.elapsedRealtime())
+
+    /** Each sample (emu thread): what the trainer card says. */
+    private fun playSample(snap: com.pokedaisy.app.companion.data.SnapshotView) {
+        if (!snap.connected || snap.unsupported || snap.party.isEmpty()) return
+        val card = snap.trainerCard ?: return
+        if (card.dexCaught >= 0) playCaught = card.dexCaught
+        val champion = if (card.hofDebut != 0) 1 else 0
+        if (playChampion < 0) playChampion = champion
+        else if (champion == 1 && playChampion == 0) { playHallOfFame = true; playChampion = 1 }
+    }
+
+    /** The pause: the minutes played since the last one, the caught count and the Hall of Fame into the game's status
+     * (off the UI thread); a move it made by itself said in a toast. */
+    private fun keepPlayStatus() {
+        val game = rom ?: return
+        playClock.stop(android.os.SystemClock.elapsedRealtime())
+        val minutes = playClock.takeMinutes()
+        val hallOfFame = playHallOfFame
+        playHallOfFame = false
+        val caught = playCaught
+        if (minutes <= 0 && caught < 0 && !hallOfFame) return
+        val files = filesDir
+        kotlin.concurrent.thread(name = "ropeaway-play-status") {
+            val now = System.currentTimeMillis() / 1000
+            val (r, to) = PlayStatus.auto(PlayStatus.read(files, game), minutes, caught, hallOfFame, now)
+            if (!PlayStatus.write(files, game, r)) Log.w("pokedaisy", "play status: not written")
+            if (to >= 0) runOnUiThread {
+                Toast.makeText(this, tr("{0} now: STATUS in the game's menu changes it", tr(PlayStatus.NAMES[to])), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     /**
      * AUTOSAVE, after each sample (emu thread): the save's own summary a moment after the game writes it (and once on
      * the field after a boot straight from the save), then the watch ([Autosave.check]); a moment it names keeps the
@@ -3241,6 +3281,8 @@ class PokeDaisyActivity : Activity() {
                 safetyNetSample(this, snap)
                 // AUTOSAVE: a state after each big moment, once back on the field; the save's summary when it saves.
                 runCatching { autosaveSample(this, snap) }.onFailure { Log.w("pokedaisy", "autosave failed", it) }
+                // PLAY STATUS: the POKEDEX's caught count and the Hall of Fame, for the game's status at the pause.
+                playSample(snap)
                 // SPOILERS: what the companion read counts as seen in this game.
                 com.pokedaisy.app.companion.Spoilers.onSample(snap)
                 // NUZLOCKE: the run follows every sample; its notices go on the game screen.
@@ -3454,6 +3496,8 @@ class PokeDaisyActivity : Activity() {
                     coopStop()
                     stopEngineWithResume()
                 }
+                keepPlayStatus() // the last game's minutes are its own
+                playCaught = -1; playChampion = -1; playHallOfFame = false
                 rom = next
                 telemetry.reset()
                 loadRom(next)
@@ -3988,6 +4032,7 @@ class PokeDaisyActivity : Activity() {
         tipsResumed = false
         com.pokedaisy.app.companion.FeatureTips.scheduler?.save()
         noteLastPlayed()
+        keepPlayStatus()
         // Android's pause around moving this activity to the other screen (moveToDisplay): the game runs on.
         val moving = movingSince != 0L && android.os.SystemClock.uptimeMillis() - movingSince < MOVE_PAUSE_MS
         movingSince = 0L
@@ -5866,6 +5911,7 @@ class PokeDaisyActivity : Activity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         noteKeyDelay(event)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) playPress()
         // The companion's rebind waiting for keys: they're its alone - not the game's, the hotkeys' or BACK's.
         if (keyCapture.onKey(event)) return true
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) {
@@ -6261,7 +6307,15 @@ class PokeDaisyActivity : Activity() {
 
     // A controller's stick / D-pad / triggers, before the views: with the companion in this
     // window (side panel, phone upright) a focused ComposeView would see them first.
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) playPress() // the touch controls, and the game's own taps
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) &&
+            maxOf(kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_X)), kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_Y))) > 0.5f
+        ) playPress()
         if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) && keyCapture.onTriggers(
                 maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
                 maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS), event.getAxisValue(MotionEvent.AXIS_THROTTLE)),

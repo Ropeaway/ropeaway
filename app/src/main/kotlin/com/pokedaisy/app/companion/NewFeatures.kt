@@ -359,6 +359,9 @@ object NewFeatures {
      * is picked, their ON TV picks from AUTO's TV column. The tag sits on ASPECT, DS LAYOUT and 3DS LAYOUT (the
      * desktop's PD_NEW_AUTO_SCREENS, "autoscreens"). */
     const val AUTO_SCREENS = "autoscreens"
+    /** Library game menu > STATUS: NEW, UP NEXT, PLAYING, ON HOLD, DONE, DROPPED, two of them moving by themselves
+     * ([com.pokedaisy.app.PlayStatus]; the desktop's PD_NEW_PLAY_STATUS, "playstatus"). */
+    const val PLAY_STATUS = "playstatus"
 
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -422,6 +425,7 @@ object NewFeatures {
         N3DS_COMPANION,
         AUTO_LAYOUT,
         AUTO_SCREENS,
+        PLAY_STATUS,
     )
 
     private const val DAYS = 7

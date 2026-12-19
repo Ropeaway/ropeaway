@@ -559,6 +559,8 @@ Press `X`, right click or hold a finger on a game for its options:
   which is which. Pick one and choose `KEEP THIS ONE` to
   hide every other copy, `HIDE THIS ONE`, or `INCLUDE THIS ONE` for a copy
   that is hidden.
+- **`STATUS`** says where you are with the game: `NEW`, `UP NEXT`, `PLAYING`,
+  `ON HOLD`, `DONE` or `DROPPED` (see [Play status](#play-status)).
 - **`FAVORITE`** adds the game to the `FAVORITES` tab (`UNFAVORITE` takes it
   out again).
 - **`HIDE`** keeps the game out of the list (see above); on a hidden game it
@@ -598,6 +600,19 @@ Press `X`, right click or hold a finger on a game for its options:
   another's: see "Trading between saves" below.
 - **`LINK PLAY`** (GBA games) runs this game with up to three others, joined
   as if by a link cable: see "Link play" below.
+
+### Play status
+
+Each game has a play status: `NEW`, `UP NEXT`, `PLAYING`, `ON HOLD`, `DONE` or `DROPPED`. Every game starts as `NEW`. Press `X` on a game and pick `STATUS` to change it. Home's cards show every status but `NEW` as a tag.
+
+Two changes happen by themselves:
+
+- A game that is `NEW`, `UP NEXT` or `ON HOLD` becomes `PLAYING` after an hour of real play since its status was set, with at least 3 Pokémon caught where the companion reads the Pokédex. Only time with a button pressed in the last two minutes counts, so a game left idle on its title or menu stops counting. A PC fan game plays in its own window, so the time it was open counts.
+- A game becomes `DONE` when you enter the Hall of Fame while playing it, unless you set it to `DROPPED`.
+
+`DONE` and `DROPPED` never change by themselves. Picking a status yourself starts its hour again.
+
+The status is kept in a small file, `ropeaway-status.txt`, in the folder that holds the game (for a fan game, the folder that holds its folder). When that folder is synced between devices, for example with Syncthing, the status follows the game to every device that opens it, Windows, Linux and Android alike. If two devices change it at once, the newest change wins. Ropeaway also keeps a copy in `DATA\play-status.txt`, so a folder you can't write to still works on that device.
 
 ## Games in other folders
 
