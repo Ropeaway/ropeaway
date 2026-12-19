@@ -901,10 +901,14 @@ private fun ListDetail(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeA
     LookCard(t, modifier) {
         // The buttons are pinned along the card's foot and what's above them scrolls: on a short screen (16:9, the
         // controls row taking a line) the card used to cut the buttons off below its edge.
+        // The cover shrinks first, so the saves fit whole above the buttons and nothing needs scrolling on most screens.
         Column(Modifier.fillMaxSize().padding(t.em * 1.1f)) {
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        val room = maxHeight - (if (hero.slots != null) t.em * 7.2f else t.em * 0.5f)
+        val coverW = (room * COVER_ASPECT).coerceIn(t.em * 4.5f, t.em * 8f)
+        Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
             Row {
-                Cover(t, g, Modifier.width(t.em * 8f))
+                Cover(t, g, Modifier.width(coverW))
                 Spacer(Modifier.width(t.em * 1f))
                 Column(Modifier.weight(1f)) {
                     LookText(t, hero.meta, 0.78f, color = c.muted, maxLines = 2)
@@ -928,6 +932,7 @@ private fun ListDetail(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeA
                 Spacer(Modifier.height(t.em * 0.3f))
                 SlotCards(t, it, actions)
             }
+        }
         }
             Spacer(Modifier.height(t.em * 0.8f))
             PlayBar(t, hero, actions)
