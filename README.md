@@ -628,6 +628,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   list and numbers, seen and caught from the save, each page's entry, stats and abilities read from the cart (no
   `EVOLVE`, `MOVES` or `AREA` yet). Its pages show what the game's own POKéDEX shows, which still carries some of
   Ruby's entry texts.
+- **Light Platinum names its places as the game does**: the place name shown over the game and in the companion was Ruby's (it said OLDALE TOWN in a new city); the 86 names of its own region are now read from the cart's own table (both apps).
 - **Heart and Soul Legends M9.17f** (both apps): the newer build is read (its party, bag and place names, its 176 new
   species named), with a `DEX` (its JOHTO list and the National one to No. 1080, seen and caught from the save) and a
   `GUIDE` (`HERE` with wild creatures, items and gifts, and `WHERE IS`), all read from the cart. No `NEXT BOSS` yet.

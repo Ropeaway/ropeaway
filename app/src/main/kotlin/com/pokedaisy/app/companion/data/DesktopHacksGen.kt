@@ -252,6 +252,7 @@ private val desktopHackText_light_platinum: HackText by lazy {
         moves = moveData + hackTextLightPlatinum.moves,
         items = itemNames + hackTextLightPlatinum.items,
         mapSecs = emptyMap(),
+        sections = sectionTable(mapSecDataEmerald, hackTextLightPlatinum.mapSecs),
     )
 }
 
