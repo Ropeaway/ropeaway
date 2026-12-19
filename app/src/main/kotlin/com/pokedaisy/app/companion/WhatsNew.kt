@@ -1558,6 +1558,7 @@ object WhatsNew {
                     "Newer builds: Fire Ash 3.7.1, Generation 3 Evolved 1.1.7, Monomyth 1.2, Petalburg Dynasty 1.14.2 and Wishes of Tomorrow 1.3.2 are known.",
                     "Phoenix Red: supported, with five more games' info, and every game shows its version and NEW VERSION when a newer one is out.",
                     "Play status: mark each game NEW, UP NEXT, PLAYING, ON HOLD, DONE or DROPPED; playing and the Hall of Fame move it for you.",
+                    "Filter: its own card on Home, by play status, Fakemon, built on, release, console, type, region and more.",
                 ),
             ),
             Section(
