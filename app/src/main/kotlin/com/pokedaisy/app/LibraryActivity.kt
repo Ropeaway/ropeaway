@@ -189,6 +189,38 @@ class LibraryActivity : ComponentActivity() {
         uri?.let { patcher.start(it) }
     }
 
+    /** TOOLS > PLAY ORDERS ([PlayOrdersFlow]): its picked file's text read here. Internal for ui-preview. */
+    internal val playOrders: PlayOrdersFlow by lazy {
+        PlayOrdersFlow(this, { playOrderGames() }, { pickPlayOrder.launch(arrayOf("text/*", "application/octet-stream", "*/*")) },
+            { text -> sharePlayOrderPrompt(text) }) { revision++ }
+    }
+
+    /** Hands MAKE A PLAY ORDER's prompt to any app that takes text (an AI chat app, notes, mail). */
+    private fun sharePlayOrderPrompt(text: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        runCatching { startActivity(Intent.createChooser(send, tr("Send the prompt to an AI chat"))) }
+    }
+    private val pickPlayOrder = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val text = runCatching {
+            contentResolver.openInputStream(uri)?.use { it.readBytes().takeIf { b -> b.size <= 2 shl 20 }?.toString(Charsets.UTF_8) }
+        }.getOrNull()
+        if (text == null) Toast.makeText(this, tr("Couldn't read that file"), Toast.LENGTH_LONG).show()
+        playOrders.fileRead(text)
+    }
+
+    /** The library's games as MAKE A PLAY ORDER's prompt lists them, each with the plain names it goes by. */
+    private fun playOrderGames(): List<Pair<PlayOrders.Listed, List<String>>> = listRoms().map { rom ->
+        val label = romLabel(rom)
+        val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(label)
+        val system = when (platformOf(rom)) {
+            RomCategory.GB -> "GB"; RomCategory.GBC -> "GBC"; RomCategory.NDS -> "DS"; RomCategory.N3DS -> "3DS"
+            RomCategory.PC -> "PC"; else -> "GBA"
+        }
+        val kind = when { system == "PC" -> "fan game"; GameTitles.category(this, rom) == RomCategory.HACK -> "romhack"; else -> "" }
+        PlayOrders.listed(label, system, kind, info) to PlayOrders.keys(label, info)
+    }
+
     /** LOAD SAVE: the save file picked for a game, waiting on its confirm (internal for ui-preview). */
     internal class PendingSaveLoad(val rom: File, val bytes: ByteArray, val fileName: String, val fixed: List<String> = emptyList())
     /** IMPORT SAVES: the saves other emulators made, each matched to a game and judged ([SaveImport]); [rom] null for
@@ -547,6 +579,9 @@ class LibraryActivity : ComponentActivity() {
         return listOf(
             com.pokedaisy.app.companion.ui.LibraryTool("PATCH", "PATCH A ROM", "Turn a .bps, .ups, .ips or .xdelta patch into a game", nf.badge(nf.ROM_PATCH) ?: nf.badge(nf.XDELTA_PACKED)) {
                 pickPatch.launch(arrayOf("*/*"))
+            },
+            com.pokedaisy.app.companion.ui.LibraryTool("ORDER", "PLAY ORDERS", "Make your own play order with any AI chat", nf.badge(nf.PLAY_ORDERS)) {
+                playOrders.open()
             },
             com.pokedaisy.app.companion.ui.LibraryTool("IMPORT", "IMPORT SAVES", "Bring in saves from other emulators", nf.badge(nf.SAVE_IMPORT)) {
                 showImport(null)
@@ -1066,7 +1101,7 @@ class LibraryActivity : ComponentActivity() {
             name = com.pokedaisy.app.companion.ui.look.shortGameName(facts.label),
             platform = platform, played = played, added = RomAdded.addedAt(this, rom) ?: 0L,
             difficulty = difficulty,
-            playRank = info?.id?.let { com.pokedaisy.app.companion.ui.look.GAME_PLAY_ORDER.indexOf(it) } ?: -1,
+            playRank = PlayOrders.rank(playOrders.store.current(), PlayOrders.keys(facts.label, info)),
             type = type, region = info?.region.orEmpty(),
             tags = LibraryArrange.featuresOf(info?.tags.orEmpty()),
             creatures = info?.creatures, base = info?.base, release = info?.status,
@@ -1404,6 +1439,8 @@ class LibraryActivity : ComponentActivity() {
                         rescanRomsFolder()
                     },
                 ) }
+
+            playOrders.Draw(m, small)
 
             PatchWindow(
                 patcher, m, small,

@@ -327,7 +327,34 @@ internal object ToolIcons {
         mapOf('k' to OUTLINE, 'g' to Color(0xFF3FA34D), 's' to Color(0xFFA8A8B8), 'w' to WHITE, 'l' to Color(0xFFC0C0D0)),
     )
 
+    /** PLAY ORDERS: a white list with three numbered marks, green, blue and red, first to last. */
+    private val playOrders = TabIcons.TabIcon(
+        listOf(
+            "kkkkkkkkkkkkkkkk",
+            "kwwwwwwwwwwwwwwk",
+            "kwggwwwwwwwwwwwk",
+            "kwggwlllllllllwk",
+            "kwwwwwwwwwwwwwwk",
+            "kwwwwwwwwwwwwwwk",
+            "kwbbwwwwwwwwwwwk",
+            "kwbbwllllllllwwk",
+            "kwwwwwwwwwwwwwwk",
+            "kwwwwwwwwwwwwwwk",
+            "kwrrwwwwwwwwwwwk",
+            "kwrrwlllllllwwwk",
+            "kwwwwwwwwwwwwwwk",
+            "kwwwwwwwwwwwwwwk",
+            "kwwwwwwwwwwwwwwk",
+            "kkkkkkkkkkkkkkkk",
+        ),
+        mapOf(
+            'k' to OUTLINE, 'w' to WHITE, 'l' to Color(0xFFA8A8B8), 'g' to Color(0xFF3FA34D), 'b' to Color(0xFF3878E0),
+            'r' to Color(0xFFE04848),
+        ),
+    )
+
     fun of(id: String): TabIcons.TabIcon? = when (id) {
+        "ORDER" -> playOrders
         "IMPORT" -> importSaves
         "PATCH" -> patch
         "LINK" -> link

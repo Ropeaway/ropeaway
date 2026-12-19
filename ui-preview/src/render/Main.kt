@@ -2981,6 +2981,28 @@ fun main(args: Array<String>) {
                 saveLoad = LibraryActivity.PendingSaveLoad(File(ctx.filesDir, "roms/firered-hack.gba"), ByteArray(131072), "FireRed - Hall of Fame.sav")
             }
         }),
+        // PLAY ORDERS (TOOLS): the list, a question, the prompt's page and an order seen game by game.
+        Shot("library-play-orders", tw, th, td, activity {
+            LibraryActivity().apply { playOrders.show(com.pokedaisy.app.PlayOrdersFlow.Step.Home) }
+        }),
+        Shot("library-play-order-question", tw, th, td, activity {
+            LibraryActivity().apply { playOrders.show(com.pokedaisy.app.PlayOrdersFlow.Step.Question(4)) }
+        }),
+        Shot("library-play-order-prompt", tw, th, td, activity {
+            LibraryActivity().apply { playOrders.show(com.pokedaisy.app.PlayOrdersFlow.Step.Prompt, "prompt") }
+        }),
+        Shot("library-play-order-see", tw, th, td, activity {
+            LibraryActivity().apply {
+                playOrders.show(com.pokedaisy.app.PlayOrdersFlow.Step.See(com.pokedaisy.app.PlayOrders.parse(
+                    "ROPEAWAY PLAY ORDER\nNAME: Cozy first\nABOUT: Gentle, short adventures first.\nPHASE: Warm up | Short and easy\n" +
+                        "1. Light Platinum | A classic-feeling start\n2. Glazed | More regions, still easy\nPHASE: Big adventures | Longer stories\n" +
+                        "3. Super Emerald | Hoenn and beyond\n4. Clover | Worth getting\n5. Unbound | The best saved for last\nSKIP: Crown | Only two gyms so far\nEND\n"),
+                    com.pokedaisy.app.PlayOrdersFlow.Step.Home))
+            }
+        }),
+        Shot("library-play-order-question-phone", 1080, 2400, 2.625f, activity {
+            LibraryActivity().apply { playOrders.show(com.pokedaisy.app.PlayOrdersFlow.Step.Question(0)) }
+        }),
         // IMPORT SAVES (TOOLS): other emulators' saves, each beside its game, and one's confirm.
         Shot("library-import-saves", tw, th, td, activity {
             LibraryActivity().apply { importPick = LibraryActivity.ImportPick(null, fakeImports()) }

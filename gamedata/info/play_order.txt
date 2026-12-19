@@ -1,20 +1,28 @@
-# The play order HOME's SORT BY Play order follows: one game info id a line (gamedata/info/games.toml), first to
-# last. Story and new-region games climb in graphics, story and quality of life, so nothing later feels like a step
-# back. Games not listed sort after these, by name. scripts/gen_game_info.py writes it into both apps.
+# The built-in play order (PLAY ORDERS' BUILT-IN ORDER, and HOME's SORT BY Play order until the player picks another),
+# in the play order file format (linux/play_order.h): one game info id a line (gamedata/info/games.toml), first to
+# last, in phases. Story and new-region games climb in graphics, story and quality of life, so nothing later feels
+# like a step back. Where a region has several close-to-original upgrades, only the recommended one is in it.
+# Unfinished games (betas, demos, episodic) and retellings of a story another game here tells are left out, and so
+# are official games and difficulty hacks (replays, played alongside). scripts/gen_game_info.py builds it into both
+# apps.
+ROPEAWAY PLAY ORDER
+NAME: Story climb
+ABOUT: Story and new-region games from the oldest engines to the best stories, so nothing later feels like a step back.
 
+PHASE: Retro foundations | Oldest engines and simplest comforts first.
 light_platinum
 glazed
 firered_rocket
 ruby_destiny
-adventure_red
 riverteal
 awakening
 anime_version
-ash_gray
-orange_islands
+super_emerald
 eon_guardians
+aesthetic_red
 crystal_advance_redux
-phoenix_rising
+
+PHASE: Classic custom regions | Older engines with stronger stories and the first modern comforts.
 emerald_wally
 clover
 saiph
@@ -28,11 +36,14 @@ gs_chronicles
 rocket_jessie_james
 floral_tempus
 spirits_storm
-crown
 realidea
 bushido
 giovanni_origins
 epsilon_emerald
+luminescent_platinum
+heartfelt_gold
+
+PHASE: Modern GBA craft | Polished modern hacks and fan games.
 sors
 crestfall
 petalburg_dynasty
@@ -49,20 +60,29 @@ africanvs
 indigo
 dreamstone
 opalo
+blaze_black
+volt_white_2
 keishou
+
+PHASE: Big stories, deep systems | Long campaigns, DS and 3DS overhauls, field-effect battles.
 emerald_rogue
 insurgence
 fire_ash
-moon_black_2
+boundless_black_2
 origin_heartgold
 tectonic
 empire
-desolation
-mythic_silver
+sinking_sapphire
+prismatic_moon
+
+PHASE: Near the peak | Top stories one notch below the finale.
 reborn
 wishes_tomorrow
 odyssey
+
+PHASE: The finale | The best of all, saved for last.
 unbound
 monomyth
 lazarus
 rejuvenation
+END

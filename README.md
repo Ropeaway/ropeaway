@@ -1669,6 +1669,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   (`Platform`, `Type`, `Region`, `Status`, with headers that stay on top and fold away) and `Filter` (only games with
   the picked tags), kept per view. Each shelf's `Show all` opens its games in `Grid` or `List`. Android lists real
   Pokemon carts the companion can't read yet, tagged `Play only` (PokeDaisy left them out).
+- **Make your own play order** on both apps (`TOOLS` > `PLAY ORDERS` on Android, `SETTINGS` > `LIBRARY` >
+  `PLAY ORDERS` on the desktop): a few questions (best first or last, made-up creatures, phases, difficulty, length...)
+  turn into a prompt listing every game you have, for any AI chat; paste or open its answer and the `Play order` sort
+  follows it. With your own Claude key it asks straight away. Keep as many orders as you like, pick the one in use,
+  see it phase by phase, replace one from the clipboard or a file, rename, copy or delete it. The built-in order,
+  `Story climb`, has six phases.
 - **Filter rows** on both apps: `Filter` opens its own card with a row each for `Play status`, `Fakemon` (none, some,
   all new), `Built on` (the game a romhack is made from), `Release` (complete, beta, demo), `Console`, `Type`,
   `Region`, `Difficulty`, `Companion` and `Features`, each choice with how many games it leaves. Picks in a row add up,

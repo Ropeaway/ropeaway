@@ -363,6 +363,10 @@ object NewFeatures {
      * ([com.pokedaisy.app.PlayStatus]; the desktop's PD_NEW_PLAY_STATUS, "playstatus"). */
     const val PLAY_STATUS = "playstatus"
 
+    /** TOOLS > PLAY ORDERS ([com.pokedaisy.app.PlayOrdersFlow]): your own play orders, made with any AI chat (the
+     * desktop's PD_NEW_PLAY_ORDERS, "playorders"). */
+    const val PLAY_ORDERS = "playorders"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -426,6 +430,7 @@ object NewFeatures {
         AUTO_LAYOUT,
         AUTO_SCREENS,
         PLAY_STATUS,
+        PLAY_ORDERS,
     )
 
     private const val DAYS = 7
