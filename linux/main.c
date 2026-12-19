@@ -22814,8 +22814,9 @@ struct home_state {
   int baseShelves; // Keep playing and Favorites: the shelves before the arranged ones
   int listView;    // where Show all opens: HOME_VIEW_GRID or HOME_VIEW_LIST (the last of them open)
   char focusGroup[ARRANGE_WORD]; // after Show all: the group to put the focus on
-  const char *tagNames[HOME_SHEET_CHIPS];
-  int tagCounts[HOME_SHEET_CHIPS], tagCount;
+  bool filterSheet; // the sheet is FILTER's (its rows), not SORT AND GROUP's
+  int sheetFacet[HOME_SHEET_ROWS];                   // FILTER's sheet: each row's ARRANGE_F_*
+  const char *sheetWords[HOME_SHEET_ROWS][HOME_SHEET_CHIPS]; // and its chips' words
   const struct game_grid_item *builtFrom; // the library's items it was built from (a new list: built again)
   int builtCount;
   int heroRead; // the game whose saves the hero shows (-1: read again)
@@ -23015,6 +23016,57 @@ static void home_build(struct home_state *h, struct library *l) {
              : l->search[0] ? "No game has those words in its name. B clears the search."
                             : "Your shelf is empty. Pick the folder your games live in: Settings, Game folders.";
 }
+/* The sheet over HOME: SORT AND GROUP's (Sort by, Order, Group by, Done) or FILTER's (a row for each of the filter's
+ * rows that has a choice to make: each word with how many games it would show; then Done and Clear all). */
+static void home_sheet_build(struct home_state *h, int count) {
+  static char chips[HOME_SHEET_ROWS][HOME_SHEET_CHIPS][56];
+  struct home_model *m = &h->m;
+  const struct arrange *a = &h->arr;
+  struct home_sheet_row *row = m->sheet;
+  memset(m->sheet, 0, sizeof m->sheet);
+  int r = 0;
+  if (!h->filterSheet) {
+    m->sheetTitle = "Sort and group";
+    row[0].title = "Sort by", row[0].count = ARRANGE_SORTS;
+    for (int i = 0; i < ARRANGE_SORTS; i++)
+      row[0].chips[i] = ARRANGE_SORT_NAMES[i], row[0].on[i] = a->sort == i;
+    row[1].title = "Order", row[1].count = 2;
+    for (int i = 0; i < 2; i++)
+      row[1].chips[i] = arrange_order_name(a->sort, i == 1), row[1].on[i] = a->desc == (i == 1);
+    row[2].title = "Group by", row[2].count = ARRANGE_GROUPS;
+    for (int i = 0; i < ARRANGE_GROUPS; i++)
+      row[2].chips[i] = ARRANGE_GROUP_NAMES[i], row[2].on[i] = a->group == i;
+    r = 3;
+  } else {
+    m->sheetTitle = "Filter";
+    struct arrange_choice ch[HOME_SHEET_CHIPS];
+    long long now = (long long)time(NULL);
+    for (int f = 0; f < ARRANGE_FACETS && r < HOME_SHEET_ROWS - 1; f++) {
+      int k = arrange_facet_choices(h->items, count, a, now, f, ch, HOME_SHEET_CHIPS);
+      bool on = false;
+      for (int c = 0; c < k; c++)
+        on |= ch[c].on;
+      if (k < 2 && !on && f != ARRANGE_F_STATUS) // nothing to choose between (the play status: always there)
+        continue;
+      row[r].title = f == ARRANGE_F_FEATURE ? "Features (every one picked)" : ARRANGE_FACET_TITLES[f];
+      row[r].count = k;
+      h->sheetFacet[r] = f;
+      for (int c = 0; c < k; c++) {
+        snprintf(chips[r][c], sizeof chips[r][c], "%s %d", ch[c].word, ch[c].count);
+        row[r].chips[c] = chips[r][c], row[r].on[c] = ch[c].on;
+        h->sheetWords[r][c] = ch[c].word;
+      }
+      r++;
+    }
+  }
+  row[r].title = NULL, row[r].count = h->filterSheet && a->tagCount ? 2 : 1;
+  row[r].chips[0] = "Done", row[r].on[0] = true;
+  row[r].chips[1] = "Clear all";
+  m->sheetRowCount = r + 1;
+  if (m->sheetRow >= m->sheetRowCount)
+    m->sheetRow = m->sheetRowCount - 1;
+}
+
 /* SORT AND GROUP: LIB's games in the open view's order (h->arr). GRID / LIST get the order and its groups; the
  * shelves get one shelf a group after Keep playing and Favorites ("All games" when not grouped). Also the controls'
  * words and the sheet's chips. */
@@ -23034,8 +23086,13 @@ static void home_arrange(struct home_state *h, struct library *l) {
   struct library_stamps played, added;
   library_stamps_load(&played, root, "played.txt");
   library_stamps_load(&added, root, "added.txt");
+  struct play_cache statuses = {0};
   for (int i = 0; i < l->count; i++) {
     struct arrange_item *it = &h->items[i];
+    struct play_record ps; // PLAY STATUS (play_status.h): the filter's and Group by Status's word
+    play_cache_get(&statuses, root, l->games.paths[i], &ps);
+    it->status = PLAY_STATUS_TITLES[ps.status >= 0 && ps.status < PLAY_STATUSES ? ps.status : PLAY_NEW];
+    it->statusRank = ps.status;
     int sys = l->art[i].system >= 0 && l->art[i].system < BOXART_SYSTEMS ? l->art[i].system : 0;
     const struct game_info *gi = game_info_find(l->games.names[i]);
     it->name = h->games[i].title;
@@ -23048,14 +23105,23 @@ static void home_arrange(struct home_state *h, struct library *l) {
                : sys == BOXART_PC                                       ? ARRANGE_FAN_GAME
                                                                         : ARRANGE_ORIGINAL;
     it->region = gi ? gi->region : NULL;
+    it->creatures = gi ? gi->creatures : NULL;
+    it->base = gi ? gi->base : NULL;
+    it->release = gi ? gi->status : NULL;
+    int sup = l->items[i].support;
+    it->companion = sup == GAME_SUPPORT_FULL     ? "Full"
+                    : sup == GAME_SUPPORT_PARTLY ? "Partly"
+                    : sup == GAME_SUPPORT_PLAY   ? "Play only"
+                    : gi                         ? gi->windows
+                                                 : NULL;
     int tags = 0;
     while (gi && tags < GAME_INFO_TAGS && gi->tags[tags])
       tags++;
-    arrange_item_tags(it, gi ? gi->creatures : NULL, gi ? gi->tags : NULL, tags,
-                      l->items[i].support == GAME_SUPPORT_PLAY);
+    arrange_item_tags(it, gi ? gi->tags : NULL, tags);
   }
   library_stamps_free(&played);
   library_stamps_free(&added);
+  play_cache_free(&statuses);
   struct arrange_section secs[ARRANGE_SECTIONS];
   int sc = 0, n = arrange_items(h->items, l->count, &h->arr, (long long)time(NULL), h->order, secs, &sc);
   m->order = h->order, m->orderCount = n;
@@ -23088,35 +23154,9 @@ static void home_arrange(struct home_state *h, struct library *l) {
            arrange_order_name(a->sort, a->desc));
   snprintf(m->sortShort, sizeof m->sortShort, "Sort: %s", ARRANGE_SORT_NAMES[a->sort]);
   snprintf(m->groupLabel, sizeof m->groupLabel, "Group: %s", ARRANGE_GROUP_NAMES[a->group]);
-  if (a->tagCount == 1)
-    snprintf(m->filterLabel, sizeof m->filterLabel, "Filter: %.20s", a->tags[0]);
-  else if (a->tagCount)
-    snprintf(m->filterLabel, sizeof m->filterLabel, "Filter: %d tags", a->tagCount);
-  else
-    snprintf(m->filterLabel, sizeof m->filterLabel, "Filter");
+  arrange_filter_label(a, m->filterLabel, sizeof m->filterLabel);
   m->filtered = a->tagCount > 0;
-  // The sheet: Sort by, Order, Group by, Only games tagged, Done.
-  static char chips[HOME_SHEET_CHIPS][48];
-  h->tagCount = arrange_tag_list(h->items, l->count, h->tagNames, h->tagCounts, HOME_SHEET_CHIPS - 1);
-  struct home_sheet_row *row = m->sheet;
-  memset(m->sheet, 0, sizeof m->sheet);
-  row[0].title = "Sort by", row[0].count = ARRANGE_SORTS;
-  for (int i = 0; i < ARRANGE_SORTS; i++)
-    row[0].chips[i] = ARRANGE_SORT_NAMES[i], row[0].on[i] = a->sort == i;
-  row[1].title = "Order", row[1].count = 2;
-  for (int i = 0; i < 2; i++)
-    row[1].chips[i] = arrange_order_name(a->sort, i == 1), row[1].on[i] = a->desc == (i == 1);
-  row[2].title = "Group by", row[2].count = ARRANGE_GROUPS;
-  for (int i = 0; i < ARRANGE_GROUPS; i++)
-    row[2].chips[i] = ARRANGE_GROUP_NAMES[i], row[2].on[i] = a->group == i;
-  row[3].title = "Only show games tagged", row[3].count = 1 + h->tagCount;
-  row[3].chips[0] = "Any", row[3].on[0] = !a->tagCount;
-  for (int i = 0; i < h->tagCount; i++) {
-    snprintf(chips[i], sizeof chips[i], "%s %d", h->tagNames[i], h->tagCounts[i]);
-    row[3].chips[i + 1] = chips[i], row[3].on[i + 1] = arrange_has_tag(a, h->tagNames[i]);
-  }
-  row[4].title = NULL, row[4].count = 1, row[4].chips[0] = "Done", row[4].on[0] = true;
-  m->sheetRowCount = 5;
+  home_sheet_build(h, l->count);
 }
 
 /* After the order changed: arranged again and saved, the game in focus kept (or the group header GROUP). */
@@ -23204,10 +23244,9 @@ static void home_show_all(struct home_state *h, struct library *l, int shelf) {
   struct arrange want;
   arrange_load(root, target, &want);
   h->focusGroup[0] = 0;
-  if (code == HOME_SHOW_RECENT) { // Keep playing: the played games first, the last played first
-    want.sort = ARRANGE_SORT_PLAYED, want.desc = false, want.group = ARRANGE_GROUP_STATUS, want.tagCount = 0;
+  if (code == HOME_SHOW_RECENT) { // Keep playing: the last played first, not grouped (Status is the play status now)
+    want.sort = ARRANGE_SORT_PLAYED, want.desc = false, want.group = ARRANGE_GROUP_NONE, want.tagCount = 0;
     want.collapsedCount = 0;
-    snprintf(h->focusGroup, sizeof h->focusGroup, "Playing now");
   } else if (code == HOME_SHOW_FAVORITES) { // the Favorites collection
     for (int t = 0; t < l->tabCount; t++)
       if (l->tabIds[t] == LIBRARY_FAVORITES)
@@ -23225,11 +23264,21 @@ static void home_show_all(struct home_state *h, struct library *l, int shelf) {
   library_view_set(&l->grid, target == HOME_VIEW_LIST ? 3 : 2);
 }
 
-/* The SORT AND GROUP sheet's chip (ROW, CHIP) picked. */
+/* The sheet's chip (ROW, CHIP) picked. */
 static void home_sheet_pick(struct home_state *h, struct library *l, int row, int chip) {
   struct home_model *m = &h->m;
   struct arrange *a = &h->arr;
-  if (row == 0 && chip >= 0 && chip < ARRANGE_SORTS) {
+  if (row == m->sheetRowCount - 1) { // Done, Clear all
+    if (chip == 0) {
+      m->sheetOpen = false;
+      return;
+    }
+    a->tagCount = 0;
+  } else if (h->filterSheet) {
+    if (chip < 0 || chip >= m->sheet[row].count)
+      return;
+    arrange_toggle_filter(a, h->sheetFacet[row], h->sheetWords[row][chip]);
+  } else if (row == 0 && chip >= 0 && chip < ARRANGE_SORTS) {
     if (a->sort != chip)
       a->desc = false;
     a->sort = chip;
@@ -23238,13 +23287,6 @@ static void home_sheet_pick(struct home_state *h, struct library *l, int row, in
   else if (row == 2 && chip >= 0 && chip < ARRANGE_GROUPS) {
     a->group = chip;
     a->collapsedCount = 0;
-  } else if (row == 3 && chip == 0)
-    a->tagCount = 0;
-  else if (row == 3 && chip - 1 < h->tagCount)
-    arrange_toggle_tag(a, h->tagNames[chip - 1]);
-  else if (row == 4) {
-    m->sheetOpen = false;
-    return;
   }
   home_rearrange(h, l, NULL);
 }
@@ -23253,6 +23295,8 @@ static void home_sheet_pick(struct home_state *h, struct library *l, int row, in
 static void home_sheet_input(struct home_state *h, struct library *l) {
   struct home_model *m = &h->m;
   int dx = (down(RIGHT) ? 1 : 0) - (down(LEFT) ? 1 : 0), dy = (down(DOWN) ? 1 : 0) - (down(UP) ? 1 : 0);
+  if (wheelSteps) // the wheel walks the rows (the sheet scrolls to keep the one in focus in view)
+    dy = wheelSteps > 0 ? -1 : 1;
   if (dy) {
     int r = m->sheetRow + dy;
     if (r >= 0 && r < m->sheetRowCount)
@@ -23282,10 +23326,14 @@ static void home_sheet_input(struct home_state *h, struct library *l) {
   pressed = 0;
 }
 
-/* Sort, Group or Filter: the sheet, at its row. */
-static void home_open_sheet(struct home_model *m, int control) {
+/* Sort, Group or Filter: the sheet, at its row (Filter: its own sheet). */
+static void home_open_sheet(struct home_state *h, struct library *l, int control) {
+  struct home_model *m = &h->m;
+  h->filterSheet = control == HOME_CONTROL_FILTER;
+  m->sheetRow = control == HOME_CONTROL_GROUP ? 2 : 0;
+  home_sheet_build(h, l->count);
   m->sheetOpen = true;
-  m->sheetRow = control == HOME_CONTROL_SORT ? 0 : control == HOME_CONTROL_GROUP ? 2 : 3;
+  m->sheetScroll = 0;
   m->sheetChip = 0;
   for (int c = 0; c < m->sheet[m->sheetRow].count; c++)
     if (m->sheet[m->sheetRow].on[c]) {
@@ -23450,7 +23498,7 @@ static void home_input(struct home_state *h, struct library *l, int *play, int *
       if (m->control != m->view)
         library_view_set(&l->grid, m->control + 1);
     } else
-      home_open_sheet(m, m->control);
+      home_open_sheet(h, l, m->control);
     pressed &= ~(1u << A);
   }
   int dx = (down(RIGHT) ? 1 : 0) - (down(LEFT) ? 1 : 0), dy = (down(DOWN) ? 1 : 0) - (down(UP) ? 1 : 0);
@@ -23493,7 +23541,7 @@ static void home_input(struct home_state *h, struct library *l, int *play, int *
       library_view_set(&l->grid, t->a + 1);
     else if (t->kind == HOME_HIT_CONTROL) {
       m->focus = HOME_FOCUS_CONTROLS, m->control = t->a;
-      home_open_sheet(m, t->a);
+      home_open_sheet(h, l, t->a);
       break;
     } else if (t->kind == HOME_HIT_SECTION && t->a < m->sectionCount) { // a group's header: fold or open it
       arrange_toggle_collapsed(&h->arr, m->sections[t->a].title);

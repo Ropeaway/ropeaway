@@ -10,13 +10,17 @@
 #define NOW (1000 * DAY)
 
 static struct arrange_item items[] = {
-    // name, platform, played, added, difficulty, playRank, type, region
-    {"Anime Version", ARRANGE_GBA, NOW - 2 * DAY, 50, 0, 7, ARRANGE_ROMHACK, "Kanto and the Orange Islands", {0}},
-    {"Black", ARRANGE_NDS, 0, 40, 0, -1, ARRANGE_ORIGINAL, "Unova", {0}},
-    {"Aesthetic Red", ARRANGE_GBA, NOW - 30 * DAY, 60, 1, -1, ARRANGE_ROMHACK, "Kanto", {0}},
-    {"Blue", ARRANGE_GB, 0, 0, -1, -1, ARRANGE_ORIGINAL, "", {0}},
-    {"\xc3\x93palo", ARRANGE_PC, 0, 70, 2, 47, ARRANGE_FAN_GAME, "Kanto", {0}},
-    {"Unbound", ARRANGE_GBA, NOW - DAY, 30, 1, 61, ARRANGE_ROMHACK, "Borrius", {0}},
+    // name, platform, played, added, difficulty, playRank, type, region, status, statusRank, creatures, base, release,
+    // companion
+    {"Anime Version", ARRANGE_GBA, NOW - 2 * DAY, 50, 0, 7, ARRANGE_ROMHACK, "Kanto and the Orange Islands", NULL, 0,
+     "Realmon", "FireRed", "Beta", "Full", {0}},
+    {"Black", ARRANGE_NDS, 0, 40, 0, -1, ARRANGE_ORIGINAL, "Unova", NULL, 0, "Realmon", "", "Complete", "Partly", {0}},
+    {"Aesthetic Red", ARRANGE_GBA, NOW - 30 * DAY, 60, 1, -1, ARRANGE_ROMHACK, "Kanto", NULL, 0, "Realmon", "FireRed",
+     "Complete", "Full", {0}},
+    {"Blue", ARRANGE_GB, 0, 0, -1, -1, ARRANGE_ORIGINAL, "", NULL, 0, NULL, NULL, NULL, "Play only", {0}},
+    {"\xc3\x93palo", ARRANGE_PC, 0, 70, 2, 47, ARRANGE_FAN_GAME, "Kanto", NULL, 0, "Mixed", "", "Complete", NULL, {0}},
+    {"Unbound", ARRANGE_GBA, NOW - DAY, 30, 1, 61, ARRANGE_ROMHACK, "Borrius", NULL, 0, "Mixed", "FireRed", "Complete",
+     "Partly", {0}},
 };
 #define N (int)(sizeof items / sizeof items[0])
 
@@ -36,14 +40,13 @@ static void want(const struct arrange *a, const int *w, int n) {
 
 int main(void) {
   const char *t0[] = {"Anime story"};
-  arrange_item_tags(&items[0], "Realmon", t0, 1, false);
-  arrange_item_tags(&items[1], "Realmon", (const char *[]){"Original", "Long"}, 2, false);
-  arrange_item_tags(&items[2], "Realmon", NULL, 0, false);
-  arrange_item_tags(&items[3], "", NULL, 0, true);
-  arrange_item_tags(&items[4], "Mixed", NULL, 0, false);
-  arrange_item_tags(&items[5], "Realmon", (const char *[]){"New region"}, 1, false);
-  assert(!strcmp(items[1].tags[0], "Original") && !strcmp(items[1].tags[2], "Long") && !items[1].tags[3]);
-  assert(!strcmp(items[2].tags[1], "Hard") && !strcmp(items[3].tags[1], "Play only"));
+  arrange_item_tags(&items[0], t0, 1);
+  arrange_item_tags(&items[1], (const char *[]){"Original", "Long"}, 2);
+  arrange_item_tags(&items[2], NULL, 0);
+  arrange_item_tags(&items[3], NULL, 0);
+  arrange_item_tags(&items[4], (const char *[]){"New region", "Long"}, 2);
+  arrange_item_tags(&items[5], (const char *[]){"New region", "Open world"}, 2);
+  assert(!strcmp(items[1].tags[0], "Long") && !items[1].tags[1] && !items[2].tags[0]);
 
   char f[64];
   arrange_fold("Pok\xc3\xa9mon - Heart & Soul", f, sizeof f);
@@ -72,15 +75,64 @@ int main(void) {
   a.sort = ARRANGE_SORT_ADDED;
   want(&a, (const int[]){4, 2, 0, 1, 5, 3}, 6);
 
-  // Filters: every picked tag.
+  // Filters: any pick in a row, every row; features: every pick.
   arrange_default(&a, ARRANGE_VIEW_GRID);
-  arrange_toggle_tag(&a, "Romhack");
+  arrange_toggle_filter(&a, ARRANGE_F_TYPE, "Romhack");
   want(&a, (const int[]){2, 0, 5}, 3);
-  arrange_toggle_tag(&a, "Hard");
+  arrange_toggle_filter(&a, ARRANGE_F_DIFFICULTY, "Harder");
   want(&a, (const int[]){2, 5}, 2);
-  arrange_toggle_tag(&a, "Romhack");
-  want(&a, (const int[]){2, 5}, 2);
-  assert(a.tagCount == 1 && arrange_has_tag(&a, "Hard"));
+  arrange_toggle_filter(&a, ARRANGE_F_TYPE, "Romhack");
+  arrange_toggle_filter(&a, ARRANGE_F_DIFFICULTY, "Hardcore");
+  want(&a, (const int[]){2, 4, 5}, 3); // Harder or Hardcore
+  assert(a.tagCount == 2 && arrange_has_filter(&a, ARRANGE_F_DIFFICULTY, "Harder"));
+  arrange_default(&a, ARRANGE_VIEW_GRID);
+  arrange_toggle_filter(&a, ARRANGE_F_CREATURES, "Some Fakemon");
+  arrange_toggle_filter(&a, ARRANGE_F_CREATURES, "All Fakemon");
+  want(&a, (const int[]){4, 5}, 2); // new creatures
+  arrange_toggle_filter(&a, ARRANGE_F_BASE, "FireRed");
+  want(&a, (const int[]){5}, 1);
+  arrange_default(&a, ARRANGE_VIEW_GRID);
+  arrange_toggle_filter(&a, ARRANGE_F_FEATURE, "New region");
+  arrange_toggle_filter(&a, ARRANGE_F_FEATURE, "Long");
+  want(&a, (const int[]){4}, 1);
+  arrange_default(&a, ARRANGE_VIEW_GRID);
+  arrange_toggle_filter(&a, ARRANGE_F_STATUS, "Not started yet");
+  arrange_toggle_filter(&a, ARRANGE_F_RELEASE, "Complete");
+  want(&a, (const int[]){1, 4}, 2);
+  char label[48];
+  arrange_filter_label(&a, label, sizeof label);
+  assert(!strcmp(label, "Filter: 2 on"));
+  arrange_toggle_filter(&a, ARRANGE_F_RELEASE, "Complete");
+  arrange_filter_label(&a, label, sizeof label);
+  assert(!strcmp(label, "Filter: Not started yet"));
+
+  // A row's choices: in order, counted with the other rows' picks.
+  struct arrange_choice ch[32];
+  arrange_default(&a, ARRANGE_VIEW_GRID);
+  int k = arrange_facet_choices(items, N, &a, NOW, ARRANGE_F_CREATURES, ch, 32);
+  assert(k == 2 && !strcmp(ch[0].word, "No Fakemon") && ch[0].count == 3 && !strcmp(ch[1].word, "Some Fakemon"));
+  k = arrange_facet_choices(items, N, &a, NOW, ARRANGE_F_FEATURE, ch, 32);
+  assert(k == 4 && !strcmp(ch[0].word, "Long") && ch[0].count == 2 && !strcmp(ch[1].word, "New region"));
+  arrange_toggle_filter(&a, ARRANGE_F_TYPE, "Romhack");
+  arrange_toggle_filter(&a, ARRANGE_F_BASE, "Emerald"); // a pick no game has
+  k = arrange_facet_choices(items, N, &a, NOW, ARRANGE_F_TYPE, ch, 32);
+  assert(k == 3 && !strcmp(ch[1].word, "Romhack") && ch[1].on && ch[1].count == 0); // nothing's built on it
+  k = arrange_facet_choices(items, N, &a, NOW, ARRANGE_F_BASE, ch, 32);
+  assert(k == 2 && !strcmp(ch[0].word, "FireRed") && ch[0].count == 3 && !ch[0].on && ch[1].on && !ch[1].count);
+  k = arrange_facet_choices(items, N, &a, NOW, ARRANGE_F_STATUS, ch, 32);
+  assert(k == 3 && !strcmp(ch[0].word, "Playing now") && !strcmp(ch[2].word, "Not started yet"));
+
+  // The play status the player gave a game wins over PLAYED.
+  static const char *const ST[] = {"New", "Up next", "Playing", "On hold", "Done", "Dropped"};
+  static const int PICK[N] = {2, 1, 4, 4, 0, 2};
+  for (int i = 0; i < N; i++)
+    items[i].status = ST[PICK[i]], items[i].statusRank = PICK[i];
+  arrange_default(&a, ARRANGE_VIEW_GRID);
+  k = arrange_facet_choices(items, N, &a, NOW, ARRANGE_F_STATUS, ch, 32);
+  assert(k == 4 && !strcmp(ch[0].word, "New") && !strcmp(ch[1].word, "Up next") && !strcmp(ch[3].word, "Done"));
+  assert(ch[3].count == 2);
+  for (int i = 0; i < N; i++)
+    items[i].status = NULL;
 
   // Groups.
   arrange_default(&a, ARRANGE_VIEW_LIST);
@@ -102,21 +154,25 @@ int main(void) {
   arrange_items(items, N, &a, NOW, order, s, &sc);
   assert(sc == 3 && !strcmp(s[0].title, "Original") && !strcmp(s[2].title, "Fan game"));
   assert(!strcmp(arrange_region_group("Johto and Kanto"), "Johto"));
-
-  // The filter's choices.
-  const char *tags[32];
-  int counts[32];
-  int k = arrange_tag_list(items, N, tags, counts, 32);
-  assert(!strcmp(tags[0], "Original") && counts[0] == 2 && !strcmp(tags[1], "Romhack") && counts[1] == 3);
-  assert(!strcmp(tags[k - 1], "New region") || !strcmp(tags[k - 1], "Long") || !strcmp(tags[k - 1], "Anime story"));
+  a.group = ARRANGE_GROUP_BASE;
+  arrange_items(items, N, &a, NOW, order, s, &sc);
+  assert(sc == 2 && !strcmp(s[0].title, "FireRed") && s[0].count == 3 && !strcmp(s[1].title, "Not a romhack"));
+  a.group = ARRANGE_GROUP_CREATURES;
+  arrange_items(items, N, &a, NOW, order, s, &sc);
+  assert(sc == 3 && !strcmp(s[1].title, "Some Fakemon") && !strcmp(s[2].title, "Not known"));
+  a.group = ARRANGE_GROUP_TYPE;
 
   // Kept words.
   char enc[512];
   arrange_encode(&a, enc, sizeof enc);
   assert(!strcmp(enc, "sort=0;desc=0;group=2;tags=;collapsed=Kanto"));
   struct arrange b;
-  arrange_decode("sort=3;desc=1;group=4;tags=Hard|Fakemon;collapsed=Hoenn|Not known", &b, ARRANGE_VIEW_GRID);
-  assert(b.sort == 3 && b.desc && b.group == 4 && b.tagCount == 2 && !strcmp(b.tags[1], "Fakemon"));
+  arrange_decode("sort=3;desc=1;group=4;tags=Hard|Fakemon|Long|base:Emerald;collapsed=Hoenn|Not known", &b,
+                 ARRANGE_VIEW_GRID);
+  assert(b.sort == 3 && b.desc && b.group == 4 && b.tagCount == 4 && !strcmp(b.tags[0], "difficulty:Harder"));
+  assert(!strcmp(b.tags[1], "creatures:All Fakemon") && !strcmp(b.tags[2], "tag:Long") && !strcmp(b.tags[3], "base:Emerald"));
+  arrange_encode(&b, enc, sizeof enc);
+  assert(strstr(enc, "tags=difficulty:Harder|creatures:All Fakemon|tag:Long|base:Emerald;"));
   assert(b.collapsedCount == 2 && !strcmp(b.collapsed[1], "Not known"));
   arrange_decode("sort=99;group=-1", &b, ARRANGE_VIEW_LIST); // nonsense: the default
   assert(b.sort == 0 && b.group == ARRANGE_GROUP_PLATFORM);
