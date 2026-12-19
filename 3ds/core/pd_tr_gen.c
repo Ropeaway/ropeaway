@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1013] = {
+const struct pd_tr_entry pd_tr_table[1012] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -613,7 +613,6 @@ const struct pd_tr_entry pd_tr_table[1013] = {
     { "PEOPLE", { "PEOPLE", "GENS", "LEUTE", "PERSONE", "GENTE", "PESSOAS", "PESSOAS" } },
     { "PER HOUR", { "PER HOUR", "PAR HEURE", "PRO STUNDE", "ALL'ORA", "POR HORA", "POR HORA", "POR HORA" } },
     { "PHASES", { "PHASES", NULL, "PHASEN", "FASI", "FASES", "FASES", "FASES" } },
-    { "PHONE SIDEWAYS", { "PHONE SIDEWAYS", "TÉLÉPHONE HORIZONTAL", "HANDY QUER", "TELEFONO ORIZZONTALE", "MÓVIL HORIZONTAL", "CELULAR DEITADO", "TELEMÓVEL HORIZONTAL" } },
     { "PHYSICAL", { "PHYSICAL", "PHYSIQUE", "PHYSISCH", "FISICA", "FÍSICO", "FÍSICO", "FÍSICO" } },
     { "PICK A DETAIL AGAIN TO KEEP IT ON THE OTHER WING.", { "PICK A DETAIL AGAIN TO KEEP IT ON THE OTHER WING.", "CHOISISSEZ À NOUVEAU UN DÉTAIL POUR LE GARDER SUR L'AUTRE AILE.", "WÄHLE EIN DETAIL NOCHMAL, UM ES AUF DEM ANDEREN FLÜGEL ZU HALTEN.", "SCEGLI DI NUOVO UN DETTAGLIO PER TENERLO SULL'ALTRA ALA.", "ELIGE DE NUEVO UN DETALLE PARA DEJARLO EN LA OTRA ALA.", "ESCOLHA UM DETALHE DE NOVO PARA MANTÊ-LO NA OUTRA ASA.", "ESCOLHA UM DETALHE DE NOVO PARA O MANTER NA OUTRA ASA." } },
     { "PICK A LEVEL", { "PICK A LEVEL", "CHOISIR UN NIV.", "LEVEL WÄHLEN", "SCEGLI UN LV", "ELEGIR NIVEL", "ESCOLHER NÍVEL", "ESCOLHER NÍVEL" } },
@@ -849,9 +848,9 @@ const struct pd_tr_entry pd_tr_table[1013] = {
     { "Swap %s with which POKéMON?", { "Swap %s with which POKéMON?", "Échanger %s avec quel POKéMON ?", "%s mit welchem POKéMON tauschen?", "Scambiare %s con quale POKéMON?", "¿Cambiar %s por qué POKéMON?", "Trocar %s com qual POKéMON?", "Trocar %s com qual POKéMON?" } },
     { "Switch wild encounters off for a while. Fishing and story battles still happen.", { "Switch wild encounters off for a while. Fishing and story battles still happen.", "Coupez les POKéMON SAUVAGES un moment. La pêche et les combats de l'histoire restent.", "Schalte WILDE POKéMON eine Weile ab. Angeln und Storykämpfe bleiben.", "Spegni i POKéMON SELVATICI per un po'. Pesca e lotte della storia restano.", "Apaga los POKéMON SALVAJES un rato. La pesca y los combates de la historia siguen.", "Desligue os POKéMON SELVAGENS por um tempo. Pesca e batalhas da história continuam.", "Desligue os POKéMON SELVAGENS por um tempo. Pesca e batalhas da história continuam." } },
     { "TAB BAR", { "TAB BAR", "BARRE D'ONGLETS", "TAB-LEISTE", "BARRA SCHEDE", "BARRA PESTAÑAS", "BARRA DE ABAS", "BARRA DE SEPARADORES" } },
-    { "TABLET SIDEWAYS", { "TABLET SIDEWAYS", "TABLETTE HORIZONTALE", "TABLET QUER", "TABLET ORIZZONTALE", "TABLETA HORIZONTAL", "TABLET DEITADO", "TABLET HORIZONTAL" } },
     { "TAKE", { "TAKE", "PRENDRE", "NEHMEN", "PRENDI", "QUITAR", "TIRAR", "TIRAR" } },
     { "TALL GRASS", { "TALL GRASS", "HAUTES HERBES", "HOHES GRAS", "ERBA ALTA", "HIERBA ALTA", "GRAMA ALTA", "ERVA ALTA" } },
+    { "TALL WINDOW", { "TALL WINDOW", "FENÊTRE HAUTE", "HOHES FENSTER", "FINESTRA ALTA", "VENTANA ALTA", "JANELA ALTA", "JANELA ALTA" } },
     { "TAP TO FLIP THE CARD", { "TAP TO FLIP THE CARD", "TOUCHE POUR RETOURNER LA CARTE", "TIPPEN ZUM UMDREHEN", "TOCCA PER GIRARE LA SCHEDA", "TOCA PARA GIRAR LA FICHA", "TOQUE PARA VIRAR O CARTÃO", "TOQUE PARA VIRAR O CARTÃO" } },
     { "TAP TO SEE THE FRONT", { "TAP TO SEE THE FRONT", "TOUCHE POUR VOIR LE RECTO", "TIPPEN FÜR DIE VORDERSEITE", "TOCCA PER VEDERE IL FRONTE", "TOCA PARA VER EL FRENTE", "TOQUE PARA VER A FRENTE", "TOQUE PARA VER A FRENTE" } },
     { "TARGET", { "TARGET", "CIBLE", "ZIEL", "OBIETTIVO", "OBJETIVO", "ALVO", "ALVO" } },
@@ -941,7 +940,6 @@ const struct pd_tr_entry pd_tr_table[1013] = {
     { "UNPIN", { "UNPIN", "RETIRER", "LÖSEN", "TOGLI", "QUITAR", "SOLTAR", "SOLTAR" } },
     { "UNSEEN", { "UNSEEN", "INCONNU", "UNBEKANNT", "IGNOTO", "OCULTO", "OCULTO", "OCULTO" } },
     { "UPDATE AVAILABLE", { "UPDATE AVAILABLE", "MISE À JOUR DISPO", "UPDATE VERFÜGBAR", "AGGIORNAMENTO", "ACTUALIZACIÓN", "ATUALIZAÇÃO", "ATUALIZAÇÃO" } },
-    { "UPRIGHT", { "UPRIGHT", "VERTICAL", "HOCHKANT", "VERTICALE", "VERTICAL", "EM PÉ", "VERTICAL" } },
     { "USE", { "USE", "UTILISER", "EINSETZEN", "USA", "USAR", "USAR", "USAR" } },
     { "USE %d", { "USE %d", "UTILISER %d", "%d EINSETZEN", "USA %d", "USAR %d", "USAR %d", "USAR %d" } },
     { "USE %s.", { "USE %s.", "UTILISEZ %s.", "NUTZE %s.", "USA %s.", "USA %s.", NULL, "USA %s." } },
@@ -963,6 +961,7 @@ const struct pd_tr_entry pd_tr_table[1013] = {
     { "WHERE IS", { "WHERE IS", "OÙ TROUVER", "FUNDORTE", "DOV'È", "DÓNDE ESTÁ", "ONDE ESTÁ", "ONDE ESTÁ" } },
     { "WHICH GAME?", { "WHICH GAME?", "QUEL JEU ?", "WELCHES SPIEL?", "QUALE GIOCO?", "¿QUÉ JUEGO?", "QUAL JOGO?", "QUAL JOGO?" } },
     { "WHITE GLASS", { "WHITE GLASS", "VERRE BLANC", "WEISSGLAS", "VETRO BIANCO", "CRISTAL BLANCO", "VIDRO BRANCO", "VIDRO BRANCO" } },
+    { "WIDE WINDOW", { "WIDE WINDOW", "FENÊTRE LARGE", "BREITES FENSTER", "FINESTRA LARGA", "VENTANA ANCHA", "JANELA LARGA", "JANELA LARGA" } },
     { "WILD", { "WILD", "SAUVAGES", "WILDE", "SELVATICI", "SALVAJES", "SELVAGENS", "SELVAGENS" } },
     { "WILD ENCOUNTERS", { "WILD ENCOUNTERS", "POKéMON SAUVAGES", "WILDE POKéMON", "POKéMON SELVATICI", "POKéMON SALVAJES", "POKéMON SELVAGENS", "POKéMON SELVAGENS" } },
     { "WILD HERE", { "WILD HERE", "SAUVAGES ICI", "WILDE HIER", "SELVATICI QUI", "SALVAJES AQUÍ", "SELVAGENS AQUI", "SELVAGENS AQUI" } },
@@ -1017,4 +1016,4 @@ const struct pd_tr_entry pd_tr_table[1013] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1013;
+const int pd_tr_table_count = 1012;

@@ -230,7 +230,7 @@ At the top of SETTINGS, in a blue frame, in the games where any of it works.
 | `DS WING SIDE` | as on the top screen | With `DS LAYOUT` on a layout with wings. Changes the game straight away. | [Devices](devices.md#ds-layout-two-screens-on-one) |
 | `DOCKED` | as on the top screen | The same setting. Changes the game straight away. | [Devices](devices.md#docked-playing-on-a-tv-with-a-controller) |
 | `UI SIZE ON TV` | as on the top screen | Unless `DOCKED` is `OFF`. Changes the wings, HUD and side panel straight away. | [Devices](devices.md#docked-playing-on-a-tv-with-a-controller) |
-| `AUTO LAYOUT` | `PHONE SIDEWAYS`, `TABLET SIDEWAYS`, `UPRIGHT`, `TWO SCREENS`, `TV` | Only while `OVERWORLD`, `BATTLE` or `COMPANION OPENS AS` follows `AUTO`: the kind of screen `AUTO` picks for. It can't be changed. | [Devices](devices.md#auto-layout) |
+| `AUTO LAYOUT` | `PHONE SIDEWAYS`, `TABLET SIDEWAYS`, `UPRIGHT`, `TWO SCREENS`, `TV` (on Windows and Linux: `WIDE WINDOW`, `WINDOW`, `TALL WINDOW`, `TV`) | Only while `OVERWORLD`, `BATTLE` or `COMPANION OPENS AS` follows `AUTO`: the kind of screen `AUTO` picks for. It can't be changed. | [Devices](devices.md#auto-layout) |
 | `OVERWORLD` | as on the top screen | At the level `LAYOUT FOR` shows; `FOLLOW ... AGAIN` lets it go (`FOLLOW AUTO AGAIN` at `GLOBAL`). Switches right away. | [Devices](devices.md#the-overworld) |
 | `DETAILS` | a page | As on the top screen; the wings change as you tap. | [Devices](devices.md#the-overworld) |
 | `BATTLE` | as on the top screen | Picked from a list that says what each look does, at the level `LAYOUT FOR` shows; `FOLLOW ... AGAIN` lets it go. Not in a PC fan game, which keeps `COMPANION VIEW`. | [Devices](devices.md#battles) |

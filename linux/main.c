@@ -3654,9 +3654,10 @@ static int auto_device_now(int ow, int oh) {
 // (3ds/tools/gen_tr.py, which reads .c files) find them.
 static const char *auto_device_word(int d) {
   switch (d) {
-  case AUTO_DEVICE_PHONE: return "PHONE SIDEWAYS";
-  case AUTO_DEVICE_TABLET: return "TABLET SIDEWAYS";
-  case AUTO_DEVICE_UPRIGHT: return "UPRIGHT";
+  // A desktop window has no "phone" or "tablet": it's named by its shape (auto_device_detect sorts it the same way).
+  case AUTO_DEVICE_PHONE: return "WIDE WINDOW";
+  case AUTO_DEVICE_TABLET: return "WINDOW";
+  case AUTO_DEVICE_UPRIGHT: return "TALL WINDOW";
   case AUTO_DEVICE_TWO_SCREENS: return "TWO SCREENS";
   case AUTO_DEVICE_TV: return "TV";
   default: return auto_device_name(d);

@@ -1796,10 +1796,11 @@ and `STEP BACK` battle layouts are gone.
 Until you pick a look, `OVERWORLD` and `BATTLE` follow `AUTO`, as
 `COMPANION OPENS AS` does. Their rows say `AUTO: ...` with what the program
 picks for this game in this window, and the `AUTO LAYOUT` row says what kind
-of screen it sees: `PHONE SIDEWAYS` for a window about as wide as a phone held
-sideways, `TABLET SIDEWAYS` for one closer to a tablet's shape, `UPRIGHT` for a
+of screen it sees: `WIDE WINDOW` for a window about as wide as a phone held
+sideways (21:9 or wider), `WINDOW` for a 16:9 or 16:10 one, `TALL WINDOW` for a
 window taller than it is wide, and `TV` while `DOCKED` says you're playing on a
-TV. `AUTO` looks again as the window changes, so resizing it
+TV. On Android the same row says `PHONE SIDEWAYS`, `TABLET SIDEWAYS` or
+`UPRIGHT`. `AUTO` looks again as the window changes, so resizing it
 or plugging in a controller can change its pick at once.
 
 For a GBA game held sideways `AUTO` picks `SINGLE SCREEN WITH DETAILS` (or
