@@ -8,11 +8,22 @@
 
 const char *const ARRANGE_SORT_NAMES[ARRANGE_SORTS] = {"Name",       "Recently played", "Platform",
                                                        "Play order", "Difficulty",      "Date added"};
-const char *const ARRANGE_GROUP_NAMES[ARRANGE_GROUPS] = {"None", "Platform", "Type", "Region", "Status"};
+const char *const ARRANGE_GROUP_NAMES[ARRANGE_GROUPS] = {"None",   "Platform", "Type",   "Region",
+                                                         "Status", "Built on", "Fakemon"};
+const char *const ARRANGE_FACET_TITLES[ARRANGE_FACETS] = {"Play status", "Fakemon", "Built on",   "Release",   "Console",
+                                                          "Type",        "Region",  "Difficulty", "Companion", "Features"};
+const char *const ARRANGE_FACET_KEYS[ARRANGE_FACETS] = {"status",  "creatures", "base",       "release",   "console",
+                                                        "type",    "region",    "difficulty", "companion", "tag"};
 const char *const ARRANGE_PLATFORM_NAMES[ARRANGE_PLATFORMS] = {"Game Boy",    "Game Boy Color", "Game Boy Advance",
                                                                "Nintendo DS", "Nintendo 3DS",   "PC fan games"};
 static const char *const TYPE_NAMES[] = {"Original", "Romhack", "Fan game"};
 static const char *const STATUS_NAMES[] = {"Playing now", "Played before", "Not started yet"};
+static const char *const CREATURE_WORDS[] = {"Realmon", "Mixed", "Fakemon"};
+static const char *const CREATURE_NAMES[] = {"No Fakemon", "Some Fakemon", "All Fakemon"};
+static const char *const RELEASE_NAMES[] = {"Complete", "Beta", "Demo"};
+static const char *const DIFFICULTY_NAMES[] = {"Vanilla", "Harder", "Hardcore"};
+static const char *const COMPANION_NAMES[] = {"Full", "Partly", "Beta", "Play only", "Untested", "No"};
+#define COUNT(a) (int)(sizeof a / sizeof a[0])
 static const char *const REGIONS[] = {"Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos",
                                       "Alola", "Galar", "Paldea", "Orre"};
 #define REGION_COUNT (int)(sizeof REGIONS / sizeof REGIONS[0])
@@ -86,23 +97,71 @@ static int region_rank(const char *group) {
   return strcmp(group, "New regions") ? REGION_COUNT + 1 : REGION_COUNT;
 }
 
-void arrange_item_tags(struct arrange_item *item, const char *creatures, const char *const *infoTags, int infoCount,
-                       bool playOnly) {
+void arrange_item_tags(struct arrange_item *item, const char *const *infoTags, int infoCount) {
   int t = 0;
   memset(item->tags, 0, sizeof item->tags);
-  if (item->type >= 0 && item->type <= 2)
-    item->tags[t++] = TYPE_NAMES[item->type];
-  if (item->difficulty == 1)
-    item->tags[t++] = "Hard";
-  else if (item->difficulty == 2)
-    item->tags[t++] = "Hardcore";
-  if (creatures && *creatures)
-    item->tags[t++] = creatures;
-  for (int i = 0; i < infoCount && t < ARRANGE_ITEM_TAGS - 1; i++)
+  for (int i = 0; i < infoCount && t < ARRANGE_ITEM_TAGS; i++)
     if (infoTags[i] && *infoTags[i] && strcmp(infoTags[i], "Original")) // "Original" is the type already
       item->tags[t++] = infoTags[i];
-  if (playOnly && t < ARRANGE_ITEM_TAGS)
-    item->tags[t++] = "Play only";
+}
+
+static int index_of(const char *const *list, int n, const char *w) {
+  for (int i = 0; w && i < n; i++)
+    if (!strcmp(list[i], w))
+      return i;
+  return -1;
+}
+
+const char *arrange_facet_value(const struct arrange_item *it, int facet, long long now, int *rank) {
+  int k = 0, dummy;
+  const char *w = NULL;
+  if (!rank)
+    rank = &dummy;
+  *rank = 0;
+  switch (facet) {
+  case ARRANGE_F_STATUS:
+    if (it->status && *it->status) {
+      *rank = it->statusRank;
+      return it->status;
+    }
+    k = it->played <= 0 ? 2 : now - it->played <= PLAYING_NOW ? 0 : 1;
+    *rank = k;
+    return STATUS_NAMES[k];
+  case ARRANGE_F_CREATURES:
+    k = index_of(CREATURE_WORDS, COUNT(CREATURE_WORDS), it->creatures);
+    *rank = k;
+    return k < 0 ? NULL : CREATURE_NAMES[k];
+  case ARRANGE_F_BASE:
+    return it->base && *it->base ? it->base : NULL;
+  case ARRANGE_F_RELEASE:
+    k = index_of(RELEASE_NAMES, COUNT(RELEASE_NAMES), it->release);
+    *rank = k;
+    return k < 0 ? NULL : RELEASE_NAMES[k];
+  case ARRANGE_F_PLATFORM:
+    k = it->platform >= 0 && it->platform < ARRANGE_PLATFORMS ? it->platform : ARRANGE_GBA;
+    *rank = k;
+    return ARRANGE_PLATFORM_NAMES[k];
+  case ARRANGE_F_TYPE:
+    k = it->type >= 0 && it->type <= 2 ? it->type : 0;
+    *rank = k;
+    return TYPE_NAMES[k];
+  case ARRANGE_F_REGION:
+    if (!it->region || !*it->region)
+      return NULL;
+    w = arrange_region_group(it->region);
+    *rank = region_rank(w);
+    return w;
+  case ARRANGE_F_DIFFICULTY:
+    if (it->difficulty < 0 || it->difficulty > 2)
+      return NULL;
+    *rank = it->difficulty;
+    return DIFFICULTY_NAMES[it->difficulty];
+  case ARRANGE_F_COMPANION:
+    k = index_of(COMPANION_NAMES, COUNT(COMPANION_NAMES), it->companion);
+    *rank = k;
+    return k < 0 ? NULL : COMPANION_NAMES[k];
+  }
+  return NULL;
 }
 
 static bool item_has(const struct arrange_item *it, const char *tag) {
@@ -112,11 +171,40 @@ static bool item_has(const struct arrange_item *it, const char *tag) {
   return false;
 }
 
-bool arrange_has_tag(const struct arrange *a, const char *tag) {
+/* "key:word" for FACET's WORD. */
+static void filter_word(int facet, const char *word, char *out) {
+  snprintf(out, ARRANGE_WORD, "%s:%.36s", facet >= 0 && facet < ARRANGE_FACETS ? ARRANGE_FACET_KEYS[facet] : "tag",
+           word ? word : "");
+}
+
+/* A kept pick's row (-1: none) and word. */
+static int filter_facet(const char *pick, const char **word) {
+  const char *colon = strchr(pick, ':');
+  *word = colon ? colon + 1 : pick;
+  for (int f = 0; colon && f < ARRANGE_FACETS; f++)
+    if (strlen(ARRANGE_FACET_KEYS[f]) == (size_t)(colon - pick) && !strncmp(pick, ARRANGE_FACET_KEYS[f], colon - pick))
+      return f;
+  return -1;
+}
+
+bool arrange_has_filter(const struct arrange *a, int facet, const char *word) {
+  char w[ARRANGE_WORD];
+  filter_word(facet, word, w);
   for (int i = 0; i < a->tagCount; i++)
-    if (!strcmp(a->tags[i], tag))
+    if (!strcmp(a->tags[i], w))
       return true;
   return false;
+}
+
+void arrange_filter_label(const struct arrange *a, char *out, size_t size) {
+  const char *w;
+  if (a->tagCount == 1) {
+    filter_facet(a->tags[0], &w);
+    snprintf(out, size, "Filter: %.20s", w);
+  } else if (a->tagCount)
+    snprintf(out, size, "Filter: %d on", a->tagCount);
+  else
+    snprintf(out, size, "Filter");
 }
 
 static void toggle(char (*list)[ARRANGE_WORD], int *count, int max, const char *word) {
@@ -133,7 +221,36 @@ static void toggle(char (*list)[ARRANGE_WORD], int *count, int max, const char *
 void arrange_toggle_collapsed(struct arrange *a, const char *group) {
   toggle(a->collapsed, &a->collapsedCount, ARRANGE_COLLAPSED, group);
 }
-void arrange_toggle_tag(struct arrange *a, const char *tag) { toggle(a->tags, &a->tagCount, ARRANGE_TAGS, tag); }
+void arrange_toggle_filter(struct arrange *a, int facet, const char *word) {
+  char w[ARRANGE_WORD];
+  filter_word(facet, word, w);
+  toggle(a->tags, &a->tagCount, ARRANGE_TAGS, w);
+}
+
+/* ITEM shown by A's picks; SKIP: a row left out (its own chips' counts), -1 none. Any pick in a row, every row;
+ * FEATURE: every pick. */
+static bool item_passes(const struct arrange_item *it, const struct arrange *a, long long now, int skip) {
+  bool picked[ARRANGE_FACETS] = {0}, hit[ARRANGE_FACETS] = {0};
+  for (int i = 0; i < a->tagCount; i++) {
+    const char *w;
+    int f = filter_facet(a->tags[i], &w);
+    if (f < 0 || f == skip)
+      continue;
+    if (f == ARRANGE_F_FEATURE) {
+      if (!item_has(it, w))
+        return false;
+      continue;
+    }
+    picked[f] = true;
+    const char *v = arrange_facet_value(it, f, now, NULL);
+    if (v && !strcmp(v, w))
+      hit[f] = true;
+  }
+  for (int f = 0; f < ARRANGE_FACETS; f++)
+    if (picked[f] && !hit[f])
+      return false;
+  return true;
+}
 
 /* The group an item is in: its rank (the groups' order) and title. */
 static int group_of(const struct arrange_item *it, int group, long long now, const char **title) {
@@ -152,9 +269,23 @@ static int group_of(const struct arrange_item *it, int group, long long now, con
     *title = arrange_region_group(it->region);
     return region_rank(*title);
   case ARRANGE_GROUP_STATUS: {
-    int s = it->played <= 0 ? 2 : now - it->played <= PLAYING_NOW ? 0 : 1;
-    *title = STATUS_NAMES[s];
+    int s;
+    *title = arrange_facet_value(it, ARRANGE_F_STATUS, now, &s);
     return s;
+  }
+  case ARRANGE_GROUP_BASE: // A to Z (by title), the rest after
+    *title = arrange_facet_value(it, ARRANGE_F_BASE, now, NULL);
+    if (*title)
+      return 0;
+    *title = it->type == ARRANGE_ROMHACK ? "Not known" : "Not a romhack";
+    return it->type == ARRANGE_ROMHACK ? 1 : 2;
+  case ARRANGE_GROUP_CREATURES: {
+    int s;
+    *title = arrange_facet_value(it, ARRANGE_F_CREATURES, now, &s);
+    if (*title)
+      return s;
+    *title = "Not known";
+    return 3;
   }
   }
   *title = "";
@@ -227,10 +358,7 @@ int arrange_items(const struct arrange_item *items, int n, const struct arrange 
     return 0;
   for (int i = 0; i < n; i++) {
     arrange_fold(items[i].name, sFolded[i], sizeof sFolded[i]);
-    bool ok = true;
-    for (int t = 0; t < a->tagCount && ok; t++)
-      ok = item_has(&items[i], a->tags[t]);
-    if (ok)
+    if (item_passes(&items[i], a, now, -1))
       order[shown++] = i;
   }
   sItems = items, sArrange = a, sNow = now;
@@ -263,40 +391,73 @@ int arrange_items(const struct arrange_item *items, int n, const struct arrange 
   return shown;
 }
 
-static int tag_rank(const char *t) {
-  static const char *const FIRST[] = {"Original", "Romhack", "Fan game", "Hard",  "Hardcore",
-                                      "Realmon",  "Fakemon", "Mixed",    "Play only"};
-  for (int i = 0; i < (int)(sizeof FIRST / sizeof FIRST[0]); i++)
-    if (!strcmp(t, FIRST[i]))
-      return i;
-  return 100;
+/* A word while the choices are put in order: its rank, or how many games have it at all. */
+struct ranked {
+  const char *word;
+  int key;
+};
+static int cmp_up(const void *pa, const void *pb) { // smallest key first, then A to Z
+  const struct ranked *a = pa, *b = pb;
+  return a->key != b->key ? (a->key < b->key ? -1 : 1) : strcmp(a->word, b->word);
 }
 
-static int cmp_tag(const void *pa, const void *pb) {
-  const char *a = *(const char *const *)pa, *b = *(const char *const *)pb;
-  int ra = tag_rank(a), rb = tag_rank(b);
-  return ra != rb ? ra - rb : strcmp(a, b);
-}
-
-int arrange_tag_list(const struct arrange_item *items, int n, const char **tags, int *counts, int max) {
-  int k = 0;
-  for (int i = 0; i < n; i++)
-    for (int t = 0; t < ARRANGE_ITEM_TAGS && items[i].tags[t]; t++) {
-      int j = 0;
-      while (j < k && strcmp(tags[j], items[i].tags[t]))
-        j++;
-      if (j < k)
-        continue;
-      if (k == max)
-        continue;
-      tags[k++] = items[i].tags[t];
-    }
-  qsort(tags, (size_t)k, sizeof *tags, cmp_tag);
-  for (int j = 0; j < k; j++) {
-    counts[j] = 0;
-    for (int i = 0; i < n; i++)
-      counts[j] += item_has(&items[i], tags[j]);
+static int word_count(const struct arrange_item *items, int n, const struct arrange *a, long long now, int facet,
+                      const char *word, int skip) {
+  int count = 0;
+  for (int i = 0; i < n; i++) {
+    if (a && !item_passes(&items[i], a, now, skip))
+      continue;
+    const char *v = facet == ARRANGE_F_FEATURE ? NULL : arrange_facet_value(&items[i], facet, now, NULL);
+    count += facet == ARRANGE_F_FEATURE ? item_has(&items[i], word) : v && !strcmp(v, word);
   }
+  return count;
+}
+
+int arrange_facet_choices(const struct arrange_item *items, int n, const struct arrange *a, long long now, int facet,
+                          struct arrange_choice *out, int max) {
+  if (facet < 0 || facet >= ARRANGE_FACETS || max <= 0)
+    return 0;
+  bool most = facet == ARRANGE_F_BASE || facet == ARRANGE_F_FEATURE;
+  struct ranked *r = calloc((size_t)max, sizeof *r);
+  if (!r)
+    return 0;
+  int k = 0;
+  for (int i = 0; i < n; i++) { // every word the games have
+    const char *ws[ARRANGE_ITEM_TAGS];
+    int wn = 0, rank = 0;
+    if (facet == ARRANGE_F_FEATURE)
+      while (wn < ARRANGE_ITEM_TAGS && items[i].tags[wn])
+        ws[wn] = items[i].tags[wn], wn++;
+    else if ((ws[0] = arrange_facet_value(&items[i], facet, now, &rank)))
+      wn = 1;
+    for (int j = 0; j < wn; j++) {
+      int c = 0;
+      while (c < k && strcmp(r[c].word, ws[j]))
+        c++;
+      if (c == k && k < max)
+        r[k].word = ws[j], r[k].key = rank, k++;
+    }
+  }
+  if (most) // most games first
+    for (int c = 0; c < k; c++)
+      r[c].key = -word_count(items, n, NULL, now, facet, r[c].word, -1);
+  qsort(r, (size_t)k, sizeof *r, cmp_up);
+  for (int i = 0; i < a->tagCount && k < max; i++) { // a picked word no game has: kept, so it can be dropped
+    const char *w;
+    if (filter_facet(a->tags[i], &w) != facet)
+      continue;
+    int c = 0;
+    while (c < k && strcmp(r[c].word, w))
+      c++;
+    if (c == k)
+      r[k++].word = w;
+  }
+  for (int c = 0; c < k; c++) {
+    out[c].word = r[c].word;
+    out[c].count = word_count(items, n, a, now, facet, r[c].word, facet == ARRANGE_F_FEATURE ? -1 : facet);
+    out[c].on = arrange_has_filter(a, facet, r[c].word);
+  }
+  free(r);
   return k;
 }
 
@@ -332,6 +493,25 @@ static void split(const char *v, size_t len, char (*list)[ARRANGE_WORD], int *co
   }
 }
 
+/* A pick kept before FILTER had rows ("Hard", "Fakemon", "Long") as its row's ("difficulty:Harder"...). */
+static void old_pick(char *pick) {
+  static const char *const OLD[][2] = {
+      {"Original", "type:Original"},   {"Romhack", "type:Romhack"},         {"Fan game", "type:Fan game"},
+      {"Hard", "difficulty:Harder"},   {"Hardcore", "difficulty:Hardcore"}, {"Realmon", "creatures:No Fakemon"},
+      {"Mixed", "creatures:Some Fakemon"}, {"Fakemon", "creatures:All Fakemon"}, {"Play only", "companion:Play only"}};
+  const char *w;
+  if (filter_facet(pick, &w) >= 0)
+    return;
+  for (int i = 0; i < COUNT(OLD); i++)
+    if (!strcmp(pick, OLD[i][0])) {
+      snprintf(pick, ARRANGE_WORD, "%s", OLD[i][1]);
+      return;
+    }
+  char t[ARRANGE_WORD];
+  snprintf(t, sizeof t, "%s", pick);
+  filter_word(ARRANGE_F_FEATURE, t, pick);
+}
+
 void arrange_decode(const char *s, struct arrange *a, int view) {
   arrange_default(a, view);
   if (!s)
@@ -350,8 +530,11 @@ void arrange_decode(const char *s, struct arrange *a, int view) {
         a->desc = num != 0;
       else if (kl == 5 && !strncmp(s, "group", 5) && num >= 0 && num < ARRANGE_GROUPS)
         a->group = num;
-      else if (kl == 4 && !strncmp(s, "tags", 4))
+      else if (kl == 4 && !strncmp(s, "tags", 4)) {
         split(v, vl, a->tags, &a->tagCount, ARRANGE_TAGS);
+        for (int i = 0; i < a->tagCount; i++)
+          old_pick(a->tags[i]);
+      }
       else if (kl == 9 && !strncmp(s, "collapsed", 9))
         split(v, vl, a->collapsed, &a->collapsedCount, ARRANGE_COLLAPSED);
     }

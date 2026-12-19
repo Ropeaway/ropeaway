@@ -129,6 +129,8 @@ class HomeModel(
     val jumpToken: Int = 0,
     /** The Sort and group sheet, null while it's shut. */
     val sheet: List<HomeSheetRow>? = null,
+    /** The sheet's title: "Sort and group" or "Filter". */
+    val sheetTitle: String = "Sort and group",
     /** The controller's buttons along the foot ("A Play · X Options..."), null with no controller attached. */
     val hint: String? = null,
 )
@@ -237,7 +239,7 @@ fun HomeScreen(look: RopeLook, dark: Boolean, model: HomeModel, actions: HomeAct
                     )
                 }
             }
-            model.sheet?.let { SortSheet(t, it, actions, screenW) }
+            model.sheet?.let { SortSheet(t, model.sheetTitle, it, actions, screenW) }
         }
     }
 }
@@ -1068,11 +1070,11 @@ private fun SectionHeader(t: LookTheme, sec: HomeSection, onClick: () -> Unit) {
     }
 }
 
-/** Sort and group: a card over the screen with a row a choice (Sort by, Order, Group by, Only show games tagged) and
- * Done. A tap outside shuts it. */
+/** Sort and group (Sort by, Order, Group by) or Filter (a row for each of the filter's rows): a card over the screen
+ * with a row a choice, then its buttons (Done; Clear all). A tap outside shuts it. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun SortSheet(t: LookTheme, rows: List<HomeSheetRow>, actions: HomeActions, screenW: Dp) {
+private fun SortSheet(t: LookTheme, title: String, rows: List<HomeSheetRow>, actions: HomeActions, screenW: Dp) {
     val c = t.c
     Box(
         Modifier.fillMaxSize().background(Color(0x8C000000))
@@ -1086,12 +1088,14 @@ private fun SortSheet(t: LookTheme, rows: List<HomeSheetRow>, actions: HomeActio
                     .padding(t.em * 1.2f),
                 verticalArrangement = Arrangement.spacedBy(t.em * 0.7f),
             ) {
-                LookText(t, "Sort and group", 1.5f, bold = true)
+                LookText(t, title, 1.5f, bold = true)
                 for ((ri, row) in rows.withIndex()) {
                     if (row.title == null) {
-                        Row(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(t.em * 0.5f)) {
                             Spacer(Modifier.weight(1f))
-                            LookButton(t, row.chips.firstOrNull() ?: "Done", true) { actions.onSheetClose() }
+                            // Done first in the list (chip 0), drawn last: the primary button on the right.
+                            for (ci in row.chips.indices.reversed())
+                                LookButton(t, row.chips[ci], ci == 0) { if (ci == 0) actions.onSheetClose() else actions.onSheetPick(ri, ci) }
                         }
                         continue
                     }

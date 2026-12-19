@@ -812,7 +812,8 @@ static void section_header(struct ukit *u, const struct uk_look *l, float em, fl
   hit((struct home_model *)m, x, y, w, hh, HOME_HIT_SECTION, s, 0);
 }
 
-/* The SORT AND GROUP sheet: a card over the page, a row a choice (Sort by, Order, Group by, Only games tagged, Done). */
+/* The SORT AND GROUP or FILTER sheet: a card over the page, a row a choice (a title, then its chips, wrapping), Done
+ * last. When it's taller than the window, its rows scroll under the title, the chip in focus kept in view. */
 static void sheet(struct ukit *u, const struct uk_look *l, float em, int ow, int oh, struct home_model *m) {
   SDL_Renderer *r = uk_renderer(u);
   uk_rrect(r, 0, 0, (float)ow, (float)oh, 0, 0x000000, 120);
@@ -820,32 +821,44 @@ static void sheet(struct ukit *u, const struct uk_look *l, float em, int ow, int
   float w = ow * 0.72f > 48 * em ? 48 * em : ow * 0.72f, pad = 1.3f * em, ch = 1.75f * em, gap = 0.45f * em;
   if (w < ow - 2 * em && w < 26 * em)
     w = ow - 2 * em;
-  float iw = w - 2 * pad;
-  // Measure: each row's title then its chips, wrapping.
-  float hgt = pad + 1.4f * em * 1.3f + 0.4f * em;
+  float iw = w - 2 * pad, head = 1.4f * em * 1.3f + 0.4f * em;
+  // Measure: each row's title then its chips, wrapping; where the chip in focus is.
+  float body = 0, focusTop = 0, focusBottom = 0;
   for (int i = 0; i < m->sheetRowCount; i++) {
     const struct home_sheet_row *row = &m->sheet[i];
+    float top = body;
     if (row->title)
-      hgt += 0.8f * em * 1.4f;
+      body += 0.8f * em * 1.4f;
     float cx = 0;
-    int lines = 1;
     for (int c = 0; c < row->count; c++) {
       float pw = pill(u, l, em, 0, 0, ch, row->chips[c], false, false, l->card, false);
       if (cx > 0 && cx + pw > iw)
-        lines++, cx = 0;
+        body += ch + gap, cx = 0;
+      if (m->sheetRow == i && m->sheetChip == c)
+        focusTop = top, focusBottom = body + ch;
       cx += pw + gap;
     }
-    hgt += lines * (ch + gap) + 0.5f * em;
+    body += ch + gap + 0.5f * em;
   }
-  hgt += pad - 0.5f * em;
+  body -= 0.5f * em;
+  float hgt = pad + head + body + pad;
   if (hgt > oh - 2 * em)
     hgt = oh - 2 * em;
+  float view = hgt - 2 * pad - head; // the rows' window
+  float maxScroll = body - view > 0 ? body - view : 0;
+  if (focusTop < m->sheetScroll) // the chip in focus in view, its row's title too when it fits
+    m->sheetScroll = focusTop;
+  if (focusBottom - m->sheetScroll > view)
+    m->sheetScroll = focusBottom - view;
+  m->sheetScroll = m->sheetScroll < 0 ? 0 : m->sheetScroll > maxScroll ? maxScroll : m->sheetScroll;
   float x = (ow - w) / 2, y = (oh - hgt) / 2;
   uk_card(r, l, em, x, y, w, hgt, l->radius * em, l->card, true);
   hit(m, x, y, w, hgt, HOME_HIT_SHEET, 0, 0);
-  float cy = y + pad;
-  uk_text(u, l->face, true, 1.4f * em, x + pad, cy, l->ink, "Sort and group", 0);
-  cy += 1.4f * em * 1.3f + 0.4f * em;
+  uk_text(u, l->face, true, 1.4f * em, x + pad, y + pad, l->ink, m->sheetTitle ? m->sheetTitle : "Sort and group", 0);
+  float top = y + pad + head, bottom = top + view;
+  SDL_Rect clip = {(int)x, (int)top, (int)w, (int)(view + 1)};
+  SDL_RenderSetClipRect(r, &clip);
+  float cy = top - m->sheetScroll;
   for (int i = 0; i < m->sheetRowCount; i++) {
     const struct home_sheet_row *row = &m->sheet[i];
     if (row->title) {
@@ -857,24 +870,29 @@ static void sheet(struct ukit *u, const struct uk_look *l, float em, int ow, int
       float pw = pill(u, l, em, 0, 0, ch, row->chips[c], false, false, l->card, false);
       if (cx > x + pad && cx + pw > x + pad + iw)
         cx = x + pad, cy += ch + gap;
-      if (cy + ch <= y + hgt) {
+      if (cy + ch > top && cy < bottom) {
         bool f = m->sheetRow == i && m->sheetChip == c;
         // Off chips on the card: the page's colour, so they show against it.
-        SDL_Renderer *rr = r;
         float rad = l->theme == APP_THEME_HANDHELD ? 0.3f * em : ch / 2;
         if (f)
-          ring(rr, l, em, cx, cy, pw, ch, rad, l->card);
+          ring(r, l, em, cx, cy, pw, ch, rad, l->card);
         if (row->on[c])
           pill(u, l, em, cx, cy, ch, row->chips[c], true, false, l->card, true);
         else {
-          uk_rrect(rr, cx, cy, pw, ch, rad, mix(l->card, l->ink, 0.08f), 255);
+          uk_rrect(r, cx, cy, pw, ch, rad, mix(l->card, l->ink, 0.08f), 255);
           uk_text(u, l->face, true, 0.82f * em, cx + 0.8f * em, cy + (ch - 0.82f * em * 1.15f) / 2, l->ink, row->chips[c], 0);
         }
-        hit(m, cx, cy, pw, ch, HOME_HIT_CHIP, i, c);
+        float hy = cy < top ? top : cy, hb = cy + ch > bottom ? bottom : cy + ch;
+        hit(m, cx, hy, pw, hb - hy, HOME_HIT_CHIP, i, c);
       }
       cx += pw + gap;
     }
     cy += ch + gap + 0.5f * em;
+  }
+  SDL_RenderSetClipRect(r, NULL);
+  if (maxScroll > 0) { // a thin bar: where the rows are
+    float bh = view * view / body, by = top + (view - bh) * (m->sheetScroll / maxScroll);
+    uk_rrect(r, x + w - 0.55f * em, by, 0.25f * em, bh, 0.125f * em, l->ink, 70);
   }
 }
 
@@ -999,9 +1017,9 @@ static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x
   float gap = 0.9f * em, namePx = 0.85f * em, hh = 2.2f * em;
   int cols = w > 60 * em ? 7 : w > 44 * em ? 6 : w > 30 * em ? 5 : 4;
   float cw = (w - gap * (cols - 1)) / cols;
-  // Covers small enough for two whole rows.
+  // Covers small enough for two whole rows (grouped: with the next group's header between them, besides the pinned one).
   float under = namePx * 1.15f * 2 + 0.75f * em * 1.3f + 0.4f * em,
-        fit = ((bottom - y - (m->sectionCount ? hh : 0)) / 2 - under - gap) / COVER_H;
+        fit = ((bottom - y - (m->sectionCount ? 2 * hh : 0)) / 2 - under - gap) / COVER_H;
   if (cw > fit && fit > 4 * em) {
     cw = fit;
     cols = (int)((w + gap) / (cw + gap));

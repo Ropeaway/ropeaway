@@ -739,7 +739,10 @@ class LibraryActivity : ComponentActivity() {
         // PATCH A ROM's record: a patched game whose hack GAME INFO knows a newer release of says NEW VERSION.
         val patched = androidx.compose.runtime.remember(revision) { PatchNaming.load(RomPatchFlow.patchedIni(this)) }
         // SORT AND GROUP: what each game is (name, console, type, region...), and the open view's choice.
-        val arrangeItems = remember(revision, library, unsupportedRoms) { library.map { arrangeItem(it, played[it] ?: 0L) } }
+        val arrangeItems = remember(revision, library, unsupportedRoms) {
+            val statuses = PlayStatus.Cache(filesDir)
+            library.map { arrangeItem(it, played[it] ?: 0L, statuses.get(it).status) }
+        }
         val arr = ropeArrange[ropeView] ?: LibraryArrange.decode(prefs.homeArrange(ropeView), ropeView).also { ropeArrange[ropeView] = it }
         // 3DS games on Azahar are a beta; a player that didn't start on this device says so on their cards (N3dsHealth).
         val n3dsProblem = n3dsHealth
@@ -845,8 +848,13 @@ class LibraryActivity : ComponentActivity() {
                     sec.title, sec.count, sec.collapsed, if (sec.collapsed) emptyList() else ordered.subList(sec.first, sec.first + sec.count),
                 )
             }
-            val tagList = LibraryArrange.tagList(inView.map { arrangeItems[it] })
-            ropeTagNames = tagList.map { it.first }
+            // FILTER's sheet: a row for each of the filter's rows with a choice to make (the play status always).
+            val filterRows = if (!ropeSheetOpen || !ropeSheetFilter) emptyList() else {
+                val viewItems = inView.map { arrangeItems[it] }
+                LibraryArrange.Facet.entries.map { f -> f to LibraryArrange.choices(viewItems, arr, f) }
+                    .filter { (f, ch) -> ch.size >= 2 || ch.any { it.on } || f == LibraryArrange.Facet.STATUS }
+            }
+            ropeFilterRows = filterRows.map { (f, ch) -> f to ch.map { it.word } }
             val group = arr.group.label
             com.pokedaisy.app.companion.ui.look.HomeModel(
                 games = games,
@@ -860,18 +868,21 @@ class LibraryActivity : ComponentActivity() {
                 sortLabel = "Sort: ${arr.sort.label}, ${arr.orderLabel}",
                 sortShort = "Sort: ${arr.sort.label}",
                 groupLabel = "Group: $group",
-                filterLabel = when (arr.tags.size) { 0 -> "Filter"; 1 -> "Filter: ${arr.tags[0]}"; else -> "Filter: ${arr.tags.size} tags" },
+                filterLabel = arr.filterLabel,
                 filtered = arr.tags.isNotEmpty(),
                 jumpSection = sections.indexOfFirst { it.title == ropeJumpGroup },
                 jumpToken = ropeJumpToken,
-                sheet = if (!ropeSheetOpen) null else listOf(
+                sheetTitle = if (ropeSheetFilter) "Filter" else "Sort and group",
+                sheet = if (!ropeSheetOpen) null else if (ropeSheetFilter) filterRows.map { (f, ch) ->
+                    com.pokedaisy.app.companion.ui.look.HomeSheetRow(
+                        if (f == LibraryArrange.Facet.FEATURE) "Features (every one picked)" else f.title,
+                        ch.map { "${it.word} ${it.count}" }, ch.map { it.on },
+                    )
+                } + com.pokedaisy.app.companion.ui.look.HomeSheetRow(null, if (arr.tags.isEmpty()) listOf("Done") else listOf("Done", "Clear all"), listOf(true, false))
+                else listOf(
                     com.pokedaisy.app.companion.ui.look.HomeSheetRow("Sort by", LibraryArrange.Sort.entries.map { it.label }, LibraryArrange.Sort.entries.map { it == arr.sort }),
                     com.pokedaisy.app.companion.ui.look.HomeSheetRow("Order", listOf(arr.sort.orders.first, arr.sort.orders.second), listOf(!arr.desc, arr.desc)),
                     com.pokedaisy.app.companion.ui.look.HomeSheetRow("Group by", LibraryArrange.Group.entries.map { it.label }, LibraryArrange.Group.entries.map { it == arr.group }),
-                    com.pokedaisy.app.companion.ui.look.HomeSheetRow(
-                        "Only show games tagged", listOf("Any") + tagList.map { "${it.first} ${it.second}" },
-                        listOf(arr.tags.isEmpty()) + tagList.map { it.first in arr.tags },
-                    ),
                     com.pokedaisy.app.companion.ui.look.HomeSheetRow(null, listOf("Done"), listOf(true)),
                 ),
                 hint = if (!padAttached || library.isEmpty()) null else ROPE_HOME_HINT,
@@ -895,15 +906,17 @@ class LibraryActivity : ComponentActivity() {
             },
             onView = { v -> if (v != 0) prefs.homeListView = v; ropeView = v },
             onTab = { i -> views.shown.getOrNull(i)?.let { pickQuickView(it) } },
-            onControl = { ropeSheetOpen = true },
+            onControl = { i -> ropeSheetFilter = i == 2; ropeSheetOpen = true },
             onSheetClose = { ropeSheetOpen = false },
             onSheetPick = { row, chip ->
                 val a = arr
-                val next = when (row) {
-                    0 -> LibraryArrange.Sort.entries.getOrNull(chip)?.let { if (it == a.sort) a else a.copy(sort = it, desc = false) } ?: a
-                    1 -> a.copy(desc = chip == 1)
-                    2 -> LibraryArrange.Group.entries.getOrNull(chip)?.let { a.copy(group = it, collapsed = emptyList()) } ?: a
-                    3 -> if (chip == 0) a.copy(tags = emptyList()) else ropeTagNames.getOrNull(chip - 1)?.let { a.toggleTag(it) } ?: a
+                val filters = ropeFilterRows
+                val next = when {
+                    ropeSheetFilter && row < filters.size -> filters[row].second.getOrNull(chip)?.let { a.toggleFilter(filters[row].first, it) } ?: a
+                    ropeSheetFilter && chip == 1 -> a.copy(tags = emptyList()) // Clear all
+                    !ropeSheetFilter && row == 0 -> LibraryArrange.Sort.entries.getOrNull(chip)?.let { if (it == a.sort) a else a.copy(sort = it, desc = false) } ?: a
+                    !ropeSheetFilter && row == 1 -> a.copy(desc = chip == 1)
+                    !ropeSheetFilter && row == 2 -> LibraryArrange.Group.entries.getOrNull(chip)?.let { a.copy(group = it, collapsed = emptyList()) } ?: a
                     else -> { ropeSheetOpen = false; a }
                 }
                 setArrange(ropeView, next)
@@ -996,7 +1009,10 @@ class LibraryActivity : ComponentActivity() {
     private var ropeSheetOpen by mutableStateOf(false)
     /** What each shelf's Show all opens ("recent", "favorites", "all", "group:<title>"), shelf by shelf. */
     private val ropeShowAll = ArrayList<String>()
-    private var ropeTagNames: List<String> = emptyList()
+    /** The sheet is FILTER's (its rows), not SORT AND GROUP's. */
+    private var ropeSheetFilter by mutableStateOf(false)
+    /** FILTER's sheet: each row's filter row and its chips' words. */
+    private var ropeFilterRows: List<Pair<LibraryArrange.Facet, List<String>>> = emptyList()
     /** Show all on a group's shelf: the group Grid / List scrolls to (the token makes each jump new). */
     private var ropeJumpGroup by mutableStateOf("")
     private var ropeJumpToken by mutableStateOf(0)
@@ -1013,8 +1029,8 @@ class LibraryActivity : ComponentActivity() {
         ropeJumpGroup = ""
         val next = when {
             code == "recent" -> {
-                ropeJumpGroup = "Playing now"
-                want.copy(sort = LibraryArrange.Sort.PLAYED, desc = false, group = LibraryArrange.Group.STATUS, tags = emptyList(), collapsed = emptyList())
+                // The last played first, not grouped (Status is the play status now).
+                want.copy(sort = LibraryArrange.Sort.PLAYED, desc = false, group = LibraryArrange.Group.NONE, tags = emptyList(), collapsed = emptyList())
             }
             code == "favorites" -> { pickQuickView(LibraryView.FAVORITES); want }
             code.startsWith("group:") -> {
@@ -1029,7 +1045,7 @@ class LibraryActivity : ComponentActivity() {
     }
 
     /** [rom] as SORT AND GROUP sees it. */
-    private fun arrangeItem(rom: File, played: Long): LibraryArrange.Item {
+    private fun arrangeItem(rom: File, played: Long, status: Int): LibraryArrange.Item {
         val facts = factsFor(rom)
         val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
         val platform = when (platformOf(rom)) {
@@ -1052,7 +1068,10 @@ class LibraryActivity : ComponentActivity() {
             difficulty = difficulty,
             playRank = info?.id?.let { com.pokedaisy.app.companion.ui.look.GAME_PLAY_ORDER.indexOf(it) } ?: -1,
             type = type, region = info?.region.orEmpty(),
-            tags = LibraryArrange.tagsOf(type, difficulty, info?.creatures, info?.tags.orEmpty(), rom.absolutePath in unsupportedRoms),
+            tags = LibraryArrange.featuresOf(info?.tags.orEmpty()),
+            creatures = info?.creatures, base = info?.base, release = info?.status,
+            companion = if (rom.absolutePath in unsupportedRoms) "Play only" else info?.android,
+            status = PlayStatus.TITLES.getOrNull(status) ?: PlayStatus.TITLES[0], statusRank = status.coerceIn(0, PlayStatus.TITLES.size - 1),
         )
     }
 

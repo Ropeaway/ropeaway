@@ -10,15 +10,15 @@
 
 #include "ui_kit.h"
 
-#define HOME_SHELVES 20
+#define HOME_SHELVES 28
 #define HOME_SHELF_MAX 400
 #define HOME_TAGS 6
 #define HOME_BAR_BUTTONS 4 // Play slot N, Edit save, Box art, Back up
 #define HOME_HITS 600
-#define HOME_SECTIONS 16
+#define HOME_SECTIONS 24
 #define HOME_ITEMS 1200 // GRID / LIST: games plus group headers
 #define HOME_CONTROLS 6 // Shelves, Grid, List, Sort, Group, Filter
-#define HOME_SHEET_ROWS 5
+#define HOME_SHEET_ROWS 13
 #define HOME_SHEET_CHIPS 40
 
 enum { HOME_TAG_PLAIN, HOME_TAG_RED, HOME_TAG_GREEN, HOME_TAG_PURPLE, HOME_TAG_TAN };
@@ -113,9 +113,12 @@ struct home_model {
   int control;
   char sortLabel[64], sortShort[40], groupLabel[48], filterLabel[32]; // SORTSHORT: without the order
   bool filtered; // a filter is on (its pill is lit)
-  // The SORT AND GROUP sheet over it all, while SHEETOPEN: its rows, and the chip in focus.
+  // The SORT AND GROUP or FILTER sheet over it all, while SHEETOPEN: its title, rows, and the chip in focus. Taller
+  // than the window, it scrolls (SHEETSCROLL, px: home_draw keeps the chip in focus in view; the wheel moves it).
   bool sheetOpen;
+  const char *sheetTitle;
   int sheetRow, sheetChip, sheetRowCount;
+  float sheetScroll;
   struct home_sheet_row sheet[HOME_SHEET_ROWS];
   const char *hint;    // the line along the bottom ("A Play · X Options · SELECT View")
   const char *empty;   // shown in place of the hero when there are no games

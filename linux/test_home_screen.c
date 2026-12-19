@@ -146,9 +146,9 @@ int main(void) {
     SDL_FreeSurface(pic);
     GAMES[1].art = GAMES[4].art = art;
     static const char *const TABS[] = {"All 8", "GBA 4", "NDS 2", "GB 1", "RPG 1"};
-    static const char *const VIEW_NAME[] = {"", "-grid", "-list", "-list-grouped", "-sheet"};
+    static const char *const VIEW_NAME[] = {"", "-grid", "-list", "-list-grouped", "-sheet", "-filter"};
     static const int ORDER[] = {1, 2, 4, 6, 0, 3, 5, 7};
-    for (int v = 0; v < 5; v++) // 3: LIST grouped, 4: SHELVES with the sheet open
+    for (int v = 0; v < 6; v++) // 3: LIST grouped, 4: SHELVES with the sheet open, 5: FILTER's tall sheet
     for (int t = 0; t < 3; t++) {
       sample(&m);
       snprintf(m.sortLabel, sizeof m.sortLabel, "Sort: Name, A to Z");
@@ -174,6 +174,19 @@ int main(void) {
           m.sheet[3].chips[i] = TAGS[i];
         m.sheet[0].on[0] = m.sheet[2].on[1] = m.sheet[3].on[4] = true;
       }
+      if (v == 5) { // FILTER: more rows than fit, the focus on the last: it scrolls
+        static const char *const WORDS[] = {"Emerald 39", "FireRed 34", "Crystal 4", "HeartGold 4", "Ruby 3",
+                                            "Black 2 3",  "Platinum 2", "Yellow 1",  "White 2 1",   "Diamond 1"};
+        m.sheetTitle = "Filter";
+        m.sheetRowCount = 12;
+        for (int i = 0; i < 11; i++) {
+          m.sheet[i] = (struct home_sheet_row){"Built on", 10, {0}, {0}};
+          for (int c = 0; c < 10; c++)
+            m.sheet[i].chips[c] = WORDS[c];
+        }
+        m.sheet[11] = (struct home_sheet_row){NULL, 2, {"Done", "Clear all"}, {true}};
+        m.sheetRow = 11, m.sheetChip = 0;
+      }
       if (v == 3) {
         m.order = ORDER, m.orderCount = NGAMES, m.sectionCount = 2;
         snprintf(m.sections[0].title, sizeof m.sections[0].title, "Game Boy Advance");
@@ -183,10 +196,12 @@ int main(void) {
       }
       if (v == 4)
         m.sheetOpen = true, m.sheetRow = 2, m.sheetChip = 1;
+      if (v == 5)
+        m.sheetOpen = true;
       m.logo = logo;
       if (t == 1 && !v)
         m.focus = HOME_FOCUS_BAR;
-      int view = v == 3 ? HOME_VIEW_LIST : v == 4 ? HOME_VIEW_SHELVES : v;
+      int view = v == 3 ? HOME_VIEW_LIST : v >= 4 ? HOME_VIEW_SHELVES : v;
       m.view = view, m.pick = 2, m.tabs = TABS, m.tabCount = 5; // COLLECTIONS in every view (a row over the shelves)
       if (view)
         m.hero = 2;
@@ -205,12 +220,16 @@ int main(void) {
       assert(views == 3 && controls == 3); // the switch and Sort, Group, Filter, in every view
       if (v == 4) { // the sheet over it all: its chips last
         assert(h && h->kind == HOME_HIT_CHIP && chips == 6 + 2 + 5 + 7 + 1);
+      } else if (v == 5) { // scrolled: Done and Clear all drawn last, the first row gone by
+        assert(m.sheetScroll > 0 && h && h->kind == HOME_HIT_CHIP && h->a == 11 && h->b == 1);
+        for (int i = 0; i < m.hitCount; i++)
+          assert(m.hits[i].kind != HOME_HIT_CHIP || m.hits[i].a > 0);
       } else if (v == 3) {
         assert(h && h->kind == HOME_HIT_BAR && sections >= 2);
       } else
         assert(h && (h->kind == (view == HOME_VIEW_LIST ? HOME_HIT_BAR : view ? HOME_HIT_PICK : HOME_HIT_GAME) ||
                      (!view && h->kind == HOME_HIT_SHOWALL)));
-      if (v == 3 || v == 4)
+      if (v >= 3)
         ;
       else if (view) { // every game drawn (8 fit), and a tab to tap
         int picks = 0, tabs = 0;
@@ -223,7 +242,7 @@ int main(void) {
           covers += m.hits[i].kind == HOME_HIT_GAME, tabs += m.hits[i].kind == HOME_HIT_TAB;
         assert(tabs >= 3 && covers >= 3);
       }
-      if (l.theme == APP_THEME_STICKER && v != 4) { // between the page's top and bottom colours
+      if (l.theme == APP_THEME_STICKER && v < 4) { // between the page's top and bottom colours
         uint32_t c = px[(int)(uk_em(W, H) * 3.2f) * W + 4];
         assert((c >> 8 & 255) >= 0xDD && (c >> 8 & 255) <= 0xE7);
       }

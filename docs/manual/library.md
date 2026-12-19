@@ -3,7 +3,7 @@ title: Your game library
 summary: Add games, sort and favorite them, set covers, and use each game's menu for saves, info, cheats and more.
 section: start
 order: 4
-keywords: [fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
+keywords: [fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
 ---
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
@@ -50,14 +50,30 @@ Below the card are shelves of covers: `Keep playing` (played this week), `Favori
 
 ### Sort and group
 
-Beside the `View` switch are `Sort`, `Group` and `Filter`. Each opens the `Sort and group` card:
+Beside the `View` switch are `Sort`, `Group` and `Filter`. `Sort` and `Group` open the `Sort and group` card:
 
 | Row | What it does |
 | --- | --- |
 | `Sort by` | `Name`, `Recently played`, `Platform` (oldest console first), `Play order` (the order the project suggests playing the games in), `Difficulty` or `Date added`. |
 | `Order` | Either way round, such as `A to Z` or `Z to A`. Games with nothing to sort by always come last. |
-| `Group by` | `None`, `Platform`, `Type` (`Original`, `Romhack`, `Fan game`), `Region` or `Status` (`Playing now`, `Played before`, `Not started yet`). |
-| `Only show games tagged` | Pick one or more tags to see only the games with all of them. `Any` shows every game again. |
+| `Group by` | `None`, `Platform`, `Type` (`Original`, `Romhack`, `Fan game`), `Region`, `Status` (the play status you gave each game: `New`, `Up next`, `Playing`, `On hold`, `Done`, `Dropped`), `Built on` (the game a romhack is made from, such as `FireRed` or `Emerald`) or `Fakemon`. |
+
+`Filter` opens its own `Filter` card, a row for each thing you can narrow the list by. Each choice shows how many games it would leave with the rest of your picks, and a row only shows when your games differ in it.
+
+| Row | Its choices |
+| --- | --- |
+| `Play status` | `New`, `Up next`, `Playing`, `On hold`, `Done`, `Dropped`. |
+| `Fakemon` | `No Fakemon` (only the official creatures), `Some Fakemon` (new ones added) or `All Fakemon` (all new). Pick both `Some` and `All` to see every game with new creatures. |
+| `Built on` | The game a romhack is made from, the most common first. |
+| `Release` | `Complete`, `Beta` or `Demo`. |
+| `Console` | `Game Boy` up to `PC fan games`. |
+| `Type` | `Original`, `Romhack` or `Fan game`. |
+| `Region` | Where the game is set: `Kanto`, `Hoenn` and so on, or `New regions`. |
+| `Difficulty` | `Vanilla`, `Harder` or `Hardcore`. |
+| `Companion` | How much the second screen reads: `Full`, `Partly`, `Play only` and so on. |
+| `Features` | The game's own tags, such as `QoL`, `New story`, `Open world` or `Nuzlocke-friendly`. |
+
+Picks in one row add up (`Harder` and `Hardcore` shows both), and picks in different rows narrow each other (`Built on: Emerald` and `Fakemon: Some Fakemon` shows only Emerald hacks with new creatures). In `Features` a game needs every tag you pick. `Clear all` at the foot drops every pick, and the `Filter` button says what's on (`Filter: Done`, or `Filter: 3 on`).
 
 In `Grid` and `List` each group has a header with its name and how many games it holds. The header stays at the top while you scroll through its group; tap it to fold the group away, and again to open it. `Shelves`, `Grid` and `List` each keep their own choice.
 
