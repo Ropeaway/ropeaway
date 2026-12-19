@@ -3564,8 +3564,10 @@ static const char *const GAME_PLAY_ORDER[] = {
     "clover",
     "saiph",
     "elysium",
+    "elysium_part_b",
     "turnabout_sea",
     "gaia",
+    "phoenix_red",
     "mu_magma",
     "dreams",
     "ceruleum",
@@ -3584,11 +3586,13 @@ static const char *const GAME_PLAY_ORDER[] = {
     "petalburg_dynasty",
     "tourmaline",
     "rhythm",
+    "flucient_platinum",
     "too_many_types_2",
     "generation_3_evolved",
     "team_rocket_dragonsden",
     "amethyst",
     "saiph_2",
+    "willpower",
     "reminiscencia",
     "itinerant",
     "africanvs",
@@ -3601,6 +3605,7 @@ static const char *const GAME_PLAY_ORDER[] = {
     "emerald_rogue",
     "insurgence",
     "fire_ash",
+    "hearth_and_thorn",
     "boundless_black_2",
     "origin_heartgold",
     "tectonic",
@@ -3698,8 +3703,10 @@ static const char GAME_PLAY_ORDER_TEXT[] =
     "clover\n"
     "saiph\n"
     "elysium\n"
+    "elysium_part_b\n"
     "turnabout_sea\n"
     "gaia\n"
+    "phoenix_red\n"
     "mu_magma\n"
     "dreams\n"
     "ceruleum\n"
@@ -3719,11 +3726,13 @@ static const char GAME_PLAY_ORDER_TEXT[] =
     "petalburg_dynasty\n"
     "tourmaline\n"
     "rhythm\n"
+    "flucient_platinum\n"
     "too_many_types_2\n"
     "generation_3_evolved\n"
     "team_rocket_dragonsden\n"
     "amethyst\n"
     "saiph_2\n"
+    "willpower\n"
     "reminiscencia\n"
     "itinerant\n"
     "africanvs\n"
@@ -3737,6 +3746,7 @@ static const char GAME_PLAY_ORDER_TEXT[] =
     "emerald_rogue\n"
     "insurgence\n"
     "fire_ash\n"
+    "hearth_and_thorn\n"
     "boundless_black_2\n"
     "origin_heartgold\n"
     "tectonic\n"
