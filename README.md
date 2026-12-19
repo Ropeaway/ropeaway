@@ -629,6 +629,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `EVOLVE`, `MOVES` or `AREA` yet). Its pages show what the game's own POKéDEX shows, which still carries some of
   Ruby's entry texts.
 - **Light Platinum names its places as the game does**: the place name shown over the game and in the companion was Ruby's (it said OLDALE TOWN in a new city); the 87 names of its own region are now read from the cart's own table, the one its code reads (both apps).
+- **Clover's Descent** is named as the game names it (it showed a leftover FireRed name) (both apps).
 - **Spirits of the Storm and Too Many Types 2 name their places as the game does**: Spirits of the Storm's names were read from an unused copy of its table, four places off; Too Many Types 2 shows the four places it renamed (both apps).
 - **Heart and Soul Legends M9.17f** (both apps): the newer build is read (its party, bag and place names, its 176 new
   species named), with a `DEX` (its JOHTO list and the National one to No. 1080, seen and caught from the save) and a

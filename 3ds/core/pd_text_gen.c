@@ -120055,7 +120055,7 @@ static const char* const pd_mapSecData_fireRedHackClover_mapSecs[199] = {
     [192] = "Dryhump Dunes",
     [193] = "Dank Island",
     [194] = "Futaba Chambers",
-    [195] = "Ember Spa",
+    [195] = "Descent",
     [196] = "Animango Dept.",
     [198] = "Count",
 };
