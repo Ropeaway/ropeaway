@@ -346,7 +346,10 @@ bool patched_put(const char *path, const struct patched_entry *e) {
 }
 
 bool patch_newer_version(const char *name, const char *recorded, char *out, size_t size) {
-  const struct game_info *gi = game_info_find(name);
+  return patch_newer_version_of(game_info_find(name), recorded, out, size);
+}
+
+bool patch_newer_version_of(const struct game_info *gi, const char *recorded, char *out, size_t size) {
   struct patch_version have, known;
   if (!gi || !gi->version || !*gi->version || !recorded || !*recorded)
     return false;

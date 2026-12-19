@@ -298,6 +298,8 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Emerald Wally Version | the build in circulation | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | ◐ | Not yet |
 | Mercury | DE Beta 28 | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ◐ | Not yet |
 | Clover | 1.3.3 | ✅ FULL: party, bag, battle, DEX, GUIDE, place names | ✅ | Not yet |
+| Phoenix Red | 2.0 | ◐ PARTLY: party, bag, battle, its own names, types (FAIRY) and place names from the cart; no DEX or GUIDE | ◐ | Not yet |
+| Platinum Emerald | development preview (0.54.x) | ▶ PLAY ONLY: it changes every few days | ▶ | Not yet |
 | Elysium | 2.5.0 Part A, Part B | ◐ PARTLY: party, bag, battle, place names; DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on Part A only | ◐ | Not yet |
 | Crystal Advance Redux | 22-11-25, 6-12-26 | ✅ FULL on 6-12-26: party, bag, DEX, GUIDE, battle, place names (22-11-25: no DEX or GUIDE) | ✅ | Not yet |
 | Rhythm | 1.4.0, 1.6.0, 1.7.0 | ◐ PARTLY: party, bag, battle, place names; 1.7.0 also DEX and GUIDE (✅ FULL) | ◐ | Not yet |
@@ -369,6 +371,8 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Keishou | Essentials | ◐ PARTLY: party, place | ✅ a new game, a save and that save loaded back; party, place, `BAG`, `DEX` and `GUIDE` fill in; a PC save needs `Keishou.rxdata` copied with it | Run on copy |
 | Giovanni Origins | Essentials | ◐ PARTLY: party, place | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
 | Phoenix Rising | Its own player | ▶ PLAY ONLY: zoom, xBRZ, clock and play time beside it | ❌ (not RPG Maker) | Run on copy |
+| Willpower | Essentials v21.1 | ◐ PARTLY: party, place (as the other v21.1 games; not yet run) | ◐ not checked | Not yet |
+| Hearth and Thorn | Essentials v21.1 | ◐ PARTLY: party, place (as the other v21.1 games; not yet run) | ◐ not checked | Not yet |
 
 Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
 game exists yet, so treat the wings' tags as expected, not proven.
@@ -1440,6 +1444,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Compressed xdelta patches** in PATCH A ROM, on both apps: a patch xdelta3 packed a second time, with LZMA (its
   default, which many `.xdelta` hacks have) or DJW, is unpacked a window at a time as it streams, its LZMA streams running on
   from window to window. Only FGK and custom code tables are still refused, with a plain reason.
+- **Every game's version, and NEW VERSION for all of them** on both apps: `gamedata/info/builds.toml` lists which
+  version each known build is (a ROM by its whole SHA-1, a PC fan game by the size of its scripts), so a game whose
+  file name has no version still shows it (HOME's card, OPTIONS' `VERSION`; a fan game's `version.txt` too), and its
+  card says `NEW VERSION x` when GAME INFO (built in, or a data pack's newer entry) knows a newer release; a short
+  notice names the games with one when the list loads. Before, only games PATCH A ROM made could say NEW VERSION.
+  The desktop's support cache keeps each ROM's hash (`rules 60`), Android's `rom-builds.tsv`.
 - **Patched games arrive ready** on both apps: PATCH A ROM's details start with NAME (`Pokemon - <Title>`, the
   title from GAME INFO when the patch's name, BPS metadata or xdelta target file matches an entry, else the cleaned
   patch name; editable, a clash gets " 2") and VERSION; the new game's box art is looked for at once; and

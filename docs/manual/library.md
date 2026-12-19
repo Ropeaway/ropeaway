@@ -183,6 +183,12 @@ Once it's made, the new game's box art is looked for straight away if `BOX ART D
 
 Ropeaway remembers which patch made each game, its version and which game it went on (in `patched.ini`, in its data folder on Windows and Linux and in the app's own files on Android). When the game info Ropeaway has (built in, or from a data pack) knows a newer version of that hack, its card on the game list (`HOME` on both apps) says `NEW VERSION` and the number. Ropeaway never downloads hacks or points you to them: get the new patch from the hack's own page, and patch a clean copy of the base game again.
 
+### Which version you have, and newer ones
+
+Ropeaway knows which version of a game you have even when its file name doesn't say. It recognises the file itself: each release of a hack has its own fingerprint, and Ropeaway keeps a list of the releases it knows. For a fan game it looks at the game's own files (and a `version.txt`, when the game has one). The version shows on the game's card on `HOME` and under `VERSION` in its options.
+
+When the game info Ropeaway has (built in, or from a data pack) knows a newer release than the one you have, the card says `NEW VERSION` and the number, and a short notice names the games with one when the list loads. A release Ropeaway doesn't know yet shows no version and never a `NEW VERSION`. As above, Ropeaway never downloads anything: update the game from its own page. Your save stays beside it.
+
 ### IPS patches
 
 An `.ips` patch only says which bytes to change, not which game it's for. So instead of looking for the game, Ropeaway lists your games the patch fits under `PICK ITS GAME`: games big enough for where the patch writes, and not so small that it would have to grow them more than twice over. When a game in the list is a clean copy Ropeaway knows (a US FireRed, Emerald and the like), its name shows beside it and it comes first. Pick the one the hack's page says to use.

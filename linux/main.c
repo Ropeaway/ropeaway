@@ -16572,6 +16572,7 @@ struct library {
   struct boxart_game *art;
   char **stems;
   char (*versions)[48];
+  const struct game_build **builds; // games[i]'s build when builds.toml knows it (its version is versions[i])
   struct game_grid grid;
   int count;
   int sort; // SORT (library_view.h's LIBRARY_SORT_*), from settings.ini
@@ -16639,6 +16640,7 @@ static void library_free(struct library *l) {
   free(l->items);
   free(l->art);
   free(l->versions);
+  free(l->builds);
   free(l->favorite);
   free(l->hidden);
   rom_list_free(&l->games);
@@ -16648,6 +16650,7 @@ static void library_free(struct library *l) {
   l->items = NULL;
   l->art = NULL;
   l->versions = NULL;
+  l->builds = NULL;
   l->count = 0;
 }
 /* COLLECTIONS: game I of ALL's console (boxart.h's enum boxart_system) and whether it's a ROM hack. */
@@ -16822,7 +16825,8 @@ static void library_show(struct library *l) {
   l->art = calloc((size_t)count + 1, sizeof *l->art);
   l->stems = calloc((size_t)count + 1, sizeof *l->stems);
   l->versions = calloc((size_t)count + 1, sizeof *l->versions);
-  if (!l->items || !l->art || !l->stems || !l->versions)
+  l->builds = calloc((size_t)count + 1, sizeof *l->builds);
+  if (!l->items || !l->art || !l->stems || !l->versions || !l->builds)
     count = 0;
   for (int i = 0; i < count; i++) {
     const char *label = l->games.labels[i];
@@ -16864,6 +16868,14 @@ static void library_show(struct library *l) {
       snprintf(named, sizeof named, "%.200s.dir", info.title);
       if (!l->versions[i][0] && info.title[0])
         game_version(named, l->versions[i], sizeof l->versions[i]);
+      // Its build (gamedata/info/builds.toml, by the size of its scripts) says for sure; else its version.txt.
+      char fp[48];
+      const struct game_build *b = game_build_pc_fingerprint(l->games.paths[i], fp, sizeof fp) ? game_build_find(fp)
+                                                                                                : NULL;
+      if (b)
+        l->builds[i] = b, snprintf(l->versions[i], sizeof l->versions[i], "%s", b->version);
+      else if (!l->versions[i][0])
+        game_build_pc_file_version(l->games.paths[i], l->versions[i], sizeof l->versions[i]);
       static const char *const titles[] = {"Graphics/Titles/title.png", "Graphics/Titles/start.png",
                                            "Graphics/Titles/splash.png"};
       for (size_t t = 0; t < sizeof titles / sizeof titles[0] && !l->art[i].pcArt[0]; t++) {
@@ -22871,6 +22883,8 @@ static void home_build(struct home_state *h, struct library *l) {
     patched_load(&patched, ini);
   }
   struct play_cache statuses = {0};
+  char newList[160] = "";
+  int newCount = 0;
   for (int i = 0; i < l->count; i++) {
     struct home_game *g = &h->games[i];
     int sys = l->art[i].system >= 0 && l->art[i].system < BOXART_SYSTEMS ? l->art[i].system : 0;
@@ -22891,12 +22905,22 @@ static void home_build(struct home_state *h, struct library *l) {
                                               HOME_TAG_PURPLE, HOME_TAG_PLAIN};
       g->tags[t] = PLAY_STATUS_TITLES[ps.status], g->tagKinds[t++] = KIND[ps.status];
     }
-    // NEW VERSION: a game PATCH A ROM made (DATA/patched.ini) that GAME INFO knows a newer version of.
+    // NEW VERSION: GAME INFO (or a DATA PACK's newer entry) knows a newer version than the one this file is: the one
+    // PATCH A ROM made it from (DATA/patched.ini), its build's (builds.toml) or the one in its name.
     const struct patched_entry *pe = patched_find(&patched, file_leaf(l->games.paths[i]));
     char newer[32];
-    if (pe && patch_newer_version(l->games.names[i], pe->version, newer, sizeof newer)) {
+    bool isNewer = pe ? patch_newer_version(l->games.names[i], pe->version, newer, sizeof newer)
+                   : l->builds && l->builds[i]
+                       ? patch_newer_version_of(game_info_by_id(l->builds[i]->id), l->versions[i], newer, sizeof newer)
+                       : patch_newer_version(l->games.names[i], l->versions[i], newer, sizeof newer);
+    if (isNewer) {
       snprintf(notes[i], sizeof notes[i], "NEW VERSION %s", newer);
       g->tags[t] = notes[i], g->tagKinds[t++] = HOME_TAG_RED;
+      // The toast names the first few, once (home_build runs again as tags change).
+      int used = (int)strlen(newList);
+      if (newCount < 3 && used < (int)sizeof newList - 40)
+        snprintf(newList + used, sizeof newList - (size_t)used, "%s%.24s %s", newCount ? ", " : "", g->title, newer);
+      newCount++;
     }
     // GAME INFO (gamedata/info): how hard, which creatures, and its first own tag.
     const struct game_info *gi = game_info_find(l->games.names[i]);
@@ -22920,6 +22944,16 @@ static void home_build(struct home_state *h, struct library *l) {
   }
   patched_free(&patched);
   play_cache_free(&statuses);
+  // NEW VERSION's toast: once for each new set (a game updated, or a newer version learned from a DATA PACK).
+  static char told[200];
+  char now[200] = "";
+  if (newCount)
+    snprintf(now, sizeof now, "NEW VERSION OUT: %s%s", newList, newCount > 3 ? " AND MORE" : "");
+  if (strcmp(now, told)) {
+    if (now[0])
+      notice(now);
+    snprintf(told, sizeof told, "%s", now);
+  }
   // KEEP PLAYING: every game played, the last first.
   struct library_stamps played;
   library_stamps_load(&played, root, "played.txt");
@@ -23773,8 +23807,16 @@ static void library_screen(void) {
     static int supportSeen = -1;
     if (supportSeen != game_support_generation()) {
       supportSeen = game_support_generation();
-      for (int i = 0; i < lib.count; i++)
+      for (int i = 0; i < lib.count; i++) {
         lib.items[i].support = game_support_get(i, NULL, 0);
+        // Which build the ROM is (gamedata/info/builds.toml, by its SHA-1): its version, over any its name gave.
+        char fp[48];
+        const struct game_build *b = lib.builds && !lib.builds[i] && game_support_build(i, fp, sizeof fp)
+                                         ? game_build_find(fp)
+                                         : NULL;
+        if (b)
+          lib.builds[i] = b, snprintf(lib.versions[i], sizeof lib.versions[i], "%s", b->version);
+      }
       home.builtFrom = NULL; // HOME's tags show it
     }
     static int artSeen = -1;

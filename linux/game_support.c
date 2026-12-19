@@ -6,6 +6,7 @@
 #include "pd_dex.h"
 #include "pd_game.h"
 #include "pd_guide.h"
+#include "pd_sha1.h"
 #include <SDL.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -19,6 +20,9 @@ const char *game_support_word(int level) {
          : level == GAME_SUPPORT_PLAY   ? "PLAY ONLY"
                                         : NULL;
 }
+
+static int game_support_of_rom_fp(const char *path, char *detail, size_t size, char *build, size_t buildSize);
+static SDL_atomic_t stop; // (the background pass's: set to give up)
 
 static bool ends_with(const char *s, const char *tail) {
   size_t n = strlen(s), m = strlen(tail);
@@ -194,7 +198,41 @@ static int ds_support(const char *path, char *detail, size_t size) {
   return GAME_SUPPORT_PLAY;
 }
 
+/* A DS cart's whole-file SHA-1, for which build it is (game_build_find): read in chunks, up to 600 MB. */
+static void file_sha1(const char *path, char *out, size_t size) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return;
+  struct pd_sha1 s;
+  pd_sha1_init(&s);
+  static unsigned char chunk[1 << 16];
+  size_t n, total = 0;
+  while ((n = fread(chunk, 1, sizeof chunk, f)) > 0 && (total += n) <= (600u << 20) && !SDL_AtomicGet(&stop))
+    pd_sha1_update(&s, chunk, n);
+  bool whole = feof(f) && !ferror(f) && total <= (600u << 20);
+  fclose(f);
+  char hex[41];
+  pd_sha1_hex(&s, hex);
+  if (whole && size > 40)
+    snprintf(out, size, "%s", hex);
+}
+
+/* game_support_of_rom, with the ROM's fingerprint for builds.toml in BUILD (a whole ROM's SHA-1; "" for a PC game,
+ * whose fingerprint main.c reads each time, and for a 3DS cart, never hashed). */
+static int support_and_build(const char *path, char *detail, size_t size, char *build, size_t buildSize) {
+  if (build && buildSize)
+    build[0] = 0;
+  int level = game_support_of_rom_fp(path, detail, size, build, buildSize);
+  if (build && buildSize && !build[0] && ends_with(path, ".nds"))
+    file_sha1(path, build, buildSize);
+  return level;
+}
+
 int game_support_of_rom(const char *path, char *detail, size_t size) {
+  return game_support_of_rom_fp(path, detail, size, NULL, 0);
+}
+
+static int game_support_of_rom_fp(const char *path, char *detail, size_t size, char *build, size_t buildSize) {
   detail[0] = 0;
   struct pc_game_info pc;
   if (pc_game_path(path)) { // PC FAN GAMES: the wings' party, place and battle where the companion runs
@@ -239,6 +277,15 @@ int game_support_of_rom(const char *path, char *detail, size_t size) {
   g.rom = rom;
   g.romSize = (size_t)len;
   pd_game_identify_quiet(&g); // (a thread: the screen's look isn't this game's business)
+  if (build && buildSize) {
+    if (!g.sha1[0]) { // (identify hashes the carts it looks at; any other one is hashed here)
+      struct pd_sha1 s;
+      pd_sha1_init(&s);
+      pd_sha1_update(&s, rom, (size_t)len);
+      pd_sha1_hex(&s, g.sha1);
+    }
+    snprintf(build, buildSize, "%s", g.sha1);
+  }
   int level;
   if (g.kind == PD_GAME_PMD) {
     // Mystery Dungeon: its own four tabs (pd_ui_pmd.c), no Gen 3 config.
@@ -290,19 +337,19 @@ int game_support_of_rom(const char *path, char *detail, size_t size) {
 }
 
 /* --- the library in the background, cached as DATA/support-cache.tsv: the stamp, then a line a game (size, time,
- * level, detail, path) --- */
+ * level, detail, build fingerprint, path) --- */
 
 struct entry {
   int level;
-  char detail[96];
+  char detail[96], build[48];
 };
 struct cached {
   long long size, time;
   int level;
-  char detail[96], path[1024];
+  char detail[96], build[48], path[1024];
 };
 static SDL_Thread *thread;
-static SDL_atomic_t stop, generation;
+static SDL_atomic_t generation;
 static SDL_mutex *lock;
 static struct entry *entries;
 static char **paths;
@@ -338,7 +385,8 @@ static struct cached *read_cache(int *n) {
     }
     struct cached *c = &old[*n];
     // (sscanf, not strtok: the grid's thread may be using strtok's state.)
-    if (sscanf(line, "%lld\t%lld\t%d\t%95[^\t]\t%1023[^\n]", &c->size, &c->time, &c->level, c->detail, c->path) == 5)
+    if (sscanf(line, "%lld\t%lld\t%d\t%95[^\t]\t%47[^\t]\t%1023[^\n]", &c->size, &c->time, &c->level, c->detail,
+               c->build, c->path) == 6)
       (*n)++;
   }
   fclose(f);
@@ -354,20 +402,22 @@ static int work(void *unused) {
     long long size, time;
     file_key(paths[i], &size, &time);
     int level = -1;
-    char detail[96] = "";
+    char detail[96] = "", build[48] = "";
     for (int j = 0; j < oldCount; j++)
       if (old[j].size == size && old[j].time == time && !strcmp(old[j].path, paths[i])) {
         level = old[j].level;
         snprintf(detail, sizeof detail, "%s", strcmp(old[j].detail, "-") ? old[j].detail : "");
+        snprintf(build, sizeof build, "%s", strcmp(old[j].build, "-") ? old[j].build : "");
         break;
       }
     if (level < 0) {
-      level = game_support_of_rom(paths[i], detail, sizeof detail);
+      level = support_and_build(paths[i], detail, sizeof detail, build, sizeof build);
       changed = true;
     }
     SDL_LockMutex(lock);
     entries[i].level = level;
     snprintf(entries[i].detail, sizeof entries[i].detail, "%s", detail);
+    snprintf(entries[i].build, sizeof entries[i].build, "%s", build);
     SDL_UnlockMutex(lock);
     SDL_AtomicAdd(&generation, 1);
   }
@@ -379,8 +429,8 @@ static int work(void *unused) {
       long long size, time;
       file_key(paths[i], &size, &time);
       if (entries[i].level != GAME_SUPPORT_UNKNOWN && !strchr(paths[i], '\t') && !strchr(paths[i], '\n'))
-        fprintf(f, "%lld\t%lld\t%d\t%s\t%s\n", size, time, entries[i].level,
-                entries[i].detail[0] ? entries[i].detail : "-", paths[i]);
+        fprintf(f, "%lld\t%lld\t%d\t%s\t%s\t%s\n", size, time, entries[i].level,
+                entries[i].detail[0] ? entries[i].detail : "-", entries[i].build[0] ? entries[i].build : "-", paths[i]);
     }
     fclose(f);
   }
@@ -412,7 +462,7 @@ void game_support_start(const char *root, const char *const *list, int n, const 
     lock = SDL_CreateMutex();
   snprintf(cachePath, sizeof cachePath, "%s/support-cache.tsv", root);
   // The rules' own revision too, so a build that changes them looks again within a version.
-  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 59", stamp ? stamp : "?");
+  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 60", stamp ? stamp : "?");
   entries = calloc((size_t)n + 1, sizeof *entries);
   paths = calloc((size_t)n + 1, sizeof *paths);
   if (!entries || !paths || !lock)
@@ -441,3 +491,16 @@ int game_support_get(int i, char *detail, size_t size) {
 }
 
 int game_support_generation(void) { return SDL_AtomicGet(&generation); }
+
+bool game_support_build(int i, char *out, size_t size) {
+  if (!out || !size)
+    return false;
+  out[0] = 0;
+  if (!lock)
+    return false;
+  SDL_LockMutex(lock);
+  if (i >= 0 && i < count && entries)
+    snprintf(out, size, "%s", entries[i].build);
+  SDL_UnlockMutex(lock);
+  return out[0] != 0;
+}

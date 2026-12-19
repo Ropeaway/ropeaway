@@ -17,6 +17,8 @@ int game_support_of_rom(const char *path, char *detail, size_t size);
 void game_support_start(const char *root, const char *const *paths, int count, const char *stamp);
 /* Game i's level so far (UNKNOWN until it's looked at) and its detail. */
 int game_support_get(int i, char *detail, size_t size);
+/* Game i's build fingerprint so far (a whole ROM's SHA-1, for game_build_find; none for PC and 3DS games). */
+bool game_support_build(int i, char *out, size_t size);
 /* Bumped as results come in. */
 int game_support_generation(void);
 void game_support_stop(void);

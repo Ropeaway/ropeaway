@@ -57,5 +57,8 @@ bool patched_put(const char *path, const struct patched_entry *e);
  * newer than RECORDED (patched.ini's). False when there is no entry, no version on either side, or they can't be
  * compared. */
 bool patch_newer_version(const char *name, const char *recorded, char *out, size_t size);
+/* The same for a game info entry already found (a build's, game_build_find); false when GI is NULL. */
+struct game_info;
+bool patch_newer_version_of(const struct game_info *gi, const char *recorded, char *out, size_t size);
 
 #endif

@@ -1614,7 +1614,9 @@ game, so `PICK ITS GAME` lists the games it fits, a known clean copy first. An
 works the same. `NAME`
 fills in `Pokemon - <title>` for the new game (pick it to type your own), its
 box art is looked for at once, and once the game info knows a newer version of
-a hack you patched, its card says `NEW VERSION`.
+a hack you patched, its card says `NEW VERSION`. Every other game it recognises
+shows its version too, and says `NEW VERSION` the same way
+([Which version you have](library.md#which-version-you-have-and-newer-ones)).
 [Patch a ROM hack](library.md#patch-a-rom-hack) has the details.
 
 `ORIENTATION` turns the whole picture for a screen that is mounted another way:
