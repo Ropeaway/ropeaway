@@ -1559,6 +1559,8 @@ object WhatsNew {
                     "Phoenix Red: supported, with five more games' info, and every game shows its version and NEW VERSION when a newer one is out.",
                     "Play status: mark each game NEW, UP NEXT, PLAYING, ON HOLD, DONE or DROPPED; playing and the Hall of Fame move it for you.",
                     "Filter: its own card on Home, by play status, Fakemon, built on, release, console, type, region and more.",
+                    "Play orders: make your own play order for your games, on both apps.",
+                    "Elysium: Part B has its own game info, apart from Part A.",
                 ),
             ),
             Section(
