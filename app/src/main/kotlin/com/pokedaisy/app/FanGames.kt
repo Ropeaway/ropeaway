@@ -25,6 +25,10 @@ object FanGames {
         activity.startActivity(Intent().setClassName(activity, LIBRARY))
     }
 
+    /** The fan game in [dir] is no longer there to play: its folder was deleted or moved after the library listed it,
+     * or no longer holds a game (as the launcher's own GameLibrary.gone checks before it starts the player). */
+    fun gone(dir: File) = !FanGameFolder.looksLikeGame(dir)
+
     /** What FAN GAMES' library is told to play at once (its LauncherActivity.EXTRA_PLAY). */
     private const val EXTRA_PLAY = "ropeaway.fangame.play"
 

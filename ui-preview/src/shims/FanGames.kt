@@ -6,4 +6,5 @@ object FanGames {
     /** The player is "in" the preview: fan games found in a linked folder show as they would on a device. */
     fun available(activity: Any) = true
     fun play(activity: Any, dir: java.io.File) {}
+    fun gone(dir: java.io.File) = !FanGameFolder.looksLikeGame(dir)
 }

@@ -166,6 +166,7 @@
     <string name="link_folder_access">Los juegos de una carpeta tuya se juegan donde están y guardan en su propia carpeta, así una carpeta sincronizada con tu PC usa la misma partida en ambos. La app necesita \"Acceso a todos los archivos\" para eso.</string>
     <string name="link_folder_unsupported">Solo se pueden jugar en su sitio las carpetas del almacenamiento del dispositivo o de una tarjeta SD. Usa \"Elegir carpeta del juego\" para copiarla.</string>
     <string name="link_folder_done">Los juegos de %1$s se juegan en su sitio y guardan en su propia carpeta.</string>
+    <string name="game_folder_gone">La carpeta de este juego ya no está. Puede que se haya movido o borrado.</string>
     <string name="game_folders">Tus carpetas de juegos</string>
     <string name="unlink_folder">Quitar carpeta</string>
     <string name="unlink_folder_confirm">¿Dejar de mostrar los juegos de %1$s? No se borra nada de la carpeta.</string>

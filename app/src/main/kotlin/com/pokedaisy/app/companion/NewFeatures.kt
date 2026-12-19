@@ -312,6 +312,11 @@ object NewFeatures {
      * (fangame/src/main/assets/patches/fan_error.rb, ScriptErrorScreen). The tag sits on the library's FAN GAMES tool. */
     const val FANGAME_ERRORS = "fangame_errors"
 
+    /** FAN GAMES' list keeps up with its folders while it's open (a game copied in shows up, a deleted one goes), and a
+     * game whose folder is gone says so instead of starting the player (LauncherActivity, GameLibrary.gone). The tag
+     * sits on the library's FAN GAMES tool. */
+    const val FANGAME_LIST_REFRESH = "fangame_list_refresh"
+
     /** A GBA or DS game's SAVE EDITOR as the desktop's EDIT SAVE (saveedit/EditSaveScreen.kt): a Pokemon's every field,
      * PRESETS, PASTE SET, QUICK SET, LEGALITY, its BALL, MAKE AN EGG, COPY IT, MAKE THE OTHER STARTERS, TRAINER, ADD ANY
      * ITEM and the CHANGES list. The tag sits on a game's SAVE EDITOR and the new rows inside. */
@@ -406,6 +411,7 @@ object NewFeatures {
         COMPANION_BUTTONS,
         BAG_APPLY_ALL,
         FANGAME_ERRORS,
+        FANGAME_LIST_REFRESH,
         SAVE_EDITOR_FULL,
         WING_ROOM,
         LAYOUT_SCOPES,
