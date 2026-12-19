@@ -1104,7 +1104,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **AUTO layout** on both apps: until you pick one, `OVERWORLD` and `BATTLE` follow `AUTO`, as `COMPANION OPENS AS`
   does, and their rows say `AUTO: ...` with the pick. `AUTO` goes by the game (GBA, Game Boy, DS, whether `EXPAND`
   and the companion know it) and the screen, shown on a new `AUTO LAYOUT` row: `PHONE SIDEWAYS`, `TABLET SIDEWAYS`,
-  `UPRIGHT`, `TWO SCREENS` or `TV` (while `DOCKED` is on). It looks again as the screen
+  `UPRIGHT`, `TWO SCREENS` or `TV` (while `DOCKED` is on); on Windows and Linux the shapes read `WIDE WINDOW`, `WINDOW`
+  and `TALL WINDOW`. It looks again as the screen
   changes. `FOLLOW AUTO AGAIN` at `GLOBAL` gives a look back to it; the old first choices (`SINGLE SCREEN WITH
   DETAILS`, `BATTLE WINGS`) at `GLOBAL` moved over to `AUTO` once.
 - **AUTO for the screens** on both apps: `ASPECT`, `DS LAYOUT`, `3DS LAYOUT` and a fan game's view follow `AUTO` too
