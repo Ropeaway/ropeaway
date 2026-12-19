@@ -167,6 +167,7 @@
     <string name="link_folder_access">Games in a folder of your own are played right where they are, and they save in their own folder, so a folder synced with your PC plays the same save on both. The app needs \"All files access\" for that.</string>
     <string name="link_folder_unsupported">Only folders on this device\'s own storage or an SD card can be played in place. Use \"Pick game folder\" to copy it in instead.</string>
     <string name="link_folder_done">Games in %1$s are played in place and save in their own folders.</string>
+    <string name="game_folder_gone">This game\'s folder is gone. It may have been moved or deleted.</string>
     <string name="game_folders">Your game folders</string>
     <string name="unlink_folder">Remove folder</string>
     <string name="unlink_folder_confirm">Stop listing the games in %1$s? Nothing in the folder is deleted.</string>

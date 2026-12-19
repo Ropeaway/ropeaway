@@ -16,10 +16,19 @@ public final class GameLibrary
 
     public static List<GameInfo> scan(Context ctx, boolean includeTraditional)
     {
+        return scan(AppPaths.games(ctx), includeTraditional ? AppPaths.traditional() : null,
+            includeTraditional ? com.hatkid.mkxpz.Prefs.gameFolders(ctx) : java.util.Collections.<String>emptyList());
+    }
+
+    /** Ropeaway: {@link #scan(Context, boolean)} from its three places, so a test can scan folders of its own: the
+     *  games copied into the app ({@code games}), the mkxp-z folder ({@code traditional}, null without All files access)
+     *  and the player's own folders. It reads the disk afresh each time; nothing is kept between two scans. */
+    public static List<GameInfo> scan(File games, File traditional, List<String> folders)
+    {
         List<GameInfo> out = new ArrayList<>();
 
         // 1. Games copied into the app storage (SAF / ZIP imports)
-        File[] internal = AppPaths.games(ctx).listFiles();
+        File[] internal = games.listFiles();
         if (internal != null) {
             for (File d : internal) {
                 if (d.isDirectory()) {
@@ -35,8 +44,8 @@ public final class GameLibrary
         }
 
         // 2. Traditional folder: /storage/emulated/0/mkxp-z
-        if (includeTraditional) {
-            File trad = AppPaths.traditional();
+        if (traditional != null) {
+            File trad = traditional;
             if (trad.isDirectory()) {
                 GameInfo root = GameInfo.detect(trad, GameInfo.Source.TRADITIONAL);
                 if (root != null) {
@@ -55,16 +64,36 @@ public final class GameLibrary
         }
 
         // 3. Ropeaway: the player's own folders, played in place (a synced folder shared with a PC works as is)
-        if (includeTraditional) {
+        if (!folders.isEmpty()) {
             java.util.Set<String> seen = new java.util.HashSet<>();
             for (GameInfo g : out)
                 seen.add(g.dir.getAbsolutePath());
-            for (String path : com.hatkid.mkxpz.Prefs.gameFolders(ctx))
+            for (String path : folders)
                 scanFolder(new File(path), 2, out, seen);
         }
 
         Collections.sort(out, (a, b) -> a.title.compareToIgnoreCase(b.title));
         return out;
+    }
+
+    /** Ropeaway: {@code g}'s folder was deleted or moved since the scan that listed it (by a file manager, over USB,
+     *  by a sync), or no longer holds a game. The launcher checks this before it starts the player, which would
+     *  otherwise stop at once on a raw "Failed to set current directory". */
+    public static boolean gone(GameInfo g)
+    {
+        if (!g.dir.isDirectory())
+            return true;
+        return !g.incomplete && !GameInfo.looksLikeGame(g.dir);
+    }
+
+    /** Ropeaway: what a scan found, one line a game, so the launcher redraws its list only when a rescan changed it. */
+    public static String signature(List<GameInfo> games)
+    {
+        StringBuilder sb = new StringBuilder();
+        for (GameInfo g : games)
+            sb.append(g.source).append('|').append(g.dir.getAbsolutePath()).append('|').append(g.title).append('|')
+                .append(g.rgssVersion).append('|').append(g.incomplete).append('\n');
+        return sb.toString();
     }
 
     /** [dir] if it is a game, else its folders, [depth] levels down. Hidden folders (.stversions...) are skipped. */

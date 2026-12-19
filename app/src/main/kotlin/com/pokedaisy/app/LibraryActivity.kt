@@ -560,7 +560,7 @@ class LibraryActivity : ComponentActivity() {
                 startActivity(Intent(this, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_TRADE, true))
             },
             com.pokedaisy.app.companion.ui.LibraryTool("FANGAME", "FAN GAMES", "Play RPG Maker fan games (beta)", nf.badge(nf.FAN_GAMES) ?: nf.badge(nf.FANGAME_OLDER)
-                ?: nf.badge(nf.FANGAME_ERRORS)) {
+                ?: nf.badge(nf.FANGAME_ERRORS) ?: nf.badge(nf.FANGAME_LIST_REFRESH)) {
                 FanGames.open(this)
             },
         )
@@ -2406,6 +2406,12 @@ class LibraryActivity : ComponentActivity() {
         if (!StorageAccess.hasAllFilesAccess(this)) {
             StorageAccess.requestAllFilesAccess(this)
             Toast.makeText(this, tr("Grant \"All files access\", then tap the game again"), Toast.LENGTH_LONG).show()
+            return
+        }
+        // Deleted or moved since the last scan: say so plainly and rescan, so its tile goes away.
+        if (FanGames.gone(dir)) {
+            Toast.makeText(this, tr("This game's folder is gone. It may have been moved or deleted."), Toast.LENGTH_LONG).show()
+            rescanRomsFolder()
             return
         }
         FanGames.play(this, dir)

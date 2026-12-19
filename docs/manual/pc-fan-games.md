@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, zoom in, zoom out, l2, r2, magnifying glass, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, floral tempus, reminiscencia, games checked, rgss104e]
+keywords: [android, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, zoom in, zoom out, l2, r2, magnifying glass, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, floral tempus, reminiscencia, games checked, rgss104e, game missing, folder is gone, list not updating, new game not showing, refresh]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -345,6 +345,12 @@ your party and the battle in the wings beside the game, as on Windows, and
    and choose that folder. The first time, the app asks for All files access.
    Every game in it, up to two folders down, gets a tile; tap one to play.
 
+The list keeps up with your folders while it's open: copy a game in with a file
+manager or over USB and it shows up within a few seconds, delete or move one
+and it goes away, with no need to leave the list and come back. If you tap a
+game whose folder is gone, the app says so in a sentence instead of starting
+it, and takes it off the list.
+
 A game in your own folder is played right where it is, nothing is copied, and
 `Your game folders` in the menu lists the folders (tap one to take it off the
 list; its files stay). You can still copy a game into the app instead with
@@ -387,7 +393,8 @@ can move and resize them. A controller works as soon as it's connected, in
 every game: on `mkxp-z` its buttons press the keys the desktop presses
 (`A` confirms, `B` goes back, `START` opens the game's menu, `X`, `Y`, `L`
 and `R` are the game's other buttons), and the D-pad and the left stick
-move you, one direction at a time with the stick. An older game that names
+move you, one direction at a time with the stick. A few games open their
+menu with `A` instead of `B`: that is the game's own choice, the same on a PC. An older game that names
 other keys for one of its buttons (Awakening's `X`, `Y` and `Z`, Empire's
 `R`, Opalo's `A`) takes the controller's button for it too, so `R3` opens
 Awakening's quick save. With the companion's

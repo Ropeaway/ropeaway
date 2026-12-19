@@ -79,6 +79,26 @@ public class LauncherActivity extends Activity
     /** Ropeaway: a game folder to play at once, where it is (the main library's tile for it). */
     public static final String EXTRA_PLAY = "ropeaway.fangame.play";
 
+    /** Ropeaway: how often the list rescans while it is on screen, so a game copied in or deleted by a file manager,
+     *  over USB or by a sync shows up or goes away without leaving the list (onResume alone missed it). */
+    private static final long RESCAN_MS = 3000;
+    private final android.os.Handler mRescan = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean mResumed;
+    /** A scan is running; {@link #mScanAgain}: another was asked for meanwhile (an import ended), run it after. */
+    private boolean mScanning;
+    private boolean mScanAgain;
+    /** {@link GameLibrary#signature} of the list on screen: a rescan that found the same games redraws nothing. */
+    private String mShown;
+    private final Runnable mRescanTick = new Runnable() {
+        @Override public void run()
+        {
+            if (!mResumed)
+                return;
+            refresh();
+            mRescan.postDelayed(this, RESCAN_MS);
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
@@ -105,6 +125,8 @@ public class LauncherActivity extends Activity
             return;
         GameInfo g = GameInfo.detect(new File(path), GameInfo.Source.FOLDER);
         if (g == null) {
+            // Its folder went away after the library listed it: say so instead of closing without a word.
+            Toast.makeText(getApplicationContext(), R.string.game_folder_gone, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -116,7 +138,18 @@ public class LauncherActivity extends Activity
     protected void onResume()
     {
         super.onResume();
+        mResumed = true;
         refresh();
+        mRescan.removeCallbacks(mRescanTick);
+        mRescan.postDelayed(mRescanTick, RESCAN_MS);
+    }
+
+    @Override
+    protected void onPause()
+    {
+        mResumed = false;
+        mRescan.removeCallbacks(mRescanTick);
+        super.onPause();
     }
 
     @Override
@@ -238,13 +271,29 @@ public class LauncherActivity extends Activity
     {
         boolean access = Storage.hasAccess(this);
         mPermissionCard.setVisibility(access ? View.GONE : View.VISIBLE);
+        if (mScanning) {
+            mScanAgain = true;
+            return;
+        }
+        mScanning = true;
         new Thread(() -> {
             List<GameInfo> found = GameLibrary.scan(this, access);
+            String sig = GameLibrary.signature(found);
             runOnUiThread(() -> {
-                mGames.clear();
-                mGames.addAll(found);
-                mAdapter.notifyDataSetChanged();
+                mScanning = false;
+                if (isFinishing() || isDestroyed())
+                    return;
+                if (!sig.equals(mShown)) {
+                    mShown = sig;
+                    mGames.clear();
+                    mGames.addAll(found);
+                    mAdapter.notifyDataSetChanged();
+                }
                 mEmpty.setVisibility(mGames.isEmpty() ? View.VISIBLE : View.GONE);
+                if (mScanAgain) {
+                    mScanAgain = false;
+                    refresh();
+                }
             });
         }, "mkxpz-scan").start();
     }
@@ -878,6 +927,19 @@ public class LauncherActivity extends Activity
         if (g.onSharedStorage() && !Storage.hasAccess(this)) {
             mPendingLaunch = g;
             Storage.request(this);
+            return;
+        }
+        // Ropeaway: deleted or moved since the list was drawn. The player would stop at once on "Failed to set current
+        // directory"; say it plainly and drop it from the list.
+        if (GameLibrary.gone(g)) {
+            if (mFromLibrary) {
+                Toast.makeText(getApplicationContext(), R.string.game_folder_gone, Toast.LENGTH_LONG).show();
+                finish();
+                return;
+            }
+            Ui.dialog(this).setTitle(g.title).setMessage(R.string.game_folder_gone)
+                .setPositiveButton(android.R.string.ok, null).show();
+            refresh();
             return;
         }
         if (SUSANOO.equals(playerOf(g)) && susanooAvailable()) {
