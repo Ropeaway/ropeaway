@@ -3594,6 +3594,7 @@ internal val GAME_PLAY_ORDER: List<String> = listOf(
 
 /** gamedata/info/builds.toml: which version a file is, by its fingerprint: (game info id, version). */
 internal val GAME_BUILDS: Map<String, Pair<String, String>> = mapOf(
+    "0870a6d8a1033d48ad5b78adc58ff691a93374e9" to ("petalburg_dynasty" to "1.14.2"),
     "1c8aafdaed6d2e0b8346b44f5e6d4df69d3fa329" to ("anime_version" to "3.0.1"),
     "1d20091c4d936f5eb122db8780554dd0829ffb63" to ("emerald_imperium" to "1.3.1"),
     "1e27af00f8969375428a4393faccc87eebb93dca" to ("ceruleum" to "1.1.1"),
@@ -3601,8 +3602,10 @@ internal val GAME_BUILDS: Map<String, Pair<String, String>> = mapOf(
     "32deb6855a9893d10a0bf8136c113de738b4c83a" to ("phoenix_red" to "2.0"),
     "34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0" to ("rhythm" to "1.7.0"),
     "3e6a338a58976f8798cb0f5d32df1cb1124bc8c6" to ("saiph_2" to "1.5.0"),
+    "3ea196b323a062dc61d9ae6880110299b20596c0" to ("generation_3_evolved" to "1.1.7"),
     "3fa8e61ec1727cc51540c54677623f736a446e1b" to ("too_many_types_2" to "1.5.2"),
     "40780347d0b4df6bf491eaf12603e5422caee677" to ("team_rocket_dragonsden" to "1.5"),
+    "4a0eb6afb076aad32deadf8531da8dc8d2929cbf" to ("wishes_tomorrow" to "1.3.2"),
     "5efff35296f6510b56400861514a03d5887e8fa7" to ("epsilon_emerald" to "1.0.6"),
     "60182b934d2e8eb3eef226a9bbc25e5df6becd4f" to ("wishes_tomorrow" to "1.2.6"),
     "60eeefa2f55c689b5004b95ee8959279ee78f183" to ("hns_legends" to "M9.17f"),
@@ -3610,6 +3613,7 @@ internal val GAME_BUILDS: Map<String, Pair<String, String>> = mapOf(
     "68224e675a9007d3e4a6788de1ea61ef7eaed98c" to ("platinum_emerald" to "0.54.7"),
     "71bf40178a1f5c69dc1c22099623434ba1e74318" to ("elysium" to "2.5.0"),
     "7234f7b34933e0dc8902d1d079e4747490241a2d" to ("origin_heartgold" to "4.0.3"),
+    "742e62ffa5a8d607171fdb8477eb1f417dc36086" to ("monomyth" to "1.2"),
     "75f4ba9cc8c1a8afd3dceaaa0b20c2984fec7e18" to ("crestfall" to "2.1.0"),
     "7600af1fe08444c850c3c1227fd7dfd81336ae8e" to ("emerald_rogue" to "2.2.1 EX"),
     "79ee6df0869c1773c8c6a5f764afc1f8d833d8bb" to ("heart_and_soul" to "2.0.6"),
@@ -3641,6 +3645,7 @@ internal val GAME_BUILDS: Map<String, Pair<String, String>> = mapOf(
     "fff7875fb2667eff08e0d88c2129860684fea761" to ("boundless_black_2" to "1.1.0"),
     "scripts:1009795" to ("itinerant" to "7.9.5"),
     "scripts:1085163" to ("fire_ash" to "3.7.0"),
+    "scripts:1085207" to ("fire_ash" to "3.7.1"),
     "scripts:1260012" to ("indigo" to "4.0.2"),
     "scripts:1604794" to ("gs_vitro" to "1.2.1"),
 )
