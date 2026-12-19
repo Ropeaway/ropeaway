@@ -3433,15 +3433,13 @@ static const char *const GAME_PLAY_ORDER[] = {
     "glazed",
     "firered_rocket",
     "ruby_destiny",
-    "adventure_red",
     "riverteal",
     "awakening",
     "anime_version",
-    "ash_gray",
-    "orange_islands",
+    "super_emerald",
     "eon_guardians",
+    "aesthetic_red",
     "crystal_advance_redux",
-    "phoenix_rising",
     "emerald_wally",
     "clover",
     "saiph",
@@ -3455,11 +3453,12 @@ static const char *const GAME_PLAY_ORDER[] = {
     "rocket_jessie_james",
     "floral_tempus",
     "spirits_storm",
-    "crown",
     "realidea",
     "bushido",
     "giovanni_origins",
     "epsilon_emerald",
+    "luminescent_platinum",
+    "heartfelt_gold",
     "sors",
     "crestfall",
     "petalburg_dynasty",
@@ -3476,16 +3475,18 @@ static const char *const GAME_PLAY_ORDER[] = {
     "indigo",
     "dreamstone",
     "opalo",
+    "blaze_black",
+    "volt_white_2",
     "keishou",
     "emerald_rogue",
     "insurgence",
     "fire_ash",
-    "moon_black_2",
+    "boundless_black_2",
     "origin_heartgold",
     "tectonic",
     "empire",
-    "desolation",
-    "mythic_silver",
+    "sinking_sapphire",
+    "prismatic_moon",
     "reborn",
     "wishes_tomorrow",
     "odyssey",
@@ -3495,5 +3496,83 @@ static const char *const GAME_PLAY_ORDER[] = {
     "rejuvenation",
 };
 #define GAME_PLAY_ORDER_COUNT (int)(sizeof GAME_PLAY_ORDER / sizeof GAME_PLAY_ORDER[0])
+
+/* The same file as PLAY ORDERS reads it (play_order.h): its name, phases and games. */
+static const char GAME_PLAY_ORDER_TEXT[] =
+    "ROPEAWAY PLAY ORDER\n"
+    "NAME: Story climb\n"
+    "ABOUT: Story and new-region games from the oldest engines to the best stories, so nothing later feels like a step back.\n"
+    "PHASE: Retro foundations | Oldest engines and simplest comforts first.\n"
+    "light_platinum\n"
+    "glazed\n"
+    "firered_rocket\n"
+    "ruby_destiny\n"
+    "riverteal\n"
+    "awakening\n"
+    "anime_version\n"
+    "super_emerald\n"
+    "eon_guardians\n"
+    "aesthetic_red\n"
+    "crystal_advance_redux\n"
+    "PHASE: Classic custom regions | Older engines with stronger stories and the first modern comforts.\n"
+    "emerald_wally\n"
+    "clover\n"
+    "saiph\n"
+    "elysium\n"
+    "turnabout_sea\n"
+    "gaia\n"
+    "mu_magma\n"
+    "dreams\n"
+    "ceruleum\n"
+    "gs_chronicles\n"
+    "rocket_jessie_james\n"
+    "floral_tempus\n"
+    "spirits_storm\n"
+    "realidea\n"
+    "bushido\n"
+    "giovanni_origins\n"
+    "epsilon_emerald\n"
+    "luminescent_platinum\n"
+    "heartfelt_gold\n"
+    "PHASE: Modern GBA craft | Polished modern hacks and fan games.\n"
+    "sors\n"
+    "crestfall\n"
+    "petalburg_dynasty\n"
+    "tourmaline\n"
+    "rhythm\n"
+    "too_many_types_2\n"
+    "generation_3_evolved\n"
+    "team_rocket_dragonsden\n"
+    "amethyst\n"
+    "saiph_2\n"
+    "reminiscencia\n"
+    "itinerant\n"
+    "africanvs\n"
+    "indigo\n"
+    "dreamstone\n"
+    "opalo\n"
+    "blaze_black\n"
+    "volt_white_2\n"
+    "keishou\n"
+    "PHASE: Big stories, deep systems | Long campaigns, DS and 3DS overhauls, field-effect battles.\n"
+    "emerald_rogue\n"
+    "insurgence\n"
+    "fire_ash\n"
+    "boundless_black_2\n"
+    "origin_heartgold\n"
+    "tectonic\n"
+    "empire\n"
+    "sinking_sapphire\n"
+    "prismatic_moon\n"
+    "PHASE: Near the peak | Top stories one notch below the finale.\n"
+    "reborn\n"
+    "wishes_tomorrow\n"
+    "odyssey\n"
+    "PHASE: The finale | The best of all, saved for last.\n"
+    "unbound\n"
+    "monomyth\n"
+    "lazarus\n"
+    "rejuvenation\n"
+    "END\n";
 
 #endif

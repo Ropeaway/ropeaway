@@ -157,7 +157,7 @@ fun sentenceCase(s: String): String {
     val keep = setOf(
         "DS", "3DS", "GBA", "GB", "GBC", "TV", "UI", "FF", "ROM", "ROMS", "RA", "HUD", "PC", "HP", "EXP", "ID", "B", "X", "Y",
         "L", "R", "LB", "RB", "LT", "RT", "USB", "CRT", "LCD", "HDR", "SELECT", "START", "OK", "SGB", "BIOS", "RTC", "IV",
-        "IVS", "EV", "EVS", "NPC", "API", "URL", "RPG", "D-PAD", "XBOX",
+        "IVS", "EV", "EVS", "NPC", "API", "URL", "RPG", "D-PAD", "XBOX", "AI",
     )
     val out = StringBuilder()
     var first = true
@@ -187,4 +187,6 @@ fun sentenceCase(s: String): String {
         .replace(Regex("""\b[Gg]ame boy\b"""), "Game Boy").replace(Regex("""\bROMS\b"""), "ROMs")
         .replace("Retroachievements", "RetroAchievements").replace("retroachievements", "RetroAchievements")
         .replace("Steamgriddb", "SteamGridDB").replace("steamgriddb", "SteamGridDB")
+        .replace(Regex("""\b[Cc]laude\b"""), "Claude").replace(Regex("""\b[Cc]hatgpt\b"""), "ChatGPT")
+        .replace(Regex("""\b[Gg]emini\b"""), "Gemini")
 }

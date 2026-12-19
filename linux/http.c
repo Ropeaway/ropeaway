@@ -177,23 +177,35 @@ static bool type_ok(const char *t) {
 
 char *http_post(const char *url, const char *post, const char *type, const char *agent, size_t max, size_t *size,
                 int *status) {
+  return http_post_headers(url, post, type, agent, NULL, 0, 30, max, size, status);
+}
+
+char *http_post_headers(const char *url, const char *post, const char *type, const char *agent,
+                        const char *const *headers, int headerCount, int timeout, size_t max, size_t *size, int *status) {
   *status = 0;
   *size = 0;
   if (!type)
     type = "application/x-www-form-urlencoded";
   if (!agent_ok(agent))
     agent = PRODUCT_NAME;
-  if (!http_url_ok(url) || !type_ok(type))
+  if (!http_url_ok(url) || !type_ok(type) || headerCount < 0 || headerCount > 8)
     return NULL;
+  for (int i = 0; i < headerCount; i++)
+    if (!headers[i] || !*headers[i] || !header_ok(headers[i]))
+      return NULL;
+  if (timeout < 5)
+    timeout = 30;
   char *buf = NULL;
   size_t len = 0;
 #ifdef _WIN32
-  wchar_t wurl[1024], wagent[256], wheader[192];
+  wchar_t wurl[1024], wagent[256], wheader[4800];
   if (!MultiByteToWideChar(CP_UTF8, 0, url, -1, wurl, 1024) || !MultiByteToWideChar(CP_UTF8, 0, agent, -1, wagent, 256))
     return NULL;
-  char header[192];
-  snprintf(header, sizeof header, "Content-Type: %s", type);
-  if (!MultiByteToWideChar(CP_UTF8, 0, header, -1, wheader, 192))
+  char header[4800];
+  int hl = snprintf(header, sizeof header, "Content-Type: %s", type);
+  for (int i = 0; i < headerCount; i++)
+    hl += snprintf(header + hl, sizeof header - (size_t)hl, "\r\n%s", headers[i]);
+  if (!MultiByteToWideChar(CP_UTF8, 0, header, -1, wheader, 4800))
     return NULL;
   URL_COMPONENTS u;
   memset(&u, 0, sizeof u);
@@ -210,7 +222,7 @@ char *http_post(const char *url, const char *post, const char *type, const char 
                   : NULL;
   bool ok = false;
   if (r) {
-    WinHttpSetTimeouts(r, 10000, 10000, 30000, 30000);
+    WinHttpSetTimeouts(r, 10000, 10000, timeout * 1000, timeout * 1000);
     DWORD code = 0, codeSize = sizeof code, postLen = post ? (DWORD)strlen(post) : 0;
     if (WinHttpSendRequest(r, post ? wheader : WINHTTP_NO_ADDITIONAL_HEADERS, post ? (DWORD)-1L : 0,
                            post ? (LPVOID)post : WINHTTP_NO_REQUEST_DATA, postLen, postLen, 0) &&
@@ -275,13 +287,36 @@ char *http_post(const char *url, const char *post, const char *type, const char 
       return NULL;
     }
   }
-  char cmd[2400];
-  snprintf(cmd, sizeof cmd, "curl -sSL -m 30 -A '%s' %s%s%s%s -w '\n%%{http_code}' '%s' 2>/dev/null", agent,
-           post ? "-H 'Content-Type: " : "", post ? type : "", post ? "' --data-binary @" : "", post ? file : "", url);
+  // The extra headers (a key among them) from a private file too: -H @file.
+  char hfile[] = "/tmp/pokedaisy-head-XXXXXX";
+  bool hasHeaders = headerCount > 0;
+  if (hasHeaders) {
+    int hfd = mkstemp(hfile);
+    bool wrote = hfd >= 0;
+    for (int i = 0; wrote && i < headerCount; i++) {
+      size_t n = strlen(headers[i]);
+      wrote = write(hfd, headers[i], n) == (ssize_t)n && write(hfd, "\n", 1) == 1;
+    }
+    if (hfd >= 0)
+      close(hfd);
+    if (!wrote) {
+      if (hfd >= 0)
+        unlink(hfile);
+      if (post)
+        unlink(file);
+      return NULL;
+    }
+  }
+  char cmd[2600];
+  snprintf(cmd, sizeof cmd, "curl -sSL -m %d -A '%s' %s%s%s%s%s%s%s -w '\n%%{http_code}' '%s' 2>/dev/null", timeout,
+           agent, post ? "-H 'Content-Type: " : "", post ? type : "", post ? "' --data-binary @" : "", post ? file : "",
+           hasHeaders ? " -H @" : "", hasHeaders ? hfile : "", "", url);
   FILE *p = popen(cmd, "r");
   if (!p) {
     if (post)
       unlink(file);
+    if (hasHeaders)
+      unlink(hfile);
     return NULL;
   }
   char chunk[4096];
@@ -304,6 +339,8 @@ char *http_post(const char *url, const char *post, const char *type, const char 
   pclose(p);
   if (post)
     unlink(file);
+  if (hasHeaders)
+    unlink(hfile);
   if (over || !buf) {
     free(buf);
     return NULL;

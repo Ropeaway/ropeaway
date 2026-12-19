@@ -360,6 +360,10 @@ object NewFeatures {
      * desktop's PD_NEW_AUTO_SCREENS, "autoscreens"). */
     const val AUTO_SCREENS = "autoscreens"
 
+    /** TOOLS > PLAY ORDERS ([com.pokedaisy.app.PlayOrdersFlow]): your own play orders, made with any AI chat (the
+     * desktop's PD_NEW_PLAY_ORDERS, "playorders"). */
+    const val PLAY_ORDERS = "playorders"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -422,6 +426,7 @@ object NewFeatures {
         N3DS_COMPANION,
         AUTO_LAYOUT,
         AUTO_SCREENS,
+        PLAY_ORDERS,
     )
 
     private const val DAYS = 7

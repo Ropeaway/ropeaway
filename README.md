@@ -1658,6 +1658,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   (`Platform`, `Type`, `Region`, `Status`, with headers that stay on top and fold away) and `Filter` (only games with
   the picked tags), kept per view. Each shelf's `Show all` opens its games in `Grid` or `List`. Android lists real
   Pokemon carts the companion can't read yet, tagged `Play only` (PokeDaisy left them out).
+- **Make your own play order** on both apps (`TOOLS` > `PLAY ORDERS` on Android, `SETTINGS` > `LIBRARY` >
+  `PLAY ORDERS` on the desktop): a few questions (best first or last, made-up creatures, phases, difficulty, length...)
+  turn into a prompt listing every game you have, for any AI chat; paste or open its answer and the `Play order` sort
+  follows it. With your own Claude key it asks straight away. Keep as many orders as you like, pick the one in use,
+  see it phase by phase, replace one from the clipboard or a file, rename, copy or delete it. The built-in order,
+  `Story climb`, has six phases.
   The app opens with the desktop's launch splash (the logo inside a rope ring that draws itself; a tap or key skips it,
   and with Android's animations off it shows the finished picture for a moment).
   In a game, holding BACK (it left the game at once) opens the desktop's side sheet game menu in the look: `Resume`,

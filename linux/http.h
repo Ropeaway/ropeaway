@@ -17,4 +17,8 @@ void http_encode(const char *s, char *out, size_t size);
  * appears on a command line (curl reads it from a private temp file). */
 char *http_post(const char *url, const char *post, const char *type, const char *agent, size_t max, size_t *size,
                 int *status);
+/* http_post with HEADERS (up to 8 "Name: value" lines, kept off the command line like the post) and TIMEOUT seconds
+ * for the answer (a play order from an AI takes a minute or more). */
+char *http_post_headers(const char *url, const char *post, const char *type, const char *agent,
+                        const char *const *headers, int headerCount, int timeout, size_t max, size_t *size, int *status);
 #endif

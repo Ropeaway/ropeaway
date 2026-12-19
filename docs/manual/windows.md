@@ -112,7 +112,7 @@ Each opens the `Sort and group` card (up from the top row reaches them with
 the D-pad):
 
 - **Sort by**: `Name`, `Recently played`, `Platform` (oldest console first),
-  `Play order` (the order the project suggests playing the games in),
+  `Play order` (the play order in use, see [Play orders](#play-orders)),
   `Difficulty` or `Date added`.
 - **Order**: either way round, such as `A to Z` or `Z to A`, `Newest first` or
   `Oldest first`. Games with nothing to sort by (never played, no difficulty
@@ -1259,6 +1259,27 @@ its side. `TRADE` is for a Pokemon in a PC box of a GBA game, when you have a
 second one. `COLLECTION` itself never changes a save: the editor and the trade
 back each one up before they write it.
 
+### Play orders
+
+`SETTINGS` > `LIBRARY` > `PLAY ORDERS` makes and keeps the orders that the
+library's `Play order` sort follows. The built-in one, `Story climb`, starts
+with the games closest to the originals and saves the biggest custom regions
+for last.
+
+- `MAKE A PLAY ORDER` asks a few questions (best games first or last, new
+  made-up creatures, phases, difficulty, length and more), each showing the
+  built-in order's answer, then writes a prompt listing every game you have.
+  `COPY THE PROMPT` or `SAVE IT AS A FILE`, give it to any AI chat, then
+  `PASTE THE ANSWER` or `OPEN THE ANSWER FILE`. The answer doesn't need tidying.
+- With your own Claude key (`CLAUDE KEY`), `ASK CLAUDE NOW` does it in one step.
+  The key is kept in your data folder and nowhere else.
+- Each kept order can be used, seen phase by phase, replaced from the clipboard
+  or a file, renamed, copied or deleted. Games an order names that you don't
+  have show as `NOT IN YOUR GAMES`.
+
+The orders are text files in `play-orders` in your data folder, so you can
+share one or edit it by hand.
+
 ### Link play
 
 `LINK PLAY` in a GBA game's options, or `SETTINGS` > `LIBRARY` > `LINK PLAY`,
@@ -1584,7 +1605,7 @@ A DS game's quick menu works as before.
 The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's groups: `SCREEN`
 (`APP THEME`, `VIEW`, `MY LOOK`, `COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
 `SHADER`, `COLORS`, `DIM COMPANION`, `FULLSCREEN`, `ORIENTATION` and
-`GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `COLLECTION`, `LINK PLAY`, `BOX ART DOWNLOAD`,
+`GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `COLLECTION`, `PLAY ORDERS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
 `ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `SAVES` (`IMPORT SAVES`, `TRADE SAVES`,
 `SAVE BACKUPS`, `SYNC FOLDER`), `CONTROLS` (`GAME BUTTONS`,
 `HOTKEYS`) and `APP` (`LANGUAGE`, `CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's

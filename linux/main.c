@@ -14,6 +14,7 @@
 #include "keyboard_view.h"
 #include "layout_view.h"
 #include "game_info.h"
+#include "play_order.h"
 #include "game_support.h"
 #include "game_name.h"
 #include "patch_naming.h"
@@ -13501,6 +13502,7 @@ enum {
   ROW_IMPORT,
   ROW_TRADE,
   ROW_COLLECTION,
+  ROW_PLAY_ORDERS,
   ROW_LINK,
   ROW_BOXART,
   ROW_ART_STYLE,
@@ -14557,6 +14559,537 @@ static void customize_screen(void) {
 static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 /* The page SETTINGS opens on (a game's OPTIONS opens GAME BUTTONS alone: B there leaves). */
 static int settingsStart = PAGE_SET_HOME;
+/* PLAY ORDERS (play_order.h): SETTINGS > LIBRARY > PLAY ORDERS. The built-in order and the player's own (DATA/play-orders),
+ * the one in use (HOME's SORT BY Play order follows it), and MAKE A PLAY ORDER: questions, a prompt for any AI chat
+ * (or the player's own Claude key), the answer pasted or opened back. */
+static void editor_say(const char *title, const char *text);
+static bool po_owned(const struct play_order *po, int i);
+static char *po_build_prompt(const int *answers, const char *extra);
+static void po_key_path(char *out, size_t size) { snprintf(out, size, "%s/claude-key.txt", root); }
+static void po_key(char *out, size_t size) {
+  char path[1100];
+  po_key_path(path, sizeof path);
+  *out = 0;
+  FILE *f = fopen(path, "r");
+  if (!f)
+    return;
+  char line[256] = "";
+  if (fgets(line, sizeof line, f) && !play_order_key_clean(line, out, size))
+    *out = 0;
+  fclose(f);
+}
+/* A play order as a list game's keys: the plain names it goes by (play_order_rank). */
+static int po_keys(const char *listName, const struct game_info *gi, char k[][PO_TITLE], const char **keys) {
+  int n = 0;
+  game_info_plain(listName ? listName : "", k[n], PO_TITLE), keys[n] = k[n], n++;
+  if (gi) {
+    game_info_plain(gi->id, k[n], PO_TITLE), keys[n] = k[n], n++;
+    game_info_plain(gi->title, k[n], PO_TITLE), keys[n] = k[n], n++;
+    for (int i = 0; i < GAME_INFO_NAMES && gi->names[i]; i++)
+      keys[n++] = gi->names[i];
+  }
+  return n;
+}
+static int po_rank_in(const struct play_order *po, const char *listName, const struct game_info *gi) {
+  char k[3][PO_TITLE];
+  const char *keys[3 + GAME_INFO_NAMES];
+  int n = po_keys(listName, gi, k, keys);
+  return play_order_rank(po, keys, n);
+}
+/* HOME's SORT BY Play order: where the list's game stands in the play order in use. */
+static int home_play_rank(const char *listName, const struct game_info *gi) {
+  return po_rank_in(play_order_current(root), listName, gi);
+}
+/* SEE THE ORDER: every game in its place, its phase on the right, its reason under the list. */
+static const struct play_order *poShown;
+static int *poRowGame; // row -> game (-1 a phase title, -2 a SKIP)
+static const char *po_row_hint(int row) {
+  if (!poShown || !poRowGame)
+    return NULL;
+  int g = poRowGame[row];
+  if (g >= 0)
+    return *poShown->games[g].why ? poShown->games[g].why : NULL;
+  if (g <= -1000)
+    return poShown->skipped[-g - 1000].why;
+  return NULL;
+}
+static void po_view(const struct play_order *po) {
+  int rows = po->count + po->phaseCount + po->skipCount + 2;
+  char (*text)[PO_TITLE + 64] = calloc((size_t)rows, sizeof *text);
+  const char **items = calloc((size_t)rows, sizeof *items);
+  int *rowGame = calloc((size_t)rows, sizeof *rowGame);
+  if (!text || !items || !rowGame) {
+    free(text), free(items), free(rowGame);
+    return;
+  }
+  int n = 0, phase = -1, missing = 0;
+  for (int i = 0; i < po->count; i++) {
+    if (po->games[i].phase != phase && po->games[i].phase >= 0) {
+      phase = po->games[i].phase;
+      snprintf(text[n], sizeof text[n], PD_MENU_GROUP "%s", po->phase[phase]);
+      rowGame[n] = -1, items[n] = text[n], n++;
+    }
+    bool owned = po_owned(po, i);
+    missing += !owned;
+    snprintf(text[n], sizeof text[n], "%d. %s%s", i + 1, po->games[i].title, owned ? "" : "\t" PD_MENU_MUTED "NOT IN YOUR GAMES");
+    rowGame[n] = i, items[n] = text[n], n++;
+  }
+  if (po->skipCount) {
+    snprintf(text[n], sizeof text[n], PD_MENU_GROUP "LEFT OUT");
+    rowGame[n] = -1, items[n] = text[n], n++;
+    for (int i = 0; i < po->skipCount; i++) {
+      snprintf(text[n], sizeof text[n], PD_MENU_MUTED "%s", po->skipped[i].title);
+      rowGame[n] = -1000 - i, items[n] = text[n], n++;
+    }
+  }
+  char hint[PO_WHY + 80];
+  snprintf(hint, sizeof hint, "%s%s%d games%s", po->about, *po->about ? " " : "", po->count,
+           missing ? ", some not in your games yet" : "");
+  poShown = po, poRowGame = rowGame;
+  pickHintFor = po_row_hint;
+  char title[PO_NAME + 8];
+  snprintf(title, sizeof title, "%s", po->name);
+  int sel = 0;
+  while (running && (sel = menu_pick_hint(title, hint, items, n, sel)) >= 0)
+    pickHintFor = po_row_hint;
+  poShown = NULL, poRowGame = NULL;
+  free(text), free(items), free(rowGame);
+}
+/* A play order from TEXT (a chat's answer, a file) kept as a new one, or over REPLACE; asks to use it. True when kept. */
+static bool po_take(const char *text, const char *replace, bool *changed) {
+  struct play_order po;
+  memset(&po, 0, sizeof po);
+  if (!play_order_parse(text, &po)) {
+    editor_say("NO PLAY ORDER IN IT",
+               "Nothing in it reads as a play order. Copy the chat's whole answer (or at least from ROPEAWAY PLAY ORDER "
+               "to END), then try again.");
+    return false;
+  }
+  if (!*po.name)
+    snprintf(po.name, sizeof po.name, "My play order");
+  char file[PO_FILE];
+  bool kept = replace ? (snprintf(file, sizeof file, "%s", replace), play_order_save(root, file, &po))
+                      : play_order_save_new(root, &po, file, sizeof file);
+  if (!kept) {
+    notice("Couldn't keep it in DATA/play-orders");
+    play_order_free(&po);
+    return false;
+  }
+  int missing = 0;
+  for (int i = 0; i < po.count; i++)
+    missing += !po_owned(&po, i);
+  char hint[300];
+  snprintf(hint, sizeof hint, "%s: %d games%s%s. HOME's SORT BY Play order follows the play order in use.", po.name,
+           po.count, missing ? ", not in your games yet: " : "", missing ? "" : "");
+  if (missing)
+    snprintf(hint, sizeof hint, "%s: %d games, %d of them not in your games yet. HOME's SORT BY Play order follows the "
+             "play order in use.", po.name, po.count, missing);
+  char active[PO_FILE];
+  play_order_active(root, active, sizeof active);
+  if (!strcmp(active, file)) {
+    *changed = true;
+    editor_say("PLAY ORDER REPLACED", hint);
+  } else {
+    static const char *const rows[] = {"USE IT NOW", "SEE IT FIRST", "NOT NOW"};
+    int c = menu_pick_hint("PLAY ORDER KEPT", hint, rows, 3, 0);
+    if (c == 1) {
+      po_view(&po);
+      static const char *const use[] = {"USE IT NOW", "NOT NOW"};
+      c = menu_pick_hint(po.name, hint, use, 2, 0) == 0 ? 0 : 2;
+    }
+    if (c == 0 && play_order_set_active(root, file)) {
+      *changed = true;
+      notice("Play order in use: HOME's Play order sort follows it");
+    }
+  }
+  play_order_free(&po);
+  return true;
+}
+static char *po_clipboard(void) {
+  char *clip = SDL_HasClipboardText() ? SDL_GetClipboardText() : NULL;
+  if (!clip || !*clip) {
+    SDL_free(clip);
+    editor_say("NOTHING COPIED", "Copy the chat's whole answer first, then paste it here.");
+    return NULL;
+  }
+  char *copy = strdup(clip);
+  SDL_free(clip);
+  return copy;
+}
+static char *po_read_file(const char *path) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return NULL;
+  char *buf = malloc(2u << 20);
+  size_t n = buf ? fread(buf, 1, (2u << 20) - 1, f) : 0;
+  fclose(f);
+  if (buf)
+    buf[n] = 0;
+  return buf;
+}
+/* ASK CLAUDE NOW: the request on its own thread, a waiting screen until it answers (B stops waiting). */
+static struct {
+  SDL_atomic_t done;
+  char *request, *answer, error[240];
+  char key[200];
+} poAsk;
+static int po_ask_thread(void *unused) {
+  (void)unused;
+  char keyHeader[240];
+  snprintf(keyHeader, sizeof keyHeader, "x-api-key: %s", poAsk.key);
+  const char *headers[] = {keyHeader, "anthropic-version: 2023-06-01"};
+  size_t size = 0;
+  int status = 0;
+  char *json = http_post_headers(PO_CLAUDE_URL, poAsk.request, "application/json", NULL, headers, 2, 300, 4u << 20,
+                                 &size, &status);
+  memset(keyHeader, 0, sizeof keyHeader);
+  poAsk.answer = json ? play_order_claude_answer(json, poAsk.error, sizeof poAsk.error) : NULL;
+  if (!json)
+    snprintf(poAsk.error, sizeof poAsk.error, "No answer came back. Check the connection and try again.");
+  else if (!poAsk.answer && status && !*poAsk.error)
+    snprintf(poAsk.error, sizeof poAsk.error, "The answer was %d.", status);
+  free(json);
+  SDL_AtomicSet(&poAsk.done, 1);
+  return 0;
+}
+static char *po_ask_claude(const char *prompt) {
+  memset(&poAsk, 0, sizeof poAsk);
+  po_key(poAsk.key, sizeof poAsk.key);
+  poAsk.request = play_order_claude_request(prompt);
+  if (!*poAsk.key || !poAsk.request) {
+    free(poAsk.request);
+    return NULL;
+  }
+  SDL_Thread *t = SDL_CreateThread(po_ask_thread, "play-order-ask", NULL);
+  if (!t) {
+    free(poAsk.request);
+    return NULL;
+  }
+  static const char *const rows[] = {"ASKING CLAUDE..."};
+  struct pd_menu m;
+  char shortTitle[64], hint[200];
+  pd_menu_init(&m, menu_title("MAKE A PLAY ORDER", shortTitle, sizeof shortTitle), rows, 1);
+  Uint32 start = SDL_GetTicks();
+  bool gaveUp = false;
+  while (running && !SDL_AtomicGet(&poAsk.done)) {
+    events();
+    if (down(B) || down(MENU)) {
+      gaveUp = true;
+      break;
+    }
+    snprintf(hint, sizeof hint, "A big order takes a minute or two. %u s so far. B stops waiting.",
+             (unsigned)((SDL_GetTicks() - start) / 1000));
+    m.hint = hint;
+    if (menu_pick_frame(&m, "B STOP WAITING"))
+      break;
+  }
+  memset(poAsk.key, 0, sizeof poAsk.key);
+  if (gaveUp || !running) {
+    SDL_DetachThread(t); // it finishes on its own; what it brings is dropped
+    return NULL;
+  }
+  SDL_WaitThread(t, NULL);
+  free(poAsk.request);
+  poAsk.request = NULL;
+  if (!poAsk.answer) {
+    char msg[300];
+    snprintf(msg, sizeof msg, "Claude didn't give a play order: %s", poAsk.error);
+    editor_say("NO ANSWER", msg);
+  }
+  return poAsk.answer;
+}
+/* CLAUDE KEY: paste one from the clipboard, or remove it. */
+static void po_key_screen(void) {
+  static const char *const rows[] = {"PASTE THE KEY FROM THE CLIPBOARD", "REMOVE THE KEY"};
+  int k = menu_pick_hint("CLAUDE KEY",
+                         "With your own key from console.anthropic.com, MAKE A PLAY ORDER asks Claude straight away. "
+                         "Without one, copy the prompt into any AI chat instead. The key stays in DATA/claude-key.txt "
+                         "on this computer; each question is billed to your account.",
+                         rows, 2, 0);
+  char path[1100];
+  po_key_path(path, sizeof path);
+  if (k == 0) {
+    char *clip = SDL_HasClipboardText() ? SDL_GetClipboardText() : NULL;
+    char key[200];
+    bool ok = clip && play_order_key_clean(clip, key, sizeof key);
+    SDL_free(clip);
+    FILE *f = ok ? fopen(path, "w") : NULL;
+    if (f) {
+      fprintf(f, "%s\n", key);
+      ok = fclose(f) == 0;
+    }
+    memset(key, 0, sizeof key);
+    notice(ok ? "Claude key saved" : "That isn't a key: copy it first, then paste it here");
+  } else if (k == 1) {
+    pocket_remove(path);
+    notice("Claude key removed");
+  }
+}
+/* MAKE A PLAY ORDER: the questions (B goes back one), anything else, then the prompt's page. */
+static void po_make(bool *changed) {
+  int answers[32];
+  play_order_built_in_answers(answers);
+  for (int q = 0; q < PO_QUESTION_COUNT && running;) {
+    const struct po_question *Q = &PO_QUESTIONS[q];
+    char rowText[PO_OPTIONS + 1][96], title[64], hint[200];
+    const char *rows[PO_OPTIONS + 1];
+    int n = 0;
+    for (; n < PO_OPTIONS && Q->options[n]; n++) {
+      snprintf(rowText[n], sizeof rowText[n], "%s%s", Q->options[n], n == Q->builtIn ? "\t" PD_MENU_MUTED "BUILT-IN ORDER" : "");
+      rows[n] = rowText[n];
+    }
+    rows[n] = "NO PREFERENCE";
+    snprintf(title, sizeof title, "MAKE A PLAY ORDER  %d/%d", q + 1, PO_QUESTION_COUNT + 1);
+    snprintf(hint, sizeof hint, "%s", Q->ask);
+    int c = menu_pick_hint(title, hint, rows, n + 1, answers[q] >= 0 ? answers[q] : n);
+    if (c < 0) {
+      if (q == 0)
+        return;
+      q--;
+      continue;
+    }
+    answers[q] = c < n ? c : -1;
+    q++;
+  }
+  static char extra[200];
+  {
+    static const char *const rows[] = {"NOTHING ELSE", "TYPE SOMETHING"};
+    char title[64];
+    snprintf(title, sizeof title, "MAKE A PLAY ORDER  %d/%d", PO_QUESTION_COUNT + 1, PO_QUESTION_COUNT + 1);
+    int c = menu_pick_hint(title,
+                           "ANYTHING ELSE? A wish the questions didn't cover: \"start with a short one\", \"no horror\", "
+                           "\"Unbound last\".",
+                           rows, 2, *extra ? 1 : 0);
+    if (c < 0)
+      return;
+    if (c == 0)
+      *extra = 0;
+    else if (!text_entry("ANYTHING ELSE", extra, sizeof extra))
+      *extra = 0;
+  }
+  char *prompt = po_build_prompt(answers, extra);
+  if (!prompt) {
+    notice("Couldn't make the prompt");
+    return;
+  }
+  int sel = 0;
+  while (running) {
+    char key[200];
+    po_key(key, sizeof key);
+    bool hasKey = *key;
+    memset(key, 0, sizeof key);
+    char promptPath[1200], dir[1100], saveRow[160];
+    play_order_dir(root, dir, sizeof dir);
+    snprintf(promptPath, sizeof promptPath, "%s/prompt.txt", dir);
+    snprintf(saveRow, sizeof saveRow, "SAVE IT AS A FILE\t%s", "DATA/play-orders/prompt.txt");
+    const char *rows[] = {PD_MENU_GROUP "GIVE IT TO AN AI CHAT", "COPY THE PROMPT", saveRow,
+                          hasKey ? "ASK CLAUDE NOW\tWITH YOUR KEY" : "ASK CLAUDE NOW\t" PD_MENU_MUTED "SET A CLAUDE KEY FIRST",
+                          PD_MENU_GROUP "BRING THE ANSWER BACK", "PASTE THE ANSWER", "OPEN THE ANSWER FILE"};
+    enum { R_COPY = 1, R_SAVE, R_ASK, R_PASTE = 5, R_OPEN };
+    int c = menu_pick_hint("YOUR PROMPT IS READY",
+                           "Paste the prompt into any AI chat (Claude, ChatGPT, Gemini and others). When it answers, "
+                           "copy its whole answer and PASTE THE ANSWER, or save it as a .txt file and open that.",
+                           rows, 7, sel ? sel : 1);
+    if (c < 0)
+      break;
+    sel = c;
+    char *answer = NULL;
+    if (c == R_COPY) {
+      bool fake = getenv("POCKET_PASTE") != NULL;
+      if (fake)
+        fputs(prompt, stderr);
+      notice(fake || SDL_SetClipboardText(prompt) == 0 ? "PROMPT COPIED: paste it into an AI chat" : "The clipboard couldn't take it");
+      sel = R_PASTE;
+    } else if (c == R_SAVE) {
+      pocket_mkdir(dir);
+      FILE *f = fopen(promptPath, "wb");
+      bool ok = f && fputs(prompt, f) >= 0;
+      ok = f && fclose(f) == 0 && ok;
+      char msg[1300];
+      snprintf(msg, sizeof msg, ok ? "Saved: %s" : "Couldn't save %s", promptPath);
+      notice(msg);
+    } else if (c == R_ASK) {
+      if (!hasKey)
+        po_key_screen();
+      else
+        answer = po_ask_claude(prompt);
+    } else if (c == R_PASTE)
+      answer = po_clipboard();
+    else if (c == R_OPEN) {
+      char path[POCKET_FOLDER_MAX];
+      if (browse_path(path, sizeof path, ".txt", "PICK THE ANSWER FILE"))
+        answer = po_read_file(path);
+    }
+    if (answer) {
+      bool kept = po_take(answer, NULL, changed);
+      free(answer);
+      if (kept)
+        break;
+    }
+  }
+  free(prompt);
+}
+/* One play order's page: USE, SEE, REPLACE, RENAME, COPY, DELETE. FILE "" = the built-in order. */
+static void po_one(const char *file, bool *changed) {
+  int sel = 0;
+  while (running) {
+    struct play_order po;
+    memset(&po, 0, sizeof po);
+    if (!play_order_load(root, file, &po)) {
+      editor_say("CAN'T READ IT", "This file lists no games. Replace it, or delete it.");
+    }
+    char active[PO_FILE];
+    play_order_active(root, active, sizeof active);
+    bool inUse = !strcmp(active, file), builtIn = !*file;
+    char hint[PO_WHY + 200];
+    snprintf(hint, sizeof hint, "%s%s%d games%s%s%s.", po.about, *po.about ? " " : "", po.count,
+             po.phaseCount ? " in phases" : "", builtIn ? ", built in" : ", DATA/play-orders/",
+             builtIn ? "" : file);
+    const char *rows[8];
+    int acts[8], n = 0;
+    enum { A_USE, A_SEE, A_CLIP, A_FILE, A_RENAME, A_COPY, A_DELETE };
+    rows[n] = inUse ? "IN USE" PD_MENU_MUTED "" : "USE THIS ORDER", acts[n++] = A_USE;
+    rows[n] = "SEE THE ORDER", acts[n++] = A_SEE;
+    if (!builtIn) {
+      rows[n] = "REPLACE WITH THE CLIPBOARD", acts[n++] = A_CLIP;
+      rows[n] = "REPLACE WITH A FILE", acts[n++] = A_FILE;
+      rows[n] = "RENAME", acts[n++] = A_RENAME;
+    }
+    rows[n] = builtIn ? "SAVE A COPY TO CHANGE" : "MAKE A COPY", acts[n++] = A_COPY;
+    if (!builtIn)
+      rows[n] = "DELETE", acts[n++] = A_DELETE;
+    int c = menu_pick_hint(*po.name ? po.name : file, hint, rows, n, sel);
+    if (c < 0) {
+      play_order_free(&po);
+      return;
+    }
+    sel = c;
+    char *text = NULL;
+    switch (acts[c]) {
+    case A_USE:
+      if (!inUse && play_order_set_active(root, file)) {
+        *changed = true;
+        notice("Play order in use: HOME's Play order sort follows it");
+      }
+      break;
+    case A_SEE:
+      po_view(&po);
+      break;
+    case A_CLIP:
+      if ((text = po_clipboard()) != NULL)
+        po_take(text, file, changed);
+      break;
+    case A_FILE: {
+      char path[POCKET_FOLDER_MAX];
+      if (browse_path(path, sizeof path, ".txt", "PICK A PLAY ORDER FILE") && (text = po_read_file(path)) != NULL)
+        po_take(text, file, changed);
+      break;
+    }
+    case A_RENAME: {
+      char name[PO_NAME];
+      snprintf(name, sizeof name, "%s", po.name);
+      if (text_entry("NAME THIS PLAY ORDER", name, sizeof name) && *name) {
+        snprintf(po.name, sizeof po.name, "%s", name);
+        if (!play_order_save(root, file, &po))
+          notice("Couldn't rename it");
+        else if (inUse)
+          *changed = true;
+      }
+      break;
+    }
+    case A_COPY: {
+      char made[PO_FILE], msg[200];
+      if (builtIn || !strstr(po.name, "copy"))
+        snprintf(po.name + strnlen(po.name, sizeof po.name - 8), 8, " (copy)");
+      bool ok = play_order_save_new(root, &po, made, sizeof made);
+      snprintf(msg, sizeof msg, ok ? "Saved as DATA/play-orders/%s: change it in any text editor" : "Couldn't save %s",
+               made);
+      notice(msg);
+      break;
+    }
+    case A_DELETE: {
+      static const char *const sure[] = {"KEEP IT", "DELETE IT"};
+      if (menu_pick_hint("DELETE THIS PLAY ORDER?", inUse ? "It's in use: the built-in order takes its place." : NULL,
+                         sure, 2, 0) == 1) {
+        play_order_delete(root, file);
+        *changed |= inUse;
+        play_order_free(&po);
+        return;
+      }
+      break;
+    }
+    }
+    free(text);
+    play_order_free(&po);
+  }
+}
+/* SETTINGS > LIBRARY > PLAY ORDERS. True when the order in use changed (HOME sorts again). */
+static bool play_orders_screen(void) {
+  bool changed = false;
+  int sel = 1;
+  while (running) {
+    static char files[PO_FILES][PO_FILE];
+    static char text[PO_FILES + 1][PO_NAME + 48];
+    int nf = play_order_files(root, files, PO_FILES);
+    char active[PO_FILE], key[200];
+    play_order_active(root, active, sizeof active);
+    po_key(key, sizeof key);
+    bool hasKey = *key;
+    memset(key, 0, sizeof key);
+    const char *rows[PO_FILES + 8];
+    int n = 0, firstOrder;
+    rows[n++] = PD_MENU_GROUP "NEW PLAY ORDER";
+    int makeRow = n;
+    rows[n++] = "MAKE A PLAY ORDER" PD_MENU_PAGE;
+    rows[n++] = "PASTE ONE FROM THE CLIPBOARD";
+    rows[n++] = "OPEN A FILE";
+    rows[n++] = PD_MENU_GROUP "YOUR PLAY ORDERS";
+    firstOrder = n;
+    {
+      struct play_order po;
+      memset(&po, 0, sizeof po);
+      play_order_load(root, "", &po);
+      snprintf(text[0], sizeof text[0], "%s\t%sBUILT IN", po.name, !*active ? "IN USE, " : "");
+      play_order_free(&po);
+      rows[n++] = text[0];
+    }
+    for (int i = 0; i < nf; i++) {
+      struct play_order po;
+      memset(&po, 0, sizeof po);
+      bool ok = play_order_load(root, files[i], &po);
+      snprintf(text[i + 1], sizeof text[i + 1], "%.60s\t%s%d GAMES", ok ? po.name : files[i],
+               !strcmp(active, files[i]) ? "IN USE, " : "", po.count);
+      play_order_free(&po);
+      rows[n++] = text[i + 1];
+    }
+    rows[n++] = PD_MENU_GROUP "ASK STRAIGHT AWAY";
+    int keyRow = n;
+    rows[n++] = hasKey ? "CLAUDE KEY\tSET" : "CLAUDE KEY\tNONE";
+    int c = menu_pick_hint("PLAY ORDERS",
+                           "The order you mean to play your games in. HOME's SORT BY Play order follows the one in use. "
+                           "Make your own with a few questions and any AI chat. Files live in DATA/play-orders.",
+                           rows, n, sel);
+    if (c < 0)
+      break;
+    sel = c;
+    char *t = NULL;
+    if (c == makeRow)
+      po_make(&changed);
+    else if (c == makeRow + 1) {
+      if ((t = po_clipboard()) != NULL)
+        po_take(t, NULL, &changed);
+    } else if (c == makeRow + 2) {
+      char path[POCKET_FOLDER_MAX];
+      if (browse_path(path, sizeof path, ".txt", "PICK A PLAY ORDER FILE") && (t = po_read_file(path)) != NULL)
+        po_take(t, NULL, &changed);
+    } else if (c == keyRow)
+      po_key_screen();
+    else if (c >= firstOrder && c <= firstOrder + nf)
+      po_one(c == firstOrder ? "" : files[c - firstOrder - 1], &changed);
+    free(t);
+  }
+  return changed;
+}
 static int settings_page_in(bool *foldersChanged);
 static int settings_page(bool *foldersChanged) {
   settingsDepth++;
@@ -14796,6 +15329,7 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_FOLDERS, "GAME FOLDERS" PD_MENU_PAGE);
       ROW(ROW_PATCH, "%sPATCH A ROM" PD_MENU_PAGE, menu_new(PD_NEW_XDELTA_PACKED) ? PD_MENU_NEW : "");
       ROW(ROW_COLLECTION, "%sCOLLECTION" PD_MENU_PAGE, collection_new() ? PD_MENU_NEW : "");
+      ROW(ROW_PLAY_ORDERS, "%sPLAY ORDERS" PD_MENU_PAGE, menu_new(PD_NEW_PLAY_ORDERS) ? PD_MENU_NEW : "");
       ROW(ROW_LINK, "LINK PLAY" PD_MENU_PAGE);
       ROW(ROW_BOXART, "BOX ART DOWNLOAD	%s", st.boxartAuto ? "ON" : "OFF");
       ROW(ROW_ART_STYLE, "ART STYLE\t%s", ((const char *const[]){"TALL", "BOX"})[st.artStyle >= 0 && st.artStyle < BOXART_STYLES ? st.artStyle : 0]);
@@ -15343,6 +15877,11 @@ static int settings_page_in(bool *foldersChanged) {
       break;
     case ROW_COLLECTION:
       collection();
+      save = false;
+      break;
+    case ROW_PLAY_ORDERS:
+      if (play_orders_screen())
+        *foldersChanged = true; // HOME sorts by the play order in use
       save = false;
       break;
     case ROW_STEAM_ALL:
@@ -16492,6 +17031,52 @@ struct library {
   bool searchLive; // typing on a real keyboard goes into SEARCH as it comes ("/" or CTRL+F)
   char searchBar[40], searchHint[120], searchEmpty[160];
 };
+/* PLAY ORDERS' parts that read the game list (the rest is with SETTINGS). */
+/* PO's game I is in the game list on show (not: one the chat suggested getting). */
+static bool po_owned(const struct play_order *po, int i) {
+  const struct library *l = homeLib;
+  for (int g = 0; l && g < l->count; g++) {
+    char k[3][PO_TITLE];
+    const char *keys[3 + GAME_INFO_NAMES];
+    int n = po_keys(l->games.names[g], game_info_find(l->games.names[g]), k, keys);
+    for (int j = 0; j < n; j++)
+      if (keys[j] && !strcmp(keys[j], po->games[i].plain))
+        return true;
+  }
+  return false;
+}
+/* The game list on show as the prompt's games. */
+static char *po_build_prompt(const int *answers, const char *extra) {
+  const struct library *l = homeLib;
+  int n = l ? l->count : 0;
+  struct po_listed *games = calloc((size_t)n + 1, sizeof *games);
+  char (*tags)[160] = calloc((size_t)n + 1, sizeof *tags);
+  static const char *const SYSTEMS[] = {[BOXART_GBA] = "GBA", [BOXART_GBC] = "GBC", [BOXART_GB] = "GB",
+                                        [BOXART_NDS] = "DS",  [BOXART_PC] = "PC",   [BOXART_N3DS] = "3DS"};
+  if (!games || !tags) {
+    free(games), free(tags);
+    return NULL;
+  }
+  for (int i = 0; i < n; i++) {
+    const struct game_info *gi = game_info_find(l->games.names[i]);
+    int sys = l->art[i].system;
+    struct po_listed *g = &games[i];
+    g->title = l->games.names[i];
+    g->system = gi && *gi->system ? gi->system : sys >= 0 && sys <= BOXART_N3DS ? SYSTEMS[sys] : "";
+    g->kind = gi ? gi->kind : l->items[i].hack ? "romhack" : sys == BOXART_PC ? "fan game" : "";
+    if (gi) {
+      g->base = gi->base, g->region = gi->region, g->status = gi->status, g->difficulty = gi->difficulty;
+      g->creatures = gi->creatures, g->about = gi->synopsis;
+      size_t t = 0;
+      for (int k = 0; k < GAME_INFO_TAGS && gi->tags[k]; k++)
+        t += (size_t)snprintf(tags[i] + t, sizeof tags[i] - t, "%s%s", k ? ", " : "", gi->tags[k]);
+      g->tags = tags[i];
+    }
+  }
+  char *prompt = play_order_prompt(answers, extra, games, n);
+  free(games), free(tags);
+  return prompt;
+}
 /* The bar's buttons: SORT (its words say which), ...; the last is DARK MODE's switch, a moon while dark
  * (GAME_GRID_ICON_MOON) and a sun while light. */
 static const char *LIBRARY_BAR[] = {"SEARCH", "SORT: A-Z", "SYNC BOX ART", "GAME FOLDERS", "SETTINGS",
@@ -22879,7 +23464,7 @@ static void home_arrange(struct home_state *h, struct library *l) {
     it->played = library_stamps_get(&played, l->games.labels[i]);
     it->added = library_stamps_get(&added, l->games.labels[i]);
     it->difficulty = !gi ? -1 : !strcmp(gi->difficulty, "Hardcore") ? 2 : !strcmp(gi->difficulty, "Harder") ? 1 : 0;
-    it->playRank = game_info_play_rank(gi);
+    it->playRank = home_play_rank(l->games.names[i], gi);
     it->type = l->items[i].hack || (gi && !strcmp(gi->kind, "romhack")) ? ARRANGE_ROMHACK
                : sys == BOXART_PC                                       ? ARRANGE_FAN_GAME
                                                                         : ARRANGE_ORIGINAL;
@@ -23424,6 +24009,12 @@ static void library_screen(void) {
   if (getenv("POCKET_DOCTOR") && !strcmp(getenv("POCKET_DOCTOR"), "1")) {
     settingsDepth++;
     setup_doctor_page();
+    settingsDepth--;
+  }
+  // POCKET_PLAY_ORDERS=1 opens SETTINGS > LIBRARY > PLAY ORDERS first, as SETTINGS draws it (a headless look at it).
+  if (getenv("POCKET_PLAY_ORDERS") && !strcmp(getenv("POCKET_PLAY_ORDERS"), "1")) {
+    settingsDepth++;
+    play_orders_screen();
     settingsDepth--;
   }
   // POCKET_DROP=<file>: as if the file were dropped on the window (a headless look at PATCH A ROM, a box art).
