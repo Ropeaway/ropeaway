@@ -1974,6 +1974,8 @@ internal val fireRedHackClover: HackText by lazy {
             192 to "Dryhump Dunes",
             193 to "Dank Island",
             194 to "Futaba Chambers",
+            // Its name starts with a font change ({FC 15} Descent), which the reader this came from stopped at.
+            195 to "Descent",
             196 to "Animango Dept.",
         ),
         typeNames = mapOf(
