@@ -7,7 +7,7 @@
 #include "patch_naming.h"
 #include "pd_pack.h"
 #include <stdlib.h>
-#include <sys/stat.h>
+#include "pocket_os.h"
 
 int main(void) {
   char p[64];
@@ -78,11 +78,12 @@ int main(void) {
   assert(patch_newer_version_of(pr, "1.0", newer, sizeof newer) && !strcmp(newer, pr->version));
   assert(!patch_newer_version_of(NULL, "1.0", newer, sizeof newer));
   // A fan game: the size of its scripts (a stub's says nothing), else its archive's; version.txt's bare version.
-  char dir[] = "/tmp/game-build-XXXXXX", path[300], fp[48], ver[32];
-  assert(mkdtemp(dir));
+  char dir[300], path[400], fp[48], ver[32];
+  snprintf(dir, sizeof dir, "%s/game-build-XXXXXX", pocket_temp_root());
+  assert(pocket_mkdtemp(dir));
   assert(!game_build_pc_fingerprint(dir, fp, sizeof fp) && !game_build_pc_file_version(dir, ver, sizeof ver));
   snprintf(path, sizeof path, "%s/Data", dir);
-  mkdir(path, 0700);
+  assert(pocket_mkdir(path));
   snprintf(path, sizeof path, "%s/Data/Scripts.rxdata", dir);
   FILE *f = fopen(path, "wb");
   fputs("stub", f);
