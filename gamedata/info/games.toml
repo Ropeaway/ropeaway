@@ -1475,7 +1475,7 @@ checked = "2026-12-13"
 [[game]]
 id = "elysium"
 title = "Elysium"
-names = ["elysium", "elysiumparta", "elysiumpartb"]
+names = ["elysium", "elysiumparta"]
 kind = "romhack"
 system = "GBA"
 base = "FireRed"
@@ -1490,6 +1490,28 @@ windows = "Partly"
 android = "Partly"
 tags = ["New region", "New story", "Mature"]
 synopsis = "A new story follows a teenager from a small island as she sets out to become champion. The two-part campaign mixes comedy with quests, minigames and a broader roster."
+sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-elysium-gba.502953/", "https://www.pokeharbor.com/2023/09/pokemon-elysium/", "https://veturian.github.io/pokemon/elysium/", "https://www.romhackhub.com/hacks/pokemon-elysium/"]
+checked = "2026-12-13"
+
+# Elysium Part B: continues Part A (play order: after it). Unconfirmed: what the save carries over.
+[[game]]
+id = "elysium_part_b"
+title = "Elysium Part B"
+names = ["elysiumpartb"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Rhea, Savahnn, Elysium and the Therian Islands"
+author = "BlKaiser"
+version = "2.5.0"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "One Fairy partner"
+windows = "Partly"
+android = "Partly"
+tags = ["New region", "New story", "Mature", "Long"]
+synopsis = "The second half of the two-part campaign: play it after the first part, which hands over your progress. It keeps the same comedy, quests and minigames while the story moves on to its later chapters."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-elysium-gba.502953/", "https://www.pokeharbor.com/2023/09/pokemon-elysium/", "https://veturian.github.io/pokemon/elysium/", "https://www.romhackhub.com/hacks/pokemon-elysium/"]
 checked = "2026-12-13"
 
