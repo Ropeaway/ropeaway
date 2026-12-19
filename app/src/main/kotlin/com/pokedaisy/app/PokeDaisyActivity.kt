@@ -629,18 +629,18 @@ class PokeDaisyActivity : Activity() {
 
     /** PLAY STATUS ([PlayStatus]): the run's real play from the presses (keys, the sticks, touches), the POKEDEX's
      * caught count and whether the Hall of Fame was entered while playing; put into the game's status at each pause. */
-    private val playClock = PlayStatus.Clock()
+    private val playStatusClock = PlayStatus.Clock()
     @Volatile private var playCaught = -1
     @Volatile private var playChampion = -1 // in the Hall of Fame when first read (-1 not read yet)
     @Volatile private var playHallOfFame = false
 
-    private fun playPress() = playClock.input(android.os.SystemClock.elapsedRealtime())
+    private fun playPress() = playStatusClock.input(android.os.SystemClock.elapsedRealtime())
 
     /** Each sample (emu thread): what the trainer card says. */
     private fun playSample(snap: com.pokedaisy.app.companion.data.SnapshotView) {
         if (!snap.connected || snap.unsupported || snap.party.isEmpty()) return
         val card = snap.trainerCard ?: return
-        if (card.dexCaught >= 0) playCaught = card.dexCaught
+        card.dexCaught?.let { if (it >= 0) playCaught = it }
         val champion = if (card.hofDebut != 0) 1 else 0
         if (playChampion < 0) playChampion = champion
         else if (champion == 1 && playChampion == 0) { playHallOfFame = true; playChampion = 1 }
@@ -650,8 +650,8 @@ class PokeDaisyActivity : Activity() {
      * (off the UI thread); a move it made by itself said in a toast. */
     private fun keepPlayStatus() {
         val game = rom ?: return
-        playClock.stop(android.os.SystemClock.elapsedRealtime())
-        val minutes = playClock.takeMinutes()
+        playStatusClock.stop(android.os.SystemClock.elapsedRealtime())
+        val minutes = playStatusClock.takeMinutes()
         val hallOfFame = playHallOfFame
         playHallOfFame = false
         val caught = playCaught
