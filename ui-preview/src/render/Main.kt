@@ -2465,6 +2465,14 @@ fun main(args: Array<String>) {
         Shot("rope-settings-night", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity() }),
         Shot("rope-settings-sticker-1280x800", 1280, 800, 1f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
         Shot("rope-settings-sticker-2560x1600", 2560, 1600, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
+        // SETTINGS > BY CONSOLE's pages.
+        Shot("rope-console-all-sticker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).apply { appTheme = 30; singleScreen = true }; SettingsActivity().apply { previewConsole("ALL") } }),
+        Shot("rope-console-gba-sticker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).apply { appTheme = 30; singleScreen = true }; SettingsActivity().apply { previewConsole("GBA") } }),
+        Shot("rope-console-ds-sticker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).apply { appTheme = 30; singleScreen = true }; SettingsActivity().apply { previewConsole("NDS") } }),
+        Shot("rope-console-ds-night-1920x1200", 1920, 1200, 2f, activity { Prefs(android.content.Context()).apply { appTheme = 32; singleScreen = true }; SettingsActivity().apply { previewConsole("NDS") } }),
+        Shot("rope-console-3ds-handheld", 1920, 1080, 2f, activity { Prefs(android.content.Context()).apply { appTheme = 31; singleScreen = true }; SettingsActivity().apply { previewConsole("N3DS") } }),
+        Shot("rope-settings-by-console", 1920, 1080, 2f, activity { Prefs(android.content.Context()).apply { appTheme = 30; singleScreen = true }; SettingsActivity() }),
+        Shot("rope-console-ds-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).apply { appTheme = 30; singleScreen = true }; SettingsActivity().apply { previewConsole("NDS") } }),
         Shot("rope-settings-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
         Shot("rope-hotkeys-sticker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
             onNodeWithText("Controls").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

@@ -184,7 +184,7 @@ fun sentenceCase(s: String): String {
     return out.toString()
         // A button's letter stays one: "GBA A", "Turbo B", a name that ends in one ("Hold A").
         .replace(Regex("""(\bGBA|\b[Tt]urbo) a\b"""), "$1 A").replace(Regex(""" a$"""), " A")
-        .replace(Regex("""\b[Gg]ame boy\b"""), "Game Boy").replace(Regex("""\bROMS\b"""), "ROMs")
+        .replace(Regex("""\b[Gg]ame boy\b"""), "Game Boy").replace("Game Boy advance", "Game Boy Advance").replace("Game Boy and color", "Game Boy and Color").replace(Regex("""\bROMS\b"""), "ROMs")
         .replace("Retroachievements", "RetroAchievements").replace("retroachievements", "RetroAchievements")
         .replace("Steamgriddb", "SteamGridDB").replace("steamgriddb", "SteamGridDB")
         .replace(Regex("""\b[Cc]laude\b"""), "Claude").replace(Regex("""\b[Cc]hatgpt\b"""), "ChatGPT")
