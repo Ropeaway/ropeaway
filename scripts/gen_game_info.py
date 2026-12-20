@@ -135,7 +135,7 @@ def play_order(ids):
         text.append(line)
         if line == "END":
             break
-        if re.match(r"(NAME|ABOUT|PHASE):", line):
+        if re.match(r"(NAME|ABOUT|PHASE|SKIP):", line):
             continue
         if line not in ids:
             fail(f"play_order.txt: {line!r} is no game info id")
