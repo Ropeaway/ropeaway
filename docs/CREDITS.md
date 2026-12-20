@@ -39,6 +39,10 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
 
 - WILD PIN (`WildPin.kt`, `WildPins.kt`, `WildPinUi.kt`, the slots `GuideRom.kt` reads, its GUIDE and HUD buttons).
 - QUICK HATCH (`QuickHatch.kt`, its summary button and setting).
+- Ability texts read from the cart (`PokedexSource.abilityDescription` and its table finder, and the desktop's
+  `pd_ability_text`, a port of it), from PokeDaisy 1.7.2-beta's `Pokedex.kt` (Lidor Itzhari's first reader and
+  defiant91's by-id version with the expansion and header tables). Ropeaway shows the texts on the page rather than in
+  PokeDaisy's pop-up.
 - SPOILERS (`Spoilers.kt`: what counts as seen, the hidden Pokédex page and the GUIDE's hidden entries).
 - Sacred Gold / Storm Silver on Android (`SacredGold.kt`, `NdsArt.readSacredGold`), from PokeDaisy 1.7.1's.
 - HeartFelt Gold on Android (`HeartfeltGold.kt`, `GEN4_HEARTFELT_GOLD`, `NdsArt.readHeartfelt`), from PokeDaisy 1.7.1's.

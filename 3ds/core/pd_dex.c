@@ -2,6 +2,7 @@
 
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "pd_games.h"
@@ -303,6 +304,137 @@ void pd_ability_name(const struct pd_game* g, int id, char* out, size_t outLen) 
     pd_gen3_text(at, len, out, outLen);
 }
 
+// ABILITY TEXTS: what each ability does, by id, from the first table in the ROM that reads as them (the app's
+// readAbilityTexts): the expansion's gAbilitiesInfo (a description pointer after each record's name), the table the Game
+// Freak header names beside the names (a hack that moved both and kept the header up to date), else a run of ROM pointers
+// right before the names (FireRed, LeafGreen, Ruby, Sapphire) or after them (Emerald). Found once per ROM; each text is
+// decoded when asked for.
+#define ABILITY_IDS 1024
+#define GF_HEADER 0x08000100u
+static unsigned abilityTextRom;
+static const struct pd_config* abilityTextCfg;
+static uint32_t abilityTextPtr[ABILITY_IDS]; // 0 = none
+
+static uint32_t rom_word(const struct pd_game* g, uint32_t at) {
+    const uint8_t* p = pd_rom_at(g, at, 4);
+    return p ? u32(p) : 0;
+}
+
+// The bytes up to 0xFF at P are all letters, digits, punctuation, spaces, breaks or control codes this port decodes:
+// one byte it would draw as "?" (not the game's own "?") means it isn't English text.
+static bool plain_text_at(const struct pd_game* g, uint32_t p, size_t* lenOut) {
+    const uint8_t* b = pd_rom_at(g, p, 128);
+    if (!b) return false;
+    size_t i = 0;
+    for (; i < 128 && b[i] != 0xFF; i++) {
+        uint8_t c = b[i];
+        if (c == 0xFC) { i++; continue; }
+        bool ok = (c >= 0xA1 && c <= 0xEE && c != 0xAF && c != 0xB7 && c != 0xB9) || c == 0x00 || c == 0x1B ||
+                  c == 0xF0 || c == 0xFA || c == 0xFB || c == 0xFE;
+        if (!ok) return false;
+    }
+    if (i == 0 || i >= 128) return false;
+    *lenOut = i;
+    return true;
+}
+
+static uint32_t text_hash(const struct pd_game* g, uint32_t p, size_t len) {
+    const uint8_t* b = pd_rom_at(g, p, len);
+    uint32_t h = 2166136261u;
+    for (size_t i = 0; b && i < len; i++) h = (h ^ b[i]) * 16777619u;
+    return h;
+}
+
+static int cmp_u32(const void* a, const void* b) {
+    uint32_t x = *(const uint32_t*) a, y = *(const uint32_t*) b;
+    return x < y ? -1 : x > y;
+}
+
+// Ids 1 until COUNT through the pointer at BASE + id * STEP, up to the table's end (8 in a row that don't read), into
+// abilityTextPtr; false (and none kept) unless it's plainly a description table: 40 entries or more, at least half the
+// ids up to its end text, and at least a third of those different.
+static bool ability_text_table(const struct pd_game* g, int count, uint32_t base, uint32_t step) {
+    static uint32_t hashes[ABILITY_IDS];
+    if (count < 40) return false;
+    if (count > ABILITY_IDS) count = ABILITY_IDS;
+    memset(abilityTextPtr, 0, sizeof(abilityTextPtr));
+    int found = 0, last = 0;
+    for (int id = 1; id < count; id++) {
+        if (id - last > 8) break;
+        uint32_t p = rom_word(g, base + (uint32_t) id * step);
+        size_t len;
+        if (!in_rom(g, p) || !plain_text_at(g, p, &len)) continue;
+        abilityTextPtr[id] = p;
+        hashes[found++] = text_hash(g, p, len);
+        last = id;
+    }
+    int distinct = 0;
+    qsort(hashes, (size_t) found, sizeof(*hashes), cmp_u32);
+    for (int i = 0; i < found; i++)
+        if (!i || hashes[i] != hashes[i - 1]) distinct++;
+    if (found >= 40 && found >= last / 2 && distinct >= found / 3) return true;
+    memset(abilityTextPtr, 0, sizeof(abilityTextPtr));
+    return false;
+}
+
+static void find_ability_texts(const struct pd_game* g) {
+    const struct pd_config* cfg = g->cfg;
+    memset(abilityTextPtr, 0, sizeof(abilityTextPtr));
+    if (!cfg->abilityNames || cfg->gb) return;
+    uint32_t names = cfg->abilityNames;
+    uint32_t len = (uint32_t) cfg->abilityNameLength;
+    uint32_t stride = cfg->abilityNameStride > 0 ? (uint32_t) cfg->abilityNameStride : len;
+    // One past the last id with a name: a blank one inside the table is an unused slot, so 8 in a row end it.
+    int named = 1;
+    for (int id = 1; id < ABILITY_IDS && id - named < 8; id++) {
+        char name[32];
+        pd_ability_name(g, id, name, sizeof(name));
+        if (*name && !strchr(name, '?')) named = id + 1;
+    }
+    // The expansion's records: the name, then the description's pointer at the next word boundary.
+    if (!cfg->abilityNamePtr && stride > len) {
+        uint32_t descOff = (len + 3) & ~3u;
+        if (descOff + 4 <= stride && ability_text_table(g, named, names + descOff, stride)) return;
+    }
+    // The Game Freak header: the names' address at +0xC0, the descriptions' at +0xC4, trusted while it names our table.
+    if (rom_word(g, GF_HEADER + 0xC0) == names) {
+        uint32_t table = rom_word(g, GF_HEADER + 0xC4);
+        if (in_rom(g, table) && ability_text_table(g, named, table, 4)) return;
+    }
+    if (cfg->abilityNamePtr || stride > len) return;
+    // Before the names: pointers ending where they begin.
+    uint32_t end = names & ~3u, start;
+    int before = 0, count;
+    while (before < 512 && in_rom(g, rom_word(g, end - 4u * (uint32_t) (before + 1)))) before++;
+    if (before >= 40) {
+        start = end - 4u * (uint32_t) before;
+        count = before;
+    } else {
+        // After the names: the first run of ROM pointers past them, its length at least the names counted to it.
+        uint32_t at = (names + 40 * stride + 3) & ~3u, stop = names + 512 * stride;
+        while (at < stop && !(in_rom(g, rom_word(g, at)) && !in_rom(g, rom_word(g, at - 4)))) at += 4;
+        if (at >= stop) return;
+        int n = 0;
+        while (n < 512 && in_rom(g, rom_word(g, at + 4u * (uint32_t) n))) n++;
+        start = at;
+        count = n < (int) ((at - names) / stride) ? n : (int) ((at - names) / stride);
+    }
+    ability_text_table(g, count < named ? count : named, start, 4);
+}
+
+void pd_ability_text(const struct pd_game* g, int id, char* out, size_t outLen) {
+    out[0] = 0;
+    if (!g || !g->cfg || id <= 0 || id >= ABILITY_IDS) return;
+    if (abilityTextRom != pd_rom_id(g) || abilityTextCfg != g->cfg) {
+        abilityTextRom = pd_rom_id(g);
+        abilityTextCfg = g->cfg;
+        find_ability_texts(g);
+    }
+    uint32_t p = abilityTextPtr[id];
+    size_t len;
+    if (p && plain_text_at(g, p, &len)) pd_gen3_text(pd_rom_at(g, p, len + 1), len + 1, out, outLen);
+}
+
 // EGG_GROUP_* as the games' own summary screens name them (the app's EGG_GROUP_NAMES), the same ids in Gen 3 and 4.
 static const char* const EGG_GROUPS[] = { NULL, "MONSTER", "WATER 1", "BUG", "FLYING", "FIELD", "FAIRY", "GRASS",
     "HUMAN-LIKE", "WATER 3", "MINERAL", "AMORPHOUS", "WATER 2", "DITTO", "DRAGON", "UNDISCOVERED" };
@@ -335,8 +467,13 @@ static bool expansion_entry(const struct pd_game* g, int national, int species, 
     int a1 = u16(b + x->abilitiesOff), a2 = u16(b + x->abilitiesOff + 2);
     if (a1) pd_ability_name(g, a1, out->ability1, sizeof(out->ability1));
     if (a2 && a2 != a1) pd_ability_name(g, a2, out->ability2, sizeof(out->ability2));
+    out->ability1Id = a1;
+    out->ability2Id = a2 != a1 ? a2 : 0;
     int hidden = x->abilitiesOff + 6 <= x->stride ? u16(b + x->abilitiesOff + 4) : 0;
-    if (hidden && hidden != a1 && hidden != a2) pd_ability_name(g, hidden, out->hiddenAbility, sizeof(out->hiddenAbility));
+    if (hidden && hidden != a1 && hidden != a2) {
+        pd_ability_name(g, hidden, out->hiddenAbility, sizeof(out->hiddenAbility));
+        out->hiddenAbilityId = hidden;
+    }
     if (x->eggGroupsOff > 0) egg_groups(b[x->eggGroupsOff], b[x->eggGroupsOff + 1], out);
     if (x->genderOff > 0) out->genderRatio = b[x->genderOff];
     if (x->catchRateOff > 0) out->catchRate = b[x->catchRateOff];
@@ -397,9 +534,14 @@ bool pd_dex_entry(const struct pd_game* g, int national, struct pd_dex_entry* ou
         }
         if (a1) pd_ability_name(g, a1, out->ability1, sizeof(out->ability1));
         if (a2 && a2 != a1) pd_ability_name(g, a2, out->ability2, sizeof(out->ability2));
+        out->ability1Id = a1;
+        out->ability2Id = a2 != a1 ? a2 : 0;
         int h = cfg->hiddenAbilityOff;
         int hidden = h > 0 && h + 2 <= bs->stride ? (bs->abilityU16 ? u16(b + h) : b[h]) : 0;
-        if (hidden) pd_ability_name(g, hidden, out->hiddenAbility, sizeof(out->hiddenAbility));
+        if (hidden) {
+            pd_ability_name(g, hidden, out->hiddenAbility, sizeof(out->hiddenAbility));
+            out->hiddenAbilityId = hidden;
+        }
         if (bs->eggGroupsOff > 0 && bs->eggGroupsOff + 1 < bs->stride) {
             int e1 = b[bs->eggGroupsOff];
             if (bs->eggGroupsPacked) egg_groups(e1 >> 4, e1 & 0x0F, out);

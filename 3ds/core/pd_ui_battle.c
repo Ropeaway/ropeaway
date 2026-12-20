@@ -546,24 +546,32 @@ static void focus_from_party(struct focus_mon* f, const struct battle_data* d, c
     }
 }
 
-// The ability: the battler's own, else the species' when it has only the one (the dex page's).
-static void focus_ability(const struct battle_data* d, const struct focus_mon* f, char* out, size_t len) {
+// The ability: the battler's own, else the species' when it has only the one (the dex page's). Its id in *id (0 = none).
+static void focus_ability(const struct battle_data* d, const struct focus_mon* f, char* out, size_t len, int* id) {
     out[0] = 0;
-    if (!d->source && f->ability) pd_ability_name(d->game, f->ability, out, len);
+    *id = 0;
+    if (!d->source && f->ability) {
+        pd_ability_name(d->game, f->ability, out, len);
+        if (*out) *id = f->ability;
+    }
     if (!*out && !d->source) {
         static const struct pd_game* cachedGame;
-        static int cachedSpecies = -1;
+        static int cachedSpecies = -1, cachedId;
         static char cached[16];
         if (cachedGame != d->game || cachedSpecies != f->v.species) {
             static struct pd_dex_entry e;
             cachedGame = d->game;
             cachedSpecies = f->v.species;
             cached[0] = 0;
+            cachedId = 0;
             int national = pd_dex_available(d->game) ? pd_dex_national(d->game, f->v.species) : 0;
-            if (national > 0 && pd_dex_entry(d->game, national, &e) && *e.ability1 && !*e.ability2)
+            if (national > 0 && pd_dex_entry(d->game, national, &e) && *e.ability1 && !*e.ability2) {
                 snprintf(cached, sizeof(cached), "%s", e.ability1);
+                cachedId = e.ability1Id;
+            }
         }
         snprintf(out, len, "%s", cached);
+        *id = cachedId;
     }
     if (!*out) snprintf(out, len, "-");
 }
@@ -650,7 +658,8 @@ static void focus_mon_page(struct pd_canvas* c, const struct battle_data* d, con
     if (m->shiny) nameEnd += pd_text(c, nameEnd + 2, ty, "*", SHINY_FRAME, PD_LABEL_SHADOW) + 2;
     if (*status) ui_status_badge(c, nameEnd + 4, ty + 1, m->status);
     bool roomy = right - split >= pd_text_width("HELD ITEM") + 60;
-    focus_ability(d, f, ability, sizeof(ability));
+    int abilityId;
+    focus_ability(d, f, ability, sizeof(ability), &abilityId);
     if (hide) snprintf(ability, sizeof(ability), "???");
     int vx = split + pd_text(c, split, ty, pd_tr("ABILITY"), PD_MUTED, PD_MUTED_SHADOW) + 5;
     pd_text_fit(c, vx, ty, right - vx, ability, PD_VALUE, PD_VALUE_SHADOW);
@@ -667,6 +676,16 @@ static void focus_mon_page(struct pd_canvas* c, const struct battle_data* d, con
     int y = iy + (PD_ICON + 4 > 2 * LINE + 4 ? PD_ICON + 4 : 2 * LINE + 4);
     rule(c, ix, y, iw);
     y += RULE;
+
+    // What the ability does, in the game's own words (the DEX's text), where the stats and four move cells still fit.
+    char abilityText[256] = "";
+    if (!hide && abilityId) pd_ability_text(d->game, abilityId, abilityText, sizeof(abilityText));
+    int spare = (iy + ih - y - 3 * LINE - 2 * RULE - (2 * (2 * LINE + 6) + 4) - 2 * LINE) / LINE;
+    if (*abilityText && spare > 0) {
+        y += pd_text_wrap(c, ix, y, iw, LINE, spare < 2 ? spare : 2, abilityText, PD_LABEL, PD_LABEL_SHADOW) * LINE;
+        rule(c, ix, y, iw);
+        y += RULE;
+    }
 
     // The stats, two columns of three, with their stage pills.
     if (hide) {
@@ -1119,7 +1138,8 @@ static int foe_extras(struct pd_canvas* c, const struct wing* w, int x, int y, i
     int y0 = y;
     if (w->foeF.hasStats) {
         char ability[32];
-        focus_ability(w->d, &w->foeF, ability, sizeof(ability));
+        int abilityId;
+        focus_ability(w->d, &w->foeF, ability, sizeof(ability), &abilityId);
         if (pd_spoil_hiding()) snprintf(ability, sizeof(ability), "???"); // SPOILERS: not its ability or item
         const char* item = pd_spoil_hiding() || w->foeF.item < 0 || w->d->source ? "" : w->foeF.item == 0 ? "NO ITEM"
                                                                                       : pd_item_name(w->d->game, w->foeF.item);

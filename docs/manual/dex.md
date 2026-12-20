@@ -28,7 +28,7 @@ Tap a row to open its entry. The left side has the number, name and caught mark,
 
 The right side has up to four sections, switched with the chips at the top:
 
-- `INFO`: the dex text, base stats with their `TOTAL`, `ABILITY` (and `HIDDEN` ability in games that have them), `EGG GROUP`, `GENDER` ratio and `CATCH RATE`.
+- `INFO`: the dex text, base stats with their `TOTAL`, `ABILITY` (and `HIDDEN` ability in games that have them), `EGG GROUP`, `GENDER` ratio and `CATCH RATE`. Under them each ability's name comes again with what it does, in the game's own words, read from your cart, so a hack that changed an ability shows its own text. This works in the GBA games and their hacks; where your cart's text can't be found the names show alone.
 - `EVOLVE`: the whole family, both ways, and how each step happens.
 - `AREA`: where it's found in the wild, and any gifts or trades.
 - `MOVES`: what it learns by leveling up, and by TM.

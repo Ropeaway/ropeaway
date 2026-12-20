@@ -1591,6 +1591,10 @@ data class DexEntry(
     /** Gen 1 keeps feet / inches and pounds x 10 exactly: shown as stored, not via [heightDm] / [weightHg]. */
     val heightIn: Int? = null,
     val weightLbs10: Int? = null,
+    /** The ids of [abilities], in order ([PokedexSource.abilityDescription]); empty where the game has none. */
+    val abilityIds: List<Int> = emptyList(),
+    /** [hiddenAbility]'s id; 0 = none. */
+    val hiddenAbilityId: Int = 0,
 ) {
     val types: List<String> get() = monTypes(type1, type2)
 }
@@ -1842,6 +1846,95 @@ object PokedexSource {
             ?.also { abilityNames[t to id] = it }
     }
 
+    private val abilityTexts = ConcurrentHashMap<PokedexTables, Map<Int, String>>()
+
+    /**
+     * What ability [id] does, in the running game's own words (read from the player's ROM, never bundled), for the DEX's
+     * INFO and battle INFO; null where no table holds up ([readAbilityTexts]), and the name then shows alone. By id, so a
+     * hack that renamed or rewrote an ability shows its own text.
+     */
+    fun abilityDescription(t: PokedexTables, id: Int): String? {
+        if (id <= 0 || t.abilityNames == 0L) return null
+        val texts = abilityTexts[t] ?: runCatching { readAbilityTexts(t) }.getOrDefault(emptyMap()).also { abilityTexts[t] = it }
+        return texts[id]
+    }
+
+    /**
+     * Every ability's description by id, from the first place that reads as one: the expansion's gAbilitiesInfo (a
+     * description pointer after each record's name), the table the Game Freak header names beside the names (a hack that
+     * moved both and kept the header up to date), else a run of ROM pointers right before the names (FireRed, LeafGreen,
+     * Ruby, Sapphire) or after them (Emerald). Each is taken only if its entries are mostly text and mostly different
+     * ([abilityTextTable]); empty when none is. The 3ds/core reader (pd_ability_text) follows the same steps.
+     */
+    private fun readAbilityTexts(t: PokedexTables): Map<Int, String> {
+        val stride = (if (t.abilityNameStride > 0) t.abilityNameStride else t.abilityNameLength).toLong()
+        val names = t.abilityNames
+        fun word(at: Long) = Gfx.u32(rd(at, 4), 0)
+        // One past the last id with a name: a blank one inside the table is an unused slot, so 8 in a row end it.
+        var named = 1
+        var id = 1
+        while (id < MAX_ABILITIES && id - named < 8) {
+            if (runCatching { ability(t, id) }.getOrNull()?.trim()?.let { it.isNotEmpty() && Gen3Text.UNKNOWN !in it } == true) named = id + 1
+            id++
+        }
+        // The expansion's records: the name, then the description's pointer at the next word boundary.
+        if (!t.abilityNamePtr && stride > t.abilityNameLength) {
+            val descOff = (t.abilityNameLength + 3).toLong() and 3L.inv()
+            if (descOff + 4 <= stride) abilityTextTable(named) { i -> word(names + i * stride + descOff) }.let { if (it.isNotEmpty()) return it }
+        }
+        // The Game Freak header: names at +0xC0, descriptions at +0xC4, trusted only while it names our names table.
+        if (word(GF_HEADER + GF_ABILITY_NAMES) == names) {
+            val table = word(GF_HEADER + GF_ABILITY_TEXTS)
+            if (Gfx.inRom(table)) abilityTextTable(named) { i -> word(table + 4L * i) }.let { if (it.isNotEmpty()) return it }
+        }
+        if (t.abilityNamePtr || stride > t.abilityNameLength) return emptyMap()
+        // Before the names: pointers ending where they begin.
+        val end = names and 3L.inv()
+        var before = 0
+        while (before < 512 && Gfx.inRom(word(end - 4L * (before + 1)))) before++
+        val (start, count) = if (before >= 40) (end - 4L * before) to before else {
+            // After the names: the first run of ROM pointers past them, its length at least the names counted to it.
+            var at = (names + 40 * stride + 3) and 3L.inv()
+            val stop = names + 512 * stride
+            while (at < stop && !(Gfx.inRom(word(at)) && !Gfx.inRom(word(at - 4)))) at += 4
+            if (at >= stop) return emptyMap()
+            var n = 0
+            while (n < 512 && Gfx.inRom(word(at + 4L * n))) n++
+            at to minOf(n, ((at - names) / stride).toInt())
+        }
+        return abilityTextTable(minOf(count, named)) { i -> word(start + 4L * i) }
+    }
+
+    /**
+     * Ids 1 until [count] decoded through [pointerOf], up to the table's end (8 in a row that don't read), or empty unless
+     * it's plainly a description table: at least 40 entries, at least half of the ids up to its end text, and at least a
+     * third of those different (a wrong table repeats itself or isn't text at all). One that doesn't read is left out.
+     */
+    private fun abilityTextTable(count: Int, pointerOf: (Int) -> Long): Map<Int, String> {
+        if (count < 40) return emptyMap()
+        val out = HashMap<Int, String>()
+        var last = 0
+        for (id in 1 until count) {
+            if (id - last > 8) break
+            val ptr = runCatching { pointerOf(id) }.getOrNull()?.takeIf(Gfx::inRom) ?: continue
+            val bytes = runCatching { rd(ptr, 128) }.getOrNull() ?: continue
+            val stopAt = bytes.indexOf(0xFF.toByte()).takeIf { it > 0 } ?: continue
+            val text = Gen3Text.decode(bytes.copyOf(stopAt)).replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
+            if (text.isEmpty() || Gen3Text.UNKNOWN in text) continue
+            out[id] = text
+            last = id
+        }
+        if (out.size < 40 || out.size < last / 2 || out.values.toSet().size < out.size / 3) return emptyMap()
+        return out
+    }
+
+    /** Ability ids looked at for a description table: the expansion has ~310. */
+    private const val MAX_ABILITIES = 1024
+    /** The Game Freak ROM header (0x08000100) and its gAbilityNames / gAbilityDescriptionPointers words. */
+    private const val GF_HEADER = 0x08000100L
+    private const val GF_ABILITY_NAMES = 0xC0L
+    private const val GF_ABILITY_TEXTS = 0xC4L
+
     private fun ability(t: PokedexTables, id: Int): String {
         val stride = if (t.abilityNameStride > 0) t.abilityNameStride else t.abilityNameLength
         val at = t.abilityNames + id.toLong() * stride
@@ -1859,9 +1952,11 @@ object PokedexSource {
         val info = rd(t.speciesInfo + species.toLong() * bs.stride, bs.stride)
         fun b(i: Int) = info[i].toInt() and 0xFF
         fun abilityAt(off: Int) = if (bs.abilityU16) u16le(info, off) else b(off)
-        val abilities = listOf(abilityAt(bs.abilitiesOff), abilityAt(bs.abilitiesOff + if (bs.abilityU16) 2 else 1))
-            .filter { it != 0 }.distinct().map { ability(t, it) }
-        val hidden = t.hiddenAbilityOff.takeIf { it >= 0 }?.let { abilityAt(it) }?.takeIf { it != 0 }?.let { ability(t, it) }
+        val abilityIds = listOf(abilityAt(bs.abilitiesOff), abilityAt(bs.abilitiesOff + if (bs.abilityU16) 2 else 1))
+            .filter { it != 0 }.distinct()
+        val abilities = abilityIds.map { ability(t, it) }
+        val hiddenId = t.hiddenAbilityOff.takeIf { it >= 0 }?.let { abilityAt(it) }?.takeIf { it != 0 }
+        val hidden = hiddenId?.let { ability(t, it) }
         val category = if (t.entryCategoryPtr) Gfx.u32(e, 0).takeIf(Gfx::inRom)?.let { Gen3Text.decode(rd(it, t.entryCategoryLen + 1)) }.orEmpty()
             else Gen3Text.decode(e, 0, t.entryCategoryLen)
         return DexEntry(
@@ -1879,6 +1974,8 @@ object PokedexSource {
             baseStats = listOf(0, 1, 2, 4, 5, 3).map { if (bs.statsU16) u16le(info, it * 2) else b(it) },
             abilities = abilities,
             hiddenAbility = hidden,
+            abilityIds = abilityIds,
+            hiddenAbilityId = hiddenId ?: 0,
             catchRate = b(bs.catchRateOff),
             genderRatio = b(bs.genderOff),
             eggGroups = (if (bs.eggGroupsPacked) listOf(b(bs.eggGroupsOff) shr 4, b(bs.eggGroupsOff) and 0x0F)
@@ -1903,6 +2000,8 @@ object PokedexSource {
             baseStats = listOf(b(0), b(1), b(2), b(4), b(5), b(3)),
             abilities = ids.take(2).filter { it != 0 }.distinct().map { ability(t, it) },
             hiddenAbility = ids[2].takeIf { it != 0 }?.let { ability(t, it) },
+            abilityIds = ids.take(2).filter { it != 0 }.distinct(),
+            hiddenAbilityId = ids[2],
             catchRate = b(x.catchRateOff),
             genderRatio = b(x.genderOff),
             eggGroups = listOf(b(x.eggGroupsOff), b(x.eggGroupsOff + 1)).distinct().mapNotNull { EGG_GROUP_NAMES.getOrNull(it) },
