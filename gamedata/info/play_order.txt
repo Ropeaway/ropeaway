@@ -2,9 +2,9 @@
 # in the play order file format (linux/play_order.h): one game info id a line (gamedata/info/games.toml), first to
 # last, in phases. Story and new-region games climb in graphics, story and quality of life, so nothing later feels
 # like a step back. Where a region has several close-to-original upgrades, only the recommended one is in it.
-# Unfinished games (betas, demos, episodic) and retellings of a story another game here tells are left out, and so
-# are official games and difficulty hacks (replays, played alongside). scripts/gen_game_info.py builds it into both
-# apps.
+# Unfinished games (betas, demos, episodic) and retellings of a story another game here tells are SKIP lines. Official
+# games and difficulty hacks (replays, played alongside) sit in the last phase, outside the climb.
+# scripts/gen_game_info.py builds it into both apps.
 ROPEAWAY PLAY ORDER
 NAME: Story climb
 ABOUT: Story and new-region games from the oldest engines to the best stories, so nothing later feels like a step back.
@@ -90,4 +90,53 @@ unbound
 monomyth
 lazarus
 rejuvenation
+
+PHASE: Replays and challenges | Not a climb: official games and harder rebuilds of them, played alongside the story games whenever you like.
+firered
+emerald
+platinum
+soulsilver
+black
+white2
+x
+alpha_sapphire
+ultra_moon
+md_gates
+super_md
+lets_go
+shield
+brilliant_diamond
+legends_arceus
+scarlet
+legends_za
+rescue_team_dx
+pokken
+diamond
+ruby
+lets_go_gba
+rowe
+emerald_seaglass
+emerald_extended_cut
+modern_emerald
+radical_red
+emerald_imperium
+heart_and_soul
+hns_legends
+soulgold_gba
+platinum_emerald
+renegade_platinum
+timeless_diamond
+storm_silver
+gs_vitro
+rising_ruby
+
+SKIP: Liquid Crystal | Live beta, the Kanto part is not finished
+SKIP: Ash Gray | Anime Version retells the same Kanto episodes
+SKIP: Orange Islands | Anime Version already covers this
+SKIP: Phoenix Rising | Episodic demo, likely abandoned
+SKIP: Desolation | Episodic, story still being written
+SKIP: Adventure Red Chapter | Beta that was never finished (ends after 5 badges)
+SKIP: Mythic Silver | Still in beta
+SKIP: Moon Black 2 | Beta, story not finished
+SKIP: Crown | Beta with only 2 gyms so far
 END

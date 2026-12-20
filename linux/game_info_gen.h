@@ -3619,6 +3619,43 @@ static const char *const GAME_PLAY_ORDER[] = {
     "monomyth",
     "lazarus",
     "rejuvenation",
+    "firered",
+    "emerald",
+    "platinum",
+    "soulsilver",
+    "black",
+    "white2",
+    "x",
+    "alpha_sapphire",
+    "ultra_moon",
+    "md_gates",
+    "super_md",
+    "lets_go",
+    "shield",
+    "brilliant_diamond",
+    "legends_arceus",
+    "scarlet",
+    "legends_za",
+    "rescue_team_dx",
+    "pokken",
+    "diamond",
+    "ruby",
+    "lets_go_gba",
+    "rowe",
+    "emerald_seaglass",
+    "emerald_extended_cut",
+    "modern_emerald",
+    "radical_red",
+    "emerald_imperium",
+    "heart_and_soul",
+    "hns_legends",
+    "soulgold_gba",
+    "platinum_emerald",
+    "renegade_platinum",
+    "timeless_diamond",
+    "storm_silver",
+    "gs_vitro",
+    "rising_ruby",
 };
 #define GAME_PLAY_ORDER_COUNT (int)(sizeof GAME_PLAY_ORDER / sizeof GAME_PLAY_ORDER[0])
 
@@ -3762,6 +3799,53 @@ static const char GAME_PLAY_ORDER_TEXT[] =
     "monomyth\n"
     "lazarus\n"
     "rejuvenation\n"
+    "PHASE: Replays and challenges | Not a climb: official games and harder rebuilds of them, played alongside the story games whenever you like.\n"
+    "firered\n"
+    "emerald\n"
+    "platinum\n"
+    "soulsilver\n"
+    "black\n"
+    "white2\n"
+    "x\n"
+    "alpha_sapphire\n"
+    "ultra_moon\n"
+    "md_gates\n"
+    "super_md\n"
+    "lets_go\n"
+    "shield\n"
+    "brilliant_diamond\n"
+    "legends_arceus\n"
+    "scarlet\n"
+    "legends_za\n"
+    "rescue_team_dx\n"
+    "pokken\n"
+    "diamond\n"
+    "ruby\n"
+    "lets_go_gba\n"
+    "rowe\n"
+    "emerald_seaglass\n"
+    "emerald_extended_cut\n"
+    "modern_emerald\n"
+    "radical_red\n"
+    "emerald_imperium\n"
+    "heart_and_soul\n"
+    "hns_legends\n"
+    "soulgold_gba\n"
+    "platinum_emerald\n"
+    "renegade_platinum\n"
+    "timeless_diamond\n"
+    "storm_silver\n"
+    "gs_vitro\n"
+    "rising_ruby\n"
+    "SKIP: Liquid Crystal | Live beta, the Kanto part is not finished\n"
+    "SKIP: Ash Gray | Anime Version retells the same Kanto episodes\n"
+    "SKIP: Orange Islands | Anime Version already covers this\n"
+    "SKIP: Phoenix Rising | Episodic demo, likely abandoned\n"
+    "SKIP: Desolation | Episodic, story still being written\n"
+    "SKIP: Adventure Red Chapter | Beta that was never finished (ends after 5 badges)\n"
+    "SKIP: Mythic Silver | Still in beta\n"
+    "SKIP: Moon Black 2 | Beta, story not finished\n"
+    "SKIP: Crown | Beta with only 2 gyms so far\n"
     "END\n";
 
 #endif
