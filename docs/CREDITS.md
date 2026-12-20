@@ -103,6 +103,9 @@ code, so each counts as Lidor's design and work too:
   and the save editor's empty bag slots written the game's way (`Gen3SaveData.kt`).
 - Keeping repacked copies of original games out of the library's romhacks (`GameTitles.repackTitle` on Android,
   `game_is_original`'s revisions on the desktop): PokeDaisy 1.7's idea that a repack is not a hack, written our own way.
+- SHELF LOOK's `CARTRIDGES` (`linux/home_screen.c` `cart`, Android `HomeScreen.kt` `Cart`): the idea of showing a game
+  as a drawn cartridge is PokeDaisy's (its launcher's cart for a game with no art and its tools' cartridge icons). The
+  shapes, the plank and the shelf around them are drawn new for Ropeaway, with no console maker's marks.
 
 ## Ropeaway's own work
 
