@@ -5836,6 +5836,7 @@ extern int (*pd_n3ds_auto_layout)(bool);
 extern int pd_n3ds_ff_speed, pd_n3ds_shader, pd_n3ds_colors;
 extern char pd_n3ds_preset[200];
 extern bool pd_n3ds_autosave;
+extern int pd_n3ds_resume;
 static bool n3ds_running(void) { return running != 0; }
 #endif
 #if defined(POCKET_DS) || defined(POCKET_N3DS)
@@ -8780,6 +8781,7 @@ static void n3ds_play_here(const char *path, int maxFrames, const char *shot) {
     pd_n3ds_colors = st.colors;
     snprintf(pd_n3ds_preset, sizeof pd_n3ds_preset, "%s", st.shaderPreset);
     pd_n3ds_autosave = st.autosave; // AUTOSAVE: 3DS games keep one after each big moment the companion sees
+    pd_n3ds_resume = st.resumeGames ? (st.resumeInstant ? 2 : 1) : 0; // RESUME GAMES: OFF, ASK or INSTANT
   }
   pd_look_picture = NULL;
   gb_look_off();

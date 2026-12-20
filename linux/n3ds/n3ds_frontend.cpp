@@ -70,6 +70,7 @@ int pd_n3ds_xbox_layout = 0;
 int pd_n3ds_wing_room = DS_WING_ROOM_AUTO;  // WING ROOM (the host's SCREEN setting): TOUCH IN WING's top screen size
 int pd_n3ds_ff_speed = 300;
 bool pd_n3ds_autosave = true;  // AUTOSAVE (the host's GAMEPLAY setting)
+int pd_n3ds_resume = 1;        // RESUME GAMES (the host's APP setting): 0 OFF, 1 ASK, 2 INSTANT
 int pd_n3ds_shader = 0, pd_n3ds_colors = 0;
 char pd_n3ds_preset[200] = "";
 // PLAYER: NATIVE 3DS inside the window (main.c's native3ds_play): with a bridge set, the game runs on Zakuro's
@@ -609,6 +610,35 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     }
   }
 
+  // RESUME GAMES (the GBA games' setting, an idea FullDex has too): leaving the game keeps where it was as a state,
+  // DATA/states/<cart file>.resume.ss (the name the GBA games' own has, so SAVE BACKUPS, SAVE SLOTS, SYNC FOLDER and
+  // the save editor set it aside as they do theirs). The next start asks CONTINUE or START FROM SAVE (ASK), or loads it
+  // before the game is seen (INSTANT). It holds the running game, never the save, so it never writes the save; a save
+  // newer than it (played elsewhere, a slot, a restore) wins and the game starts from that. AUTOSAVE's question, when
+  // its state is the newer place, comes instead. Azahar only: NATIVE 3DS keeps no states of Azahar's.
+  // Tests: POCKET_N3DS_RESUME=0/1/2 sets the mode (and lets a headless run keep one at its last frame).
+  const char* resumeEnv = std::getenv("POCKET_N3DS_RESUME");
+  const int resumeMode = native ? 0 : resumeEnv ? std::clamp(std::atoi(resumeEnv), 0, 2) : std::clamp(pd_n3ds_resume, 0, 2);
+  const fs::path resumePath = data / "states" / fs::u8path(filename + ".resume.ss");
+  bool resumeAsk = false;
+  int resumeSel = 0, resumeAt = -1;  // resumeAt: the frame INSTANT's load is tried from
+  uint32_t resumeHeld = 0;
+  if (resumeMode && fs::file_size(resumePath, ec) > 0 && !ec) {
+    struct stat rs;
+    const long long resumeTime = stat(n3ds::utf8(resumePath).c_str(), &rs) ? 0 : (long long)rs.st_mtime;
+    if (lastSaveTime > resumeTime + 10)  // as the GBA games': ten seconds for a save written as the game closed
+      std::fprintf(stderr, "3DS resume skipped: the save is newer\n");
+    else if (autosaveAsk && (autosaveAsk = autosave_ask(&autosaveMine, true, lastSaveTime, resumeTime, &autosaveSave)))
+      std::fprintf(stderr, "3DS resume skipped: the autosave is further on\n");
+    else if (resumeMode == 2)
+      resumeAt = 1;
+    else
+      resumeAsk = true, std::fprintf(stderr, "3DS resume: asking\n");
+  } else if (!resumeMode && !native && fs::exists(resumePath, ec)) {
+    // RESUME GAMES off: a place kept before isn't offered later, after the save has moved on without it.
+    fs::remove(resumePath, ec);
+  }
+
   Texture tex[2], toastTex, stripTex, cardTex;
   // ONE SCREEN's battle strip (n3ds_strip.h): the touch screen's battle buttons along the top screen's foot while a
   // battle menu waits. Shown after two frames that match, gone after four that don't (a message plays).
@@ -660,7 +690,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   bool r3Down = false, r3Edge = false, r3Stylus = false;
   pocket_stylus stylus{};
   uint32_t stylusTick = SDL_GetTicks();
-  int stateWant = 0, stateTries = 0;  // 1 save, 2 load, 3 AUTOSAVE's restore: tried after each frame until the game isn't busy
+  bool coreFailed = false;  // the core stopped with an error: no RESUME GAMES place from it
+  int stateWant = 0, stateTries = 0;  // 1 save, 2 load, 3 AUTOSAVE's restore, 4 RESUME GAMES' place: tried after each frame until the game isn't busy
   std::string toast;
   uint32_t toastUntil = 0;
   auto showToast = [&](const std::string& text) {
@@ -848,6 +879,21 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       }
       if (!autosaveAsk) eatHeld = now;  // the answer's button stays out of the game until it's let go
     }
+    // RESUME GAMES' question (ASK), the same way: CONTINUE loads the place, START FROM SAVE (or B) plays on.
+    if (resumeAsk) {
+      uint32_t now = held | padHeld;
+      for (const auto& p : keys)
+        if (frame >= p.at && frame < p.at + p.n) now |= p.mask;
+      const uint32_t pressed = now & ~resumeHeld;
+      resumeHeld = now;
+      act = 0;
+      if (pressed & (n3ds::BTN_UP | n3ds::BTN_DOWN | n3ds::BTN_LEFT | n3ds::BTN_RIGHT)) resumeSel ^= 1;
+      const int pick = (pressed & n3ds::BTN_A) ? resumeSel : (pressed & n3ds::BTN_B) ? 1 : -1;
+      if (pick == 0) resumeAsk = false, stateWant = 4, stateTries = 0;
+      else if (pick == 1) resumeAsk = false, std::fprintf(stderr, "3DS resume: starting from the save\n");
+      if (!resumeAsk) eatHeld = now;
+    }
+    if (resumeAt >= 0 && frame >= resumeAt && !stateWant) resumeAt = -1, stateWant = 4, stateTries = 0;  // INSTANT
     const bool select = ((held | padHeld) & n3ds::BTN_SELECT) != 0;
     if (act & (1u << 30)) {  // the touch screen in or out (ONE SCREEN and PICTURE IN PICTURE float it in)
       // L2 / Tab themselves (peekPress) can peek: held, the touch screen goes again on letting go.
@@ -956,13 +1002,14 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         xmOpened = touchByHand = true, xmLeft = false, xmMisses = 0;
     }
     eatHeld &= held | padHeld | scripted;
-    core->setButtons(autosaveAsk ? 0u : (held | padHeld | scripted) & ~(eatB ? n3ds::BTN_B : 0u) & ~eatHeld);
-    if (autosaveAsk) core->setTouch(0, 0, false);
+    core->setButtons(autosaveAsk || resumeAsk || resumeAt >= 0 ? 0u : (held | padHeld | scripted) & ~(eatB ? n3ds::BTN_B : 0u) & ~eatHeld);
+    if (autosaveAsk || resumeAsk) core->setTouch(0, 0, false);
     const float dead = 0.15f;
     core->setStick(std::fabs(leftX) > dead ? leftX : 0, std::fabs(leftY) > dead ? leftY : 0);
 
     if (!core->runFrame(err)) {
       if (!err.empty()) std::fprintf(stderr, "3DS: %s\n", err.c_str());
+      coreFailed = true;
       break;
     }
     frame++;
@@ -1004,7 +1051,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           if (!ok) why = "can't write " + n3ds::utf8(statePath);
         }
       } else {
-        std::ifstream f(stateWant == 3 ? autosaveState : statePath, std::ios::binary);
+        std::ifstream f(stateWant == 3 ? autosaveState : stateWant == 4 ? resumePath : statePath, std::ios::binary);
         const std::vector<uint8_t> buf{std::istreambuf_iterator<char>(f), {}};
         if (buf.empty()) why = "no state yet";
         else ok = core->loadState(buf, why);
@@ -1017,6 +1064,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           if (ok) autosaveWatch = autosave_watch{};
           showToast(pd_tr(ok ? "AUTOSAVE RESTORED. SAVE IN THE GAME TO KEEP IT" : "COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"));
           std::fprintf(stderr, "autosave: %s\n", ok ? "restored" : "restore failed");
+        } else if (stateWant == 4) {  // RESUME GAMES' place
+          showToast(pd_tr(ok ? "RESUMED WHERE YOU LEFT OFF" : "COULDN'T RESUME. PLAYING FROM YOUR SAVE"));
+          std::fprintf(stderr, "3DS resume: %s\n", ok ? "loaded" : "load failed");
         } else
           showToast(stateWant == 1 ? (ok ? "STATE SAVED" : "COULDN'T SAVE THE STATE")
                                    : (ok ? "STATE LOADED" : why == "no state yet" ? "NO STATE YET" : "COULDN'T LOAD THE STATE"));
@@ -1027,7 +1077,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     // AUTOSAVE: once a second, what the companion reads (../autosave.h); a state kept once the moment has settled. A
     // battle the touch screen shows (the strip's or Ultra Sun / Ultra Moon's buttons, in the last ten seconds) waits,
     // in every layout, and so does a new zone's first two seconds (the door's fade).
-    if (autosaveGame && !autosaveAsk && !stateWant && frame % 60 == 0 && autosave_on(pd_n3ds_autosave, ra_hardcore(), false)) {
+    if (autosaveGame && !autosaveAsk && !resumeAsk && resumeAt < 0 && !stateWant && frame % 60 == 0 && autosave_on(pd_n3ds_autosave, ra_hardcore(), false)) {
       const uint32_t nowMs = headless ? uint32_t(frame) * 16u : SDL_GetTicks();
       const n3ds::Companion::Facts f = companion ? companion->facts([&](uint32_t addr, void* out, uint32_t size) { return core->read(addr, out, size); })
                                                  : n3ds::Companion::Facts{};
@@ -1348,6 +1398,31 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         SDL_RenderCopy(renderer, cardTex.p, nullptr, &dst);
       }
     }
+    // RESUME GAMES' question over the dimmed game, in the companion's OPTION window, at its scale, in the middle.
+    if (resumeAsk) {
+      SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+      SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0xB0);
+      SDL_RenderFillRect(renderer, nullptr);
+      SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+      const int sc = std::max(1, std::min(outW / 480, outH / 300));
+      const int cw = std::min(outW / sc, 300), ch = std::min(outH / sc, 100);  // a small window, centred
+      std::vector<uint32_t> px(size_t(cw) * ch, QUICK_CLEAR);
+      pd_canvas c;
+      pd_canvas_init(&c, cw, ch, px.data());
+      const char* const choices[2] = {pd_tr("CONTINUE"), pd_tr("START FROM SAVE")};
+      pd_ui_choices_view(&c, pd_tr("CONTINUE WHERE YOU LEFT OFF?"), choices, 2, resumeSel);
+      // The view dims what's under its window (pd_dim, 230): the clear around it comes out as this, clear again.
+      const uint32_t dimmedClear = ((0xFFu * 25 / 255) << 16) | (0xFFu * 25 / 255);
+      for (auto& p : px)
+        if (p == dimmedClear) p = QUICK_CLEAR;
+      quick_finish(&c);
+      if (cardTex.fit(renderer, cw, ch, SDL_PIXELFORMAT_ARGB8888)) {
+        SDL_SetTextureBlendMode(cardTex.p, SDL_BLENDMODE_BLEND);
+        SDL_UpdateTexture(cardTex.p, nullptr, px.data(), cw * 4);
+        const SDL_Rect dst{(outW - cw * sc) / 2, (outH - ch * sc) / 2, cw * sc, ch * sc};
+        SDL_RenderCopy(renderer, cardTex.p, nullptr, &dst);
+      }
+    }
     // POCKET_N3DS_WINDOW_SHOT: the window as drawn, at the last frame (headless checks of the layouts).
     const char* windowShot = std::getenv("POCKET_N3DS_WINDOW_SHOT");
     if (limit > 0 && frame >= limit && windowShot && *windowShot) {
@@ -1380,6 +1455,26 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     }
   }
   std::fprintf(stderr, "3DS: closed after %d frames\n", frame);
+  // RESUME GAMES: where the game was left, for next time. Not while its question was still up (the place kept is the
+  // one asked about), not after the core failed, and a headless run only when a test asks (POCKET_N3DS_RESUME). The
+  // game busy with a file read gets a few more frames (two seconds at most), as SAVE STATE waits.
+  if (resumeMode && !resumeAsk && !coreFailed && (!headless || resumeEnv)) {
+    core->setButtons(0);
+    core->setTouch(0, 0, false);
+    std::vector<uint8_t> buf;
+    std::string why;
+    bool ok = false;
+    for (int tries = 0; tries <= 120; tries++) {
+      buf.clear(), why.clear();
+      if ((ok = core->saveState(buf, why))) break;
+      if (why.rfind("The game is busy", 0) != 0 || !core->runFrame(why)) break;
+    }
+    fs::create_directories(resumePath.parent_path(), ec);
+    if (ok && atomic_file(resumePath, buf.data(), buf.size()))
+      std::fprintf(stderr, "3DS resume: kept at frame %d\n", frame);
+    else
+      std::fprintf(stderr, "3DS resume: not kept: %s\n", why.empty() ? "can't write it" : why.c_str());
+  }
   if (hadVsync) SDL_RenderSetVSync(renderer, 1);
   pocket_shader_free();
   core.reset();
