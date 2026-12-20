@@ -1150,7 +1150,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Battle wing**: the matchup wing lists the types the foe is weak to and, at its foot, the party Pokemon to switch to
 - **Damage ranges and catch odds** on the desktop host: each move in the battle wing and the `BATTLE` tab shows the
   share of the foe's HP it takes (`31-37%`, `KO` / `KO?`), by Gen 3's damage formula, and a wild foe gets a `CATCH`
-  line with its odds for a x1, x1.5 and x2 ball.
+  line with its odds for a x1, x1.5 and x2 ball. DS games show the damage too, by Gen 4's and Gen 5's own steps, and
+  so does the Android app's `BATTLE` > `INFO`, in GBA and DS games alike (the idea of showing it comes from FullDex).
 - **UI SIZE, WING ROOM and STRETCH** on the desktop host: the menus, HUD, wings and companion are drawn a size
   smaller by default (`UI SIZE` `MEDIUM`; `LARGE` is the old size, `SMALL` smaller still), `WING ROOM` shares the
   width between the game and the wings (`AUTO` by default: `WINGS FIRST` while the game still fills 80% of the height, else

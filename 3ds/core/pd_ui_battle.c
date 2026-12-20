@@ -174,12 +174,24 @@ static int text_whole_or_tail(struct pd_canvas* c, int x, int y, int max_w, cons
     return 0;
 }
 
+// A DS game's damage range through its source (its moves' kinds, its generation's steps); false where it has none.
+static bool source_damage(const struct battle_data* d, int move, const struct pd_battle_mon* atk,
+                          const struct pd_battle_mon* def, int* lo, int* hi) {
+    const struct pd_battle_source* src = d->source;
+    if (!src->moveKind || src->gen < 4 || move <= 0) return false;
+    int type = move_type(d, move);
+    return pd_damage_calc_gen(src->gen, atk, def, move_power(d, move), type, src->moveKind(src->ctx, move),
+                              pd_type_multiplier_pct(d->game, type, def->type1, def->type2), lo, hi);
+}
+
 // A move's damage on the foe out ("34-41%", " KO" / " KO?" when it can finish it), in its colour; false when it can't be
-// worked out (no stats read, a status move, the DS's own data).
+// worked out (no stats read, a status move, a hack's moves with no kinds).
 static bool move_damage(const struct battle_data* d, int move, const struct pd_battle_mon* atk,
                         const struct pd_battle_mon* def, char* out, int len, uint32_t* color, uint32_t* shadow) {
     int lo, hi;
-    if (d->source || !atk || !def || !pd_damage_range(d->game, move, atk, def, &lo, &hi)) return false;
+    if (!atk || !def) return false;
+    if (d->source ? !source_damage(d, move, atk, def, &lo, &hi) : !pd_damage_range(d->game, move, atk, def, &lo, &hi))
+        return false;
     int ko = pd_damage_text(lo, hi, def->hp, def->maxHp, out, len);
     *color = ko ? PD_VALUE : PD_LABEL;
     *shadow = ko ? PD_VALUE_SHADOW : PD_LABEL_SHADOW;

@@ -1,5 +1,6 @@
 // The BATTLE tab's and wing's numbers: a move's damage range on the foe out and a wild one's catch odds, by Gen 3's
-// formulas (pokeemerald's CalculateBaseDamage / typecalc / ApplyRandomDmgMultiplier and Cmd_handleballthrow).
+// formulas (pokeemerald's CalculateBaseDamage / typecalc / ApplyRandomDmgMultiplier and Cmd_handleballthrow), and
+// the damage by Gen 4's and Gen 5's order of the same steps for the DS games.
 // Estimates: no critical hits, abilities, held items, weather or screens.
 #ifndef PD_BATTLE_CALC_H
 #define PD_BATTLE_CALC_H
@@ -15,6 +16,10 @@ struct pd_battle_mon;
 // False without both battlers' stats, or for a move with no set power (status, fixed damage).
 bool pd_damage_calc(const struct pd_battle_mon* atk, const struct pd_battle_mon* def, int power, int type, int kind,
                     int typePct, int* minDmg, int* maxDmg);
+// The same by generation GEN's order of steps (3 the GBA games, 4 Platinum / HeartGold / SoulSilver, 5 the Unova
+// games): Gen 4 and 5 roll before STAB and the chart, and Gen 5 halves a burn last.
+bool pd_damage_calc_gen(int gen, const struct pd_battle_mon* atk, const struct pd_battle_mon* def, int power, int type,
+                        int kind, int typePct, int* minDmg, int* maxDmg);
 // The same for move id on the running game (its power, type, kind and the type chart).
 bool pd_damage_range(const struct pd_game* g, int move, const struct pd_battle_mon* atk, const struct pd_battle_mon* def,
                      int* minDmg, int* maxDmg);

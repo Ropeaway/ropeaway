@@ -14,27 +14,57 @@ static int staged(int value, int stage) {
     return stage >= 0 ? value * (2 + stage) / 2 : value * 2 / (2 - stage);
 }
 
-bool pd_damage_calc(const struct pd_battle_mon* atk, const struct pd_battle_mon* def, int power, int type, int kind,
-                    int typePct, int* minDmg, int* maxDmg) {
+bool pd_damage_calc_gen(int gen, const struct pd_battle_mon* atk, const struct pd_battle_mon* def, int power, int type,
+                        int kind, int typePct, int* minDmg, int* maxDmg) {
     if (!atk || !def || !atk->species || !def->species || !atk->hasBattleStats || !def->hasBattleStats) return false;
     if (power <= 1 || (kind != PD_MOVE_PHYSICAL && kind != PD_MOVE_SPECIAL)) return false;
     // stats[]: Attack, Defense, Speed, Sp. Atk, Sp. Def; stages[] the same order.
     int a = kind == PD_MOVE_PHYSICAL ? 0 : 3, d = kind == PD_MOVE_PHYSICAL ? 1 : 4;
     long attack = staged(atk->stats[a], atk->stages[a]), defense = staged(def->stats[d], def->stages[d]);
     if (attack <= 0 || defense <= 0) return false;
-    long damage = attack * power * (2 * atk->level / 5 + 2) / defense / 50;
-    if (kind == PD_MOVE_PHYSICAL && (atk->status & 0x10)) damage /= 2; // a burn halves the physical side
-    damage += 2;
-    if (type != PD_TYPE_NONE && (type == atk->type1 || type == atk->type2)) damage = damage * 15 / 10;
-    damage = damage * typePct / 100;
     if (!typePct) {
         *minDmg = *maxDmg = 0;
         return true;
     }
-    long lo = damage * 85 / 100, hi = damage;
-    *minDmg = (int)(lo ? lo : 1);
-    *maxDmg = (int)(hi ? hi : 1);
+    bool stab = type != PD_TYPE_NONE && (type == atk->type1 || type == atk->type2);
+    bool burned = kind == PD_MOVE_PHYSICAL && (atk->status & 0x10); // the same burn bit in Gen 3, 4 and 5
+    long base = attack * power * (2 * atk->level / 5 + 2) / defense / 50;
+    long out[2];
+    for (int i = 0; i < 2; i++) {
+        int roll = i ? 100 : 85;
+        long damage = base;
+        if (gen <= 3) {
+            // pokeemerald: the burn on the base, +2, STAB, the chart, then the roll last.
+            if (burned) damage /= 2;
+            damage += 2;
+            if (stab) damage = damage * 15 / 10;
+            damage = damage * typePct / 100;
+            damage = damage * roll / 100;
+        } else if (gen == 4) {
+            // pokeplatinum's CalcBaseDamage (the burn there), +2, then the roll, STAB and the chart.
+            if (burned) damage /= 2;
+            damage += 2;
+            damage = damage * roll / 100;
+            if (stab) damage = damage * 15 / 10;
+            damage = damage * typePct / 100;
+        } else {
+            // Gen 5: +2, the roll, STAB (x1.5 in 4096ths, rounded half down), the chart, then the burn's half.
+            damage += 2;
+            damage = damage * roll / 100;
+            if (stab) damage = (damage * 6144 + 2047) / 4096;
+            damage = damage * typePct / 100;
+            if (burned) damage = (damage * 2048 + 2047) / 4096;
+        }
+        out[i] = damage ? damage : 1;
+    }
+    *minDmg = (int)out[0];
+    *maxDmg = (int)out[1];
     return true;
+}
+
+bool pd_damage_calc(const struct pd_battle_mon* atk, const struct pd_battle_mon* def, int power, int type, int kind,
+                    int typePct, int* minDmg, int* maxDmg) {
+    return pd_damage_calc_gen(3, atk, def, power, type, kind, typePct, minDmg, maxDmg);
 }
 
 bool pd_damage_range(const struct pd_game* g, int move, const struct pd_battle_mon* atk, const struct pd_battle_mon* def,

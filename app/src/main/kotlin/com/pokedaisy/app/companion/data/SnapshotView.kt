@@ -2,7 +2,7 @@ package com.pokedaisy.app.companion.data
 
 import com.pokedaisy.app.companion.i18n.tr
 
-data class MoveVsFoe(val vsName: String, val label: String, val pct: Int)
+data class MoveVsFoe(val vsName: String, val label: String, val pct: Int, val damage: DamageRange? = null)
 data class MoveView(val name: String, val type: String, val pp: Int, val power: Int, val vs: List<MoveVsFoe> = emptyList(), val id: Int = 0)
 
 /**
@@ -466,11 +466,12 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
                 if (moveId == 0) null
                 else {
                     val info = lookupMove(moveId)
+                    val plain = MoveView(info.name, typeName(info.type), b.pp[idx], info.power, id = moveId)
                     val vs = if (info.power == 0) emptyList() else opponents.map { foe ->
                         val pct = if (info.type != TYPE_NONE) moveMultiplierPct(info.name, info.type, foe.type1, foe.type2) else 100
-                        MoveVsFoe(speciesName(foe.species), formatMultiplier(pct), pct)
+                        MoveVsFoe(speciesName(foe.species), formatMultiplier(pct), pct, battleDamage(b, plain, info.type, pct, foe))
                     }
-                    MoveView(info.name, typeName(info.type), b.pp[idx], info.power, vs, id = moveId)
+                    plain.copy(vs = vs)
                 }
             }
             return MonView(

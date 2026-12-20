@@ -3,7 +3,7 @@ title: Battles
 summary: The BATTLE tab's touch buttons, move verdicts, the INFO and SUGGESTIONS pages, the foe's team and switching Pokémon.
 section: companion
 order: 5
-keywords: [battle, fight, combat, trainer, wild, effectiveness, super effective, type chart, matchup, switch, swap, run, flee, foe, enemy, opponent, ability, held item, stat stages, boosts, ivs, shiny, sparkle, recommendation, best move, battle buttons, single screen, one screen, widescreen, side buttons]
+keywords: [battle, fight, combat, trainer, wild, effectiveness, super effective, type chart, matchup, switch, swap, run, flee, foe, enemy, opponent, ability, held item, stat stages, boosts, ivs, shiny, sparkle, recommendation, best move, battle buttons, single screen, one screen, widescreen, side buttons, damage, damage range, ko, knock out, calculator]
 ---
 
 In a battle the companion becomes your battle screen: big touch buttons for your turn, and the answers to the questions you'd otherwise look up mid-fight. Will this move hit hard? What is the foe weak to? Who should I send in?
@@ -48,6 +48,12 @@ Each move card shows its name, type, an icon for physical, special or status whe
 | `IMMUNE 0x` | It won't affect the foe at all. |
 | `STATUS` | A move that doesn't deal damage. |
 | `NO PP` | Out of uses. You can't pick it. |
+
+### Damage ranges
+
+On the `INFO` page each of your moves also shows how much of the foe's HP it takes, as a range from the lowest roll to the highest: `31-37%`. `KO` means even the lowest roll knocks the foe out from the HP it has left, and `KO?` means only the highest might. This works in the GBA games and in the DS games (Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, and the hacks built on them whose moves Ropeaway can read), on Android and on Windows and Linux. Each generation's own way of working out damage is followed.
+
+The range is an estimate from both Pokémon's stats, levels and stat changes right now. Critical hits, abilities, held items, weather and screens aren't counted. A move with no set power (one that always does the same damage, or depends on something else) shows no range, and neither does a game whose moves Ropeaway can't tell apart as physical or special. On Android, `BATTLE HINTS` off hides the ranges along with the verdicts.
 
 ![The move grid: PAW SWIPE, WARY GLARE, CINDER SPIT and IRON NIP, each with its type, power, PP and verdict, and a CANCEL bar below](shots/companion-battle-moves.png "Picking a move")
 

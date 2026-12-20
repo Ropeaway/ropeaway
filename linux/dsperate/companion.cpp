@@ -5,6 +5,8 @@
 #include "diamond_places.h"
 extern "C" {
 #include "pd_romart.h"
+#include "pd_machines.h"
+#include "pd_tables.h"
 }
 #include "map_art.h"
 #include <cstring>
@@ -663,6 +665,12 @@ int ds_move_power(int id,DsGame game){
   if(const auto* o=tables_for(game))return id>0&&size_t(id)<o->moveMeta.size()?o->moveMeta[id][1]:0;
   if(ds_unova(game))return id>0 && size_t(id)<std::size(unovaPower)?unovaPower[id]:0;
   return id>0 && size_t(id)<std::size(moveMeta)?moveMeta[id][1]:0;
+}
+int ds_move_kind(int id,DsGame game){
+  if(id<=0)return -1;
+  if(const auto* o=tables_for(game))return size_t(id)<o->moveKinds.size() && o->moveKinds[id]<=2?o->moveKinds[id]:-1;
+  int accuracy,pp,kind;
+  return ds_retail_moves(game) && pd_ds_move_facts(ds_unova(game),id,&accuracy,&pp,&kind)?kind:-1;
 }
 int ds_species_type(int id,int slot,DsGame game){
   using namespace pd_ds_data;

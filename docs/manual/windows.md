@@ -2356,7 +2356,9 @@ These rows in the companion's `SETTINGS` change how the game looks:
     accuracy line goes first, then `SWITCH TO`, `FOE TEAM`, `SPEED`, `CATCH` and
     `FOE IVS`; the moves shrink to a line each (their damage, or their verdict)
     before they go. The companion's `BATTLE` tab shows the same damage on its
-    move cards and the `CATCH` line above them.
+    move cards and the `CATCH` line above them. DS games (Platinum, HeartGold,
+    SoulSilver and the Unova games, and the hacks whose moves can be read) show
+    the same damage too, worked out their own generation's way.
 
   Anything your game doesn't tell the app is left out.
 - **Wings**: the party fills the left wing top to bottom, a card a Pokemon with

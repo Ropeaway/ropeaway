@@ -105,7 +105,10 @@ code, so each counts as Lidor's design and work too:
 - PC fan games: RPG Maker XP and VX games through mkxp-z, with the companion beside them and controller support.
 - Screens and looks: shaders and xBRZ, bezels, backdrops, wing looks, screen fitting and layouts, DS layouts, touch
   pieces, the layout picker, DOCKED mode. `ONE SCREEN`'s battle strip and side-by-side spread follow the one-screen
-  view of [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, none of its code. Ultra
+  view of [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, none of its code. The
+  `BATTLE` tab's damage ranges in DS games and on Android (`3ds/core/pd_battle_calc.c`, `DamageCalc.kt`) follow
+  FullDex's damage ranges for Platinum and Black / White: the idea only, the math written from the games' own
+  formulas. Ultra
   Sun and Ultra Moon's `ONE SCREEN` battle buttons (`linux/n3ds/n3ds_usum.h`) are ported from FullDex's Ultra Sun /
   Ultra Moon add-on (`tools/pc/usum-addon/usumfix.c`): its screen reader, button outlines and layout. Their
   `ONE SCREEN` X menu (`linux/n3ds/n3ds_usum_xmenu.h`) is ported from the same add-on's X menu: its background test,

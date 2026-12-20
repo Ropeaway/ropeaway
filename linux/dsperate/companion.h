@@ -31,6 +31,7 @@ struct DsOrigin {
   std::vector<std::string> species,moves,items;      // the cart's names by id (species to 1025)
   std::vector<std::array<uint8_t,2>> speciesTypes;   // by species / form id, 1..1440 (Fairy is type 9)
   std::vector<std::array<uint8_t,2>> moveMeta;       // by move id: type, power
+  std::vector<uint8_t> moveKinds;                    // by move id: PD_MOVE_PHYSICAL / SPECIAL / STATUS, 255 unknown
   std::array<uint8_t,18*18> chart{};                 // attacker by defender, in quarters (4 = 1x)
   std::vector<std::array<uint16_t,3>> forms;         // species, its form's own species id, form
   std::array<int,138> machines{};                    // TM01..TM92, HM01..HM08, TM93..TM130
@@ -190,6 +191,9 @@ const char* ds_status(const DsMon& mon);
 bool ds_retail_moves(DsGame game);
 int ds_move_type(int id,DsGame game=DsGame::Platinum);
 int ds_move_power(int id,DsGame game=DsGame::Platinum);
+// The move's kind for the damage ranges: PD_MOVE_PHYSICAL, SPECIAL or STATUS (pd_tables.h), -1 unknown (a hack whose
+// cart's kinds weren't read, Origin HeartGold's).
+int ds_move_kind(int id,DsGame game=DsGame::Platinum);
 int ds_species_type(int id,int slot,DsGame game=DsGame::Platinum);
 
 // USE of a healing item from the BAG on a party Pokémon (Platinum, HeartGold / SoulSilver): the Android app's
