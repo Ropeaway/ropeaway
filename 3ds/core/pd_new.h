@@ -86,6 +86,7 @@ enum pd_new_feature {
     PD_NEW_AUTO_SCREENS, // SETTINGS > SCREEN: ASPECT, DS LAYOUT, 3DS LAYOUT and a fan game's view follow AUTO too
     PD_NEW_PLAY_STATUS, // a game's OPTIONS > STATUS: NEW, UP NEXT, PLAYING, ON HOLD, DONE, DROPPED (linux/play_status.h)
     PD_NEW_PLAY_ORDERS, // SETTINGS > LIBRARY > PLAY ORDERS: make your own play order with any AI chat (linux/play_order.h)
+    PD_NEW_UNCAUGHT_ALERT, // SETTINGS > GAMEPLAY > UNCAUGHT ALERT: a wild one the Pokedex hasn't caught is named (pd_uncaught.h)
     PD_NEW_NUZ_LEVEL_CAP, // the NUZLOCKE tab's LEVEL CAP: the next boss's top level, TEAM rows past it (pd_ui_nuzlocke.c)
     PD_NEW_REPEL_ASK,   // SETTINGS > HUD > REPEL STEPS: "use another?" when the count runs out (linux/repel_ask.h)
     PD_NEW_RESUME_3DS,  // SETTINGS > APP > RESUME GAMES: 3DS games keep their place too (n3ds_frontend.cpp)

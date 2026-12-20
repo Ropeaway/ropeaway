@@ -107,6 +107,7 @@
 #include "hud.h"
 #include "pd_dex.h"
 #include "pd_nuzlocke.h"
+#include "pd_uncaught.h"
 #include "pd_cheats.h"
 #include "pd_new.h"
 #include "pd_screen_rows.h"
@@ -344,6 +345,9 @@ static bool settings_store(const struct pd_settings *s, const char *path) {
   return ok;
 }
 
+/* UNCAUGHT ALERT (pd_uncaught.h): this game's battle judged or not, and how long its line stays. */
+static struct pd_uncaught uncaught;
+#define UNCAUGHT_NOTICE_MS 5000
 static void notice(const char *s) {
   bug_note("Said: %s", s);
   snprintf(message, sizeof message, "%.*s", (int)sizeof message - 1, s);
@@ -5092,6 +5096,7 @@ static bool state(struct mCore *c, const char *path, bool save) {
     wideReady = false;
     if (huntsOn)
       pd_hunts_state_loaded(&hunts); // a RESETS hunt's next try is the first Pokemon read from here
+    pd_uncaught_reset(&uncaught); // UNCAUGHT ALERT: a battle loaded into is judged afresh
   }
   if (save) {
     if (ok)
@@ -9690,6 +9695,10 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   pinHold = pinWasBattling = false;
   host.hasWildPin = c->platform(c) == mPLATFORM_GBA;
   host.wildPinFits = host.hasWildPin && pd_wild_pin_offered(&game);
+  // UNCAUGHT ALERT: the games whose Pokedex and battles the companion reads; each game starts with no battle judged.
+  host.hasUncaughtAlert = true;
+  host.uncaughtAlertFits = pd_uncaught_supports(&game);
+  pd_uncaught_reset(&uncaught);
   // SHINY ODDS: retail and the hacks the app checked, by hash; each new wild foe looked at as the game makes it.
   struct shiny_target shinyTarget;
   static struct shiny_roller shinyRoller;
@@ -11319,6 +11328,16 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         pd_nuz_feed(&nuzlocke, &sample);
         for (int i = 0; i < nuzlocke.eventCount; i++)
           notice(nuzlocke.events[i]);
+      }
+      // UNCAUGHT ALERT: a wild one the Pokedex hasn't caught, named once a battle. The game runs on as it was.
+      if (settings.uncaughtAlert && host.uncaughtAlertFits) {
+        struct pd_uncaught_sample sample;
+        char text[96];
+        pd_uncaught_sample_of(&sample, &game, &snap);
+        if (pd_uncaught_feed(&uncaught, &sample, text, sizeof text)) {
+          notice(text);
+          messageUntil = SDL_GetTicks() + UNCAUGHT_NOTICE_MS;
+        }
       }
       // SHINY HUNT: the active hunt counts and its time runs; a shiny met stops fast forward and says so a while.
       if (huntsOn) {
