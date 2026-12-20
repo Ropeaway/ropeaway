@@ -1798,6 +1798,9 @@ moves = 'moveData + hackTextEmeraldExtendedCut.moves'
 speciesTypes = 'speciesTypeData + hackTextEmeraldExtendedCut.types'
 mapsecs = 'mapSecDataEmerald + hackTextEmeraldExtendedCut.mapSecs'
 
+[text.ruby_destiny]
+mapsecs = 'mapSecDataEmerald + mapSecNamesRubyDestiny'
+
 [text.light_platinum]
 species = 'speciesNames + hackTextLightPlatinum.species'
 items = 'itemNames + hackTextLightPlatinum.items'

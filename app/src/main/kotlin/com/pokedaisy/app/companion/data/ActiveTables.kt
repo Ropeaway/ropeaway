@@ -72,6 +72,7 @@ private inline val seaglass get() = activeGame == GameKind.EMERALD_SEAGLASS
 private inline val celia get() = activeGame == GameKind.CELIA
 private inline val tmt2 get() = activeGame == GameKind.TMT2
 private val tmt2MapSecs by lazy { sectionTable(mapSecDataEmerald, mapSecNamesTmt2) }
+private val rubyDestinyMapSecs by lazy { sectionTable(mapSecDataEmerald, mapSecNamesRubyDestiny) }
 private inline val hns get() = activeGame == GameKind.HEART_AND_SOUL
 private inline val lazarus get() = activeGame == GameKind.LAZARUS
 private inline val soulGold get() = activeGame == GameKind.SOULGOLD
@@ -621,7 +622,10 @@ val activeMapSecData: Map<Int, MapSecInfo> get() = localText?.mapSecData ?: when
     unbound -> mapSecDataUnbound
     // Seaglass keeps vanilla Hoenn mapsec ids (0x00 = Littleroot, confirmed live).
     // A hack the desktop reads, run as Emerald: its own sections where it has them (DesktopHacksGen.kt).
-    emerald -> runningEmeraldHack?.sections ?: mapSecDataEmerald
+    emerald -> runningEmeraldHack?.sections
+        // Ruby Destiny reads as retail Ruby (no names of its own here) but for its places (MapSecNamesRubyDestiny.kt).
+        ?: (if (runningDesktopHack?.key == "ruby_destiny") rubyDestinyMapSecs else null)
+        ?: mapSecDataEmerald
     seaglass -> mapSecDataEmerald
     // Emerald's, with the few it renamed (STINKY PATH...).
     tmt2 -> tmt2MapSecs
