@@ -150,6 +150,8 @@ The `SHADERS` page:
 
 ## Companion SETTINGS
 
+A setting that can't work in the game you're playing shows `N/A`, greyed out, with the reason on the line under it: `Only Emerald`, `This game has its own day and night`, `Its text code isn't found in the ROM` and so on. Windows and Linux show the same reasons in capitals.
+
 The companion's list puts what you change while you play first: speed and `SOUND`, then `GAMEPLAY` (a group of its own), the screen and the companion itself, with the buttons and the app's language last. `CLOSE GAME` and `RESTART GAME` sit at the bottom of the list. Tabs you've taken off the tab bar are in the `MORE` tab, left of the gear.
 
 ### Game (for an unknown ROM)

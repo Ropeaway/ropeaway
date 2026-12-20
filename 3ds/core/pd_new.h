@@ -87,6 +87,7 @@ enum pd_new_feature {
     PD_NEW_PLAY_STATUS, // a game's OPTIONS > STATUS: NEW, UP NEXT, PLAYING, ON HOLD, DONE, DROPPED (linux/play_status.h)
     PD_NEW_PLAY_ORDERS, // SETTINGS > LIBRARY > PLAY ORDERS: make your own play order with any AI chat (linux/play_order.h)
     PD_NEW_NUZ_LEVEL_CAP, // the NUZLOCKE tab's LEVEL CAP: the next boss's top level, TEAM rows past it (pd_ui_nuzlocke.c)
+    PD_NEW_GAME_WORKS, // a game's WORKS row (what works in it) and the reason under an N/A setting
     PD_NEW_COUNT
 };
 
