@@ -44,6 +44,19 @@ Anything your save already has (an item you picked up, a gift you got, a Pokémo
 > [!TIP]
 > Before leaving a town for good, open HERE and look for rows without a ball in ITEMS and PEOPLE.
 
+The line at the top of HERE counts the wild Pokémon here you've caught, each kind once however you meet it, like `3 of 7 caught here.` The HUD's `WILD` list opens with the same line.
+
+## UNCAUGHT ALERT
+
+`UNCAUGHT ALERT` tells you when a wild Pokémon you haven't caught yet shows up, so you don't run from one your Pokédex still needs. Turn it on in the companion's SETTINGS, under GAMEPLAY: it's `OFF` until you do.
+
+- As the battle's menu comes up, a line on the game screen names it: `You haven't caught` and its name. In a double battle it names both if neither is caught.
+- It says so once a battle, and never in a trainer's battle, where you can't catch anything.
+- It goes by your Pokédex's caught marks, the same ones as the ball on HERE's rows and the HUD's `WILD` count. One you've only seen still counts as not caught, and one you caught and traded away counts as caught.
+- The game isn't stopped or changed: the line is all it does.
+
+It works in the games whose Pokédex the companion reads (GBA and Game Boy games on Windows and Linux, and those and more on Android), and reads `N/A` elsewhere or before your save has loaded.
+
 ## Pin your next wild encounter
 
 Hunting for the rare one on a route? Pin it, and the next Pokémon you meet that way there is that one.

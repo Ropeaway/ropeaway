@@ -377,6 +377,9 @@ object NewFeatures {
     /** A game's INFO > WORKS (what works in it) and the reason under an N/A setting (GameWorks, NaReasons; the
      * desktop's PD_NEW_GAME_WORKS, "gameworks"). */
     const val GAME_WORKS = "gameworks"
+    /** SETTINGS > UNCAUGHT ALERT ([com.pokedaisy.app.companion.data.UncaughtAlert]): a wild one the Pokédex hasn't caught
+     * is named on the game screen (the desktop's PD_NEW_UNCAUGHT_ALERT, "uncaughtalert"). */
+    const val UNCAUGHT_ALERT = "uncaughtalert"
 
     val ALL = listOf(
         DAMAGE_RANGES, HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, REPEL_ASK, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -444,6 +447,7 @@ object NewFeatures {
         PLAY_ORDERS,
         NUZLOCKE_LEVEL_CAP,
         GAME_WORKS,
+        UNCAUGHT_ALERT,
     )
 
     private const val DAYS = 7

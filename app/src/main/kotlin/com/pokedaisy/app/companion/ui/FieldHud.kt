@@ -1,5 +1,6 @@
 package com.pokedaisy.app.companion.ui
 
+import com.pokedaisy.app.companion.data.wildCaughtTally
 import com.pokedaisy.app.companion.data.guideId
 import com.pokedaisy.app.companion.data.gameGuide
 import com.pokedaisy.app.companion.data.isDsGame
@@ -1675,6 +1676,11 @@ private fun HudWildPanel(snapshot: SnapshotView, wild: List<HudWild>, m: GbaText
                 HudPanelButton(tr("KEEP OPEN"), m, selected = kept, onClick = onKeep)
             }
             GbaText(gameCase(snapshot.location.mapSecName).uppercase().replace('É', 'é'), c.muted, c.shadow, small)
+            // GUIDE > HERE's DexNav line: how many of the kinds here are caught, each species once (where the Pokédex is read).
+            if (snapshot.pokedex != null && wild.isNotEmpty()) {
+                val (caught, kinds) = wildCaughtTally(wild.map { it.species to it.caught })
+                GbaText(tr("{0} of {1} caught here.", caught, kinds), c.text, c.shadow, small)
+            }
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(u)) {
                 if (wild.isEmpty()) GbaText(tr("No wild POKéMON on this map."), c.text, c.shadow, small)
                 wild.groupBy { it.method }.forEach { (method, list) ->

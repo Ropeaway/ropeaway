@@ -91,6 +91,7 @@ enum pd_new_feature {
     PD_NEW_RESUME_3DS,  // SETTINGS > APP > RESUME GAMES: 3DS games keep their place too (n3ds_frontend.cpp)
     PD_NEW_GAME_WORKS, // a game's WORKS row (what works in it) and the reason under an N/A setting
     PD_NEW_REPORT_BUG,  // the desktop's SETTINGS > APP > REPORT A BUG and SETUP DOCTOR's Report a bug (linux/bug_report.h)
+    PD_NEW_UNCAUGHT_ALERT, // SETTINGS > GAMEPLAY > UNCAUGHT ALERT: a wild one the Pokedex hasn't caught is named (pd_uncaught.h)
     PD_NEW_COUNT
 };
 
