@@ -2039,10 +2039,26 @@ static void events(void) {
             key_from_pad(t ? REMAP_PAD_RT : REMAP_PAD_LT, on);
           }
         }
-      if(e.caxis.axis==SDL_CONTROLLER_AXIS_LEFTX) {key(LEFT,e.caxis.value < -16000);key(RIGHT,e.caxis.value > 16000);
-        key(SLEFT,e.caxis.value < -16000);key(SRIGHT,e.caxis.value > 16000);}
-      if(e.caxis.axis==SDL_CONTROLLER_AXIS_LEFTY) {key(UP,e.caxis.value < -16000);key(DOWN,e.caxis.value > 16000);
-        key(SUP,e.caxis.value < -16000);key(SDOWN,e.caxis.value > 16000);}
+      /* The stick presses its direction only when it crosses the threshold, never on every motion event: a pad
+       * whose stick jitters near rest (8BitDo dongles) would otherwise release the D-pad's UP / DOWN each time. */
+      static int stickDir[2];
+      if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX || e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) {
+        bool horiz = e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX;
+        int dir = e.caxis.value < -16000 ? -1 : e.caxis.value > 16000 ? 1 : 0;
+        if (dir != stickDir[horiz]) {
+          int old = stickDir[horiz], neg = horiz ? LEFT : UP, pos = horiz ? RIGHT : DOWN;
+          int sneg = horiz ? SLEFT : SUP, spos = horiz ? SRIGHT : SDOWN;
+          stickDir[horiz] = dir;
+          if (old < 0 || dir < 0) {
+            key(neg, dir < 0);
+            key(sneg, dir < 0);
+          }
+          if (old > 0 || dir > 0) {
+            key(pos, dir > 0);
+            key(spos, dir > 0);
+          }
+        }
+      }
     }
     if (!controller && rawTrimui && (e.type == SDL_JOYBUTTONDOWN || e.type == SDL_JOYBUTTONUP))
       key(joy(e.jbutton.button), e.type == SDL_JOYBUTTONDOWN);
