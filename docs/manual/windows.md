@@ -79,12 +79,12 @@ into its backups (nothing is copied when it hasn't changed since the last
 one). `X` opens the game's options, `Y` `SETTINGS`, `START` `SEARCH`, and `B`
 goes back down to the shelves, then leaves. With a mouse or a touch screen,
 click a cover to pick it and click it again to play, or click a button or a
-slot card. `SELECT`, or `Grid` in the `View` switch at the top, switches to
-`GRID`.
+slot card. `SELECT` or `RT`, or `Grid` in the `View` switch at the top, switches to
+`GRID`; `LT` goes back a view.
 
 A row of category pills sits over the hero: `All`, then each console you have
 games for, `RPG` (the PC fan games), `ROM hacks`, `Originals` and
-`Favorites`, each with how many games it holds. Press `LB` or `RB` to step
+`Favorites`, each with how many games it holds. Press `LB` or `RB` (the shoulders, not the triggers) to step
 through them, or tap or click one: the shelves and the hero then show only
 that category. The same pills are in `Grid` and `List`, and the one you pick
 stays picked when you switch views.

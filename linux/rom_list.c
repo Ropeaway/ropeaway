@@ -38,6 +38,194 @@ static bool same_path(const char *a, const char *b) {
 #endif
 }
 
+
+/* LIBRARY CACHE (DATA/library-cache.txt): what a load works out about a file the slow way (opening a ROM for its
+ * header, opening a .zip, reading a PC game's Game.ini and folder) kept with the file's size and date, so the next
+ * load only looks at the file's entry. Only these facts are kept, never the list: a game added, renamed or removed
+ * shows at once, and a changed file is worked out again. Deleting the file is always safe. */
+#define CACHE_VERSION "1"
+struct cache_entry {
+  char *path, *val; // val: kind R "0"/"1" (Pokemon header), A the unpacked ROM's name, P the game's title
+  long long size, time;
+  char kind;
+  bool seen;
+};
+static struct {
+  struct cache_entry *e;
+  int count, cap;
+  int *hash; // open addressing into e, -1 empty
+  int hashCap;
+  bool dirty, loaded;
+  char file[1100];
+} cache;
+
+static unsigned cache_hash(const char *s) {
+  unsigned h = 2166136261u;
+  for (; *s; s++)
+    h = (h ^ (unsigned char)*s) * 16777619u;
+  return h;
+}
+static void cache_index(int i) {
+  for (unsigned h = cache_hash(cache.e[i].path) & (cache.hashCap - 1);; h = (h + 1) & (cache.hashCap - 1))
+    if (cache.hash[h] < 0) {
+      cache.hash[h] = i;
+      return;
+    }
+}
+static void cache_reset(void) {
+  for (int i = 0; i < cache.count; i++) {
+    free(cache.e[i].path);
+    free(cache.e[i].val);
+  }
+  free(cache.e);
+  free(cache.hash);
+  memset(&cache, 0, sizeof cache);
+}
+static struct cache_entry *cache_find(const char *path, char kind) {
+  if (!cache.hash)
+    return NULL;
+  for (unsigned h = cache_hash(path) & (cache.hashCap - 1); cache.hash[h] >= 0; h = (h + 1) & (cache.hashCap - 1)) {
+    struct cache_entry *e = &cache.e[cache.hash[h]];
+    if (e->kind == kind && !strcmp(e->path, path))
+      return e;
+  }
+  return NULL;
+}
+static void cache_rehash(int want) {
+  int cap = 256;
+  while (cap < want * 2)
+    cap *= 2;
+  free(cache.hash);
+  cache.hash = malloc((size_t)cap * sizeof *cache.hash);
+  cache.hashCap = cap;
+  if (!cache.hash) {
+    cache.hashCap = 0;
+    return;
+  }
+  for (int i = 0; i < cap; i++)
+    cache.hash[i] = -1;
+  for (int i = 0; i < cache.count; i++)
+    cache_index(i);
+}
+/* Adds or replaces PATH's KIND entry. */
+static void cache_put(const char *path, char kind, long long size, long long time, const char *val) {
+  struct cache_entry *old = cache_find(path, kind);
+  char *v = strdup(val);
+  if (!v)
+    return;
+  if (old) {
+    free(old->val);
+    old->val = v;
+    old->size = size;
+    old->time = time;
+    old->seen = true;
+    cache.dirty = true;
+    return;
+  }
+  if (cache.count == cache.cap) {
+    int cap = cache.cap ? cache.cap * 2 : 256;
+    struct cache_entry *e = realloc(cache.e, (size_t)cap * sizeof *e);
+    if (!e) {
+      free(v);
+      return;
+    }
+    cache.e = e;
+    cache.cap = cap;
+  }
+  char *p = strdup(path);
+  if (!p) {
+    free(v);
+    return;
+  }
+  cache.e[cache.count] = (struct cache_entry){p, v, size, time, kind, true};
+  cache.count++;
+  if (!cache.hashCap || cache.count * 2 > cache.hashCap)
+    cache_rehash(cache.count);
+  else
+    cache_index(cache.count - 1);
+  cache.dirty = true;
+}
+/* PATH's KIND entry when its size and date still match. */
+static const char *cache_get(const char *path, char kind, long long size, long long time) {
+  struct cache_entry *e = cache_find(path, kind);
+  if (!e || e->size != size || e->time != time)
+    return NULL;
+  e->seen = true;
+  return e->val;
+}
+/* One line a file: kind, size, date, path, value, tab separated (a path never holds a tab or a newline). */
+static void cache_load(const char *root) {
+  cache_reset();
+  cache.loaded = true;
+  snprintf(cache.file, sizeof cache.file, "%s/library-cache.txt", root);
+  cache_rehash(256);
+  FILE *f = fopen(cache.file, "rb");
+  if (!f)
+    return;
+  static char line[3300];
+  bool good = fgets(line, sizeof line, f) && line[0] == '#' && !strncmp(line + 1, CACHE_VERSION "\n", 2);
+  while (good && fgets(line, sizeof line, f)) {
+    line[strcspn(line, "\r\n")] = 0;
+    char kind = line[0];
+    char *a = line + 1, *b, *c, *d;
+    if (!strchr("RAP", kind) || *a != '\t' || !(b = strchr(a + 1, '\t')) || !(c = strchr(b + 1, '\t')) ||
+        !(d = strchr(c + 1, '\t')))
+      continue;
+    *b = *c = *d = 0;
+    cache_put(c + 1, kind, atoll(a + 1), atoll(b + 1), d + 1);
+    cache.e[cache.count - 1].seen = false;
+  }
+  fclose(f);
+  cache.dirty = false;
+}
+/* Writes the cache back when something changed; entries nobody asked about this load (files gone) are dropped. */
+static void cache_save(void) {
+  if (!cache.loaded)
+    return;
+  int gone = 0;
+  for (int i = 0; i < cache.count; i++)
+    gone += !cache.e[i].seen;
+  if (!cache.dirty && !gone)
+    return;
+  char tmp[1200];
+  snprintf(tmp, sizeof tmp, "%s.tmp", cache.file);
+  FILE *f = fopen(tmp, "wb");
+  if (!f)
+    return;
+  fprintf(f, "#" CACHE_VERSION "\n");
+  for (int i = 0; i < cache.count; i++) {
+    const struct cache_entry *e = &cache.e[i];
+    if (e->seen && !strpbrk(e->path, "\t\r\n") && !strpbrk(e->val, "\t\r\n"))
+      fprintf(f, "%c\t%lld\t%lld\t%s\t%s\n", e->kind, e->size, e->time, e->path, e->val);
+  }
+  bool ok = fclose(f) == 0;
+  if (ok)
+    ok = pocket_replace(tmp, cache.file);
+  if (!ok)
+    pocket_remove(tmp);
+  cache.dirty = false;
+}
+/* game_header_is_pokemon, without opening the file when the cache knows it. */
+static bool header_is_pokemon(const char *path) {
+  if (!cache.loaded)
+    return game_header_is_pokemon(path);
+  long long size = pocket_file_size(path), time = pocket_file_time(path);
+  const char *v = cache_get(path, 'R', size, time);
+  if (v)
+    return v[0] == '1';
+  bool yes = game_header_is_pokemon(path);
+  cache_put(path, 'R', size, time, yes ? "1" : "0");
+  return yes;
+}
+/* A PC game's folder is told by Game.ini's size and date (the folder's own when there is none). */
+static bool pc_signature(const char *dir, long long *size, long long *time) {
+  char ini[1400];
+  snprintf(ini, sizeof ini, "%s/Game.ini", dir);
+  *size = pocket_file_size(ini);
+  *time = *size >= 0 ? pocket_file_time(ini) : pocket_file_time(dir);
+  return true;
+}
+
 static void add(struct rom_list *l, const char *folder, const char *name) {
   if (l->count >= POCKET_ROM_LIST_MAX)
     return;
@@ -77,10 +265,21 @@ static void add(struct rom_list *l, const char *folder, const char *name) {
   l->labels[l->count] = path + strlen(folder) + 1;
   char shown[256];
   struct pc_game_info pc;
-  if (pocket_is_dir(path) && pc_game_info(path, &pc)) // a PC game: the name it gives itself, written as a ROM's is
+  bool isDir = pocket_is_dir(path);
+  const char *title = NULL;
+  long long psize = 0, ptime = 0;
+  if (isDir && cache.loaded) {
+    pc_signature(path, &psize, &ptime);
+    title = cache_get(path, 'P', psize, ptime);
+  }
+  if (title) // a PC game: the name it gives itself, written as a ROM's is
+    game_pc_display_name(title, shown, sizeof shown);
+  else if (isDir && pc_game_info(path, &pc)) {
     game_pc_display_name(pc.title, shown, sizeof shown);
-  else
-    game_display_name(l->labels[l->count], game_header_is_pokemon(path), shown, sizeof shown);
+    if (cache.loaded)
+      cache_put(path, 'P', psize, ptime, pc.title);
+  } else
+    game_display_name(l->labels[l->count], isDir ? false : header_is_pokemon(path), shown, sizeof shown);
   size_t len = strlen(shown) + 1;
   l->names[l->count] = malloc(len);
   if (!l->names[l->count]) {
@@ -114,8 +313,21 @@ static void each(const char *name, void *user) {
       char archive[1400], dir[1400], rom[1600];
       snprintf(archive, sizeof archive, "%s/%s", s->folder, name);
       snprintf(dir, sizeof dir, "%s/%s", unpackRoot, name);
-      if (pocket_mkdir(unpackRoot) && rom_archive_unpack(archive, dir, s->nds, rom, sizeof rom))
+      // Known from an earlier load: the archive hasn't changed and its game is still unpacked, so it isn't opened.
+      long long size = cache.loaded ? pocket_file_size(archive) : -1, time = cache.loaded ? pocket_file_time(archive) : 0;
+      const char *known = cache.loaded ? cache_get(archive, 'A', size, time) : NULL;
+      if (known) {
+        snprintf(rom, sizeof rom, "%s/%s", dir, known);
+        if (pocket_exists(rom)) {
+          add(s->list, dir, known);
+          return;
+        }
+      }
+      if (pocket_mkdir(unpackRoot) && rom_archive_unpack(archive, dir, s->nds, rom, sizeof rom)) {
         add(s->list, dir, rom + strlen(dir) + 1);
+        if (cache.loaded)
+          cache_put(archive, 'A', size, time, rom + strlen(dir) + 1);
+      }
     }
     return;
   }
@@ -231,11 +443,14 @@ void rom_list_load(struct rom_list *l, const char *root, bool nds) {
   snprintf(unpackRoot, sizeof unpackRoot, "%s/unpacked", root);
   char path[1100];
   snprintf(path, sizeof path, "%s/roms", root);
+  cache_load(root);
   rom_list_scan(l, path, nds);
   static char folders[POCKET_FOLDERS_MAX][POCKET_FOLDER_MAX];
   int n = rom_folders_read(root, folders, POCKET_FOLDERS_MAX);
   for (int i = 0; i < n; i++)
     rom_list_scan(l, folders[i], nds);
+  cache_save();
+  cache.loaded = false; // a scan on its own (rom_list_scan) works as it always did
   // RENAME: the player's own names (DATA/names.txt) over the made-up ones, which are kept: the art is filed by them.
   l->autoNames = l->count ? calloc((size_t)l->count, sizeof *l->autoNames) : NULL;
   for (int i = 0; i < l->count; i++) {

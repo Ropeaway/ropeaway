@@ -170,6 +170,46 @@ int main(void) {
   rom_dir_join(dir, sizeof dir, "D:\\", "roms");
   assert(!strcmp(dir, "D:\\roms"));
 #endif
+  // LIBRARY CACHE: a second load gives the same list, the facts are kept in DATA/library-cache.txt, and a file that
+  // changed (here: made a Pokemon header) is worked out again.
+  {
+    char cdir[1200], cfile[1300], cpath[1400];
+    folder(cdir, sizeof cdir, root, "cachetest");
+    folder(cpath, sizeof cpath, cdir, "roms");
+    snprintf(cfile, sizeof cfile, "%s/library-cache.txt", cdir);
+    snprintf(cpath, sizeof cpath, "%s/roms/Some Game.gba", cdir);
+    FILE *g = fopen(cpath, "wb");
+    assert(g);
+    unsigned char head[0x200] = {0};
+    fwrite(head, 1, sizeof head, g);
+    fclose(g);
+    struct rom_list a = {0}, b = {0}, c = {0};
+    rom_list_load(&a, cdir, false);
+    assert(a.count == 1 && pocket_exists(cfile));
+    rom_list_load(&b, cdir, false);
+    assert(b.count == 1 && !strcmp(a.names[0], b.names[0]));
+    assert(strncmp(b.names[0], "Pokemon", 7) && strncmp(b.names[0], "Pok", 3));
+    // The same size, but a header that says POKEMON and a new date: not served from the cache.
+    g = fopen(cpath, "r+b");
+    assert(g);
+    fseek(g, 0xA0, SEEK_SET);
+    fwrite("POKEMON TEST", 1, 12, g);
+    fclose(g);
+    char future[1500];
+    snprintf(future, sizeof future, "touch -d '+2 hours' '%s'", cpath);
+    if (!system(future)) {
+      rom_list_load(&c, cdir, false);
+      assert(c.count == 1 && strcmp(c.names[0], b.names[0]));
+    }
+    // A game removed or added shows at once.
+    assert(pocket_remove(cpath));
+    rom_list_free(&b);
+    rom_list_load(&b, cdir, false);
+    assert(b.count == 0);
+    rom_list_free(&a);
+    rom_list_free(&b);
+    rom_list_free(&c);
+  }
   puts("rom list ok");
   return 0;
 }

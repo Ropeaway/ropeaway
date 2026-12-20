@@ -470,7 +470,7 @@ On Home, with a controller attached, a line along the bottom of the screen lists
 - **X** opens the game's menu.
 - **Y** opens Settings.
 - **START** opens the search.
-- **SELECT** switches the view: Shelves, Grid, then List.
+- **SELECT** or **RT** (the right trigger) switches the view: Shelves, Grid, then List. **LT** goes back one view.
 - **L** and **R** open the previous or next category (All, a console, Hacks and the rest).
 - **B** goes back.
 
