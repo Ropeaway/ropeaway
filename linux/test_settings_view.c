@@ -25,6 +25,9 @@ int main(void) {
   cased("DS LAYOUT ON TV", "DS layout on TV");
   cased("KEEP 5", "Keep 5");
   cased("3DS LAYOUT", "3DS layout");
+  cased("GAME BOY ADVANCE", "Game Boy Advance");
+  cased("GAME BOY AND COLOR", "Game Boy and Color");
+  cased("NEW GAME", "New game");
   cased("SELECT + START", "SELECT + START");
   cased("Already mixed", "Already mixed");
   cased("L2 / LT", "L2 / LT");

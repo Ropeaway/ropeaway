@@ -64,6 +64,15 @@ void settings_view_case(char *s, bool words) {
                          at[-1] == 'd' || at[-1] == 'P' || at[-1] == 'p'))
       memcpy(at, NAMES[k][1], strlen(NAMES[k][1]));
   }
+  for (char *at = strstr(s, "boy"); at; at = strstr(at + 1, "boy")) // GAME BOY, GAME BOY ADVANCE (BY CONSOLE)
+    if (at - s >= 5 && (at[-5] == 'G' || at[-5] == 'g') && !strncmp(at - 4, "ame ", 4)) {
+      at[-5] = 'G';
+      at[0] = 'B';
+      if (!strncmp(at + 3, " advance", 8))
+        at[4] = 'A';
+      else if (!strncmp(at + 3, " and color", 10))
+        at[8] = 'C';
+    }
   for (char *at = strstr(s, "ropeaway"); at; at = strstr(at + 1, "ropeaway")) // the app's own name
     *at = 'R';
   for (char *at = strstr(s, "claude"); at; at = strstr(at + 1, "claude")) // PLAY ORDERS' CLAUDE KEY, ASK CLAUDE NOW

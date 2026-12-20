@@ -172,6 +172,7 @@ constexpr int L_AUTO = -1;
 struct Prefs {
   int layout = L_AUTO, dockedLayout = L_AUTO;
   int touchGrow = n3ds::GROW_OVER;  // TOUCH GROWS
+  int resolution = 1;               // 3DS RESOLUTION: 1 (ORIGINAL) to 10 times the 3DS's pixels, OpenGL only
 };
 Prefs load_prefs(const fs::path& path) {
   Prefs p;
@@ -182,6 +183,7 @@ Prefs load_prefs(const fs::path& path) {
     if (std::sscanf(line.c_str(), "layout=%d", &v) == 1 && v >= L_AUTO && v < n3ds::L_COUNT) p.layout = v;
     else if (std::sscanf(line.c_str(), "dockedlayout=%d", &v) == 1 && v >= L_AUTO && v < n3ds::L_COUNT) p.dockedLayout = v;
     else if (std::sscanf(line.c_str(), "touchgrow=%d", &v) == 1 && v >= 0 && v < n3ds::GROW_COUNT) p.touchGrow = v;
+    else if (std::sscanf(line.c_str(), "resolution=%d", &v) == 1 && v >= 1 && v <= 10) p.resolution = v;
     else if (std::sscanf(line.c_str(), "automoved=%d", &v) == 1 && v == 1) moved = true;
   }
   // Once, when AUTO came: the old defaults (BOTH SCREENS, and ONE SCREEN on a TV) follow AUTO; any other pick stays.
@@ -194,7 +196,8 @@ Prefs load_prefs(const fs::path& path) {
 bool save_prefs(const fs::path& path, const Prefs& p) {
   const std::string text = "# 3DS preferences\nlayout=" + std::to_string(p.layout) +
                            "\ndockedlayout=" + std::to_string(p.dockedLayout) +
-                           "\ntouchgrow=" + std::to_string(p.touchGrow) + "\nautomoved=1\n";
+                           "\ntouchgrow=" + std::to_string(p.touchGrow) +
+                           "\nresolution=" + std::to_string(p.resolution) + "\nautomoved=1\n";
   return atomic_file(path, reinterpret_cast<const uint8_t*>(text.data()), text.size());
 }
 
@@ -460,6 +463,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   options.userDir = user;
   const char* wanted = std::getenv("POCKET_N3DS_RENDERER");
   options.renderer = wanted && !std::strcmp(wanted, "software") ? n3ds::Renderer::Software : n3ds::Renderer::OpenGL;
+  options.resolution = load_prefs(data / "n3ds-settings.ini").resolution;  // SETTINGS > 3DS > 3DS RESOLUTION
   if (const char* res = std::getenv("POCKET_N3DS_RESOLUTION")) options.resolution = std::atoi(res);
   std::unique_ptr<n3ds::Core> core;
   if (native) {
@@ -1530,6 +1534,16 @@ extern "C" bool pd_n3ds_layout_save(const char* root, int layout, bool docked) {
   const fs::path path = fs::u8path(root) / "n3ds-settings.ini";
   Prefs p = load_prefs(path);
   (docked ? p.dockedLayout : p.layout) = std::clamp(layout, L_AUTO, n3ds::L_COUNT - 1);
+  return save_prefs(path, p);
+}
+// 3DS RESOLUTION (Settings > 3DS): the 3D at 1 (ORIGINAL) to 10 times the 3DS's pixels, from the next 3DS game.
+extern "C" int pd_n3ds_resolution_load(const char* root) {
+  return load_prefs(fs::u8path(root) / "n3ds-settings.ini").resolution;
+}
+extern "C" bool pd_n3ds_resolution_save(const char* root, int scale) {
+  const fs::path path = fs::u8path(root) / "n3ds-settings.ini";
+  Prefs p = load_prefs(path);
+  p.resolution = std::clamp(scale, 1, 10);
   return save_prefs(path, p);
 }
 // TOUCH GROWS (Settings): how TOUCH IN WING's touch screen grows, 0 OVER THE GAME, 1 BESIDE THE GAME.
