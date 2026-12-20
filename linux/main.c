@@ -2811,6 +2811,7 @@ static void grid_art_draw(void) {
 static struct home_model *homeShown;
 static struct ukit *homeKit;
 static struct uk_look homeLook;
+static bool homeCarts; // SHELF LOOK: CARTRIDGES (read with the look, home_on)
 static void home_case(char *s, bool words);
 static void home_present(void) {
   SDL_RenderSetLogicalSize(renderer, 0, 0);
@@ -2824,6 +2825,7 @@ static void home_present(void) {
   SDL_RenderClear(renderer);
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
   if (homeKit) {
+    homeShown->carts = homeCarts;
     home_draw(homeKit, &homeLook, ow, oh, homeShown);
     if (SDL_GetTicks() < messageUntil) { // a notice: a card along the bottom
       float em = uk_em(ow, oh), px = 0.9f * em;
@@ -6048,6 +6050,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->artStyle = src->artStyle;
   dst->appTheme = src->appTheme;
   dst->libraryView = src->libraryView;
+  dst->shelfLook = src->shelfLook;
   dst->librarySort = src->librarySort;
   dst->quickBtn = src->quickBtn;
   dst->quickHold = src->quickHold;     // QUICK MENU's OPEN, how the button works
@@ -13735,6 +13738,7 @@ enum {
   ROW_ART_STYLE,
   ROW_APP_THEME,
   ROW_LIBRARY_VIEW,
+  ROW_SHELF_LOOK,
   ROW_SGDB,
   ROW_BOXART_WHERE,
   ROW_STEAM_ALL,
@@ -15430,6 +15434,8 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_APP_THEME, "%sAPP THEME\t%s", app_theme_new() ? PD_MENU_NEW : "", app_theme_name(st.appTheme));
       ROW(ROW_LIBRARY_VIEW, "%sLIBRARY VIEW\t%s", menu_new(PD_NEW_LIBRARY_VIEW) ? PD_MENU_NEW : "",
           LIBRARY_VIEW_NAMES[st.libraryView >= 0 && st.libraryView < 4 ? st.libraryView : 0]);
+      ROW(ROW_SHELF_LOOK, "%sSHELF LOOK\t%s", menu_new(PD_NEW_SHELF_LOOK) ? PD_MENU_NEW : "",
+          st.shelfLook == 1 ? "CARTRIDGES" : "COVERS");
       {
         int d = st.docked >= 0 && st.docked < POCKET_DOCKED_SETTINGS ? st.docked : 0;
         dockedSetting = d; // the row says what AUTO decides now
@@ -16265,6 +16271,16 @@ static int settings_page_in(bool *foldersChanged) {
                              rows, 4, st.libraryView >= 0 && st.libraryView < 4 ? st.libraryView : 0);
       if (k >= 0)
         st.libraryView = k;
+      break;
+    }
+    case ROW_SHELF_LOOK: {
+      static const char *const rows[] = {"COVERS\tTHE BOX ART, AS ALWAYS", "CARTRIDGES\tEACH GAME AS ITS CART ON A SHELF"};
+      int k = menu_pick_hint("SHELF LOOK",
+                             "How HOME's shelves show your games. CARTRIDGES stands each one up as its console's "
+                             "cartridge, card or disc, with its box art as the label. GRID and LIST stay as they are.",
+                             rows, 2, st.shelfLook == 1 ? 1 : 0);
+      if (k >= 0)
+        st.shelfLook = k;
       break;
     }
     case ROW_ART_STYLE: {
@@ -24523,6 +24539,7 @@ static bool home_on(const struct game_grid *g) {
     struct pd_settings st;
     pd_settings_load(&st, ini);
     theme = st.appTheme, dark = st.darkMode;
+    homeCarts = st.shelfLook == 1;
     readAt = SDL_GetTicks() | 1;
   }
   // Every LIBRARY VIEW in a new look: SHELF as HOME's shelves, GRID and LIST as its grid and list.

@@ -1834,6 +1834,15 @@ class SettingsActivity : ComponentActivity() {
                 DarkMode.set(this@SettingsActivity, DarkMode.setting.next())
                 revision++
             },
+            // How Home's shelves show a game: its box art, or its console's cartridge with the art as the label.
+            SettingRow(
+                tk("SHELF LOOK"), if (prefs.homeCarts) tk("CARTRIDGES") else tk("COVERS"),
+                subtitle = "Home's shelves as box art or as cartridges",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SHELF_LOOK),
+            ) {
+                prefs.homeCarts = !prefs.homeCarts
+                revision++
+            },
             // The home screen, menus and settings bigger or smaller (the desktop's MENU SCALE), worn at once.
             SettingRow(
                 tk("MENU SCALE"), "${prefs.menuScale}%", subtitle = "Make the home screen and menus bigger or smaller",

@@ -378,6 +378,10 @@ object NewFeatures {
      * desktop's PD_NEW_GAME_WORKS, "gameworks"). */
     const val GAME_WORKS = "gameworks"
 
+    /** SETTINGS > SHELF LOOK: Home's shelves as cartridges on a plank ([com.pokedaisy.app.Prefs.homeCarts]; the
+     * desktop's PD_NEW_SHELF_LOOK, "shelflook"). */
+    const val SHELF_LOOK = "shelflook"
+
     val ALL = listOf(
         DAMAGE_RANGES, HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, REPEL_ASK, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -444,6 +448,7 @@ object NewFeatures {
         PLAY_ORDERS,
         NUZLOCKE_LEVEL_CAP,
         GAME_WORKS,
+        SHELF_LOOK,
     )
 
     private const val DAYS = 7
