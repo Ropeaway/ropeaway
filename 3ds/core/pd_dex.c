@@ -291,7 +291,7 @@ int pd_dex_regional(const struct pd_game* g, int i) {
 void pd_ability_name(const struct pd_game* g, int id, char* out, size_t outLen) {
     const struct pd_config* cfg = g->cfg;
     out[0] = 0;
-    if (id <= 0 || !cfg->abilityNames) return;
+    if (id <= 0 || !cfg || !cfg->abilityNames) return; // an unknown hack has no config
     uint32_t stride = (uint32_t) (cfg->abilityNameStride > 0 ? cfg->abilityNameStride : cfg->abilityNameLength);
     size_t len = (size_t) cfg->abilityNameLength;
     const uint8_t* at = pd_rom_at(g, cfg->abilityNames + (uint32_t) id * stride, cfg->abilityNamePtr ? 4 : len);
