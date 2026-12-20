@@ -2911,4 +2911,25 @@ The line at the bottom says what a row means while it's picked. `L` and `R`
 jump a group. `Copy report for Discord` puts the whole check on the clipboard
 and saves it as `DATA\setup-report.txt`: file names, folders and SHA-1s only,
 your home folder written as `~`, never a game or a save. Paste it when you ask
-for help.
+for help. `Report a bug` opens the page below.
+
+### Report a bug
+
+`SETTINGS` > `APP` > `REPORT A BUG` gets a bug report ready for you. It holds:
+
+- the version, your system, the SDL version and the window size;
+- the game you're playing, or the last one you played: its file, size, folder
+  and SHA-1;
+- what `SETUP DOCTOR` found, with every row that isn't all right;
+- the settings you changed from the defaults;
+- your last 40 steps in the app since it started: pages opened, rows picked,
+  games started and closed, settings changed and messages shown, each with the
+  time since the start.
+
+`Copy report` puts it on the clipboard and saves it as `DATA\bug-report.txt`.
+`Copy and open a bug page` does the same and opens a new bug on Ropeaway's
+GitHub page in your browser: paste the report there, then say what happened and
+what you expected. `See the report` shows every line before you send it. Like
+the setup report, it has file names, folders and SHA-1s only, your home folder
+written as `~`, never a game or a save. The steps are kept in memory only and
+start again each time you open Ropeaway, so report a bug before you close it.
