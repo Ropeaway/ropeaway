@@ -484,6 +484,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                 s->appTheme = 4;
         }
         else if (!strcmp(key, "libraryview")) int_in(value, 0, 3, &s->libraryView);
+        else if (!strcmp(key, "shelflook")) int_in(value, 0, 1, &s->shelfLook);
         else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
         else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
         else if (!strcmp(key, "datapacks")) s->dataPacks = atoi(value) != 0;
@@ -652,7 +653,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "fullscreen=%d\nreducemotion=%d\nboxart=%d\nartstyle=%d\nsort=%d\n", s->fullscreen,
             s->reduceMotion ? 1 : 0, s->boxartAuto ? 1 : 0, s->artStyle, s->librarySort);
     fprintf(f, "apptheme=%d\n", s->appTheme);
-    fprintf(f, "libraryview=%d\n", s->libraryView);
+    fprintf(f, "libraryview=%d\nshelflook=%d\n", s->libraryView, s->shelfLook);
     fprintf(f, "buttons=%d\nhotkeys=", s->buttonLayout);
     for (int i = 0; i < PD_HOTKEY_BUTTONS; i++) fprintf(f, i ? ",%d" : "%d", s->hotkeys[i]);
     fprintf(f, "\nhotkeysrev=%d", s->hotkeysRev);
