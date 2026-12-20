@@ -39,6 +39,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -133,6 +137,8 @@ class HomeModel(
     val sheetTitle: String = "Sort and group",
     /** The controller's buttons along the foot ("A Play · X Options..."), null with no controller attached. */
     val hint: String? = null,
+    /** SHELF LOOK: CARTRIDGES, the shelves' games as their console's cartridge on a plank ([Cart]). */
+    val carts: Boolean = false,
 )
 
 /** The game tile the D-pad was last on: a window over HOME (a game's menu, Rename) gives the focus back to it when it
@@ -595,7 +601,7 @@ private fun ShelfRow(t: LookTheme, model: HomeModel, si: Int, shelf: HomeShelf, 
             }
         }
         Spacer(Modifier.height(t.em * 0.4f))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(t.em * 0.8f)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(t.em * 0.8f), verticalAlignment = Alignment.Bottom) {
             items(shelf.games, key = { "${shelf.title}:$it" }) { gi ->
                 val g = model.games[gi]
                 val src = androidx.compose.runtime.remember { MutableInteractionSource() }
@@ -606,21 +612,140 @@ private fun ShelfRow(t: LookTheme, model: HomeModel, si: Int, shelf: HomeShelf, 
                 val shape = RoundedCornerShape(t.em * c.radius * 0.7f)
                 Box(
                     Modifier.width(cw)
-                        .then(if (on) Modifier.border(t.em * 0.22f, c.accent, shape).padding(t.em * 0.3f) else Modifier.padding(t.em * 0.3f))
+                        .then(if (on && !model.carts) Modifier.border(t.em * 0.22f, c.accent, shape).padding(t.em * 0.3f) else Modifier.padding(t.em * 0.3f))
                         .focusRequester(req).combinedClickable(
                             interactionSource = src, indication = null,
                             onLongClick = { actions.onOptions(gi) },
                         ) { if (model.hero?.game == gi) actions.onPlay(gi) else actions.onFocus(gi) },
-                ) { Cover(t, g, Modifier.fillMaxWidth()) }
+                ) { if (model.carts) Cart(t, g, on, Modifier.fillMaxWidth()) else Cover(t, g, Modifier.fillMaxWidth()) }
             }
-            if (shelf.showAll) item(key = "${shelf.title}:all") { ShowAllTile(t, shelf, Modifier.width(cw)) { actions.onShowAll(si) } }
+            if (shelf.showAll) item(key = "${shelf.title}:all") {
+                ShowAllTile(t, shelf, Modifier.width(cw), if (model.carts) 1f / CART_H else COVER_ASPECT) { actions.onShowAll(si) }
+            }
         }
+        if (model.carts) Plank(t, Modifier.offset(y = -t.em * 0.3f))
+    }
+}
+
+/* SHELF LOOK > CARTRIDGES, as the desktop's home_screen.c cart(): a game as its console's cartridge standing on the
+ * shelf, its box art as the label. Plain shapes of our own (no maker's marks or mouldings): a tall cart for GB / GBC,
+ * a wide one for GBA, a small card for DS (a corner tab for 3DS), a disc in its case for a PC fan game. Each stands on
+ * the foot of a slot [CART_H] times its width tall. */
+internal const val CART_H = 1.12f
+
+private enum class CartKind(val w: Float, val h: Float, val body: Long) {
+    TALL(0.84f, 0.96f, 0xFFB8B5AD), WIDE(1f, 0.64f, 0xFF5A5764), CARD(0.74f, 0.82f, 0xFF34353B),
+    CARD_TAB(0.74f, 0.82f, 0xFF3C3D45), DISC(0.94f, 1.02f, 0xFF24262C),
+}
+
+private fun cartKind(console: String) = when (console) {
+    "GBA", "HACK" -> CartKind.WIDE
+    "NDS" -> CartKind.CARD
+    "3DS" -> CartKind.CARD_TAB
+    "PC", "RPG" -> CartKind.DISC
+    else -> CartKind.TALL
+}
+
+@Composable
+private fun Cart(t: LookTheme, g: HomeGame, on: Boolean, modifier: Modifier) {
+    val c = t.c
+    val k = cartKind(g.console)
+    var body = lerpColor(Color(k.body), g.c1, 0.28f) // each game's cart a shade of its own colour
+    if (c.lcdArt) body = lerpColor(body, Color(0xFF1F3A1C), 0.5f)
+    if (c.dimArt) body = lerpColor(body, Color.Black, 0.25f)
+    val dark = lerpColor(body, Color.Black, 0.45f)
+    val light = lerpColor(body, Color.White, 0.22f)
+    val onBody = if (body.luminance() > 0.45f) lerpColor(body, Color.Black, 0.7f) else lerpColor(body, Color.White, 0.75f)
+    BoxWithConstraints(modifier.aspectRatio(1f / CART_H)) {
+        val cw = maxWidth * k.w
+        val ch = maxWidth * k.h
+        val edge = maxOf(1f, t.em.value * 0.06f).dp
+        val rad = cw * 0.06f
+        val ring = if (on) Modifier.drawBehind {
+            val gap = (t.em * 0.14f).toPx()
+            val th = maxOf(2f, (t.em * 0.22f).toPx())
+            drawRoundRect(
+                c.accent, androidx.compose.ui.geometry.Offset(-gap - th / 2, -gap - th / 2),
+                androidx.compose.ui.geometry.Size(size.width + 2 * gap + th, size.height + 2 * gap + th),
+                androidx.compose.ui.geometry.CornerRadius(rad.toPx() + gap), style = Stroke(th),
+            )
+        } else Modifier
+        // The focused one lifted off the plank.
+        Box(Modifier.align(Alignment.BottomCenter).offset(y = if (on) -t.em * 0.35f else 0.dp).size(cw, ch)) {
+            if (k == CartKind.DISC) {
+                val dr = cw * 0.4f
+                Box(Modifier.offset(cw / 2 - dr, dr * 0.9f - dr).size(dr * 2).clip(CircleShape).background(if (c.dimArt) Color(0xFF8D9096) else Color(0xFFC9CCD3))) {
+                    Box(Modifier.align(Alignment.Center).size(dr * 1.44f).clip(CircleShape).background(if (c.dimArt) Color(0xFF9EA2AA) else Color(0xFFE2E5EB))) {
+                        Box(Modifier.align(Alignment.Center).size(dr * 0.32f).clip(CircleShape).background(groundOf(c)))
+                    }
+                }
+                val bh = ch - dr * 0.9f
+                val m = cw * 0.07f
+                Box(Modifier.offset(y = dr * 0.9f).size(cw, bh).then(ring).clip(RoundedCornerShape(rad)).background(dark).padding(edge).clip(RoundedCornerShape(rad)).background(body)) {
+                    Box(Modifier.offset(m * 0.45f - edge, m - edge).size(m * 0.5f, bh - m * 2).clip(RoundedCornerShape(m * 0.25f)).background(light))
+                    CartLabel(t, g, Modifier.offset(m * 1.6f - edge, m - edge).size(cw - m * 2.6f, bh - m * 2))
+                }
+            } else {
+            if (k == CartKind.CARD_TAB) Box(Modifier.offset(cw * 0.7f, -ch * 0.05f).size(cw * 0.2f, ch * 0.12f).clip(RoundedCornerShape(ch * 0.03f)).background(dark))
+            Box(Modifier.size(cw, ch).then(ring).clip(RoundedCornerShape(rad)).background(dark).padding(edge).clip(RoundedCornerShape(rad)).background(body)) {
+                Box(Modifier.fillMaxWidth().height(ch * 0.05f).background(light)) // light on its top edge
+                when (k) {
+                    CartKind.TALL -> {
+                        repeat(3) { i -> Box(Modifier.offset(cw * 0.18f, ch * (0.05f + 0.03f * i)).size(cw * 0.64f, edge).background(dark.copy(alpha = 0.65f))) }
+                        CartLabel(t, g, Modifier.offset(cw * 0.1f - edge, ch * 0.17f - edge).size(cw * 0.8f, ch * 0.56f).border(edge, dark, RoundedCornerShape(rad * 0.4f)))
+                        if (g.art != null) LookText(t, g.title, 0.45f, Modifier.offset(cw * 0.1f - edge, ch * 0.76f).width(cw * 0.8f), color = onBody, bold = true, maxLines = 2)
+                    }
+                    CartKind.WIDE -> {
+                        repeat(3) { i ->
+                            Box(Modifier.offset(cw * 0.035f, ch * (0.3f + 0.1f * i)).size(cw * 0.05f, edge).background(dark.copy(alpha = 0.65f)))
+                            Box(Modifier.offset(cw * 0.915f - edge * 2, ch * (0.3f + 0.1f * i)).size(cw * 0.05f, edge).background(dark.copy(alpha = 0.65f)))
+                        }
+                        CartLabel(t, g, Modifier.offset(cw * 0.12f - edge, ch * 0.12f - edge).size(cw * 0.76f, ch * 0.62f).border(edge, dark, RoundedCornerShape(rad * 0.4f)))
+                        if (g.art != null) LookText(t, g.title, 0.42f, Modifier.offset(cw * 0.12f - edge, ch * 0.77f).width(cw * 0.76f), color = onBody, bold = true)
+                    }
+                    else -> { // a card: a ridge along the top, its label over most of the face
+                        Box(Modifier.offset(cw * 0.12f, ch * 0.06f).size(cw * 0.5f, ch * 0.04f).background(dark.copy(alpha = 0.7f)))
+                        CartLabel(t, g, Modifier.offset(cw * 0.09f - edge, ch * 0.15f - edge).size(cw * 0.82f, ch * 0.76f))
+                    }
+                }
+            }
+            }
+        }
+    }
+}
+
+/** A cartridge's label: the art cropped to fill, or the game's colours with its name. */
+@Composable
+private fun CartLabel(t: LookTheme, g: HomeGame, modifier: Modifier) {
+    val c = t.c
+    Box(modifier.clip(RoundedCornerShape(t.em * 0.12f)).background(Brush.linearGradient(listOf(g.c1, g.c2)))) {
+        if (g.art != null) {
+            Image(
+                g.art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                alpha = if (c.dimArt) 0.82f else 1f,
+                colorFilter = if (c.lcdArt) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.55f) }) else null,
+            )
+        } else {
+            LookText(t, g.title, 0.5f, Modifier.align(Alignment.BottomStart).padding(t.em * 0.2f), color = Color.White, bold = true, maxLines = 3)
+        }
+    }
+}
+
+/** The plank a shelf of cartridges stands on: its top, then its darker front. */
+@Composable
+private fun Plank(t: LookTheme, modifier: Modifier) {
+    val c = t.c
+    var top = lerpColor(c.card, Color(0xFF9A7350), if (c.lcdArt) 0.25f else 0.55f)
+    if (c.dimArt) top = lerpColor(top, Color.Black, 0.3f)
+    Column(modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(t.em * 0.35f).clip(RoundedCornerShape(t.em * 0.1f)).background(top))
+        Box(Modifier.fillMaxWidth().height(t.em * 0.38f).clip(RoundedCornerShape(t.em * 0.12f)).background(lerpColor(top, Color.Black, 0.35f)))
     }
 }
 
 /** The tile at a shelf's end: "Show all" and how many, the size of a cover. */
 @Composable
-private fun ShowAllTile(t: LookTheme, shelf: HomeShelf, modifier: Modifier, onClick: () -> Unit) {
+private fun ShowAllTile(t: LookTheme, shelf: HomeShelf, modifier: Modifier, aspect: Float = COVER_ASPECT, onClick: () -> Unit) {
     val c = t.c
     val src = androidx.compose.runtime.remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
@@ -630,7 +755,7 @@ private fun ShowAllTile(t: LookTheme, shelf: HomeShelf, modifier: Modifier, onCl
             .padding(t.em * 0.3f),
     ) {
         Column(
-            Modifier.fillMaxWidth().aspectRatio(COVER_ASPECT).clip(shape).background(c.card)
+            Modifier.fillMaxWidth().aspectRatio(aspect).clip(shape).background(c.card)
                 .border(maxOf(1f, t.em.value * c.edgeW).dp, c.edge, shape)
                 .clickable(interactionSource = src, indication = null, onClick = onClick),
             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,

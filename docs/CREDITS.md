@@ -97,6 +97,9 @@ code, so each counts as Lidor's design and work too:
 - From PokeDaisy's 1.7.1 betas: game folders opened three levels down (its desktop game list), DS games started in
   the console's language through melonDS's firmware (`pk_nds_firmware_language`, here `linux/dsperate/ds_language.h`),
   and the save editor's empty bag slots written the game's way (`Gen3SaveData.kt`).
+- SHELF LOOK's `CARTRIDGES` (`linux/home_screen.c` `cart`, Android `HomeScreen.kt` `Cart`): the idea of showing a game
+  as a drawn cartridge is PokeDaisy's (its launcher's cart for a game with no art and its tools' cartridge icons). The
+  shapes, the plank and the shelf around them are drawn new for Ropeaway, with no console maker's marks.
 
 ## Ropeaway's own work
 

@@ -79,6 +79,7 @@ The `SPEED OPTIONS` page:
 | `SINGLE SCREEN` | `ON`, **`OFF`** | Only on a device with two screens: play on one, the second screen free for other apps and the companion as a window over the game. | [Devices](devices.md#single-screen) |
 | `THEME` | **`STICKER`**, `HANDHELD`, `NIGHT TRAIL` | Colours of the app and the companion, on both screens. | [Screen](screen.md#theme) |
 | `DARK MODE` | **`OFF`**, `ON`, `AUTO` | Dark windows on both screens. `AUTO` follows the device. | [Screen](screen.md) |
+| `SHELF LOOK` | **`COVERS`**, `CARTRIDGES` | How Home's shelves show your games: box art, or each game as its console's cartridge on a plank. | [Screen](screen.md#shelf-look) |
 | `MENU SCALE` | `90%`, **`100%`**, `110%` to `150%` | How big the home screen, menus and settings are drawn. Pick a bigger number if the text feels small. | [Screen](screen.md#menu-scale) |
 | `FPS / CPU` | `ON`, **`OFF`** | Frames per second and the app's CPU use in the game's corner. Tap it for more. | [Screen](screen.md) |
 

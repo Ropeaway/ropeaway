@@ -291,6 +291,22 @@ On the game list, `SELECT` (`BACKSPACE` on a keyboard) switches between
 `SHELF`, `GRID` and `LIST` straight away and keeps your choice. Every view
 wears the `APP THEME`'s colours.
 
+## Shelf look
+
+`SETTINGS` > `SCREEN` > `SHELF LOOK` picks how `HOME`'s shelves show your
+games:
+
+- **`COVERS`** (the default): each game's box art, as always.
+- **`CARTRIDGES`**: each game stands on a wooden plank as its console's
+  cartridge, with its box art as the label. Game Boy games are tall carts,
+  Game Boy Advance games are wide carts, DS games are small cards (3DS cards
+  have a little tab on the corner) and PC fan games are a disc in its case.
+  The game you're on lifts off the plank. The carts are shorter than covers,
+  so more shelves fit under the game's card.
+
+`GRID` and `LIST` stay as they are. Sort, group, filter and `Show all` work
+the same in both looks.
+
 ## View
 
 `SETTINGS` > `SCREEN` > `VIEW` picks the companion's look, as on Android:
