@@ -22,6 +22,7 @@ struct pd_dex_entry {
     char ability1[16], ability2[16];
     char eggGroups[2][14]; // "MONSTER", "DRAGON"; "" = none (a single group fills only the first)
     char hiddenAbility[16]; // an expansion game's third ability; "" = none
+    int ability1Id, ability2Id, hiddenAbilityId; // their ids (pd_ability_text); 0 = none
     int genderRatio;        // 0 all male .. 254 all female, 255 unknown; -1 = not read (Game Boy)
     int catchRate;          // -1 = not read
     // A Game Boy page (Gen 1): the cart's own feet / inches and pounds x 10 (0 = from dm / hg), five stats (HP, ATTACK,
@@ -44,6 +45,9 @@ int pd_dex_regional(const struct pd_game* g, int i);
 bool pd_dex_entry(const struct pd_game* g, int national, struct pd_dex_entry* out);
 // An ability's name by its id (gAbilityNames); empty when the game has none mapped.
 void pd_ability_name(const struct pd_game* g, int id, char* out, size_t outLen);
+// What ability ID does, in the game's own words, read from the player's ROM (never bundled); "" where no table in the
+// ROM reads as the descriptions (the name then shows alone). The app's PokedexSource.abilityDescription.
+void pd_ability_text(const struct pd_game* g, int id, char* out, size_t outLen);
 // The front sprite, 64x64 0xRRGGBB with PD_MAP_CLEAR-style see-through
 // (0xFF000000); false if it can't be decoded.
 bool pd_dex_sprite(const struct pd_game* g, int species, uint32_t* out);
