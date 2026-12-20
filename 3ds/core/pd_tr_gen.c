@@ -2,13 +2,14 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1026] = {
+const struct pd_tr_entry pd_tr_table[1030] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
     { " (egg)", { " (egg)", " (œuf)", " (Ei)", " (uovo)", " (huevo)", " (ovo)", " (ovo)" } },
     { " This game's guide hasn't been checked in-game yet.", { " This game's guide hasn't been checked in-game yet.", " Le guide de ce jeu n'a pas encore été vérifié en jeu.", " Der Guide dieses Spiels ist im Spiel noch nicht geprüft.", " La guida di questo gioco non è ancora verificata in gioco.", " La guía de este juego aún no se ha comprobado jugando.", " O guia deste jogo ainda não foi conferido no jogo.", " O guia deste jogo ainda não foi verificado no jogo." } },
     { "%d TABS", { "%d TABS", "%d ONGLETS", "%d REITER", "%d SCHEDE", "%d PESTAÑAS", "%d ABAS", "%d SEPARADORES" } },
+    { "%d of %d caught here.", { "%d of %d caught here.", "%d sur %d capturés ici.", "%d von %d hier gefangen.", "%d su %d catturati qui.", "%d de %d capturados aquí.", "%d de %d capturados aqui.", "%d de %d capturados aqui." } },
     { "%s  PWR %d", { "%s  PWR %d", "%s  PUI %d", "%s  STK %d", "%s  POT %d", "%s  POT %d", "%s  POD %d", "%s  POD %d" } },
     { "%s FAINTED?", { "%s FAINTED?", "%s K.O. ?", "%s BESIEGT?", "%s ESAUSTO?", "¿%s DEBILITADO?", "%s DESMAIOU?", "%s DESMAIOU?" } },
     { "%s Pokémon", { "%s Pokémon", "Pokémon %s", "%s-Pokémon", "Pokémon %s", "Pokémon %s", "Pokémon %s", "Pokémon %s" } },
@@ -942,6 +943,7 @@ const struct pd_tr_entry pd_tr_table[1026] = {
     { "Trade holding ", { "Trade holding ", "Échange en tenant ", "Tausch, trägt ", "Scambio tenendo ", "Intercambio con ", "Troca segurando ", "Troca a segurar " } },
     { "Treasure memo", { "Treasure memo", "Mémo de trésor", "Schatznotiz", "Nota del tesoro", "Nota del tesoro", "Nota do tesouro", "Nota do tesouro" } },
     { "Type", { "Type", NULL, "Typ", "Tipo", "Tipo", "Tipo", "Tipo" } },
+    { "UNCAUGHT ALERT", { "UNCAUGHT ALERT", "ALERTE NON CAPTURÉ", "NICHT GEFANGEN ALARM", "AVVISO NON CATTURATO", "AVISO NO CAPTURADO", "ALERTA NÃO CAPTURADO", "ALERTA NÃO CAPTURADO" } },
     { "UNDO ALL", { "UNDO ALL", "TOUT ANNULER", "ALLES ZURÜCK", "ANNULLA TUTTO", "DESHACER TODO", "DESFAZER TUDO", "DESFAZER TUDO" } },
     { "UNDO LOAD", { "UNDO LOAD", "ANNULER CHARG.", "LADEN RÜCKG.", "ANNULLA CARIC.", "DESHACER CARGA", "DESFAZER CARGA", "DESFAZER CARGA" } },
     { "UNDO SAVE", { "UNDO SAVE", "ANNULER SAUV.", "SICHERN RÜCKG.", "ANNULLA SALV.", "DESHACER GUARD.", "DESFAZER SALVAR", "DESFAZER GUARDAR" } },
@@ -1005,6 +1007,8 @@ const struct pd_tr_entry pd_tr_table[1026] = {
     { "You can't FLY from here.", { "You can't FLY from here.", "Impossible d'utiliser VOL ici.", "Hier kann FLIEGEN nicht eingesetzt werden.", "Da qui non si può usare VOLO.", "Desde aquí no se puede usar VUELO.", "Não dá para usar VOAR daqui.", "Não é possível usar VOAR daqui." } },
     { "You can't do that during a battle.", { "You can't do that during a battle.", "Impossible pendant un combat.", "Im Kampf geht das nicht.", "Non si può durante una lotta.", "No se puede durante un combate.", "Não é possível durante uma batalha.", "Não é possível durante uma batalha." } },
     { "You changed {0} of the look's settings.", { "You changed {0} of the look's settings.", "Vous avez changé {0} réglages du style.", "Du hast {0} Lookeinstellungen geändert.", "Hai cambiato {0} impostazioni dello stile.", "Cambiaste {0} ajustes del estilo.", "Você mudou {0} configurações do visual.", "Mudou {0} definições do aspeto." } },
+    { "You haven't caught %s or %s yet", { "You haven't caught %s or %s yet", "Vous n'avez encore capturé ni %s ni %s", "Du hast %s und %s noch nicht gefangen", "Non hai ancora catturato né %s né %s", "Aún no has capturado ni a %s ni a %s", "Você ainda não capturou %s nem %s", "Ainda não capturaste %s nem %s" } },
+    { "You haven't caught %s yet", { "You haven't caught %s yet", "Vous n'avez pas encore capturé %s", "Du hast %s noch nicht gefangen", "Non hai ancora catturato %s", "Aún no has capturado a %s", "Você ainda não capturou %s", "Ainda não capturaste %s" } },
     { "You haven't seen this POKéMON yet.", { "You haven't seen this POKéMON yet.", "Vous n'avez pas encore vu ce POKéMON.", "Dieses POKéMON hast du noch nicht gesehen.", "Non hai ancora visto questo POKéMON.", "Aún no has visto este POKéMON.", "Você ainda não viu este POKéMON.", "Ainda não viu este POKéMON." } },
     { "Your POKéMON's HP stays full in battle", { "Your POKéMON's HP stays full in battle", "Les PV de ton POKéMON restent pleins en combat", "Die KP deines POKéMON bleiben im Kampf voll", "I PS del tuo POKéMON restano pieni in lotta", "Los PS de tu POKéMON siguen llenos en combate", "Os PS do seu POKéMON ficam cheios na batalha", "Os PS do teu POKéMON ficam cheios na batalha" } },
     { "Your first wild POKéMON here is this area's catch", { "Your first wild POKéMON here is this area's catch", "Le premier POKéMON sauvage d'ici sera la capture de la zone", "Das erste wilde POKéMON hier ist der Fang dieses Gebiets", "Il primo POKéMON selvatico qui è la cattura di questa zona", "El primer POKéMON salvaje de aquí es la captura de la zona", "O primeiro POKéMON selvagem daqui é a captura da área", "O primeiro POKéMON selvagem daqui é a captura da área" } },
@@ -1030,4 +1034,4 @@ const struct pd_tr_entry pd_tr_table[1026] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1026;
+const int pd_tr_table_count = 1030;
