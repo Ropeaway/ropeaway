@@ -726,6 +726,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   go, free space, controllers, graphics, games the companion doesn't know yet, box art and updates, with a status dot
   on each row and group, a fix where the app can make one, and `Copy report for Discord` (file names, folders and
   SHA-1s only, home as `~`).
+- **`REPORT A BUG` on the desktop** (`SETTINGS` > `APP`, and `SETUP DOCTOR`'s `Report a bug`): copies a bug report
+  ready to paste (the version and system, the game with its SHA-1, `SETUP DOCTOR`'s flagged rows, the settings changed
+  from the defaults and the last 40 steps taken in the app) and can open a new bug on GitHub. `See the report` shows
+  every line first; home is written as `~`, never a game or a save.
 - **`WHERE WAS I?` on Android**, as on the desktop: `SETTINGS` > `APP` > `RECAP ON START` (on at first) shows a card
   over the game after a break of an hour or more: place, play time, badges, party and the next boss.
 - **`WILD PIN` on Android** (`SETTINGS` > `GAMEPLAY`, English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 /

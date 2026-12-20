@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in PokeDaisy doesn't work or shows the wrong thing.
+description: Something in Ropeaway doesn't work or shows the wrong thing.
 labels: [bug]
 body:
   - type: markdown
@@ -9,8 +9,8 @@ body:
   - type: input
     id: app_version
     attributes:
-      label: PokeDaisy version
-      description: Top-screen Settings > VERSION.
+      label: Ropeaway version
+      description: SETTINGS > APP > VERSION.
       placeholder: 1.2.0
     validations:
       required: true
@@ -19,6 +19,8 @@ body:
     attributes:
       label: Device
       options:
+        - Windows PC or handheld
+        - Linux PC or Steam Deck
         - AYN Thor
         - Retroid Pocket Duo
         - Another dual-screen device
@@ -28,8 +30,8 @@ body:
   - type: input
     id: device_model
     attributes:
-      label: Device model and Android version
-      placeholder: Retroid Pocket 6, Android 13
+      label: Device model and system version
+      placeholder: OneXPlayer, Windows 11 / Retroid Pocket 6, Android 13
   - type: input
     id: game
     attributes:
@@ -55,6 +57,6 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Logs
-      description: Optional - `adb logcat -s pokedaisy` output if you have it.
+      label: Report or logs
+      description: On Windows or Linux, SETTINGS > APP > REPORT A BUG > Copy report, pasted here. On Android, `adb logcat -s pokedaisy` output if you have it.
       render: shell
