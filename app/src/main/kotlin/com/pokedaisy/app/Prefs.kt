@@ -62,6 +62,12 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getInt("home_view", 0)
         set(v) = p.edit().putInt("home_view", v).apply()
 
+    /** HOME's SHELF LOOK: the Shelves' games as cartridges on a plank (true) or as box art covers (false, the default), as
+     * the desktop's SETTINGS > SCREEN > SHELF LOOK. */
+    var homeCarts: Boolean
+        get() = p.getBoolean("home_carts", false)
+        set(v) = p.edit().putBoolean("home_carts", v).apply()
+
     /** HOME's SORT AND GROUP for a view (Shelves 0, Grid 1, List 2): [LibraryArrange.Arrange.encode]'s words. */
     fun homeArrange(view: Int): String? = p.getString("home_arrange_$view", null)
     fun setHomeArrange(view: Int, words: String) = p.edit().putString("home_arrange_$view", words).apply()
