@@ -455,6 +455,8 @@ fun OptionLine(
     /** The value column split in these, side by side (HOTKEYS: the controller's, the keyboard's), under the titles its
      * group's [GroupTitleLine] has; "-" is drawn grey. [value] stays the one-line form (a Ropeaway look's pop-up). */
     columns: List<String>? = null,
+    /** The value and subtitle in LEVEL CAP's orange: a warning. */
+    warn: Boolean = false,
     onClick: () -> Unit,
 ) {
     LocalLookSkin.current?.let { skin ->
@@ -528,7 +530,8 @@ fun OptionLine(
                     }
                 } else if (value != null) {
                     Row(Modifier.weight(1f - labelWeight).padding(end = chevronRoom), verticalAlignment = Alignment.CenterVertically) {
-                        if (enabled) GbaText(tr(value), OptionColors.value, OptionColors.valueShadow, m)
+                        if (enabled && warn) GbaText(tr(value), Color(com.pokedaisy.app.companion.LevelCap.ORANGE), Color(com.pokedaisy.app.companion.LevelCap.ORANGE_SHADOW), m)
+                        else if (enabled) GbaText(tr(value), OptionColors.value, OptionColors.valueShadow, m)
                         else GbaText(tr(value), OptionColors.muted, OptionColors.mutedShadow, m)
                         valueBadge?.let { OptionBadge(it, m, Modifier.padding(start = m.u * 6)) }
                     }
@@ -537,7 +540,8 @@ fun OptionLine(
             // Under the label and the value both: the whole row's width, so it isn't cut off beside a value.
             subtitle?.let {
                 val small = subtitleMetrics(m)
-                GbaText(tr(it), OptionColors.muted, OptionColors.mutedShadow, small, modifier = Modifier.padding(end = chevronRoom))
+                if (warn) GbaText(tr(it), Color(com.pokedaisy.app.companion.LevelCap.ORANGE), Color(com.pokedaisy.app.companion.LevelCap.ORANGE_SHADOW), small, modifier = Modifier.padding(end = chevronRoom))
+                else GbaText(tr(it), OptionColors.muted, OptionColors.mutedShadow, small, modifier = Modifier.padding(end = chevronRoom))
             }
         } }
         if (leading == null) text()

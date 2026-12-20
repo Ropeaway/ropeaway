@@ -1,11 +1,13 @@
 // The NUZLOCKE tab (NuzlockeScreen.kt): one list in SETTINGS' look. HERE (the area the player stands in: free, or what
 // its encounter was), TEAM (the run's living Pokemon), ENCOUNTERS (one row an area, newest first), GRAVEYARD and the
-// RULES with NEW RUN. Every row the tracker fills can be put right by hand. While NUZLOCKE is off: what it does and
+// RULES with NEW RUN. Every row the tracker fills can be put right by hand. LEVEL CAP (an idea from FullDex, written
+// here) names the next unbeaten boss's top level and marks TEAM rows past it. While NUZLOCKE is off: what it does and
 // TURN ON. GPL-3.0, see ../../NOTICE.
 #include <stdio.h>
 #include <string.h>
 
 #include "pd_icon.h"
+#include "pd_new.h"
 #include "pd_tr.h"
 #include "pd_nuzlocke.h"
 #include "pd_snapshot.h"
@@ -15,6 +17,7 @@
 #define TITLE_H 24
 #define LIST_Y (CONTENT_Y + TITLE_H + 4)
 #define ENTRY_H 34 // an icon row: the name and value, a grey line under them
+#define OVER_CAP 0xF09020u // the party's over-the-cap orange
 
 enum nuz_row { ROW_HERE, ROW_TEAM, ROW_ENCOUNTER, ROW_GRAVE, ROW_DUPES, ROW_WARNINGS, ROW_NEW_RUN };
 #define MAX_ROWS (PD_NUZ_MAX_ENCOUNTERS + PD_NUZ_MAX_MONS + 8)
@@ -46,8 +49,8 @@ static void group(struct pd_canvas* c, int x, int* y, const char* title) {
 static bool visible(int y, int h, int top, int bottom) { return y >= top && y + h <= bottom; }
 
 // A row with an icon: [label] and [value] on top, [sub] under them in grey.
-static void entry(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, int x, int* y, int w, int species,
-                  const char* label, const char* value, const char* sub, int row, int top, int bottom) {
+static void entry_in(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, int x, int* y, int w, int species,
+                     const char* label, const char* value, const char* sub, int row, int top, int bottom, bool warn) {
     int id = HIT_NUZ_ROW + row;
     if (row >= 0 && ui->pressedId == id) pd_fill(c, x - 4, *y, w + 8, ENTRY_H, PD_ROW_SELECTED);
     int tx = x;
@@ -57,10 +60,28 @@ static void entry(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
     }
     int vw = value ? pd_text_width(value) : 0;
     pd_text_fit(c, tx, *y + 2, x + w - tx - vw - 8, label, PD_LABEL, PD_LABEL_SHADOW);
-    if (value) pd_text(c, x + w - vw, *y + 2, value, PD_VALUE, PD_VALUE_SHADOW);
-    if (sub) pd_text_fit(c, tx, *y + 17, x + w - tx, sub, PD_MUTED, PD_MUTED_SHADOW);
+    if (value) pd_text(c, x + w - vw, *y + 2, value, warn ? OVER_CAP : PD_VALUE, PD_VALUE_SHADOW);
+    if (sub) pd_text_fit(c, tx, *y + 17, x + w - tx, sub, warn ? OVER_CAP : PD_MUTED, PD_MUTED_SHADOW);
     if (row >= 0 && visible(*y, ENTRY_H, top, bottom)) ui_add_scroll_hit(ui, x - 4, *y, w + 8, ENTRY_H, id);
     *y += ENTRY_H;
+}
+
+static void entry(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, int x, int* y, int w, int species,
+                  const char* label, const char* value, const char* sub, int row, int top, int bottom) {
+    entry_in(ui, c, g, x, y, w, species, label, value, sub, row, top, bottom, false);
+}
+
+// LEVEL CAP: the next unbeaten boss's top level and name, read again every second (a ROM read), 0 for none.
+static int nuz_cap(const struct pd_game* g, const struct pd_snapshot* s, char* boss, size_t len) {
+    static const struct pd_game* capGame;
+    static int capAge, cap;
+    static char capBoss[48];
+    if (capGame != g || ++capAge >= 60) {
+        cap = g && s && s->valid ? pd_ui_next_boss(g, s, capBoss, sizeof(capBoss)) : 0;
+        capGame = g, capAge = 0;
+    }
+    snprintf(boss, len, "%s", cap > 0 ? capBoss : "");
+    return cap;
 }
 
 // A plain row (the rules, a "none yet").
@@ -101,7 +122,8 @@ static void off_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_nuzl
     ui_button(ui, c, ix, y, iw, 26, "TURN ON", HIT_NUZ_ON);
 }
 
-void ui_nuzlocke_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s) {
+void ui_nuzlocke_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                     const struct pd_host_info* host) {
     struct pd_nuzlocke* n = ui->nuzlocke;
     rowCount = 0;
     if (!n || !n->on || !n->supported) {
@@ -142,15 +164,32 @@ void ui_nuzlocke_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
               pd_species_name(g, he->species, nameBuf, sizeof(nameBuf)), row, top, bottom);
     }
 
+    char boss[48];
+    int cap = nuz_cap(g, s, boss, sizeof(boss));
+    if (cap > 0) {
+        int over = 0;
+        for (int i = 0; i < r->monCount; i++) over += !r->mons[i].dead && r->mons[i].level > cap;
+        int gy = y + 3;
+        group(c, ix, &y, "LEVEL CAP");
+        if (host && host->newWide >> (PD_NEW_NUZ_LEVEL_CAP - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, gy, "LEVEL CAP");
+        snprintf(buf, sizeof(buf), "Lv%d", cap);
+        if (over == 1) snprintf(sub, sizeof(sub), "%s", pd_tr("1 POKéMON is over the cap"));
+        else if (over) snprintf(sub, sizeof(sub), pd_tr("%d POKéMON are over the cap"), over);
+        else snprintf(sub, sizeof(sub), "%s", pd_tr("The top level on the next boss's team"));
+        entry_in(ui, c, g, ix, &y, iw, 0, *boss ? boss : "NEXT BOSS", buf, sub, -1, top, bottom, over > 0);
+    }
+
     group(c, ix, &y, "TEAM");
     if (!pd_nuz_alive(r)) plain(ui, c, ix, &y, iw, "Nobody yet", NULL, -1, top, bottom);
     for (int i = 0; i < r->monCount; i++) {
         const struct pd_nuz_mon* m = &r->mons[i];
         if (m->dead) continue;
+        bool over = cap > 0 && m->level > cap;
         snprintf(buf, sizeof(buf), "Lv%d", m->level);
-        if (*m->areaName) snprintf(sub, sizeof(sub), pd_tr("Joined in %s"), m->areaName);
+        if (over) snprintf(sub, sizeof(sub), pd_tr("%d over the level cap"), m->level - cap);
+        else if (*m->areaName) snprintf(sub, sizeof(sub), pd_tr("Joined in %s"), m->areaName);
         else snprintf(sub, sizeof(sub), "%s", pd_tr("With you from the start"));
-        entry(ui, c, g, ix, &y, iw, m->species, m->name, buf, sub, add_row(ROW_TEAM, i), top, bottom);
+        entry_in(ui, c, g, ix, &y, iw, m->species, m->name, buf, sub, add_row(ROW_TEAM, i), top, bottom, over);
     }
 
     group(c, ix, &y, "ENCOUNTERS");

@@ -38,7 +38,8 @@ import com.pokedaisy.app.companion.i18n.tr
  * The NUZLOCKE tab ([Nuzlocke]): one list in SETTINGS' look. HERE (the area the player stands in: free, or what its
  * encounter was), TEAM (the run's living Pokémon), ENCOUNTERS (one row an area, newest first), GRAVEYARD and the
  * RULES with NEW RUN. Every row the tracker fills can be put right by hand: an encounter's outcome (or cleared), a
- * Pokémon marked dead or brought back.
+ * Pokémon marked dead or brought back. LEVEL CAP (an idea from FullDex, written here) names the next unbeaten boss's
+ * top level ([com.pokedaisy.app.companion.LevelCap.next]) and marks TEAM rows past it, as the desktop's tab does.
  */
 @Composable
 internal fun NuzlockeScreen(area: Int, areaName: String, modifier: Modifier = Modifier) {
@@ -61,10 +62,26 @@ internal fun NuzlockeScreen(area: Int, areaName: String, modifier: Modifier = Mo
             if (here == null) SettingRow(areaName.ifEmpty { "?" }, tk("FREE"), subtitle = tk("Your first wild POKéMON here is this area's catch")) {}
             else SettingRow(areaName, here.outcomeLabel(), labelIcon = icon(here.species), subtitle = speciesName(here.species)) { pick = here },
         )
+        val cap = com.pokedaisy.app.companion.LevelCap.next
+        if (cap > 0) {
+            val over = run.alive.count { it.level > cap }
+            add(groupTitle(tk("LEVEL CAP")))
+            add(SettingRow(
+                com.pokedaisy.app.companion.LevelCap.nextBoss.ifEmpty { tk("NEXT BOSS") }, tr("Lv{0}", cap), warn = over > 0,
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.NUZLOCKE_LEVEL_CAP),
+                subtitle = when (over) {
+                    0 -> tk("The top level on the next boss's team")
+                    1 -> tk("1 POKéMON is over the cap")
+                    else -> tr("{0} POKéMON are over the cap", over)
+                },
+            ) {})
+        }
         add(groupTitle(tk("TEAM")))
         if (run.alive.isEmpty()) add(SettingRow(tk("Nobody yet"), null, enabled = false) {})
         run.alive.forEach { mon ->
-            add(SettingRow(mon.name, tr("Lv{0}", mon.level), labelIcon = icon(mon.species), subtitle = joinedLine(mon)) {
+            val over = cap > 0 && mon.level > cap
+            add(SettingRow(mon.name, tr("Lv{0}", mon.level), labelIcon = icon(mon.species), warn = over,
+                subtitle = if (over) tr("{0} over the level cap", mon.level - cap) else joinedLine(mon)) {
                 confirm = Triple(
                     tr("{0} FAINTED?", mon.name),
                     tr("Marks {0} as out of the run, as if it had fainted.", mon.name),
