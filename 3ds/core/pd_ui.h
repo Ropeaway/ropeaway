@@ -198,6 +198,7 @@ struct pd_settings {
     bool tradeEvolutions; // TRADE EVOS: a Pokémon that evolves by trading gets EVOLVE on its summary
     bool quickHatch;      // QUICK HATCH: an Egg in the party gets HATCH on its summary (off at first)
     bool wildPinOff;      // WILD PIN off (on at first): no PIN on GUIDE > HERE's wild rows
+    bool uncaughtAlert;   // UNCAUGHT ALERT: a line when a wild Pokemon the Pokedex hasn't caught shows up (off at first)
     int shinyOdds;        // SHINY ODDS: an index into PD_SHINY_LABELS, 0 = NORMAL
     int powerProfile; // POWER PROFILE (the desktop host): enum pd_power_setting, AUTO or the profile held ...
     struct pd_power_values power[PD_PROFILES]; // ... and EDIT PROFILES: each profile's values (enum pd_power_profile)
@@ -639,6 +640,8 @@ struct pd_host_info {
     bool quickHatchFits;     // the game's daycare step counter and party functions are known (Emerald)
     bool levelUpFits;        // LEVEL UP ALL: the game's records and tables are known (pd_lvl_tables_for)
     bool hasWildPin;         // the host shows WILD PIN (N/A unless wildPinFits)
+    bool hasUncaughtAlert;   // the host shows UNCAUGHT ALERT (N/A unless uncaughtAlertFits)
+    bool uncaughtAlertFits;  // the game's Pokedex and battles are read (pd_uncaught_supports)
     bool hasView;            // the host shows VIEW (RETRO / MODERN) in SCREEN
     bool hasMyLook;          // the host keeps MY LOOK's pictures: SCREEN shows SIDE BARS, and COMPANION BACKGROUND ...
     unsigned lookPictures;   // ... while there's a picture for it: 1 << each PD_LOOK_SLOT_* the player added

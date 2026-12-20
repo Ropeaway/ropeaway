@@ -977,6 +977,14 @@ private fun homeRows(
         ) {
             if (s.wildPinSupported) { s.setWildPin(!s.wildPin); changed() }
         },
+        // A line on the game screen when a wild one the Pokédex hasn't caught shows up, once a battle (UncaughtAlert.kt).
+        SettingRow(
+            tk("UNCAUGHT ALERT"), if (s.uncaughtAlertSupported) onOff(s.uncaughtAlert) else tk("N/A"),
+            enabled = s.uncaughtAlertSupported, labelBadge = NewFeatures.badge(NewFeatures.UNCAUGHT_ALERT),
+            subtitle = "Says so when a wild one you haven't caught shows up",
+        ) {
+            if (s.uncaughtAlertSupported) { s.setUncaughtAlert(!s.uncaughtAlert); changed() }
+        },
         // For runs with a level rule: party levels past the next boss's top level show orange, NEXT BOSS names the cap (LevelCap.kt).
         SettingRow(
             tk("LEVEL CAP"), if (s.levelCapSupported) onOff(s.levelCap) else tk("N/A"), enabled = s.levelCapSupported,

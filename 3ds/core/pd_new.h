@@ -86,6 +86,7 @@ enum pd_new_feature {
     PD_NEW_AUTO_SCREENS, // SETTINGS > SCREEN: ASPECT, DS LAYOUT, 3DS LAYOUT and a fan game's view follow AUTO too
     PD_NEW_PLAY_STATUS, // a game's OPTIONS > STATUS: NEW, UP NEXT, PLAYING, ON HOLD, DONE, DROPPED (linux/play_status.h)
     PD_NEW_PLAY_ORDERS, // SETTINGS > LIBRARY > PLAY ORDERS: make your own play order with any AI chat (linux/play_order.h)
+    PD_NEW_UNCAUGHT_ALERT, // SETTINGS > GAMEPLAY > UNCAUGHT ALERT: a wild one the Pokedex hasn't caught is named (pd_uncaught.h)
     PD_NEW_COUNT
 };
 

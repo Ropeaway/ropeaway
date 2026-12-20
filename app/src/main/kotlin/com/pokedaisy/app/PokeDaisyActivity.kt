@@ -2095,6 +2095,12 @@ class PokeDaisyActivity : Activity() {
         override val quickHatch get() = Prefs(this@PokeDaisyActivity).quickHatch
         override fun setQuickHatch(on: Boolean) { Prefs(this@PokeDaisyActivity).quickHatch = on }
         override val quickHatchSupported get() = quickHatchOff() != null
+        override val uncaughtAlert get() = Prefs(this@PokeDaisyActivity).uncaughtAlert
+        override fun setUncaughtAlert(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).uncaughtAlert = on
+            synchronized(uncaughtAlert) { uncaughtAlert.reset() }
+        }
+        override val uncaughtAlertSupported get() = telemetry.snapshot.value.pokedex != null
         override val reusableTms get() = Prefs(this@PokeDaisyActivity).reusableTms
         override fun setReusableTms(on: Boolean) {
             if (coopRefuses()) return
@@ -3285,6 +3291,8 @@ class PokeDaisyActivity : Activity() {
                 playSample(snap)
                 // SPOILERS: what the companion read counts as seen in this game.
                 com.pokedaisy.app.companion.Spoilers.onSample(snap)
+                // UNCAUGHT ALERT: a wild one the Pokédex hasn't caught, named once a battle. The game runs on as it was.
+                uncaughtSample(snap)
                 // NUZLOCKE: the run follows every sample; its notices go on the game screen.
                 com.pokedaisy.app.companion.Nuzlocke.onSample(snap).takeIf { it.isNotEmpty() }?.let { notes ->
                     runOnUiThread { showHud(notes.joinToString("\n"), NUZLOCKE_NOTICE_MS) }
@@ -6740,6 +6748,19 @@ class PokeDaisyActivity : Activity() {
         engine.ndsScale = dsScaleNow()
         engine.sampleSlowdown = com.pokedaisy.app.companion.PowerProfiles.sampleSlowdown(powerValues())
         syncGameScreen()
+    }
+
+    /** UNCAUGHT ALERT's battle latch for the running game (companion.data.UncaughtAlert); fed on the emu thread. */
+    private val uncaughtAlert = com.pokedaisy.app.companion.data.UncaughtAlert()
+
+    private fun uncaughtSample(snap: com.pokedaisy.app.companion.data.SnapshotView) {
+        if (!Prefs(this).uncaughtAlert || !snap.connected) return
+        val names = synchronized(uncaughtAlert) {
+            uncaughtAlert.feed(com.pokedaisy.app.companion.data.UncaughtSample.of(snap))
+        } ?: return
+        val text = if (names.size == 1) tr("You haven't caught {0} yet", names[0])
+            else tr("You haven't caught {0} or {1} yet", names[0], names[1])
+        runOnUiThread { showHud(text, com.pokedaisy.app.companion.data.UncaughtAlert.NOTICE_MILLIS) }
     }
 
     private fun showHud(text: String, millis: Long = 1800) {
