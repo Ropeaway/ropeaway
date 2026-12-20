@@ -95,6 +95,50 @@ class SaveSlots(private val root: File, private val romKey: String) {
         return Result.Switched
     }
 
+    /**
+     * MOVE TO ANOTHER SLOT: slots [a] and [b] trade places, kept saves, states and all; the save in play stays in play,
+     * under the other number when it was one of them. Only folders are renamed; any failure puts them back.
+     */
+    fun swap(a: Int, b: Int): Boolean {
+        require(a in 1..COUNT && b in 1..COUNT)
+        if (a == b) return true
+        val da = slotDir(a)
+        val db = slotDir(b)
+        val tmp = File(dir, "slot$a.swap")
+        tmp.deleteRecursively()
+        val hasA = da.exists()
+        val hasB = db.exists()
+        if (hasA && !da.renameTo(tmp)) return false
+        if (hasB && !db.renameTo(da)) { if (hasA) tmp.renameTo(da); return false }
+        if (hasA && !tmp.renameTo(db)) { if (hasB) da.renameTo(db); tmp.renameTo(da); return false }
+        val was = active
+        val now = if (was == a) b else if (was == b) a else was
+        if (now != was) runCatching { setActive(now) }.onFailure {
+            if (hasA) db.renameTo(tmp)
+            if (hasB) da.renameTo(db)
+            if (hasA) tmp.renameTo(da)
+            return false
+        }
+        return true
+    }
+
+    /**
+     * UPLOAD A SAVE FILE into a slot not in play: [bytes] (already the game's own save, [SaveImport]) become slot [n]'s
+     * kept save, written and read back; its old one stays beside it as `save.before-upload`. The slot in play takes the
+     * usual IMPORT path instead.
+     */
+    fun putKept(n: Int, bytes: ByteArray): Boolean {
+        require(n in 1..COUNT && n != active)
+        slotDir(n).mkdirs()
+        val save = savedFile(n)
+        if (save.isFile) {
+            val old = File(slotDir(n), "save.before-upload")
+            old.delete()
+            if (!save.renameTo(old)) return false
+        }
+        return writeChecked(save, bytes)
+    }
+
     /** [bytes] to [to] through a temporary file, then read back and compared. */
     private fun writeChecked(to: File, bytes: ByteArray): Boolean = runCatching {
         val tmp = File(to.parentFile, "${to.name}.slot-tmp")

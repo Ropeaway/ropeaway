@@ -63,4 +63,36 @@ class SaveSlotsTest {
         assertArrayEquals(byteArrayOf(5), live.readBytes())
         assertFalse(slots.slotDir(1).exists())
     }
+
+    @Test
+    fun movingTheSlotInPlayKeepsItInPlay() {
+        val (slots, live, states) = setup()
+        val first = ByteArray(64) { 1 }
+        live.writeBytes(first)
+        assertTrue(slots.switchTo(2, live, states, File(states, "f")) {} is SaveSlots.Result.Switched)
+        // Slot 1 is kept, slot 2 in play: they trade places.
+        assertTrue(slots.swap(1, 2))
+        assertEquals(1, slots.active)
+        assertArrayEquals(first, slots.saveOf(2, live)!!.readBytes())
+        assertNull(slots.saveOf(1, live))
+        // A kept save to an empty slot.
+        assertTrue(slots.swap(2, 3))
+        assertEquals(1, slots.active)
+        assertArrayEquals(first, slots.saveOf(3, live)!!.readBytes())
+        assertNull(slots.saveOf(2, live))
+    }
+
+    @Test
+    fun uploadingIntoAKeptSlotKeepsTheOldSave() {
+        val (slots, live, _) = setup()
+        live.writeBytes(byteArrayOf(5))
+        val a = ByteArray(32) { 2 }
+        assertTrue(slots.putKept(2, a))
+        assertArrayEquals(a, slots.saveOf(2, live)!!.readBytes())
+        val b = ByteArray(32) { 3 }
+        assertTrue(slots.putKept(2, b))
+        assertArrayEquals(b, slots.saveOf(2, live)!!.readBytes())
+        assertArrayEquals(a, File(slots.slotDir(2), "save.before-upload").readBytes())
+        assertArrayEquals(byteArrayOf(5), live.readBytes())
+    }
 }

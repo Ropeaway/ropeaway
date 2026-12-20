@@ -552,6 +552,48 @@ bool slots_erase(struct save_slots *s, int slot, long long now) {
   s->name[slot][0] = 0;
   return slots_store(s);
 }
+bool slots_swap(struct save_slots *s, int a, int b) {
+  if (a < 0 || a >= SLOTS_COUNT || b < 0 || b >= SLOTS_COUNT)
+    return false;
+  if (a == b)
+    return true;
+  char da[1200], db[1200], tmp[1200];
+  slot_dir(s, a, NULL, da, sizeof da);
+  slot_dir(s, b, NULL, db, sizeof db);
+  slot_dir(s, a, ".swap", tmp, sizeof tmp);
+  bool hasA = pocket_exists(da), hasB = pocket_exists(db);
+  slots_remove_tree(tmp);
+  if (hasA && !pocket_replace(da, tmp))
+    return false;
+  if (hasB && !pocket_replace(db, da)) {
+    if (hasA)
+      pocket_replace(tmp, da);
+    return false;
+  }
+  if (hasA && !pocket_replace(tmp, db)) {
+    if (hasB)
+      pocket_replace(da, db);
+    pocket_replace(tmp, da);
+    return false;
+  }
+  char name[32];
+  struct slot_summary sum = s->sum[a];
+  memcpy(name, s->name[a], sizeof name);
+  memcpy(s->name[a], s->name[b], sizeof name);
+  memcpy(s->name[b], name, sizeof name);
+  s->sum[a] = s->sum[b];
+  s->sum[b] = sum;
+  if (s->active == a)
+    s->active = b;
+  else if (s->active == b)
+    s->active = a;
+  for (int i = 0; i < SLOTS_COUNT; i++) {
+    char d[1200];
+    slot_dir(s, i, NULL, d, sizeof d);
+    s->stored[i] = i != s->active && has_any(d);
+  }
+  return slots_store(s);
+}
 bool slots_kept_file(const struct save_slots *s, const struct slot_live *live, int slot, int i, char *out, size_t n) {
   if (slot < 0 || slot >= SLOTS_COUNT || i < 0 || i >= live->fileCount)
     return false;

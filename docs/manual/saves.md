@@ -100,7 +100,12 @@ Backups you already have stay where they are when you change the folder, and `RE
 
 Want to start a new adventure without losing the one you have? Long-press the game in the library and tap `SAVE SLOTS`. Each game has three slots. The list shows each one: the slot you play now says `IN PLAY`, a used slot shows its trainer and play time (in the GBA games Ropeaway can read) and when it was last saved, and an unused one says `EMPTY`.
 
-Tap another slot and confirm with `PLAY SLOT`. Before anything moves, your current save is backed up. It's then kept in its own slot together with its save states, the save of the slot you picked takes its place, and that slot's save states come back with it. An `EMPTY` slot starts a new game. The game starts from the slot's save the next time you open it, not from where you left off.
+Tap a slot to see what you can do with it: `PLAY THIS SAVE` (or `START A NEW GAME HERE` on an empty one), `UPLOAD A SAVE FILE` and `MOVE TO ANOTHER SLOT`. On `HOME`, tapping a slot card opens the same choices.
+
+- **`UPLOAD A SAVE FILE`** takes a save file you pick, from this app or another emulator, and makes it that slot's save, fixed on the way in as `IMPORT SAVE` does. Into the slot you play, your save is backed up first; into another slot, its old save is kept beside it. GBA, Game Boy and DS games.
+- **`MOVE TO ANOTHER SLOT`** rearranges your slots: the two slots trade places with everything in them. Nothing is copied, and the save you play stays in play.
+
+To switch, tap another slot, `PLAY THIS SAVE`, and confirm with `PLAY SLOT`. Before anything moves, your current save is backed up. It's then kept in its own slot together with its save states, the save of the slot you picked takes its place, and that slot's save states come back with it. An `EMPTY` slot starts a new game. The game starts from the slot's save the next time you open it, not from where you left off.
 
 The save you play stays where it always is, beside your game or in your saves folder, so other emulators and your synced folders see the slot in play. The other slots wait inside the app. The Windows and Linux version has three slots too, with a `WHICH SAVE?` question when a game starts and a way to erase a slot; on Android you switch from the library for now.
 

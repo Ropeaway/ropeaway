@@ -20084,6 +20084,30 @@ static const char *slots_hint_for(int row) {
   return row >= 0 && row < SLOTS_COUNT * 2 && slotsHint[row][0] ? slotsHint[row] : NULL;
 }
 static bool slotsChosen; // a slot was just picked to play: run_game doesn't ask again
+static bool slot_upload(const char *rom, int pick);
+/* Puts slot TO in play (a new game when it holds no save): SAVE BACKUPS' copy of the battery save first, on top of
+ * the slot's own checked copy. False with why in ERR (the save in play is as it was). */
+static bool slot_put_in_play(const char *rom, struct save_slots *s, const struct slot_live *live, int to, char *err,
+                             size_t n) {
+  if (to == s->active)
+    return true;
+  bool has = s->stored[to];
+  s->sum[s->active] = slots_summary(rom, s, live, s->active); // the save put away keeps what it was like
+  if (!has) { // a new game: nothing known of it yet
+    memset(&s->sum[to], 0, sizeof s->sum[to]);
+    s->sum[to].hours = s->sum[to].minutes = s->sum[to].badges = s->sum[to].party = s->sum[to].topLevel =
+        s->sum[to].dex = s->sum[to].champion = -1;
+  }
+  for (int f = 0; f < live->fileCount; f++)
+    if (pocket_exists(live->files[f]) && !pocket_is_dir(live->files[f]))
+      pocket_save_backup(live->files[f], time(NULL));
+  return slots_switch(s, live, to, (long long)time(NULL), err, n);
+}
+/* Whether UPLOAD A SAVE works for this game: a battery save file (GBA, Game Boy, DS), not a 3DS or PC game. */
+static bool slot_can_upload(const char *rom) {
+  int sys = si_system_of(rom);
+  return !pc_game_path(rom) && (sys == SI_GBA || sys == SI_GB || sys == SI_NDS);
+}
 /* SAVE SLOTS' screen: 1 when a slot was put in play to start now, 0 back with nothing to start, -1 B at the start's
  * question (the game isn't started). AT_START: asked as the game starts (A on a slot with a save just plays it). */
 static int save_slots_screen(const char *rom, const char *gameName, bool atStart) {
@@ -20152,31 +20176,77 @@ static int save_slots_screen(const char *rom, const char *gameName, bool atStart
     int pick = rowSlot[row];
     selected = row;
     bool has = pick == s.active ? liveAny : s.stored[pick];
-    int act; // 0 play, 1 rename, 2 erase
+    int act; // 0 play, 1 rename, 2 erase, 3 upload a save file, 4 move
     char head[64];
-    snprintf(head, sizeof head, "SLOT %d", pick + 1);
-    if (pick == s.active) {
-      if (atStart)
-        return 1;
-      static const char *const ask[] = {"PLAY", "RENAME"};
-      act = menu_pick(head, ask, 2, 0);
-    } else if (has && atStart) {
+    if (s.name[pick][0])
+      snprintf(head, sizeof head, "%d. %.30s", pick + 1, s.name[pick]);
+    else
+      snprintf(head, sizeof head, "SLOT %d", pick + 1);
+    bool canUpload = slot_can_upload(rom);
+    if (pick == s.active && atStart)
+      return 1;
+    if (has && atStart && pick != s.active) {
       act = 0; // as the game starts: that save, straight away
-    } else if (has) {
-      static const char *const ask[] = {"PLAY THIS SAVE", "RENAME", "ERASE"};
-      act = menu_pick(head, ask, 3, 0);
     } else {
-      static const char *const ask[] = {"CANCEL", "START A NEW GAME"};
-      char question[200];
-      snprintf(question, sizeof question, "NEW GAME IN SLOT %d?", pick + 1);
-      act = menu_pick_hint(question,
-                           liveAny ? "The save in play now goes to its slot, kept as it is, and comes back when you "
-                                     "pick that slot."
-                                   : "The game starts from the beginning.",
-                           ask, 2, 0) == 1 ? 0 : -1;
+      const char *ask[6];
+      int code[6], n = 0;
+      if (has) {
+        ask[n] = pick == s.active ? "PLAY" : "PLAY THIS SAVE", code[n++] = 0;
+        if (canUpload)
+          ask[n] = "UPLOAD A SAVE FILE", code[n++] = 3;
+        ask[n] = "MOVE TO ANOTHER SLOT", code[n++] = 4;
+        ask[n] = "RENAME", code[n++] = 1;
+        if (pick != s.active)
+          ask[n] = "ERASE", code[n++] = 2;
+        int a = menu_pick(head, ask, n, 0);
+        act = a < 0 ? -1 : code[a];
+      } else {
+        char question[200];
+        snprintf(question, sizeof question, "SLOT %d IS EMPTY", pick + 1);
+        ask[n] = "CANCEL", code[n++] = -1;
+        ask[n] = "NEW GAME", code[n++] = 0;
+        if (canUpload)
+          ask[n] = "UPLOAD A SAVE FILE", code[n++] = 3;
+        int a = menu_pick_hint(question,
+                               liveAny ? "The save in play now goes to its slot, kept as it is, and comes back when "
+                                         "you pick that slot."
+                                       : "A new game starts from the beginning.",
+                               ask, n, 1);
+        act = a < 0 ? -1 : code[a];
+      }
     }
     if (act < 0)
       continue;
+    if (act == 3) {
+      slot_upload(rom, pick);
+      continue;
+    }
+    if (act == 4) {
+      const char *dest[SLOTS_COUNT];
+      int destSlot[SLOTS_COUNT], dn = 0;
+      static char destText[SLOTS_COUNT][96];
+      for (int j = 0; j < SLOTS_COUNT; j++) {
+        if (j == pick)
+          continue;
+        bool jHas = j == s.active ? liveAny : s.stored[j];
+        if (s.name[j][0])
+          snprintf(destText[dn], sizeof destText[dn], "%d. %.30s\t%s", j + 1, s.name[j], jHas ? "SWAP PLACES" : "EMPTY");
+        else
+          snprintf(destText[dn], sizeof destText[dn], "SLOT %d\t%s", j + 1, jHas ? "SWAP PLACES" : "EMPTY");
+        dest[dn] = destText[dn], destSlot[dn] = j, dn++;
+      }
+      pickHintFor = NULL;
+      int d = menu_pick_hint("MOVE TO WHICH SLOT?",
+                             "The two slots trade places, saves, names and all. Nothing is copied or changed.", dest,
+                             dn, 0);
+      if (d >= 0) {
+        if (!slots_swap(&s, pick, destSlot[d]))
+          editor_say("SAVE SLOTS", "Couldn't move it. Nothing changed");
+        else
+          selected = -1;
+      }
+      continue;
+    }
     if (act == 1) {
       char name[32];
       snprintf(name, sizeof name, "%s", s.name[pick]);
@@ -20201,18 +20271,8 @@ static int save_slots_screen(const char *rom, const char *gameName, bool atStart
       continue;
     }
     if (pick != s.active) {
-      s.sum[s.active] = sum[s.active]; // the save put away keeps what it was like
-      if (!has) { // a new game: nothing known of it yet
-        memset(&s.sum[pick], 0, sizeof s.sum[pick]);
-        s.sum[pick].hours = s.sum[pick].minutes = s.sum[pick].badges = s.sum[pick].party = s.sum[pick].topLevel =
-            s.sum[pick].dex = s.sum[pick].champion = -1;
-      }
-      // Save files are sacred: a SAVE BACKUPS copy of the battery save first, on top of the slot's own checked copy.
-      for (int f = 0; f < live.fileCount; f++)
-        if (pocket_exists(live.files[f]) && !pocket_is_dir(live.files[f]))
-          pocket_save_backup(live.files[f], time(NULL));
       char err[200];
-      if (!slots_switch(&s, &live, pick, (long long)time(NULL), err, sizeof err)) {
+      if (!slot_put_in_play(rom, &s, &live, pick, err, sizeof err)) {
         editor_say("SAVE SLOTS", err);
         continue;
       }
@@ -20546,6 +20606,71 @@ done:
   free(before);
   free(out);
   return ok;
+}
+/* UPLOAD A SAVE FILE in SAVE SLOTS: a save file from anywhere (another emulator's too) becomes slot PICK's save. The
+ * slot is put in play for the moment so the usual import (backup first, written through a temporary file, read back)
+ * writes it as its own local save file; the slot that was in play is put back after, so the one you're playing doesn't
+ * change. Any failure puts everything back as it was. */
+static bool slot_upload(const char *rom, int pick) {
+  char file[POCKET_FOLDER_MAX];
+  if (!browse_path(file, sizeof file, ".sav|.srm|.dsv|.duc|.sa1|.fla|.eep|.sra", "PICK A SAVE FILE"))
+    return false;
+  struct save_slots s;
+  struct slot_live live;
+  const char *why;
+  slots_load(&s, root, slots_file_of(rom));
+  if (!slots_live_for(rom, &s, &live, &why)) {
+    editor_say("UPLOAD A SAVE", why);
+    return false;
+  }
+  int was = s.active;
+  bool hasSave = pick == s.active ? slots_live_any(&live) : s.stored[pick];
+  static const char *const ask[] = {"CANCEL", "UPLOAD"};
+  char q[300], name[48];
+  if (s.name[pick][0])
+    snprintf(name, sizeof name, "%.30s", s.name[pick]);
+  else
+    snprintf(name, sizeof name, "SLOT %d", pick + 1);
+  snprintf(q, sizeof q, "%s%s", hasSave ? "The save in this slot is backed up first (SAVE BACKUPS). " : "",
+           "Your other slots stay as they are.");
+  char title[100];
+  snprintf(title, sizeof title, "UPLOAD INTO %.60s?", name);
+  if (menu_pick_hint(title, q, ask, 2, 0) != 1)
+    return false;
+  char err[200];
+  if (pick != was && !slot_put_in_play(rom, &s, &live, pick, err, sizeof err)) {
+    editor_say("UPLOAD A SAVE", err);
+    return false;
+  }
+  bool done = false;
+  struct si_found one;
+  memset(&one, 0, sizeof one);
+  snprintf(one.path, sizeof one.path, "%s", file);
+  snprintf(one.label, sizeof one.label, "PICKED FILE");
+  one.when = pocket_file_time(file);
+  one.size = pocket_file_size(file);
+  struct import_row r = {.found = 0, .game = 0};
+  import_judge(&r, &one, rom);
+  if (r.state == IMPORT_BAD)
+    editor_say("UPLOAD A SAVE", si_result_text(r.result));
+  else if (r.state == IMPORT_SAME)
+    editor_say("UPLOAD A SAVE", "That's the save this slot has already.");
+  else if (!import_one(&one, rom, err, sizeof err))
+    editor_say("UPLOAD A SAVE", err);
+  else
+    done = true;
+  if (done)
+    s.sum[pick] = slots_summary(rom, &s, &live, pick); // read from the new save
+  if (pick != was) { // the slot that was in play is put back
+    char back[200];
+    if (!slots_switch(&s, &live, was, (long long)time(NULL), back, sizeof back)) {
+      editor_say("UPLOAD A SAVE", back);
+      return done;
+    }
+  }
+  if (done)
+    editor_say("UPLOAD A SAVE", pick == was ? "Uploaded. This slot starts from it." : "Uploaded to the slot.");
+  return done;
 }
 static char importHint[IMPORT_ROWS_MAX + 4][480];
 static const char *import_hint_for(int row) {

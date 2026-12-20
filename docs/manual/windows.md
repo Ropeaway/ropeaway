@@ -57,7 +57,7 @@ drawn sharp at your screen's own resolution in the look's own font.
 - **The top card** shows the game you're on: its box art, console and kind,
   when you last played it, its tags, where its save is with a rope that fills
   as you earn badges, its three save slots and one row of buttons:
-  `Play slot N`, `Edit save`, `Box art` and `Back up`.
+  `Play`, `Edit save`, `Box art` and `Back up`.
 - **Game info**: every game Ropeaway supports has an entry, so the top card
   also shows the game's region, who made it (for a romhack or fan game), a
   few sentences about it, and tags for how hard it is (`Hard`, `Hardcore`),
@@ -99,7 +99,7 @@ round them) shows the same games another way, drawn in the same look:
   with the D-pad, `LB` / `RB` change the collection.
 - **`List`**: your games in a tight list, each with a small cover, its name and
   tags; the game you're on is in a card on the right, with what it is, its
-  save, its three save slots and the same `Play slot N`, `Edit save`, `Box art`
+  save, its three save slots and the same `Play`, `Edit save`, `Box art`
   and `Back up` buttons. Right from the list reaches the buttons, left from
   `Play` goes back.
 
@@ -791,7 +791,7 @@ is found in the folder. This works for GBA, Game Boy and DS games.
 
 A game can have up to three saves of its own. Finished Emerald and want to start
 over without losing it? Open `SAVE SLOTS` in the game's options (press `X`, right
-click or hold), pick an `EMPTY` slot and `START A NEW GAME`. Your finished save
+click or hold), pick an `EMPTY` slot and `NEW GAME`. Your finished save
 goes to its slot as it is, and the game starts from the beginning.
 
 Each slot shows what's known of its save: badges, how many Pokemon are in the
@@ -805,8 +805,19 @@ with nothing known says `SAVED`.
 Once two slots have saves, starting the game asks `WHICH SAVE?`, with the slot
 you played last (`*`) picked: `A` plays it, another slot puts that one in play,
 `B` goes back to the list. Pick a slot in `SAVE SLOTS` for `PLAY THIS SAVE`,
-`RENAME` (a name of your own, like `NUZLOCKE`) or `ERASE`. `ERASE` doesn't
-delete: the save is moved aside to `DATA\save-slots\<game>\erased-...`.
+`UPLOAD A SAVE FILE`, `MOVE TO ANOTHER SLOT`, `RENAME` (a name of your own, like
+`NUZLOCKE`) or `ERASE`. `ERASE` doesn't delete: the save is moved aside to
+`DATA\save-slots\<game>\erased-...`.
+
+`UPLOAD A SAVE FILE` puts a save file you pick (a `.sav`, or another emulator's
+`.srm`, `.dsv` or `.duc`) into that slot, even an empty one. It's fixed on the
+way in as `IMPORT SAVE` does and written as the slot's own save file; the save
+the slot had is backed up first, and the slot you play stays the one in play.
+GBA, Game Boy and DS games only.
+
+`MOVE TO ANOTHER SLOT` rearranges your slots: pick where it goes, and the two
+slots trade places, saves, names and all. Nothing is copied, so nothing can
+be lost; the save you play stays in play under its new number.
 
 How it works: the game always plays the save in its usual place, so `EDIT SAVE`,
 `SAVE BACKUPS`, `CONTINUE` and other emulators see what they always did. The

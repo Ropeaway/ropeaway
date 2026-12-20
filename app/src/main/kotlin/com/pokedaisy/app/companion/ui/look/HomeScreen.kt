@@ -558,10 +558,9 @@ private fun Modifier.shadowShift(x: Float, y: Float, t: LookTheme): Modifier = t
 
 @Composable
 private fun PlayBar(t: LookTheme, hero: HomeHero, actions: HomeActions, phone: Boolean = false) {
-    val slot = hero.slots?.indexOfFirst { it.active }?.takeIf { it >= 0 }
     if (phone) { // Play across the card, the rest shared out under it
         Column(verticalArrangement = Arrangement.spacedBy(t.em * 0.6f)) {
-            LookButton(t, if (slot != null) "Play slot ${slot + 1}" else "Play", true, Modifier.fillMaxWidth(), true) { actions.onPlay(hero.game) }
+            LookButton(t, "Play", true, Modifier.fillMaxWidth(), true) { actions.onPlay(hero.game) }
             Row(horizontalArrangement = Arrangement.spacedBy(t.em * 0.5f)) {
                 if (hero.editSave) LookButton(t, "Edit save", false, Modifier.weight(1f), true, actions.onEditSave)
                 LookButton(t, "Box art", false, Modifier.weight(1f), true, actions.onBoxArt)
@@ -571,7 +570,7 @@ private fun PlayBar(t: LookTheme, hero: HomeHero, actions: HomeActions, phone: B
         return
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f), verticalAlignment = Alignment.CenterVertically) {
-        LookButton(t, if (slot != null) "Play slot ${slot + 1}" else "Play", true) { actions.onPlay(hero.game) }
+        LookButton(t, "Play", true) { actions.onPlay(hero.game) }
         if (hero.editSave) LookButton(t, "Edit save", false, onClick = actions.onEditSave)
         LookButton(t, "Box art", false, onClick = actions.onBoxArt)
         Spacer(Modifier.weight(1f))

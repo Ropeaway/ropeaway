@@ -235,6 +235,13 @@ class LibraryActivity : ComponentActivity() {
     internal class SlotPick(val rom: File, val labels: List<String>, val empty: List<Boolean>, val active: Int)
     internal var slotPick by mutableStateOf<SlotPick?>(null)
     internal class SlotSwitch(val rom: File, val to: Int, val empty: Boolean)
+    /** A slot tapped in SAVE SLOTS (or on HOME's card): what to do with it (PLAY, UPLOAD A SAVE FILE, MOVE). */
+    internal class SlotAct(val pick: SlotPick, val n: Int)
+    internal var slotAct by mutableStateOf<SlotAct?>(null)
+    /** MOVE TO ANOTHER SLOT's question: which slot [SlotAct.n] trades places with. */
+    internal var slotMove by mutableStateOf<SlotAct?>(null)
+    /** UPLOAD A SAVE FILE's slot while the file picker is up (null: the game's IMPORT SAVE). */
+    private var saveSlotTarget: Int? = null
     internal var slotSwitch by mutableStateOf<SlotSwitch?>(null)
     /** SYNC FOLDER: the game being started, its save and what [SaveSync.check] found, waiting on USE SYNCED SAVE /
      * KEEP THIS ONE / LATER. */
@@ -245,8 +252,10 @@ class LibraryActivity : ComponentActivity() {
     internal var backupPick by mutableStateOf<BackupPick?>(null)
     private val pickSaveFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val rom = saveTarget
+        val slot = saveSlotTarget
         saveTarget = null
-        if (uri != null && rom != null) readPickedSave(rom, uri)
+        saveSlotTarget = null
+        if (uri != null && rom != null) readPickedSave(rom, uri, slot)
     }
 
     /** The GitHub update check / offer (internal for the ui-preview harness). */
@@ -927,7 +936,7 @@ class LibraryActivity : ComponentActivity() {
             onFocus = { i -> library.getOrNull(i)?.let { ropeFocus = it.absolutePath } },
             onPlay = { i -> library.getOrNull(i)?.let { play(it) } },
             onOptions = { i -> library.getOrNull(i)?.let { ropeMenuFor = it } },
-            onSlot = { n -> heroRom?.let { rom -> if (ropeSlots?.getOrNull(n)?.active == false) switchSlot(rom, n + 1) } },
+            onSlot = { n -> heroRom?.let { rom -> showSlots(rom, n + 1) } },
             onEditSave = {
                 heroRom?.let { startActivity(Intent(this, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_ROM, it.absolutePath)) }
             },
@@ -1552,8 +1561,44 @@ class LibraryActivity : ComponentActivity() {
             slotPick?.let { sp ->
                 OptionSelector(
                     tr("SAVE SLOTS"), (1..SaveSlots.COUNT).toList(), sp.active, { sp.labels[it - 1] }, m,
-                    onPick = { n -> slotPick = null; if (n != sp.active) slotSwitch = SlotSwitch(sp.rom, n, sp.empty[n - 1]) },
+                    onPick = { n -> slotPick = null; slotAct = SlotAct(sp, n) },
                     onDismiss = { slotPick = null },
+                )
+            }
+
+            slotAct?.let { sa ->
+                val sp = sa.pick
+                val empty = sp.empty[sa.n - 1]
+                // 0 PLAY, 1 UPLOAD A SAVE FILE, 2 MOVE TO ANOTHER SLOT
+                val acts = buildList {
+                    if (sa.n != sp.active) add(0)
+                    if (SaveImport.systemOf(sp.rom) != SaveImport.System.NONE) add(1)
+                    if (!empty) add(2)
+                }
+                OptionSelector(
+                    sp.labels[sa.n - 1], acts, -1,
+                    { when (it) { 0 -> if (empty) tr("START A NEW GAME HERE") else tr("PLAY THIS SAVE"); 1 -> tr("UPLOAD A SAVE FILE"); else -> tr("MOVE TO ANOTHER SLOT") } },
+                    m,
+                    onPick = { a ->
+                        slotAct = null
+                        when (a) {
+                            0 -> slotSwitch = SlotSwitch(sp.rom, sa.n, empty)
+                            1 -> { saveTarget = sp.rom; saveSlotTarget = sa.n; pickSaveFile.launch(arrayOf("*/*")) }
+                            else -> slotMove = sa
+                        }
+                    },
+                    onDismiss = { slotAct = null },
+                    note = if (sa.n == sp.active) tr("This is the save in play.") else null,
+                    detail = { when (it) { 1 -> if (empty) tr("Another emulator's save too. It becomes this slot's save.") else tr("This slot's save is kept beside it first."); 2 -> tr("The two slots trade places. Nothing is copied."); else -> null } },
+                )
+            }
+
+            slotMove?.let { sa ->
+                val sp = sa.pick
+                OptionSelector(
+                    tr("MOVE TO WHICH SLOT?"), (1..SaveSlots.COUNT).filter { it != sa.n }, -1, { sp.labels[it - 1] }, m,
+                    onPick = { to -> slotMove = null; moveSlot(sp.rom, sa.n, to) },
+                    onDismiss = { slotMove = null },
                 )
             }
 
@@ -2842,7 +2887,7 @@ class LibraryActivity : ComponentActivity() {
     }
 
     /** Reads the picked save (anything over [GameSaves.MAX_BYTES] isn't one) for its confirm. */
-    private fun readPickedSave(rom: File, uri: Uri) {
+    private fun readPickedSave(rom: File, uri: Uri, slot: Int? = null) {
         Thread({
             val bytes = runCatching {
                 contentResolver.openInputStream(uri)?.use { input ->
@@ -2861,6 +2906,7 @@ class LibraryActivity : ComponentActivity() {
                 when {
                     bytes == null || bytes.isEmpty() -> Toast.makeText(this, tr("Couldn't read {0}", name), Toast.LENGTH_LONG).show()
                     bytes.size > GameSaves.MAX_BYTES -> Toast.makeText(this, tr("{0} is too big to be a GBA save", name), Toast.LENGTH_LONG).show()
+                    slot != null && slot != saveSlots(rom).active -> uploadToSlot(rom, slot, bytes, name)
                     else -> {
                         // Another emulator's save, unwrapped and sized as the game's own (SaveImport), as IMPORT SAVES does.
                         val current = SavesLocation.saveFor(this, prefs, rom)
@@ -2872,6 +2918,20 @@ class LibraryActivity : ComponentActivity() {
                 }
             }
         }, "pokedaisy-read-save").apply { isDaemon = true; start() }
+    }
+
+    /** UPLOAD A SAVE FILE into slot [slot], not the one in play: made the game's own save, then kept as the slot's. */
+    private fun uploadToSlot(rom: File, slot: Int, bytes: ByteArray, name: String) {
+        Thread({
+            val slots = saveSlots(rom)
+            val msg = when (val r = SaveImport.convertFor(rom, bytes, slots.savedFile(slot))) {
+                is SaveImport.Result.Ok ->
+                    if (runCatching { slots.putKept(slot, r.bytes) }.getOrDefault(false)) tr("{0} is slot {1}'s save now", name, slot)
+                    else tr("Couldn't write the save into slot {0}. Nothing changed", slot)
+                is SaveImport.Result.Failed -> r.reason
+            }
+            runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); bump() }
+        }, "pokedaisy-upload-slot").apply { isDaemon = true; start() }
     }
 
     /** IMPORT SAVES (TOOLS, [rom] null) or a game's IMPORT SAVE: finds other emulators' saves off the UI thread. Without
@@ -2932,14 +2992,28 @@ class LibraryActivity : ComponentActivity() {
     private fun saveSlots(rom: File) = SaveSlots(File(filesDir, SaveSlots.DIR), SaveStates.crc32(rom))
 
     /** SAVE SLOTS: each slot's line, read off the UI thread, then the pick. */
-    private fun showSlots(rom: File) {
+    private fun showSlots(rom: File, open: Int? = null) {
         Thread({
             val slots = saveSlots(rom)
             val live = SavesLocation.saveFor(this, prefs, rom)
             val saves = (1..SaveSlots.COUNT).map { n -> slots.saveOf(n, live) }
             val labels = (1..SaveSlots.COUNT).map { n -> slotLabel(rom, n, saves[n - 1], n == slots.active) }
-            runOnUiThread { slotPick = SlotPick(rom, labels, saves.map { it == null }, slots.active) }
+            runOnUiThread {
+                val pick = SlotPick(rom, labels, saves.map { it == null }, slots.active)
+                if (open != null) slotAct = SlotAct(pick, open) else slotPick = pick
+            }
         }, "pokedaisy-save-slots").apply { isDaemon = true; start() }
+    }
+
+    /** MOVE TO ANOTHER SLOT: slots [a] and [b] trade places (the game isn't running: the library is in front). */
+    private fun moveSlot(rom: File, a: Int, b: Int) {
+        Thread({
+            val ok = runCatching { saveSlots(rom).swap(a, b) }.getOrDefault(false)
+            runOnUiThread {
+                Toast.makeText(this, if (ok) tr("Slot {0} is now slot {1}", a, b) else tr("Couldn't move it. Nothing changed"), Toast.LENGTH_LONG).show()
+                bump()
+            }
+        }, "pokedaisy-move-slot").apply { isDaemon = true; start() }
     }
 
     /** `SLOT 1 · IN PLAY · TRAINER MAY · 12:34 · 2026-12-10 21:05`, or `SLOT 2 · EMPTY`. */
