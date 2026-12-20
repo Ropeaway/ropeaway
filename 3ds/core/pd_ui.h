@@ -946,6 +946,7 @@ struct pd_ui {
     struct pd_achievements* achievements;
     int achFilter, achPage, achScroll, achBoardScroll;
     unsigned long long newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
+    unsigned long long newWide; // ... and its bits from PD_NEW_FIRST_WIDE on (pd_host_info.newWide)
     unsigned lookPictures; // the host's MY LOOK pictures as of the last draw (pd_host_info.lookPictures)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
     bool summaryHatch;  // ... an Egg in the party gets HATCH (QUICK HATCH)

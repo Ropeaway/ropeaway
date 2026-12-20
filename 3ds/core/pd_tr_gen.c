@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1012] = {
+const struct pd_tr_entry pd_tr_table[1016] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -92,6 +92,7 @@ const struct pd_tr_entry pd_tr_table[1012] = {
     { "Arrest {0}", { "Arrest {0}", "Arrêter {0}", "{0} fassen", "Arrestare {0}", "Arrestar a {0}", "Prender {0}", "Prender {0}" } },
     { "B  BACK", { "B  BACK", "B  RETOUR", "B  ZURÜCK", "B  INDIETRO", "B  ATRÁS", "B  VOLTAR", "B  VOLTAR" } },
     { "B BACK", { "B BACK", "B RETOUR", "B ZURÜCK", "B INDIETRO", "B ATRÁS", "B VOLTAR", "B VOLTAR" } },
+    { "B NOT NOW", { "B NOT NOW", "B PLUS TARD", "B SPÄTER", "B NON ORA", "B AHORA NO", "B AGORA NÃO", "B AGORA NÃO" } },
     { "B PLAY FROM SAVE", { "B PLAY FROM SAVE", "B JOUER DEPUIS LA SAUVEGARDE", "B VOM SPIELSTAND SPIELEN", "B GIOCA DAL SALVATAGGIO", "B JUGAR DESDE LA PARTIDA", "B JOGAR DO SAVE", "B JOGAR DO JOGO GUARDADO" } },
     { "BACK", { "BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "VOLTAR", "VOLTAR" } },
     { "BACKGROUNDS", { "BACKGROUNDS", "FONDS", "HINTERGRÜNDE", "SFONDI", "FONDOS", "FUNDOS", "FUNDOS" } },
@@ -861,6 +862,7 @@ const struct pd_tr_entry pd_tr_table[1012] = {
     { "TEAM COPIED AS SHOWDOWN", { "TEAM COPIED AS SHOWDOWN", "ÉQUIPE COPIÉE POUR SHOWDOWN", "TEAM ALS SHOWDOWN KOPIERT", "SQUADRA COPIATA PER SHOWDOWN", "EQUIPO COPIADO PARA SHOWDOWN", "TIME COPIADO PARA SHOWDOWN", "EQUIPA COPIADA PARA SHOWDOWN" } },
     { "TEXT COLOR", { "TEXT COLOR", "COULEUR DU TEXTE", "TEXTFARBE", "COLORE TESTO", "COLOR DEL TEXTO", "COR DO TEXTO", "COR DO TEXTO" } },
     { "TEXT SPEED", { "TEXT SPEED", "VITESSE TEXTE", "TEXTTEMPO", "VELOCITÀ TESTO", "VEL. TEXTO", "VEL. TEXTO", "VEL. TEXTO" } },
+    { "THE LAST ONE WORE OFF. YOU HAVE {0} LEFT.", { "THE LAST ONE WORE OFF. YOU HAVE {0} LEFT.", "L'EFFET S'EST DISSIPÉ. IL VOUS EN RESTE {0}.", "DIE WIRKUNG IST VORBEI. NOCH {0} ÜBRIG.", "L'EFFETTO È SVANITO. NE HAI ANCORA {0}.", "EL EFECTO SE ACABÓ. TE QUEDAN {0}.", "O EFEITO ACABOU. RESTAM {0}.", "O EFEITO ACABOU. RESTAM {0}." } },
     { "THE PC, FROM ANYWHERE", { "THE PC, FROM ANYWHERE", "LE PC, OÙ QUE VOUS SOYEZ", "DER PC, ÜBERALL", "IL PC, OVUNQUE", "EL PC, DONDE SEA", "O PC, DE QUALQUER LUGAR", "O PC, EM QUALQUER LADO" } },
     { "THEME", { "THEME", "THÈME", "THEMA", "TEMA", "TEMA", "TEMA", "TEMA" } },
     { "THEME COLOR", { "THEME COLOR", "COULEUR DU THÈME", "THEMENFARBE", "COLORE DEL TEMA", "COLOR DEL TEMA", "COR DO TEMA", "COR DO TEMA" } },
@@ -943,6 +945,8 @@ const struct pd_tr_entry pd_tr_table[1012] = {
     { "USE", { "USE", "UTILISER", "EINSETZEN", "USA", "USAR", "USAR", "USAR" } },
     { "USE %d", { "USE %d", "UTILISER %d", "%d EINSETZEN", "USA %d", "USAR %d", "USAR %d", "USAR %d" } },
     { "USE %s.", { "USE %s.", "UTILISEZ %s.", "NUTZE %s.", "USA %s.", "USA %s.", NULL, "USA %s." } },
+    { "USE ANOTHER {0}?", { "USE ANOTHER {0}?", "UTILISER UN AUTRE {0} ?", "NOCH EIN {0} BENUTZEN?", "USARE UN ALTRO {0}?", "¿USAR OTRO {0}?", "USAR OUTRO {0}?", "USAR OUTRO {0}?" } },
+    { "USE ONE", { "USE ONE", "EN UTILISER UN", "EINS BENUTZEN", "USANE UNO", "USAR UNO", "USAR UM", "USAR UM" } },
     { "USE THIS FOLDER", { "USE THIS FOLDER", "UTILISER CE DOSSIER", "DIESEN ORDNER NEHMEN", "USA QUESTA CARTELLA", "USAR ESTA CARPETA", "USAR ESTA PASTA", "USAR ESTA PASTA" } },
     { "Unknown", { "Unknown", "Inconnu", "Unbekannt", "Sconosciuto", "Desconocido", "Desconhecido", "Desconhecido" } },
     { "Use ", { "Use ", "Utiliser ", "Nutze ", "Usa ", "Usar ", "Usar ", "Usar " } },
@@ -1016,4 +1020,4 @@ const struct pd_tr_entry pd_tr_table[1012] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1012;
+const int pd_tr_table_count = 1016;
