@@ -1,11 +1,33 @@
 package com.pokedaisy.app
 
+import android.app.Activity
 import android.app.Application
+import android.content.SharedPreferences
+import android.os.Bundle
 
 /** Process start: counts the app open (for CrashReports' one-time ask) and applies the crash-report choice. */
 class PokeDaisyApp : Application() {
+    /** REPORT A BUG's steps from saved settings (held here: SharedPreferences keeps its listeners weakly). */
+    private var bugPrefs: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
     override fun onCreate() {
         super.onCreate()
+        // REPORT A BUG (BugReport): this run's steps, kept in memory only: screens opened, settings saved, games started.
+        val home = runCatching { android.os.Environment.getExternalStorageDirectory()?.absolutePath }.getOrNull()
+        BugReport.steps = BugReport.Steps(home)
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityResumed(a: Activity) = BugReport.note("Opened " + a.javaClass.simpleName.removeSuffix("Activity"))
+            override fun onActivityCreated(a: Activity, b: Bundle?) {}
+            override fun onActivityStarted(a: Activity) {}
+            override fun onActivityPaused(a: Activity) {}
+            override fun onActivityStopped(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
+            override fun onActivityDestroyed(a: Activity) {}
+        })
+        bugPrefs = SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
+            if (BugReport.reportable(key)) BugReport.settingStep(key, sp.all[key], home)?.let(BugReport::note)
+        }
+        getSharedPreferences("pokedaisy", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(bugPrefs)
         // The NEW tags' week starts with the first launch of a build that has the feature.
         com.pokedaisy.app.companion.NewFeatures.init(Prefs(this))
         val prefs = Prefs(this)

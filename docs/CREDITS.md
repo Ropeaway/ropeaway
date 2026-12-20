@@ -31,8 +31,8 @@ PokeDaisy's other contributors, Keegan Whitacre, Thwonp, KewaiiGamer and Sleqa a
 - **The first desktop host**: `linux/main.c` began as PokeDaisy's SDL host (about 2,200 lines); Ropeaway has since
   written most of it.
 - **The idea of reporting a bug from the app**: PokeDaisy's "Report a problem" link
-  ([pokedaisy.com/feedback](https://pokedaisy.com/feedback/#bug)) and its bug form. The desktop's `REPORT A BUG`
-  (`linux/bug_report.c`) is Ropeaway's own code, built on its `SETUP DOCTOR`.
+  ([pokedaisy.com/feedback](https://pokedaisy.com/feedback/#bug)) and its bug form. `REPORT A BUG` on both apps
+  (`linux/bug_report.c`, `BugReport.kt`) is Ropeaway's own code, built on its `SETUP DOCTOR`.
 
 PokeDaisy's license asks everyone who passes its code on to keep its attribution, word for word, in NOTICE, the README
 and the program's credits (GNU GPL v3 section 7(b), set out in [NOTICE](../NOTICE)):

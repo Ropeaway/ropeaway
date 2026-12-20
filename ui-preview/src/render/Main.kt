@@ -2490,6 +2490,10 @@ fun main(args: Array<String>) {
         Shot("rope-doctor-games-sticker-1280x800", 1280, 800, 1.5f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewDoctor(DOCTOR_DEMO, 1) } }),
         Shot("rope-doctor-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewDoctor(DOCTOR_DEMO, 1) } }),
         Shot("rope-doctor-clear", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewDoctor(DOCTOR_CLEAR) } }),
+        Shot("rope-bug-1920x1200", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewBug(BUG_DEMO, BUG_GAME, 3, BUG_SUMMARY) } }),
+        Shot("rope-bug-1920x1080", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewBug(BUG_DEMO, BUG_GAME, 3, BUG_SUMMARY) } }),
+        Shot("rope-bug-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewBug(BUG_DEMO, BUG_GAME, 3, BUG_SUMMARY) } }),
+        Shot("rope-bug-text-1920x1200", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewBug(BUG_DEMO, BUG_GAME, 3, BUG_SUMMARY, text = true) } }),
         Shot("rope-page-shaders", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("SHADERS") } }),
         Shot("rope-page-overlay-1280x800", 1280, 800, 1f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("OVERLAYS") } }),
         Shot("rope-page-roms-folders", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("ROMS_FOLDERS") } }),
@@ -3813,3 +3817,15 @@ private fun autosaveCardPreview(selected: Int) {
         ) {}
     }
 }
+
+/** REPORT A BUG's demo: a made-up run (the rope-bug shots). */
+private val BUG_GAME = "Emerald.gba (GBA), 16 MB, in ~/roms, SHA-1 f3ae088181bf583e55daf962a92bb46f4f1d07b7"
+private val BUG_DEMO: String = run {
+    val steps = com.pokedaisy.app.BugReport.Steps().apply {
+        note(2_000, "Opened Library"); note(9_000, "Started Emerald.gba"); note(10_000, "Opened Emulator")
+        note(1_312_000, "Setting ff_speed=3"); note(1_380_000, "Opened Settings"); note(1_384_000, "Settings: bug")
+    }
+    val checks = listOf(com.pokedaisy.app.SetupDoctor.Check(com.pokedaisy.app.SetupDoctor.Group.CONTROLS, com.pokedaisy.app.SetupDoctor.Status.WARN, "Controller", "Touch only"))
+    com.pokedaisy.app.BugReport.report("Ropeaway 0.4.97 on Android 14 (Retroid Pocket 5)", BUG_GAME, checks, listOf("ff_speed=3", "screen_layout=2", "theme=30"), steps)
+}
+private val BUG_SUMMARY = "1 thing to look at. Pick a row to see what to do."

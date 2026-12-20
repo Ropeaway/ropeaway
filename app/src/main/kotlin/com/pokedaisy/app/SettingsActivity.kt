@@ -137,7 +137,7 @@ class SettingsActivity : ComponentActivity() {
         Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS, Screen.SHADERS, Screen.FIELD_HUD,
         Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
         Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD, Screen.LICENSES, Screen.TOUCH,
-        Screen.CONTROLS, Screen.SAVE_SEARCH, Screen.STATES_FOLDER, Screen.DOCTOR,
+        Screen.CONTROLS, Screen.SAVE_SEARCH, Screen.STATES_FOLDER, Screen.DOCTOR, Screen.BUG, Screen.BUG_TEXT,
     )
 
     /** ui-preview only: opens a page by its [Screen] name before the first frame. */
@@ -153,7 +153,7 @@ class SettingsActivity : ComponentActivity() {
         }) {}
     }
 
-    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, POWER }
+    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, BUG, BUG_TEXT, POWER }
 
     private lateinit var prefs: Prefs
     private var screen by mutableStateOf(Screen.HOME)
@@ -164,6 +164,22 @@ class SettingsActivity : ComponentActivity() {
     private var doctorTick by mutableIntStateOf(0)
     private var doctorCopy by mutableIntStateOf(0)
     private var doctorSaid by mutableStateOf<String?>(null)
+    /** REPORT A BUG (BugReport): the report as it stands (null while it's made), what the last pick did, a bump to
+     *  make it again, and a copy asked for (1 copy, 2 copy and open the bug page). */
+    private var bugText by mutableStateOf<String?>(null)
+    private var bugGame by mutableStateOf("")
+    private var bugSettings by mutableIntStateOf(0)
+    private var bugSummary by mutableStateOf("")
+    private var bugSaid by mutableStateOf<String?>(null)
+    private var bugTick by mutableIntStateOf(0)
+    private var bugSend by mutableIntStateOf(0)
+    private var bugOpen = false
+    private var bugPreview = false
+    /** ui-preview: REPORT A BUG open with this report (nothing gathered); [text] true opens SEE THE REPORT. */
+    internal fun previewBug(report: String, game: String, settings: Int, summary: String, text: Boolean = false) {
+        bugPreview = true; bugText = report; bugGame = game; bugSettings = settings; bugSummary = summary
+        screen = if (text) Screen.BUG_TEXT else Screen.BUG
+    }
     /** ui-preview: SETUP DOCTOR open with these facts (no check runs). */
     internal fun previewDoctor(facts: SetupDoctor.Facts, group: Int = 0) {
         doctorFacts = facts; doctorPreview = true; doctorPreviewGroup = group; screen = Screen.DOCTOR
@@ -427,6 +443,26 @@ class SettingsActivity : ComponentActivity() {
                     SetupDoctorFacts.gather(this@SettingsActivity, prefs, sha = false, updates.release?.version, updates.checking)
                 }
             }
+            // REPORT A BUG: SETUP DOCTOR's checks, the last game's SHA-1 and the settings, off the UI thread, each time
+            // the page opens; COPY (and OPEN A BUG PAGE) makes it again first, so the steps are up to the minute.
+            LaunchedEffect(screen) { BugReport.note("Settings: " + screen.name.lowercase().replace('_', ' ')) }
+            LaunchedEffect(screen == Screen.BUG, bugTick) {
+                if (screen != Screen.BUG || bugPreview) return@LaunchedEffect
+                bugText = withContext(Dispatchers.IO) { makeBugReport() }
+            }
+            LaunchedEffect(bugSend) {
+                if (bugSend == 0) return@LaunchedEffect
+                val text = withContext(Dispatchers.IO) { makeBugReport() }
+                bugText = text
+                val copied = SetupDoctorFacts.copy(this@SettingsActivity, text)
+                bugSaid = if (copied) tr("Copied.") else tr("The clipboard couldn't take it.")
+                if (bugOpen) {
+                    bugOpen = false
+                    val title = "[" + bugGame.substringBefore(" (").ifEmpty { "Ropeaway" } + "] "
+                    openUrl(BugReport.issueUrl(title, BuildConfig.VERSION_NAME))
+                    if (copied) bugSaid = tr("Copied. The bug page is open: paste it there.")
+                }
+            }
             // COPY REPORT: the SHA-1s of the games it lists take a moment, then the clipboard.
             LaunchedEffect(doctorCopy) {
                 if (doctorCopy == 0) return@LaunchedEffect
@@ -494,6 +530,8 @@ class SettingsActivity : ComponentActivity() {
                         Screen.CHEAT_ADD -> tk("ADD CODE")
                         Screen.LICENSES -> tk("LICENSES")
                         Screen.DOCTOR -> tk("SETUP DOCTOR")
+                        Screen.BUG -> tk("REPORT A BUG")
+                        Screen.BUG_TEXT -> tk("THE REPORT")
                         Screen.HELP -> tk("HELP")
                         Screen.COOP_PAIR, Screen.COOP_JOIN -> tk("PAIR")
                         Screen.COOP_PARTNERS -> tk("PARTNERS")
@@ -535,6 +573,8 @@ class SettingsActivity : ComponentActivity() {
                     Screen.LICENSES -> LicensesScreen(m, small)
                     Screen.HELP -> com.pokedaisy.app.companion.ui.DocsReader(docsUi, m, docsSource, onOpenUrl = ::openUrl)
                     Screen.DOCTOR -> SubRowsScreen(m) { doctorRows() }
+                    Screen.BUG -> SubRowsScreen(m) { bugRows() }
+                    Screen.BUG_TEXT -> SubRowsScreen(m) { bugTextRows() }
                     Screen.COOP_PAIR, Screen.COOP_JOIN -> coop.PairPage(m, small) { screen = Screen.HOME }
                     Screen.COOP_PARTNERS -> coop.PartnersPage(m, revision)
                     Screen.COOP_RELAY -> coop.RelayPage(m, small)
@@ -800,6 +840,7 @@ class SettingsActivity : ComponentActivity() {
                 fromDoctor = false; screen = Screen.DOCTOR; doctorTick++
             }
             screen == Screen.CHEAT_ADD -> screen = Screen.CHEATS
+            screen == Screen.BUG_TEXT -> screen = Screen.BUG
             screen == Screen.HELP && docsUi.back() -> {}
             screen == Screen.HELP && helpOnly -> finish()
             // A save picked on the invite page: BACK to the save list (a link's page, from outside: the hub).
@@ -1014,6 +1055,8 @@ class SettingsActivity : ComponentActivity() {
             Screen.SAVE_SEARCH -> lookAlsoLookInRows()
             Screen.STATES_FOLDER -> lookStatesRows(statesListing)
             Screen.DOCTOR -> doctorRows()
+            Screen.BUG -> bugRows()
+            Screen.BUG_TEXT -> bugTextRows()
             Screen.POWER -> powerRows()
             Screen.CHEATS, Screen.CHEAT_ADD -> cheatsPage().let { p ->
                 p.rows + listOfNotNull(
@@ -1047,6 +1090,8 @@ class SettingsActivity : ComponentActivity() {
             Screen.SAVE_SEARCH -> tk("ALSO LOOK IN")
             Screen.STATES_FOLDER -> tk("SAVE STATES")
             Screen.DOCTOR -> tk("SETUP DOCTOR")
+            Screen.BUG -> tk("REPORT A BUG")
+            Screen.BUG_TEXT -> tk("THE REPORT")
             Screen.POWER -> tk("EDIT PROFILES")
             else -> tk("SETTINGS")
         }
@@ -1067,6 +1112,8 @@ class SettingsActivity : ComponentActivity() {
             Screen.LICENSES -> licensesHint()
             Screen.CHEATS, Screen.CHEAT_ADD -> tr("A cheat can break a save, so the save is backed up every time a game starts (RESTORE BACKUP in its library menu). Achievements pause while a cheat is on.")
             Screen.DOCTOR -> tr("Pick a row with a fix to make it, or copy the report to ask for help.")
+            Screen.BUG -> tr("Copies the version, the game, the settings you set and your last steps. Paste it in the bug page and say what happened.")
+            Screen.BUG_TEXT -> tr("This is all it holds: no game, no save, no keys or sign-ins.")
             Screen.ACHIEVEMENTS -> tr("Earn RetroAchievements (retroachievements.org) as you play. Unlocks pop up on the second screen, and its CHEEVOS tab (under MORE there) lists the game's set. Only ROMs RetroAchievements knows by their exact hash have achievements. Softcore only for now. Your password isn't stored: the app keeps the login token RetroAchievements sends back.")
             else -> null
         }
@@ -1108,6 +1155,7 @@ class SettingsActivity : ComponentActivity() {
             add(groupTitle("Overview"))
             add(SettingRow("Copy report for Discord", "Text, no game data", subtitle = doctorSaid ?: SetupDoctor.summary(checks)) { doctorCopy++ })
             add(SettingRow("Check again", null) { doctorSaid = null; doctorTick++ })
+            add(SettingRow("Report a bug", null, opensPage = true) { bugSaid = null; screen = Screen.BUG })
             for (group in SetupDoctor.Group.entries) {
                 val rows = checks.filter { it.group == group }
                 if (rows.isEmpty()) continue
@@ -1123,6 +1171,41 @@ class SettingsActivity : ComponentActivity() {
             }
         }
     }
+
+    /** REPORT A BUG's text (off the UI thread): SETUP DOCTOR's checks, the last game, the settings set, the steps. */
+    private fun makeBugReport(): String {
+        val facts = SetupDoctorFacts.gather(this, prefs, sha = false, updates.release?.version, updates.checking)
+        val home = android.os.Environment.getExternalStorageDirectory()?.absolutePath
+        val checks = SetupDoctor.checks(facts)
+        val game = prefs.lastRomPath?.let { path ->
+            val f = File(path)
+            val readable = runCatching { f.isFile && f.canRead() }.getOrDefault(false)
+            val size = if (readable) f.length() else -1L
+            val sha = if (readable && size in 1..(600L shl 20)) runCatching { RomIdentity.sha1(f) }.getOrNull().orEmpty() else ""
+            BugReport.gameLine(f.name, SetupDoctor.tilde(f.parent.orEmpty(), home), if (size >= 0) size shr 20 else -1, sha)
+        }.orEmpty()
+        val settings = BugReport.settings(getSharedPreferences("pokedaisy", MODE_PRIVATE).all, home)
+        bugGame = game; bugSettings = settings.size; bugSummary = SetupDoctor.summary(checks)
+        return BugReport.report("Ropeaway ${facts.version} on ${facts.android}", game, checks, settings, BugReport.steps)
+    }
+
+    /** REPORT A BUG's rows: what goes in, then COPY REPORT, COPY AND OPEN A BUG PAGE and SEE THE REPORT. The desktop's
+     *  SETTINGS > APP > REPORT A BUG has the same rows (linux/bug_report.c). */
+    private fun bugRows(): List<SettingRow> = buildList {
+        if (bugText == null) { add(SettingRow(tk("CHECKING…"), null, enabled = false) {}); return@buildList }
+        add(SettingRow("Last game", bugGame.substringBefore(" (").ifEmpty { "None yet" }, enabled = false) {})
+        add(SettingRow("Settings set", bugSettings.toString(), enabled = false) {})
+        add(SettingRow("Last steps kept", BugReport.steps.count.toString(), enabled = false) {})
+        add(SettingRow("Setup", null, subtitle = bugSummary, enabled = false) {})
+        add(SettingRow("Copy report", "Text, no game data", subtitle = bugSaid) { bugSend++ })
+        add(SettingRow("Copy and open a bug page", "GitHub") { bugOpen = true; bugSend++ })
+        add(SettingRow("See the report", null, opensPage = true) { screen = Screen.BUG_TEXT })
+    }
+
+    /** SEE THE REPORT: the facts a line a row (the questions above them are for the bug page). */
+    private fun bugTextRows(): List<SettingRow> =
+        bugText.orEmpty().substringAfter("```\n").lines().filter { it.isNotBlank() && !it.startsWith("```") }
+            .map { SettingRow(it.trim(), null, enabled = false) {} }
 
     private fun doctorDot(s: SetupDoctor.Status): @Composable () -> Unit = {
         com.pokedaisy.app.companion.ui.look.StatusDot(androidx.compose.ui.graphics.Color(SetupDoctor.dotColor(s)))
@@ -1925,6 +2008,11 @@ class SettingsActivity : ComponentActivity() {
                 tk("SETUP DOCTOR"), null, subtitle = "Checks folders, saves, controllers and games", opensPage = true,
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SETUP_DOCTOR),
             ) { doctorSaid = null; screen = Screen.DOCTOR },
+            // A bug report to paste: the version, the last game, the settings and the last steps (BugReport).
+            SettingRow(
+                tk("REPORT A BUG"), null, subtitle = "Copies what a bug report needs", opensPage = true,
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.REPORT_BUG),
+            ) { bugSaid = null; screen = Screen.BUG },
             // Opt-in crash reports (CrashReports.kt); only in builds that can send them.
             SettingRow(tk("CRASH REPORTS"), onOff(prefs.crashReportsEnabled)) {
                 CrashReports.setEnabled(prefs, !prefs.crashReportsEnabled)
