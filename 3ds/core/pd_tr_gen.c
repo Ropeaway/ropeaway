@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1031] = {
+const struct pd_tr_entry pd_tr_table[1033] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -229,6 +229,7 @@ const struct pd_tr_entry pd_tr_table[1031] = {
     { "DONE?", { "DONE?", "TERMINÉ ?", "FERTIG?", "FINITO?", "¿TERMINADO?", "TERMINOU?", "TERMINADO?" } },
     { "DS", { "DS", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "DS LAYOUT", { "DS LAYOUT", "DISPOSITION DS", "DS-LAYOUT", "LAYOUT DS", "DISEÑO DS", "LAYOUT DS", "DISPOSIÇÃO DS" } },
+    { "DS RESOLUTION", { "DS RESOLUTION", "RÉSOLUTION DS", "DS-AUFLÖSUNG", "RISOLUZIONE DS", "RESOLUCIÓN DS", "RESOLUÇÃO DS", "RESOLUÇÃO DS" } },
     { "DS RESOLUTION LIMIT", { "DS RESOLUTION LIMIT", "LIMITE RÉSOLUTION DS", "DS-AUFLÖSUNG MAXIMAL", "LIMITE RISOLUZIONE DS", "LÍMITE RESOLUCIÓN DS", "LIMITE RESOLUÇÃO DS", "LIMITE RESOLUÇÃO DS" } },
     { "DUNGEON", { "DUNGEON", "DONJON", NULL, NULL, "MAZMORRA", "MASMORRA", "MASMORRA" } },
     { "DUPES CLAUSE", { "DUPES CLAUSE", "CLAUSE DOUBLON", "DUPLIKATREGEL", "CLAUSOLA DOPPIONI", "CLÁUSULA REPETIDOS", "CLÁUSULA REPETIDOS", "CLÁUSULA REPETIDOS" } },
@@ -733,6 +734,7 @@ const struct pd_tr_entry pd_tr_table[1031] = {
     { "SCANLINES", { "SCANLINES", NULL, NULL, "SCANLINE", NULL, NULL, NULL } },
     { "SCENE SPEEDS", { "SCENE SPEEDS", "VITESSE PAR SCÈNE", "SZENENTEMPO", "VELOCITÀ PER SCENA", "VEL. POR ESCENA", "VEL. POR CENA", "VEL. POR CENA" } },
     { "SCREEN", { "SCREEN", "ÉCRAN", "BILDSCHIRM", "SCHERMO", "PANTALLA", "TELA", "ECRÃ" } },
+    { "SCREENS", { "SCREENS", "ÉCRANS", "BILDSCHIRME", "SCHERMI", "PANTALLAS", "TELAS", "ECRÃS" } },
     { "SCREENSHOT", { "SCREENSHOT", "CAPTURE", NULL, NULL, "CAPTURA", "CAPTURA", "CAPTURA" } },
     { "SEARCH", { "SEARCH", "CHERCHER", "SUCHEN", "CERCA", "BUSCAR", "BUSCAR", "PESQUISAR" } },
     { "SECOND COLOR", { "SECOND COLOR", "DEUXIÈME COULEUR", "ZWEITFARBE", "SECONDO COLORE", "SEGUNDO COLOR", "SEGUNDA COR", "SEGUNDA COR" } },
@@ -1035,4 +1037,4 @@ const struct pd_tr_entry pd_tr_table[1031] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1031;
+const int pd_tr_table_count = 1033;

@@ -237,6 +237,12 @@ extern "C" bool pd_ds_touch_grow_save(const char* root,int grow){
   std::string path=(std::filesystem::u8path(root)/"ds-settings.ini").string();
   DsPrefs p=load_prefs(path);p.touchGrow=std::clamp(grow,0,1);return save_prefs(path,p);
 }
+// DS RESOLUTION (Settings > DS): the 3D at 1 (ORIGINAL) to 8 times the DS's pixels, as the DS menu's row sets it.
+extern "C" int pd_ds_resolution_load(const char* root){return load_prefs((std::filesystem::u8path(root)/"ds-settings.ini").string()).resolution;}
+extern "C" bool pd_ds_resolution_save(const char* root,int scale){
+  std::string path=(std::filesystem::u8path(root)/"ds-settings.ini").string();
+  DsPrefs p=load_prefs(path);p.resolution=std::clamp(scale,1,8);return save_prefs(path,p);
+}
 extern "C" bool pd_ds_popout_load(const char* root){return load_prefs((std::filesystem::u8path(root)/"ds-settings.ini").string()).popout;}
 extern "C" bool pd_ds_popout_save(const char* root,bool on){
   std::string path=(std::filesystem::u8path(root)/"ds-settings.ini").string();

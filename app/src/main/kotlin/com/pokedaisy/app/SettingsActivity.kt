@@ -137,11 +137,13 @@ class SettingsActivity : ComponentActivity() {
         Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS, Screen.SHADERS, Screen.FIELD_HUD,
         Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
         Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD, Screen.LICENSES, Screen.TOUCH,
-        Screen.CONTROLS, Screen.SAVE_SEARCH, Screen.STATES_FOLDER, Screen.DOCTOR, Screen.BUG, Screen.BUG_TEXT,
+        Screen.CONTROLS, Screen.SAVE_SEARCH, Screen.STATES_FOLDER, Screen.DOCTOR, Screen.BUG, Screen.BUG_TEXT, Screen.CONSOLE,
     )
 
     /** ui-preview only: opens a page by its [Screen] name before the first frame. */
     internal fun previewScreen(name: String) { screen = Screen.valueOf(name) }
+    /** ui-preview: BY CONSOLE's page for one console (ALL, GBA, GB, NDS, N3DS). */
+    internal fun previewConsole(name: String) { openConsole(Console.valueOf(name)) }
 
     /** ui-preview only: REMOVE ALL OVERLAYS' question up. */
     internal fun previewRemoveAllOverlays() { removingAllOverlays = true }
@@ -153,7 +155,7 @@ class SettingsActivity : ComponentActivity() {
         }) {}
     }
 
-    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, BUG, BUG_TEXT, POWER }
+    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, BUG, BUG_TEXT, POWER, CONSOLE }
 
     private lateinit var prefs: Prefs
     private var screen by mutableStateOf(Screen.HOME)
@@ -208,6 +210,13 @@ class SettingsActivity : ComponentActivity() {
     private var opensPicker by mutableStateOf(false)
     /** SCREEN > LAYOUT FOR here: GLOBAL (null) or a console profile, the level COMPANION VIEW's row changes. */
     private var layoutFor by mutableStateOf<com.pokedaisy.app.companion.LayoutScopes.Profile?>(null)
+
+    /** SETTINGS > BY CONSOLE: a page each, ALL GAMES' companion layout (Global) and each console's own over it, with
+     *  the screen rows only that console has (the desktop's BY CONSOLE pages). */
+    private enum class Console(val title: String) {
+        ALL(tk("ALL GAMES")), GBA(tk("GAME BOY ADVANCE")), GB(tk("GAME BOY AND COLOR")), NDS(tk("DS")), N3DS(tk("3DS"))
+    }
+    private var consoleOpen by mutableStateOf(Console.ALL)
 
     /** TOUCH CONTROLS' EDIT LAYOUT, over a stand-in of the game's screen; BACK goes to it ([touchBack]) while open. */
     private var touchEditing by mutableStateOf(false)
@@ -537,6 +546,7 @@ class SettingsActivity : ComponentActivity() {
                         Screen.COOP_PARTNERS -> tk("PARTNERS")
                         Screen.COOP_RELAY -> tk("RELAY")
                         Screen.POWER -> tk("EDIT PROFILES")
+                        Screen.CONSOLE -> consoleOpen.title
                     },
                     m = m,
                     onBack = {
@@ -559,6 +569,7 @@ class SettingsActivity : ComponentActivity() {
                     Screen.OVERLAYS -> OverlaysScreen(m, small)
                     Screen.FOLDERS -> SubRowsScreen(m) { folderRows() }
                     Screen.POWER -> SubRowsScreen(m) { powerRows() }
+                    Screen.CONSOLE -> SubRowsScreen(m) { consoleRows() }
                     Screen.ROMS_FOLDERS -> RomsFoldersScreen(m, small)
                     Screen.SAVES_FOLDER -> SavesFolderScreen(m, small)
                     Screen.SAVE_SEARCH -> AlsoLookInScreen(m, small)
@@ -852,6 +863,7 @@ class SettingsActivity : ComponentActivity() {
             screen in FOLDER_PAGES -> screen = Screen.FOLDERS
             // SHADERS and OVERLAY open from DISPLAY OPTIONS.
             screen == Screen.SHADERS || screen == Screen.OVERLAYS -> { overlayRemoveMode = false; screen = Screen.DISPLAY }
+            screen == Screen.CONSOLE -> { layoutFor = null; screen = Screen.HOME }
             else -> { cheatRemoveMode = false; overlayRemoveMode = false; screen = Screen.HOME }
         }
     }
@@ -1058,6 +1070,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.BUG -> bugRows()
             Screen.BUG_TEXT -> bugTextRows()
             Screen.POWER -> powerRows()
+            Screen.CONSOLE -> consoleRows()
             Screen.CHEATS, Screen.CHEAT_ADD -> cheatsPage().let { p ->
                 p.rows + listOfNotNull(
                     SettingRow(tk("ADD CODE"), null, enabled = p.ready) { cheatRemoveMode = false; screen = Screen.CHEAT_ADD },
@@ -1093,6 +1106,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.BUG -> tk("REPORT A BUG")
             Screen.BUG_TEXT -> tk("THE REPORT")
             Screen.POWER -> tk("EDIT PROFILES")
+            Screen.CONSOLE -> consoleOpen.title
             else -> tk("SETTINGS")
         }
         val note = when (screen) {
@@ -1576,6 +1590,183 @@ class SettingsActivity : ComponentActivity() {
         )
     }
 
+    /** BY CONSOLE's page for [consoleOpen]: its companion layout at its level (ALL GAMES: Global), then the screen rows
+     *  only its games have. LAYOUT FOR's level is the page's console ([openConsole]). */
+    private fun consoleRows(): List<SettingRow> {
+        fun onOff(on: Boolean) = if (on) tk("ON") else tk("OFF")
+        val companion = consoleOpen != Console.N3DS
+        return listOfNotNull(
+            groupTitle(tk("COMPANION")).takeIf { companion && !usesSecondScreen },
+            // BATTLE (the desktop's row): what shows in a battle, at LAYOUT FOR's level; a tap steps BATTLE WINGS, FULL
+            // SCREEN CARDS, SAME AS OVERWORLD. Its details and card places are set from a game's companion. (COMPANION
+            // VIEW is left for PC fan games, which LAYOUT FOR here doesn't reach.)
+            // AUTO LAYOUT: the kind of device AUTO picks for, while BATTLE or COMPANION OPENS AS follows it.
+            SettingRow(
+                tk("AUTO LAYOUT"), tk(autoDevice().word), enabled = false,
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_LAYOUT),
+                subtitle = "What AUTO picks for, from this screen",
+            ) {}.takeIf {
+                !usesSecondScreen && (
+                    prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO ||
+                        prefs.opensAt(layoutLevel, layoutWhere).second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO ||
+                        layoutFor == null && (prefs.gameAspectPick == null || prefs.dsLayoutId == com.pokedaisy.app.companion.LayoutScopes.AUTO)
+                    )
+            },
+            prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).let { (v, at) ->
+                val auto = com.pokedaisy.app.companion.Battle.of(autoPicks().battle.id)
+                val shown = com.pokedaisy.app.companion.Battle.of(v, auto)
+                SettingRow(
+                    tk("BATTLE"), com.pokedaisy.app.companion.ui.autoName(com.pokedaisy.app.companion.Battle.entries.firstOrNull { it.id == v }?.label, auto.label),
+                    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BATTLE),
+                    subtitle = if (layoutFor == null && at != com.pokedaisy.app.companion.LayoutScopes.Level.AUTO) "What shows in a battle"
+                    else "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(at, layoutWhere),
+                ) {
+                    val next = com.pokedaisy.app.companion.Battle.entries.let { l -> l[(shown.ordinal + 1) % l.size] }
+                    prefs.setBattleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere, next.id)
+                    revision++
+                }.takeIf { !usesSecondScreen }
+            },
+            SettingRow(
+                "FOLLOW " + com.pokedaisy.app.companion.LayoutScopes.levelName(
+                    com.pokedaisy.app.companion.LayoutScopes.above(layoutLevel, layoutWhere, com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE), layoutWhere,
+                ) + " AGAIN",
+                null, subtitle = "Let go of this level's own BATTLE",
+            ) {
+                prefs.setBattleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere, null)
+                revision++
+            }.takeIf {
+                !usesSecondScreen &&
+                    prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).second == layoutLevel
+            },
+            // Where the open companion goes in every view: a side panel by default (the AUTO layout's pick here), set at
+            // LAYOUT FOR's level; AUTO above GLOBAL. With a second screen the companion is on it.
+            prefs.opensAt(layoutLevel, layoutWhere).let { (v, at) ->
+                SettingRow(
+                    tk("COMPANION OPENS AS"),
+                    com.pokedaisy.app.companion.ui.autoName(
+                        com.pokedaisy.app.companion.OpensAs.of(v)?.label, com.pokedaisy.app.companion.OpensAs.fromAuto(autoPicks().opensAs).label,
+                    ),
+                    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.OPENS_AS),
+                    subtitle = "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(at, layoutWhere),
+                ) { opensPicker = true }.takeIf { !usesSecondScreen }
+            },
+            prefs.opensAt(layoutLevel, layoutWhere).second.takeIf { it == layoutLevel }?.let {
+                SettingRow(
+                    "FOLLOW " + com.pokedaisy.app.companion.LayoutScopes.levelName(
+                        com.pokedaisy.app.companion.LayoutScopes.above(layoutLevel, layoutWhere, com.pokedaisy.app.companion.LayoutScopes.Key.OPENS), layoutWhere,
+                    ) + " AGAIN",
+                    null, subtitle = "Let go of this level's own COMPANION OPENS AS",
+                ) {
+                    prefs.setOpensAt(layoutLevel, layoutWhere, null)
+                    revision++
+                }.takeIf { !usesSecondScreen }
+            },
+            SettingRow(tk("PANEL LOOK"), if (prefs.panelGlass) tk("GLASS") else tk("SOLID"), subtitle = "Glass: see-through over the game, which keeps its place") {
+                prefs.panelGlass = !prefs.panelGlass
+                revision++
+            }.takeIf { consoleOpen == Console.ALL && !usesSecondScreen && (com.pokedaisy.app.companion.OpensAs.of(prefs.opensAt(layoutLevel, layoutWhere).first) ?: com.pokedaisy.app.companion.OpensAs.fromAuto(autoPicks().opensAs)).side },
+            SettingRow(tk("WHAT THIS PAGE DOESN'T SET FOLLOWS ALL GAMES."), null, enabled = false) {}
+                .takeIf { consoleOpen != Console.ALL && consoleOpen != Console.N3DS && !usesSecondScreen },
+        ).filter { companion } + listOfNotNull(
+            groupTitle(tk("SCREENS")).takeIf { consoleOpen == Console.NDS || consoleOpen == Console.N3DS },
+        ) + (if (consoleOpen == Console.NDS) listOfNotNull(
+            // DS games: the 3D at 2x to 8x the DS's own, drawn on the GPU (nds/pk_nds_gl.h); ORIGINAL keeps the CPU's,
+            // pixel for pixel. N/A without OpenGL ES 3.2.
+            dsGpu.let { gpu ->
+                SettingRow(
+                    tk("DS RESOLUTION"),
+                    if (gpu) com.pokedaisy.app.companion.ui.dsResolutionHeldLabel(
+                        prefs.dsResolution,
+                        com.pokedaisy.app.companion.PowerProfiles.dsResolution(prefs.powerValues(com.pokedaisy.app.companion.PowerNow.active), prefs.dsResolution),
+                    ) else tk("N/A"),
+                    enabled = gpu,
+                    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_RESOLUTION),
+                ) {
+                    if (!gpu) return@SettingRow
+                    val labels = com.pokedaisy.app.companion.ui.dsResolutionLabels()
+                    selector = Selector(tk("DS RESOLUTION"), labels, com.pokedaisy.app.companion.ui.dsResolutionLabel(prefs.dsResolution)) {
+                        prefs.dsResolution = labels.indexOf(it) + 1
+                    }
+                }
+            }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_RESOLUTION) },
+            // DS games: the emulated CPU at twice the DS's clock, so a game's own slow frames go.
+            SettingRow(
+                tk("DS CPU BOOST"), onOff(prefs.dsCpuBoost), subtitle = "Fewer slowdowns in DS games",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_CPU_BOOST),
+            ) {
+                prefs.dsCpuBoost = !prefs.dsCpuBoost
+                revision++
+            }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_CPU_BOOST) },
+            // A DS game on one screen held sideways: where its two screens go (DsLayout), picked from miniatures.
+            // AUTO until one is picked: the AUTO layout's, by the game and the screen ("AUTO: TOUCH IN WING").
+            SettingRow(
+                tk("DS LAYOUT"), autoLayoutName(prefs.dsLayoutId, dsNow(false).label), subtitle = "Where a DS game's two screens go",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_SCREENS) ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_WINGS),
+            ) { layoutPickTv = false; dsLayoutPicker = true }.takeIf {
+                com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
+            },
+            SettingRow(tk("FOLLOW AUTO AGAIN"), null, subtitle = tk("Let go of your own DS LAYOUT")) {
+                prefs.setDsLayoutFor(false, null)
+                revision++
+            }.takeIf {
+                prefs.dsLayoutId != com.pokedaisy.app.companion.LayoutScopes.AUTO &&
+                    com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
+            },
+            SettingRow(tk("DS LAYOUT ON TV"), autoLayoutName(prefs.dsLayoutTvId, dsNow(true).label), subtitle = "Where a DS game's two screens go on a TV") {
+                layoutPickTv = true
+                dsLayoutPicker = true
+            }.takeIf {
+                prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF && com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT &&
+                    screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
+            },
+        ) else emptyList()) + (if (consoleOpen == Console.N3DS) listOfNotNull(
+            // A 3DS game on one screen: where its two screens go (n3ds.N3dsScreenLayout), the desktop's eight.
+            SettingRow(
+                tk("3DS LAYOUT"), autoLayoutName(prefs.n3dsLayoutId, n3dsNow(false).label), subtitle = "Where a 3DS game's two screens go",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_SCREENS) ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.N3DS_LAYOUT),
+            ) { layoutPickTv = false; n3dsLayoutPicker = true }.takeIf { FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) },
+            SettingRow(tk("FOLLOW AUTO AGAIN"), null, subtitle = tk("Let go of your own 3DS LAYOUT")) {
+                prefs.setN3dsLayoutFor(false, null)
+                revision++
+            }.takeIf {
+                prefs.n3dsLayoutId != com.pokedaisy.app.companion.LayoutScopes.AUTO &&
+                    FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT)
+            },
+            SettingRow(tk("3DS LAYOUT ON TV"), autoLayoutName(prefs.n3dsLayoutTvId, n3dsNow(true).label), subtitle = "Where a 3DS game's two screens go on a TV") {
+                layoutPickTv = true
+                n3dsLayoutPicker = true
+            }.takeIf {
+                prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF && FeatureFlags.n3dsInApk() &&
+                    screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT)
+            },
+        ) else emptyList()) + listOfNotNull(
+            // TOUCH IN WING: a tap on its touch screen grows it over the game (the floating window) or beside it.
+            SettingRow(
+                tk("TOUCH GROWS"), if (prefs.dsTouchGrowsBeside) tk("BESIDE THE GAME") else tk("OVER THE GAME"),
+                subtitle = "How a tap grows TOUCH IN WING's touch screen, DS and 3DS games alike",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_TOUCH_IN_WING),
+            ) {
+                prefs.dsTouchGrowsBeside = !prefs.dsTouchGrowsBeside
+                revision++
+            }.takeIf {
+                consoleOpen == Console.NDS && !usesSecondScreen && dsNow(false) == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
+                    consoleOpen == Console.N3DS && !usesSecondScreen && n3dsNow(false) == com.pokedaisy.app.n3ds.N3dsScreenLayout.TOUCH_IN_WING
+            },
+        )
+    }
+
+    /** Opens BY CONSOLE's page for [c], LAYOUT FOR's level at its console. */
+    private fun openConsole(c: Console) {
+        consoleOpen = c
+        layoutFor = when (c) {
+            Console.GBA -> com.pokedaisy.app.companion.LayoutScopes.profileOf(com.pokedaisy.app.companion.ScreenRows.Kind.GBA)
+            Console.GB -> com.pokedaisy.app.companion.LayoutScopes.profileOf(com.pokedaisy.app.companion.ScreenRows.Kind.GB)
+            Console.NDS -> com.pokedaisy.app.companion.LayoutScopes.profileOf(com.pokedaisy.app.companion.ScreenRows.Kind.NDS)
+            else -> null
+        }
+        screen = Screen.CONSOLE
+    }
+
     /** Like the companion's SETTINGS tab: `LABEL  VALUE` rows; on/off rows
      * flip on tap, multi-choice rows open a pick-one list, the rest open
      * their own page. */
@@ -1656,60 +1847,6 @@ class SettingsActivity : ComponentActivity() {
                 prefs.lookAround = !prefs.lookAround
                 revision++
             }.takeIf { aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE },
-            // DS games: the 3D at 2x to 8x the DS's own, drawn on the GPU (nds/pk_nds_gl.h); ORIGINAL keeps the CPU's,
-            // pixel for pixel. N/A without OpenGL ES 3.2.
-            dsGpu.let { gpu ->
-                SettingRow(
-                    tk("DS RESOLUTION"),
-                    if (gpu) com.pokedaisy.app.companion.ui.dsResolutionHeldLabel(
-                        prefs.dsResolution,
-                        com.pokedaisy.app.companion.PowerProfiles.dsResolution(prefs.powerValues(com.pokedaisy.app.companion.PowerNow.active), prefs.dsResolution),
-                    ) else tk("N/A"),
-                    enabled = gpu,
-                    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_RESOLUTION),
-                ) {
-                    if (!gpu) return@SettingRow
-                    val labels = com.pokedaisy.app.companion.ui.dsResolutionLabels()
-                    selector = Selector(tk("DS RESOLUTION"), labels, com.pokedaisy.app.companion.ui.dsResolutionLabel(prefs.dsResolution)) {
-                        prefs.dsResolution = labels.indexOf(it) + 1
-                    }
-                }
-            }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_RESOLUTION) },
-            // DS games: the emulated CPU at twice the DS's clock, so a game's own slow frames go.
-            SettingRow(
-                tk("DS CPU BOOST"), onOff(prefs.dsCpuBoost), subtitle = "Fewer slowdowns in DS games",
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_CPU_BOOST),
-            ) {
-                prefs.dsCpuBoost = !prefs.dsCpuBoost
-                revision++
-            }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_CPU_BOOST) },
-            // A DS game on one screen held sideways: where its two screens go (DsLayout), picked from miniatures.
-            // AUTO until one is picked: the AUTO layout's, by the game and the screen ("AUTO: TOUCH IN WING").
-            SettingRow(
-                tk("DS LAYOUT"), autoLayoutName(prefs.dsLayoutId, dsNow(false).label), subtitle = "Where a DS game's two screens go",
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_SCREENS) ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_WINGS),
-            ) { layoutPickTv = false; dsLayoutPicker = true }.takeIf {
-                com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
-            },
-            SettingRow(tk("FOLLOW AUTO AGAIN"), null, subtitle = tk("Let go of your own DS LAYOUT")) {
-                prefs.setDsLayoutFor(false, null)
-                revision++
-            }.takeIf {
-                prefs.dsLayoutId != com.pokedaisy.app.companion.LayoutScopes.AUTO &&
-                    com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
-            },
-            // A 3DS game on one screen: where its two screens go (n3ds.N3dsScreenLayout), the desktop's eight.
-            SettingRow(
-                tk("3DS LAYOUT"), autoLayoutName(prefs.n3dsLayoutId, n3dsNow(false).label), subtitle = "Where a 3DS game's two screens go",
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_SCREENS) ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.N3DS_LAYOUT),
-            ) { layoutPickTv = false; n3dsLayoutPicker = true }.takeIf { FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) },
-            SettingRow(tk("FOLLOW AUTO AGAIN"), null, subtitle = tk("Let go of your own 3DS LAYOUT")) {
-                prefs.setN3dsLayoutFor(false, null)
-                revision++
-            }.takeIf {
-                prefs.n3dsLayoutId != com.pokedaisy.app.companion.LayoutScopes.AUTO &&
-                    FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT)
-            },
             // DOCKED (the desktop's SCREEN row): playing on a TV or monitor with a controller. AUTO says what it would
             // decide for a game started now: the game on a TV (swapped onto one, or this device a TV box) and a pad.
             SettingRow(
@@ -1731,34 +1868,6 @@ class SettingsActivity : ComponentActivity() {
                     com.pokedaisy.app.companion.Docked.uiSizeTv = prefs.uiSizeTv
                 }
             }.takeIf { prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF },
-            SettingRow(tk("DS LAYOUT ON TV"), autoLayoutName(prefs.dsLayoutTvId, dsNow(true).label), subtitle = "Where a DS game's two screens go on a TV") {
-                layoutPickTv = true
-                dsLayoutPicker = true
-            }.takeIf {
-                prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF && com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT &&
-                    screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
-            },
-            SettingRow(tk("3DS LAYOUT ON TV"), autoLayoutName(prefs.n3dsLayoutTvId, n3dsNow(true).label), subtitle = "Where a 3DS game's two screens go on a TV") {
-                layoutPickTv = true
-                n3dsLayoutPicker = true
-            }.takeIf {
-                prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF && FeatureFlags.n3dsInApk() &&
-                    screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT)
-            },
-            // TOUCH IN WING: a tap on its touch screen grows it over the game (the floating window) or beside it.
-            SettingRow(
-                tk("TOUCH GROWS"), if (prefs.dsTouchGrowsBeside) tk("BESIDE THE GAME") else tk("OVER THE GAME"),
-                subtitle = "How a tap grows TOUCH IN WING's touch screen",
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_TOUCH_IN_WING),
-            ) {
-                prefs.dsTouchGrowsBeside = !prefs.dsTouchGrowsBeside
-                revision++
-            }.takeIf {
-                com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT) &&
-                    dsNow(false) == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
-                    FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) &&
-                    n3dsNow(false) == com.pokedaisy.app.n3ds.N3dsScreenLayout.TOUCH_IN_WING
-            },
             // The party, a minimap, the balls and BAG / WILD over the game on the field: its own page (layout, look, size, parts).
             SettingRow(tk("HUD"), onOff(prefs.fieldHud), labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.HUD), opensPage = true, subtitle = "Party, minimap and bag over the game") { screen = Screen.FIELD_HUD },
             // One screen: FIGHT, POKéMON and RUN in the room beside a battle (BattleButtons).
@@ -1771,85 +1880,6 @@ class SettingsActivity : ComponentActivity() {
             }.takeIf { !usesSecondScreen },
             // STATUS BAR, SHADERS, OVERLAY (and an upright phone's COMPANION): on their own page.
             SettingRow(tk("DISPLAY OPTIONS"), null, subtitle = "Status bar, shaders, overlay", opensPage = true) { screen = Screen.DISPLAY },
-            // One screen sideways: where the game, the companion and the wings go (the desktop's seven views), picked
-            // from miniatures.
-            // LAYOUT FOR (LayoutScopes): GLOBAL or a console's profile; a game's own is set from its companion's SETTINGS.
-            SettingRow(
-                tk("LAYOUT FOR"), com.pokedaisy.app.companion.LayoutScopes.levelName(layoutLevel, layoutWhere),
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.LAYOUT_SCOPES),
-                subtitle = "Global or one console's games",
-            ) {
-                layoutFor = (listOf<com.pokedaisy.app.companion.LayoutScopes.Profile?>(null) + layoutProfiles).let { l -> l[(l.indexOf(layoutFor) + 1) % l.size] }
-                revision++
-            }.takeIf { !usesSecondScreen && layoutProfiles.isNotEmpty() },
-            // BATTLE (the desktop's row): what shows in a battle, at LAYOUT FOR's level; a tap steps BATTLE WINGS, FULL
-            // SCREEN CARDS, SAME AS OVERWORLD. Its details and card places are set from a game's companion. (COMPANION
-            // VIEW is left for PC fan games, which LAYOUT FOR here doesn't reach.)
-            // AUTO LAYOUT: the kind of device AUTO picks for, while BATTLE or COMPANION OPENS AS follows it.
-            SettingRow(
-                tk("AUTO LAYOUT"), tk(autoDevice().word), enabled = false,
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_LAYOUT),
-                subtitle = "What AUTO picks for, from this screen",
-            ) {}.takeIf {
-                !usesSecondScreen && (
-                    prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO ||
-                        prefs.opensAt(layoutLevel, layoutWhere).second == com.pokedaisy.app.companion.LayoutScopes.Level.AUTO ||
-                        layoutFor == null && (prefs.gameAspectPick == null || prefs.dsLayoutId == com.pokedaisy.app.companion.LayoutScopes.AUTO)
-                    )
-            },
-            prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).let { (v, at) ->
-                val auto = com.pokedaisy.app.companion.Battle.of(autoPicks().battle.id)
-                val shown = com.pokedaisy.app.companion.Battle.of(v, auto)
-                SettingRow(
-                    tk("BATTLE"), com.pokedaisy.app.companion.ui.autoName(com.pokedaisy.app.companion.Battle.entries.firstOrNull { it.id == v }?.label, auto.label),
-                    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BATTLE),
-                    subtitle = if (layoutFor == null && at != com.pokedaisy.app.companion.LayoutScopes.Level.AUTO) "What shows in a battle"
-                    else "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(at, layoutWhere),
-                ) {
-                    val next = com.pokedaisy.app.companion.Battle.entries.let { l -> l[(shown.ordinal + 1) % l.size] }
-                    prefs.setBattleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere, next.id)
-                    revision++
-                }.takeIf { !usesSecondScreen }
-            },
-            SettingRow(
-                "FOLLOW " + com.pokedaisy.app.companion.LayoutScopes.levelName(
-                    com.pokedaisy.app.companion.LayoutScopes.above(layoutLevel, layoutWhere, com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE), layoutWhere,
-                ) + " AGAIN",
-                null, subtitle = "Let go of this level's own BATTLE",
-            ) {
-                prefs.setBattleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere, null)
-                revision++
-            }.takeIf {
-                !usesSecondScreen &&
-                    prefs.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutLevel, layoutWhere).second == layoutLevel
-            },
-            // Where the open companion goes in every view: a side panel by default (the AUTO layout's pick here), set at
-            // LAYOUT FOR's level; AUTO above GLOBAL. With a second screen the companion is on it.
-            prefs.opensAt(layoutLevel, layoutWhere).let { (v, at) ->
-                SettingRow(
-                    tk("COMPANION OPENS AS"),
-                    com.pokedaisy.app.companion.ui.autoName(
-                        com.pokedaisy.app.companion.OpensAs.of(v)?.label, com.pokedaisy.app.companion.OpensAs.fromAuto(autoPicks().opensAs).label,
-                    ),
-                    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.OPENS_AS),
-                    subtitle = "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(at, layoutWhere),
-                ) { opensPicker = true }.takeIf { !usesSecondScreen }
-            },
-            prefs.opensAt(layoutLevel, layoutWhere).second.takeIf { it == layoutLevel }?.let {
-                SettingRow(
-                    "FOLLOW " + com.pokedaisy.app.companion.LayoutScopes.levelName(
-                        com.pokedaisy.app.companion.LayoutScopes.above(layoutLevel, layoutWhere, com.pokedaisy.app.companion.LayoutScopes.Key.OPENS), layoutWhere,
-                    ) + " AGAIN",
-                    null, subtitle = "Let go of this level's own COMPANION OPENS AS",
-                ) {
-                    prefs.setOpensAt(layoutLevel, layoutWhere, null)
-                    revision++
-                }.takeIf { !usesSecondScreen }
-            },
-            SettingRow(tk("PANEL LOOK"), if (prefs.panelGlass) tk("GLASS") else tk("SOLID"), subtitle = "Glass: see-through over the game, which keeps its place") {
-                prefs.panelGlass = !prefs.panelGlass
-                revision++
-            }.takeIf { !usesSecondScreen && (com.pokedaisy.app.companion.OpensAs.of(prefs.opensAt(layoutLevel, layoutWhere).first) ?: com.pokedaisy.app.companion.OpensAs.fromAuto(autoPicks().opensAs)).side },
             // The wings' width against the game's size (BATTLE WINGS, WINGS).
             SettingRow(
                 tk("WING ROOM"), prefs.wingRoom.label, subtitle = "How wide the wings are beside the game",
@@ -1946,6 +1976,23 @@ class SettingsActivity : ComponentActivity() {
                 prefs.showPerformance = !prefs.showPerformance
                 revision++
             },
+            // BY CONSOLE: a page each (the desktop's), ALL GAMES' layout and each console's own with its screen rows.
+            groupTitle(tk("BY CONSOLE")),
+            SettingRow(tk("ALL GAMES"), tk("GLOBAL"), opensPage = true, subtitle = "Battle and companion layout for every game",
+                       labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BY_CONSOLE)) { openConsole(Console.ALL) }
+                .takeIf { !usesSecondScreen },
+            SettingRow(tk("GAME BOY ADVANCE"), null, opensPage = true, subtitle = "Its own layout over ALL GAMES'",
+                       labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BY_CONSOLE)) { openConsole(Console.GBA) }
+                .takeIf { !usesSecondScreen && com.pokedaisy.app.companion.LayoutScopes.profileOf(com.pokedaisy.app.companion.ScreenRows.Kind.GBA) in layoutProfiles },
+            SettingRow(tk("GAME BOY AND COLOR"), null, opensPage = true, subtitle = "Its own layout over ALL GAMES'",
+                       labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BY_CONSOLE)) { openConsole(Console.GB) }
+                .takeIf { !usesSecondScreen && com.pokedaisy.app.companion.LayoutScopes.profileOf(com.pokedaisy.app.companion.ScreenRows.Kind.GB) in layoutProfiles },
+            SettingRow(tk("DS"), null, opensPage = true, subtitle = "Layout, resolution, CPU boost, touch screen",
+                       labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BY_CONSOLE)) { openConsole(Console.NDS) }
+                .takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && (libraryKinds.isEmpty() || com.pokedaisy.app.companion.ScreenRows.Kind.NDS in libraryKinds) },
+            SettingRow(tk("3DS"), null, opensPage = true, subtitle = "Where a 3DS game's two screens go",
+                       labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BY_CONSOLE)) { openConsole(Console.N3DS) }
+                .takeIf { FeatureFlags.n3dsInApk() && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) },
             groupTitle(tk("LIBRARY")),
             // On: a game opens where it was left. Off: at its title screen, from the save.
             SettingRow(tk("RESUME GAMES"), onOff(prefs.autoResume), subtitle = "Open a game right where you left it") {
