@@ -128,7 +128,7 @@ Flipped from the companion, it switches right away. A tap on R3 (`DISPLAY LAYOUT
 
 With `SIDE PANEL, RIGHT` or `SIDE PANEL, LEFT` in use, `PANEL LOOK` picks `SOLID` (the game moves aside) or `GLASS` (the panel is see-through over the game, which keeps its size).
 
-When you've never picked one, `COMPANION OPENS AS` says `AUTO: ...` with the choice the app makes for this screen: `SIDE PANEL, RIGHT`, or `OVERLAY` for a game the companion can't read. Hold a phone or tablet upright and the companion goes under the game, whatever you pick. `LAYOUT FOR` keeps `COMPANION OPENS AS` per console and per game too, the same way as `COMPANION VIEW` (below), and `FOLLOW AUTO AGAIN` gives `GLOBAL`'s choice back to `AUTO`. PC fan games open their panel the same way, from `GLOBAL`'s choice.
+When you've never picked one, `COMPANION OPENS AS` says `AUTO: ...` with the choice the app makes for this screen: `SIDE PANEL, RIGHT`, or `OVERLAY` for a game the companion can't read. Hold a phone or tablet upright and the companion goes under the game, whatever you pick. Each console's page under `BY CONSOLE` keeps its own `COMPANION OPENS AS` (see below), and `FOLLOW AUTO AGAIN` gives `GLOBAL`'s choice back to `AUTO`. PC fan games open their panel the same way, from `GLOBAL`'s choice.
 
 If you used `WINDOW`, `SIDE PANEL`, `GLASS DRAWER` or `STEP BACK` before, the app moved it over once: `COMPANION VIEW` became `GAME ONLY`, and `COMPANION OPENS AS` became `OVERLAY` (from `WINDOW`) or `SIDE PANEL, RIGHT` (the others, with `PANEL LOOK` on `GLASS` for `GLASS DRAWER`). The Windows program has the same rows, plus `SECOND SCREEN` for another display.
 
@@ -136,13 +136,14 @@ Rather not see the small button at the bottom of the screen's right edge? Turn o
 
 ### A view per console or per game
 
-`LAYOUT FOR`, right above `COMPANION VIEW`, says which level the view you pick is kept at:
+Settings has a `BY CONSOLE` group with a page for each kind of game: `ALL GAMES`, `GAME BOY ADVANCE`, `GAME BOY AND COLOR`, `DS` and `3DS` (the Windows program adds `PC FAN GAMES`). Each page holds the companion's layout for those games (`COMPANION OPENS AS`, `OVERWORLD`, `BATTLE` and their details), and the DS and 3DS pages also hold the rows only those games have:
 
-- `GLOBAL`: every game, unless a console or the game has its own.
-- A console's profile (`GBA PROFILE`, `GB/GBC PROFILE`, `NDS PROFILE`): every game of that console, unless the game has its own.
-- `THIS GAME`: only the game you're playing. This one is in the companion's `SETTINGS` while a game runs.
+- `DS`: `DS RESOLUTION`, `DS CPU BOOST`, `DS LAYOUT` (and `ON TV`), `TOUCH GROWS`. On Windows also `DS WING SIDE`, `TOUCH WINDOW` and `GAME TOUCH`.
+- `3DS`: `3DS LAYOUT` (and `ON TV`), `TOUCH GROWS`. On Windows also `3DS RESOLUTION`, from `ORIGINAL` to `10X`.
 
-Tap `LAYOUT FOR` to step to the next level, then pick a view as usual. The most specific level that has a view of its own wins: the game's, then its console's, then `GLOBAL`. Under `COMPANION VIEW` the row says where its view is set, and which level's view is in use when a more specific one has its own. `FOLLOW GLOBAL AGAIN` (or `FOLLOW GBA PROFILE AGAIN` and the like) lets go of the level's own view, so the level above decides again. The companion opens at the level the view in use comes from. `DISPLAY LAYOUT` keeps the view it steps to at that same level.
+What you pick on `ALL GAMES` is for every game. What you pick on a console's page is for that console's games only, and wins over `ALL GAMES`. A game can have its own too: that one is in the companion's `SETTINGS` (`LAYOUT FOR`, `THIS GAME`) while the game runs. The most specific one wins: the game's, then its console's, then `ALL GAMES`.
+
+Under each row, `SET AT` says where the choice in use comes from. `FOLLOW GLOBAL AGAIN` on a console's page lets go of that console's own choice, so `ALL GAMES` decides again. The companion opens at the level the view in use comes from. `DISPLAY LAYOUT` keeps the view it steps to at that same level. A new resolution starts with the next game you open.
 
 ### The overworld
 
@@ -157,7 +158,7 @@ Tap `LAYOUT FOR` to step to the next level, then pick a view as usual. The most 
 
 With `WINGS`, the details share the two wings so that neither side is much fuller than the other: the party counts the most, then the minimap, then the wild ones here. To move a detail, drag it with your finger toward the game, to the other wing. It then stays there (its row says `KEPT`), and the others only move as little as they need to keep the sides even. On the `OVERWORLD DETAILS` page a tap steps a detail from `OFF` to shown, then kept on the other wing, then `OFF` again, so a controller works it too. `BALANCE ALL AUTOMATICALLY`, there while a detail is kept, lets every detail go back to wherever the balance puts it.
 
-A battle shows the way `BATTLE` says (below). `LAYOUT FOR` keeps `OVERWORLD`, its details and where each one is kept per console and per game, the same way as `COMPANION VIEW`. If you used the `WINGS` view before, the app moved it over once: `OVERWORLD` starts on `WINGS`, or `GAME ONLY` if your `HUD` was off; otherwise it follows `AUTO` (see [AUTO layout](#auto-layout)). The Windows program has the same rows.
+A battle shows the way `BATTLE` says (below). `BY CONSOLE` keeps `OVERWORLD`, its details and where each one is kept per console, and a game's companion keeps one per game (see [A view per console or per game](#a-view-per-console-or-per-game)). If you used the `WINGS` view before, the app moved it over once: `OVERWORLD` starts on `WINGS`, or `GAME ONLY` if your `HUD` was off; otherwise it follows `AUTO` (see [AUTO layout](#auto-layout)). The Windows program has the same rows.
 
 ### Battles
 
@@ -173,7 +174,7 @@ A battle shows the way `BATTLE` says (below). `LAYOUT FOR` keeps `OVERWORLD`, it
 
 With `FULL SCREEN CARDS`, a DS game's battle plays in `ONE SCREEN`, whatever `DS LAYOUT` says, and your `DS LAYOUT` comes back when the battle ends. The battle's buttons stay in their strip along the bottom, and the foe's card sits at the strip's left end, so nothing covers the foe; the strip's move cards already say how each move does.
 
-`LAYOUT FOR` keeps `BATTLE`, its details and its card places per console and per game, the same way as `OVERWORLD`. In the game list's Settings, a tap on `BATTLE` steps to the next look. If you used `COMPANION VIEW` before, the app moved it over once: `FULL SCREEN` became `FULL SCREEN CARDS`, `BATTLE WINGS` and `WINGS` became `BATTLE WINGS`, and every other view became `SAME AS OVERWORLD`. The old two card design is gone. The Windows program has the same rows.
+`BATTLE`, its details and its card places are kept per console and per game the same way as `OVERWORLD`. In the game list's Settings, a tap on `BATTLE` steps to the next look. If you used `COMPANION VIEW` before, the app moved it over once: `FULL SCREEN` became `FULL SCREEN CARDS`, `BATTLE WINGS` and `WINGS` became `BATTLE WINGS`, and every other view became `SAME AS OVERWORLD`. The old two card design is gone. The Windows program has the same rows.
 
 ### AUTO layout
 

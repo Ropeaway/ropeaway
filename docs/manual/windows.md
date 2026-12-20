@@ -1770,10 +1770,9 @@ When you've never picked one, `COMPANION OPENS AS` says `AUTO: ...` with the
 choice the app makes for this window: `SIDE PANEL, RIGHT`, `OVERLAY` for a game
 the companion can't read, and the companion under the game when the window is
 taller than it is wide. A window held that way always puts the companion under
-the game, whatever you pick, except `SECOND SCREEN`. `LAYOUT FOR` keeps
-`COMPANION OPENS AS` per console and per game too, the same way as
-`COMPANION VIEW` (below), and `FOLLOW AUTO AGAIN` gives `GLOBAL`'s choice back to
-`AUTO`.
+the game, whatever you pick, except `SECOND SCREEN`. Each page under
+`BY CONSOLE` keeps its own `COMPANION OPENS AS` (see [The views](#the-views)),
+and `FOLLOW AUTO AGAIN` on `ALL GAMES` gives its choice back to `AUTO`.
 
 If you used `WINDOW`, `SIDE PANEL`, `GLASS DRAWER` or `STEP BACK` before, the
 app moved it over once: `COMPANION VIEW` became `GAME ONLY`, and
@@ -1814,8 +1813,8 @@ to keep the sides even. `BALANCE ALL AUTOMATICALLY` lets every detail go back
 to wherever the balance puts it. In the game list's `SETTINGS`, pick a detail
 again to keep it on the other wing, and once more to turn it off.
 
-A battle shows the way `BATTLE` says (below). `LAYOUT FOR` keeps `OVERWORLD`
-and its details per console and per game, the same way as `COMPANION VIEW`
+A battle shows the way `BATTLE` says (below). `OVERWORLD` and its details are
+kept per console (`BY CONSOLE`) and per game, the same way as `COMPANION VIEW`
 (below).
 
 ### Battles
@@ -1866,8 +1865,8 @@ move, each move button carries its `Strong`, `Weak` or `No effect` tag. When the
 side bars are wide enough both cards sit in the bars instead. A DS game's cards
 can't be moved.
 
-`LAYOUT FOR` keeps `BATTLE`, its details and its card places per console and
-per game, the same way as `OVERWORLD`. If you used `COMPANION VIEW` before, the
+`BATTLE`, its details and its card places are kept per console and per game,
+the same way as `OVERWORLD`. If you used `COMPANION VIEW` before, the
 app moved it over once: `FULL SCREEN` became `FULL SCREEN CARDS`,
 `BATTLE WINGS` and `WINGS` became `BATTLE WINGS`, and every other view
 (`GAME ONLY`, `WINDOW`, `SIDE PANEL`, `GLASS DRAWER`, `STEP BACK`) became
@@ -1922,12 +1921,23 @@ yourself. Any other choice you had stays.
 
 ### The views
 
-`LAYOUT FOR`, right above `COMPANION VIEW`, picks the level the view is kept
-at: `GLOBAL` for every game, a console's profile (`GBA PROFILE`,
-`GB/GBC PROFILE`, `NDS PROFILE`, `FAN RPG PROFILE`) for that console's games,
-or `THIS GAME` (in the companion while a game runs) for that game alone. Tap it
-to step to the next level. The game's own view wins, then its console's, then
-`GLOBAL`. The rows under `COMPANION VIEW` say where its view is set and, when a
+Settings' `BY CONSOLE` group has a page for each kind of game: `ALL GAMES`,
+`GAME BOY ADVANCE`, `GAME BOY AND COLOR`, `DS`, `3DS` and `PC FAN GAMES`. A
+page holds the companion's layout for those games (`COMPANION OPENS AS`,
+`OVERWORLD`, `BATTLE` and their details; a PC fan game's `COMPANION VIEW`), and
+the DS and 3DS pages a `SCREENS` group with the rows only they have:
+
+- `DS`: `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `TOUCH GROWS`,
+  `GAME TOUCH` and `DS RESOLUTION` (`ORIGINAL` to `8X`, the same row as the
+  DS menu's).
+- `3DS`: `3DS LAYOUT`, `TOUCH GROWS` and `3DS RESOLUTION` (`ORIGINAL` to
+  `10X`; higher draws the 3D smoother and needs a stronger graphics card).
+
+A new resolution starts with the next game you open. `TOUCH GROWS` is set
+apart for DS and 3DS games. `ALL GAMES` is for every game; a console's page is
+for its games only. A game can have its own as well: `LAYOUT FOR` at
+`THIS GAME`, in the companion while it runs. The game's own view wins, then its
+console's, then `ALL GAMES`. The rows under `COMPANION VIEW` say where its view is set and, when a
 more specific level has its own, which one is in use. `FOLLOW GLOBAL AGAIN`
 (or `FOLLOW GBA PROFILE AGAIN` and the like) lets go of the level's own view.
 The right stick keeps the view it steps to at the level `LAYOUT FOR` shows.

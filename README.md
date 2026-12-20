@@ -1722,6 +1722,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
   whatever the APP THEME, in the theme's colours. With one of Ropeaway's looks `GRID` and `LIST` are drawn in the look
   too: a grid of covers with the collections down the left, or a tight list of games with tags beside a card of the
   game you're on (its save slots and `Play` bar). The Android app draws `Grid` and `List` the same way, remembers the view, and puts its tools behind a `Tools` button. Both apps show game names whole (wrapping rather than cut) and drop a leading "Pokemon" from them. In the looks, `About`, `Achievements`, `Switch game` and the `Continue where you left off?` question are drawn in the look too. Every other menu outside a game is too, wherever it opens from (the game list, a game's menu or `SETTINGS`): `MY LOOK`, the pick-lists, the on-screen keyboard (field and keys in the look, taps and a real keyboard as before), the waits (patching, getting sets, looking for saves) and the button capture. Accented names keep their small letters (`Português`, `Français`).
+- **BY CONSOLE** in `SETTINGS` on both apps: a page for `ALL GAMES`, `GAME BOY ADVANCE`, `GAME BOY AND COLOR`, `DS`
+  and `3DS` (the desktop adds `PC FAN GAMES`), each with that console's companion layout (`COMPANION OPENS AS`,
+  `OVERWORLD`, `BATTLE`), in place of the `LAYOUT FOR` row that stepped through the levels. The DS page holds
+  `DS LAYOUT`, `DS RESOLUTION`, `TOUCH GROWS` and the rest only DS games have, the 3DS page `3DS LAYOUT` and
+  `TOUCH GROWS`. The desktop's DS page gets `DS RESOLUTION` (before, only in a running DS game's menu) and its 3DS
+  page a new `3DS RESOLUTION` (`ORIGINAL` to `10X`, before only `POCKET_N3DS_RESOLUTION`); `TOUCH GROWS` is set
+  apart for DS and 3DS games there.
 - **SHELF LOOK** on both apps (`SETTINGS` > `SCREEN` on the desktop, `SETTINGS` on Android): `COVERS` keeps `HOME`'s
   shelves of box art, `CARTRIDGES` stands each game on a plank as its console's cartridge (a tall cart for GB / GBC, a
   wide one for GBA, a small card for DS and 3DS, a disc for PC fan games) with its box art as the label. The rows are
