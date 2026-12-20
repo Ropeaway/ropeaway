@@ -74,6 +74,10 @@ int slots_used(const struct save_slots *s, const struct slot_live *live);
 bool slots_switch(struct save_slots *s, const struct slot_live *live, int to, long long now, char *err, size_t n);
 /* Sets a kept slot (not the one in play) aside: its folder becomes erased-<NOW>-slot<N> beside the others (kept). */
 bool slots_erase(struct save_slots *s, int slot, long long now);
+/* Swaps slots A and B: their saves, names and summaries trade places (the one in play stays the one in play, now
+ * under the other number when it was one of them). Only folders are renamed, so no save is copied or at risk; on any
+ * failure they are put back as they were and false is returned. */
+bool slots_swap(struct save_slots *s, int a, int b);
 /* The kept copy of LIVE's file I in SLOT (to read its summary), or false when it has none. */
 bool slots_kept_file(const struct save_slots *s, const struct slot_live *live, int slot, int i, char *out, size_t n);
 /* The row's value ("3 BADGES, 6 POKEMON, 12:04") and the line under the list ("HALL OF FAME. ROUTE 110. NEXT:

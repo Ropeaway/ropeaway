@@ -13,7 +13,7 @@
 #define HOME_SHELVES 28
 #define HOME_SHELF_MAX 400
 #define HOME_TAGS 6
-#define HOME_BAR_BUTTONS 4 // Play slot N, Edit save, Box art, Back up
+#define HOME_BAR_BUTTONS 4 // Play, Edit save, Box art, Back up
 #define HOME_HITS 600
 #define HOME_SECTIONS 24
 #define HOME_ITEMS 1200 // GRID / LIST: games plus group headers

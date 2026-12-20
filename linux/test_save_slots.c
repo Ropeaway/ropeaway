@@ -131,6 +131,21 @@ int main(void) {
   snprintf(aside, sizeof aside, "%s/erased-4000-slot1/f0", again.dir);
   assert(!strcmp(get(aside), "slot one save"));
 
+  // REARRANGE: the slot in play trades places with an empty one; the save in play is untouched.
+  snprintf(again.name[1], sizeof again.name[1], "MAIN RUN");
+  assert(slots_swap(&again, 1, 0) && again.active == 0 && !strcmp(again.name[0], "MAIN RUN") && !again.name[1][0]);
+  assert(!strcmp(get(sav), "slot two save"));
+  struct save_slots reread;
+  slots_load(&reread, root, "Emerald.gba");
+  assert(reread.active == 0 && !strcmp(reread.name[0], "MAIN RUN"));
+  // A new game in slot 3 puts the save away in slot 1; then the two trade places.
+  assert(slots_switch(&again, &live, 2, 5000, err, sizeof err));
+  assert(again.stored[0] && !pocket_exists(sav));
+  assert(slots_swap(&again, 0, 2) && again.active == 0 && again.stored[2] && !again.stored[0]);
+  assert(!strcmp(again.name[2], "MAIN RUN"));
+  assert(slots_kept_file(&again, &live, 2, 0, kept, sizeof kept) && !strcmp(get(kept), "slot two save"));
+  assert(!slots_swap(&again, 0, 3) && slots_swap(&again, 1, 1));
+
   // The summary's words.
   char value[120], line[200];
   struct slot_summary m = again.sum[0];

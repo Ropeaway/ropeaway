@@ -33,7 +33,7 @@ With one of Ropeaway's own looks (`STICKER`, `HANDHELD` or `NIGHT TRAIL`, in [Th
 
 | Button | What it does |
 | --- | --- |
-| `Play slot 1` | Starts the game on the slot that's picked. Tap another slot card to put that one in play. |
+| `Play` | Starts the game on the slot that's picked. Tap a slot card to play it, upload a save file into it or move it to another slot. |
 | `Edit save` | Opens the save editor. |
 | `Box art` | Finds another cover for the game. |
 | `Back up` | Copies the save into its backups now. |
@@ -46,7 +46,7 @@ Below the card are shelves of covers: `Keep playing` (played this week), `Favori
 
 `Grid` shows every game as a cover with its name, its console and its first tag. The quick views (`All`, `Favorites`, `Recent`, each console, `Hacks`) run down the left, or along the top on a phone. Tap a cover to pick it, tap it again to play, and hold it for the game's menu.
 
-`List` puts one game a row, with a small cover, its tags and its console. On a wider screen the game you picked fills a card beside the list, with its save slots and the same `Play slot 1`, `Edit save`, `Box art` and `Back up` buttons as `HOME`. The buttons stay along the card's foot; on a short screen the words and slots above them scroll. With the games grouped, the name of the group you're in stays above the list, and the game you picked always scrolls fully into sight. On a phone held upright, tap a game to pick it and tap it again to play.
+`List` puts one game a row, with a small cover, its tags and its console. On a wider screen the game you picked fills a card beside the list, with its save slots and the same `Play`, `Edit save`, `Box art` and `Back up` buttons as `HOME`. The buttons stay along the card's foot; on a short screen the words and slots above them scroll. With the games grouped, the name of the group you're in stays above the list, and the game you picked always scrolls fully into sight. On a phone held upright, tap a game to pick it and tap it again to play.
 
 ### Sort and group
 

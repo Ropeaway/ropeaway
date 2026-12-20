@@ -460,9 +460,7 @@ static float slot_cards(struct ukit *u, const struct uk_look *l, float em, float
 static float play_bar(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w,
                       struct home_model *m) {
   SDL_Renderer *r = uk_renderer(u);
-  char play[32];
-  snprintf(play, sizeof play, "Play slot %d", m->activeSlot + 1);
-  const char *label[HOME_BAR_BUTTONS] = {play, "Edit save", "Box art", "Back up"};
+  const char *label[HOME_BAR_BUTTONS] = {"Play", "Edit save", "Box art", "Back up"};
   float h = 1.9f * em, gap = 0.45f * em, cx = x;
   for (int i = 0; i < HOME_BAR_BUTTONS; i++) {
     float bw = uk_button(u, l, em, 0, 0, h, label[i], 0, 0, false, false);
