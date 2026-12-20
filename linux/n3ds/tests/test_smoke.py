@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # GPL-3.0. Boots the bare test program (smoke_elf.py) in the desktop host's 3DS loop with no window and checks that
 # frames came and the screenshot holds both screens; then 3DS LAYOUT, a state saved and loaded, fast-forward and the
-# controller stylus, by the host's hotkey actions. Usage: test_smoke.py <pokedaisy exe> [opengl]
+# controller stylus, by the host's hotkey actions, and RESUME GAMES' place. Usage: test_smoke.py <pokedaisy exe> [opengl]
 import os
 import struct
 import subprocess
@@ -52,4 +52,32 @@ with tempfile.TemporaryDirectory() as tmp:
     with open(os.path.join(data, "n3ds-settings.ini")) as f:
         assert "layout=3" in f.read(), "the stepped layout wasn't kept"
     assert png_size(window) == (1280, 720), png_size(window)
+
+    # RESUME GAMES: INSTANT keeps the place as the game closes and loads it before the next start's first frames; ASK
+    # asks, A (mask 1) at 10 CONTINUEs, B (mask 2) starts from the save, and a run closed while it asks keeps the old one.
+    def resume_run(mode, frames=60, **more):
+        run = subprocess.run([exe, "--data", data, "--frames", str(frames), rom],
+                             env=dict(env, POCKET_N3DS_RESUME=str(mode), POCKET_N3DS_ACTIONS="", **more),
+                             capture_output=True, text=True, timeout=300)
+        sys.stderr.write(run.stderr[-2000:])
+        assert run.returncode == 0, f"exit {run.returncode}"
+        return run.stderr
+    place = os.path.join(data, "states", "smoke.3ds.resume.ss")
+    out = resume_run(2)
+    assert "3DS resume: kept" in out and os.path.getsize(place) > 0, "no place kept"
+    out = resume_run(2)
+    assert "3DS resume: loaded" in out and "RESUMED WHERE YOU LEFT OFF" in out, "INSTANT didn't resume"
+    out = resume_run(1, POCKET_N3DS_KEYS="10:1:2")
+    assert "3DS resume: asking" in out and "3DS resume: loaded" in out, "ASK's CONTINUE didn't resume"
+    out = resume_run(1, POCKET_N3DS_KEYS="10:2:2")
+    assert "starting from the save" in out and "3DS resume: loaded" not in out, "ASK's START FROM SAVE resumed"
+    kept = os.path.getmtime(place)
+    out = resume_run(1, 30, POCKET_N3DS_WINDOW_SHOT=os.path.join(tmp, "ask.png"))
+    assert "3DS resume: asking" in out and "3DS resume: kept" not in out and os.path.getmtime(place) == kept, \
+        "a run closed while asking replaced the place"
+    if os.environ.get("N3DS_SHOTS"):
+        import shutil
+        shutil.copy(os.path.join(tmp, "ask.png"), os.environ["N3DS_SHOTS"])
+    out = resume_run(0)
+    assert not os.path.exists(place) and "3DS resume" not in out, "RESUME GAMES OFF kept a place"
     print(f"n3ds smoke ({renderer}): ok")

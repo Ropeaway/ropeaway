@@ -1138,7 +1138,8 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             int ry = y;
             setting(ui, c, ix, &y, iw, SETTING_RESUME, "RESUME GAMES",
                     !st->resumeGames ? "OFF" : st->resumeInstant ? "INSTANT" : "ASK");
-            if (host->newTags & (1u << PD_NEW_SWITCH_GAME)) ui_new_badge(c, ix, ry, "RESUME GAMES");
+            if ((host->newTags & (1u << PD_NEW_SWITCH_GAME)) || (host->newWide >> (PD_NEW_RESUME_3DS - PD_NEW_FIRST_WIDE) & 1))
+                ui_new_badge(c, ix, ry, "RESUME GAMES");
         }
         if (host->hasRecap) {
             int ry = y;
