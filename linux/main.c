@@ -17367,6 +17367,46 @@ static void library_search_words(struct library *l) {
     l->grid.emptyText = l->searchEmpty;
   }
 }
+/* What library_show works out about a game by opening it (its base game, its version and build, a PC game's title
+ * picture), kept per path until library_load looks at the folders again, so LB / RB, a sort and a filter don't open
+ * every game each time. */
+struct library_memo {
+  char *path;
+  char base[128];
+  int baseSystem;
+  char pcArt[1024];
+  char version[48];
+  const struct game_build *build;
+};
+static struct library_memo *libraryMemo;
+static int libraryMemoCount, libraryMemoCap;
+static void library_memo_clear(void) {
+  for (int i = 0; i < libraryMemoCount; i++)
+    free(libraryMemo[i].path);
+  libraryMemoCount = 0;
+}
+static struct library_memo *library_memo_find(const char *path) {
+  for (int i = 0; i < libraryMemoCount; i++)
+    if (!strcmp(libraryMemo[i].path, path))
+      return &libraryMemo[i];
+  return NULL;
+}
+static struct library_memo *library_memo_add(const char *path) {
+  if (libraryMemoCount == libraryMemoCap) {
+    int cap = libraryMemoCap ? libraryMemoCap * 2 : 128;
+    struct library_memo *m = realloc(libraryMemo, (size_t)cap * sizeof *m);
+    if (!m)
+      return NULL;
+    libraryMemo = m, libraryMemoCap = cap;
+  }
+  struct library_memo *m = &libraryMemo[libraryMemoCount];
+  memset(m, 0, sizeof *m);
+  m->path = strdup(path);
+  if (!m->path)
+    return NULL;
+  libraryMemoCount++;
+  return m;
+}
 /* The list read again from the folders (and SORT applied), then shown. */
 static void library_load(struct library *l) {
 #ifdef POCKET_DS
@@ -17374,6 +17414,7 @@ static void library_load(struct library *l) {
 #else
   const bool listNds = false;
 #endif
+  library_memo_clear();
   rom_list_free(&l->all);
   rom_list_load(&l->all, root, listNds);
   {
@@ -17438,40 +17479,57 @@ static void library_show(struct library *l) {
     }
     l->art[i].hack = !pc && !game_is_original(label);
     l->art[i].pcArt[0] = 0;
-    if (pc) {
-      // A PC fan game: no cart to name a base game; its own title picture is the art's last resort.
-      struct pc_game_info info;
-      l->art[i].base[0] = 0;
-      if (pc_game_info(l->games.paths[i], &info))
-        snprintf(l->versions[i], sizeof l->versions[i], "%s", info.version);
-      // Else a version in its folder's name or its own title ("Reborn 19.5"), read as a ROM's file name is.
-      // (A folder has no file type for it to drop, so one is added: "19.5" stays whole.)
-      char named[300];
-      snprintf(named, sizeof named, "%.200s.dir", label);
-      if (!l->versions[i][0])
-        game_version(named, l->versions[i], sizeof l->versions[i]);
-      snprintf(named, sizeof named, "%.200s.dir", info.title);
-      if (!l->versions[i][0] && info.title[0])
-        game_version(named, l->versions[i], sizeof l->versions[i]);
-      // Its build (gamedata/info/builds.toml, by the size of its scripts) says for sure; else its version.txt.
-      char fp[48];
-      const struct game_build *b = game_build_pc_fingerprint(l->games.paths[i], fp, sizeof fp) ? game_build_find(fp)
-                                                                                                : NULL;
-      if (b)
-        l->builds[i] = b, snprintf(l->versions[i], sizeof l->versions[i], "%s", b->version);
-      else if (!l->versions[i][0])
-        game_build_pc_file_version(l->games.paths[i], l->versions[i], sizeof l->versions[i]);
-      static const char *const titles[] = {"Graphics/Titles/title.png", "Graphics/Titles/start.png",
-                                           "Graphics/Titles/splash.png"};
-      for (size_t t = 0; t < sizeof titles / sizeof titles[0] && !l->art[i].pcArt[0]; t++) {
-        char p[1400];
-        snprintf(p, sizeof p, "%s/%s", l->games.paths[i], titles[t]);
-        if (strlen(p) < sizeof l->art[i].pcArt && pocket_exists(p))
-          memcpy(l->art[i].pcArt, p, strlen(p) + 1);
-      }
+    struct library_memo *memo = library_memo_find(l->games.paths[i]);
+    if (memo) {
+      memcpy(l->art[i].base, memo->base, sizeof memo->base);
+      l->art[i].baseSystem = memo->baseSystem;
+      memcpy(l->art[i].pcArt, memo->pcArt, sizeof memo->pcArt);
+      memcpy(l->versions[i], memo->version, sizeof memo->version);
+      l->builds[i] = memo->build;
     } else {
-      boxart_base_of_rom(l->games.paths[i], l->art[i].base, sizeof l->art[i].base, &l->art[i].baseSystem);
-      game_version(label, l->versions[i], sizeof l->versions[i]);
+      if (pc) {
+        // A PC fan game: no cart to name a base game; its own title picture is the art's last resort.
+        struct pc_game_info info;
+        l->art[i].base[0] = 0;
+        if (pc_game_info(l->games.paths[i], &info))
+          snprintf(l->versions[i], sizeof l->versions[i], "%s", info.version);
+        // Else a version in its folder's name or its own title ("Reborn 19.5"), read as a ROM's file name is.
+        // (A folder has no file type for it to drop, so one is added: "19.5" stays whole.)
+        char named[300];
+        snprintf(named, sizeof named, "%.200s.dir", label);
+        if (!l->versions[i][0])
+          game_version(named, l->versions[i], sizeof l->versions[i]);
+        snprintf(named, sizeof named, "%.200s.dir", info.title);
+        if (!l->versions[i][0] && info.title[0])
+          game_version(named, l->versions[i], sizeof l->versions[i]);
+        // Its build (gamedata/info/builds.toml, by the size of its scripts) says for sure; else its version.txt.
+        char fp[48];
+        const struct game_build *b = game_build_pc_fingerprint(l->games.paths[i], fp, sizeof fp) ? game_build_find(fp)
+                                                                                                  : NULL;
+        if (b)
+          l->builds[i] = b, snprintf(l->versions[i], sizeof l->versions[i], "%s", b->version);
+        else if (!l->versions[i][0])
+          game_build_pc_file_version(l->games.paths[i], l->versions[i], sizeof l->versions[i]);
+        static const char *const titles[] = {"Graphics/Titles/title.png", "Graphics/Titles/start.png",
+                                             "Graphics/Titles/splash.png"};
+        for (size_t t = 0; t < sizeof titles / sizeof titles[0] && !l->art[i].pcArt[0]; t++) {
+          char p[1400];
+          snprintf(p, sizeof p, "%s/%s", l->games.paths[i], titles[t]);
+          if (strlen(p) < sizeof l->art[i].pcArt && pocket_exists(p))
+            memcpy(l->art[i].pcArt, p, strlen(p) + 1);
+        }
+      } else {
+        boxart_base_of_rom(l->games.paths[i], l->art[i].base, sizeof l->art[i].base, &l->art[i].baseSystem);
+        game_version(label, l->versions[i], sizeof l->versions[i]);
+      }
+      memo = library_memo_add(l->games.paths[i]);
+      if (memo) {
+        memcpy(memo->base, l->art[i].base, sizeof memo->base);
+        memo->baseSystem = l->art[i].baseSystem;
+        memcpy(memo->pcArt, l->art[i].pcArt, sizeof memo->pcArt);
+        memcpy(memo->version, l->versions[i], sizeof memo->version);
+        memo->build = l->builds[i];
+      }
     }
     l->items[i] = (struct game_grid_item){l->games.names[i], l->versions[i], l->art[i].system, l->art[i].hack,
                                           boxart_is_base(l->stems[i]), GAME_SUPPORT_UNKNOWN, NULL, 0};
@@ -17496,7 +17554,7 @@ static void library_show(struct library *l) {
   l->grid.bar = LIBRARY_BAR;
   l->grid.barCount = 6;
   l->grid.hint = l->tabCount > 1 ? (buttonLayout == PD_LAYOUT_XBOX
-                                         ? "A PLAY   X OPTIONS   Y SETTINGS   START SEARCH   SELECT VIEW   LB/RB COLLECTION   B QUIT"
+                                         ? "A PLAY   X OPTIONS   Y SETTINGS   START SEARCH   SELECT/LT/RT VIEW   LB/RB COLLECTION   B QUIT"
                                          : "A PLAY   X OPTIONS   Y SETTINGS   START SEARCH   SELECT VIEW   L/R COLLECTION   B QUIT")
                                   : "A PLAY   X OPTIONS   Y SETTINGS   START SEARCH   SELECT VIEW   B QUIT";
   l->grid.emptyPath = ROMS_PATH;
@@ -24365,14 +24423,17 @@ static void library_screen(void) {
       bar = GRID_BAR_SETTINGS;
     if (down(START))
       bar = GRID_BAR_SEARCH;
-    if (down(SELECT)) {
+    if (down(SELECT) || down(L2) || down(R2)) {
       // LIBRARY VIEW: SHELF, GRID, LIST round (from the theme's own: the one after the layout it shows), saved at once.
-      // SHELF then GRID, GRID then LIST, LIST then SHELF
+      // SHELF then GRID, GRID then LIST, LIST then SHELF; LT goes the other way round, RT and SELECT forward.
       int shown = homeOn ? (home.m.view == HOME_VIEW_GRID   ? APP_LAYOUT_GRID
                             : home.m.view == HOME_VIEW_LIST ? APP_LAYOUT_LIST
                                                             : APP_LAYOUT_SHELF)
                          : game_grid_layout(grid);
-      library_view_set(grid, shown == APP_LAYOUT_SHELF ? 2 : shown == APP_LAYOUT_GRID ? 3 : 1);
+      if (down(L2) && !down(SELECT) && !down(R2))
+        library_view_set(grid, shown == APP_LAYOUT_SHELF ? 3 : shown == APP_LAYOUT_GRID ? 1 : 2);
+      else
+        library_view_set(grid, shown == APP_LAYOUT_SHELF ? 2 : shown == APP_LAYOUT_GRID ? 3 : 1);
     }
     // COLLECTIONS: LB / RB step through the tabs (round), a tap picks one.
     int tab = -1;

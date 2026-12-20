@@ -1011,8 +1011,8 @@ class LibraryActivity : ComponentActivity() {
         )
     }
 
-    /** HOME in a Ropeaway look, with a controller: X the game's menu, Y Settings, START search, SELECT the next view
-     * (Shelves, Grid, List), L / R the collection. The D-pad and A move and press as Compose's focus does. True =
+    /** HOME in a Ropeaway look, with a controller: X the game's menu, Y Settings, START search, SELECT or RT the next view
+     * (Shelves, Grid, List), LT the one before, L / R the collection. The D-pad and A move and press as Compose's focus does. True =
      * handled (its key up too, so Android's own fallback for the button never follows). */
     private fun ropeHomeKey(event: KeyEvent): Boolean {
         val code = event.keyCode
@@ -1022,11 +1022,9 @@ class LibraryActivity : ComponentActivity() {
             KeyEvent.KEYCODE_BUTTON_X -> ropeCurrent?.let { ropeMenuFor = it }
             KeyEvent.KEYCODE_BUTTON_Y -> openSettings()
             KeyEvent.KEYCODE_BUTTON_START -> searching = true
-            KeyEvent.KEYCODE_BUTTON_SELECT -> {
-                val v = (ropeView + 1) % 3
-                if (v != 0) prefs.homeListView = v
-                ropeView = v
-            }
+            KeyEvent.KEYCODE_BUTTON_SELECT -> ropeStepView(1)
+            KeyEvent.KEYCODE_BUTTON_L2 -> ropeStepView(-1)
+            KeyEvent.KEYCODE_BUTTON_R2 -> ropeStepView(1)
             KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1 -> {
                 val views = ropeViews
                 if (views.size > 1) {
@@ -1037,6 +1035,31 @@ class LibraryActivity : ComponentActivity() {
             }
         }
         return true
+    }
+
+    private var ropeViewStepAt = 0L
+    private var ropeTriggerDown = false
+
+    /** HOME's view one step on (Shelves, Grid, List round; [dir] -1 goes back), saved. A pad that sends a trigger as a
+     * key and as an axis steps once, not twice. */
+    private fun ropeStepView(dir: Int) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - ropeViewStepAt < 200) return
+        ropeViewStepAt = now
+        val v = (ropeView + dir + 3) % 3
+        if (v != 0) prefs.homeListView = v
+        ropeView = v
+    }
+
+    /** LT / RT as axes (Retroid's and many pads' triggers send no keys): HOME's view back / on, once a pull. */
+    private fun ropeTriggerAxes(event: MotionEvent): Boolean {
+        val l = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE))
+        val r = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS), event.getAxisValue(MotionEvent.AXIS_THROTTLE))
+        val pulled = l > 0.7f || r > 0.7f
+        val fresh = pulled && !ropeTriggerDown
+        ropeTriggerDown = pulled
+        if (fresh) ropeStepView(if (r > l) 1 else -1)
+        return false // the event goes on: nothing else here takes the triggers
     }
 
     /** SORT AND GROUP's choice a view (Shelves, Grid, List), read from [Prefs.homeArrange] once. */
@@ -3179,6 +3202,9 @@ class LibraryActivity : ComponentActivity() {
                 maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS), event.getAxisValue(MotionEvent.AXIS_THROTTLE)),
             )
         ) return true
+        if (capture == null && event.isFromSource(InputDevice.SOURCE_JOYSTICK) && event.action == MotionEvent.ACTION_MOVE &&
+            !launcherOn && setup == null && !splashOn && !libraryDialogOpen && !ropeSheetOpen && ropeLook() != null
+        ) ropeTriggerAxes(event)
         return super.dispatchGenericMotionEvent(event)
     }
 
@@ -4016,10 +4042,10 @@ class LibraryActivity : ComponentActivity() {
         private val GRID_TILE_MIN = 150.dp
         /** Keys the launcher's menu swallows (the launcher's own), so they don't act behind it. */
         /** HOME's controls with a controller ([ropeHomeKey]), along its foot as on the desktop. */
-        private const val ROPE_HOME_HINT = "A Play · X Options · Y Settings · Start Search · Select View · L / R Category · B Back"
+        private const val ROPE_HOME_HINT = "A Play · X Options · Y Settings · Start Search · LT / RT / Select View · L / R Category · B Back"
         private val ROPE_HOME_KEYS = setOf(
             KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
-            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1,
+            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2,
         )
         private val LAUNCHER_KEYS = setOf(
             KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1,
