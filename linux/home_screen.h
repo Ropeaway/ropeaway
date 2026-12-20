@@ -94,6 +94,7 @@ struct home_model {
   float scroll;        // the shelves' scroll (em), eased toward the focused shelf by home_draw
   float shelfScroll[HOME_SHELVES]; // each shelf's sideways scroll (em)
   int view;            // the view switch's pick (HOME_VIEW_*): what home_draw draws
+  bool carts;          // SHELF LOOK: CARTRIDGES, the shelves' games as their console's cart standing on a plank
   // GRID and LIST: every game in the list's order (games[0..gameCount)), the one in focus, and the rows scrolled past.
   int pick;
   int first;           // the first row drawn (a row of covers in GRID, a game in LIST)

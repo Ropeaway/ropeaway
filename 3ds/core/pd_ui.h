@@ -289,6 +289,7 @@ struct pd_settings {
     int artStyle;      // ... and ART STYLE (the game list's tiles): 0 TALL (SteamGridDB's 2:3), 1 BOX
     int appTheme;      // APP THEME (desktop): the app's own look outside a game, linux/app_theme.h's APP_THEME_*
     int libraryView;   // ... and LIBRARY VIEW: 0 the APP THEME's own layout, 1 SHELF, 2 GRID, 3 LIST (SELECT cycles)
+    int shelfLook;     // ... and SHELF LOOK: how HOME's shelves show a game, 0 COVERS (box art), 1 CARTRIDGES
     int librarySort;   // ... and the game list's SORT (library_view.h's LIBRARY_SORT_*: A-Z, Z-A, ADDED, PLAYED, CONSOLE)
     bool savesBeside;  // hosts with hasSavesBeside: SAVES BESIDE GAMES (on), an added folder's game saves next to it
     int fullscreen;    // hosts with hasFullscreen: FULLSCREEN, 1 / 0, -1 = not chosen yet (the host picks by screen size)
