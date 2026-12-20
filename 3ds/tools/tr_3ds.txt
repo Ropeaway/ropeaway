@@ -584,3 +584,7 @@
 "TALL WINDOW" to Tr(fr = "FENÊTRE HAUTE", de = "HOHES FENSTER", it = "FINESTRA ALTA", es = "VENTANA ALTA", br = "JANELA ALTA", pt = "JANELA ALTA"),
 "TWO SCREENS" to Tr(fr = "DEUX ÉCRANS", de = "ZWEI BILDSCHIRME", it = "DUE SCHERMI", es = "DOS PANTALLAS", br = "DUAS TELAS", pt = "DOIS ECRÃS"),
 "TV" to Tr(fr = "TÉLÉ", de = "FERNSEHER", it = "TV", es = "TELE", br = "TV", pt = "TV"),
+"USE ANOTHER {0}?" to Tr(ja = "{0}を もうひとつ つかう？", fr = "UTILISER UN AUTRE {0} ?", de = "NOCH EIN {0} BENUTZEN?", it = "USARE UN ALTRO {0}?", es = "¿USAR OTRO {0}?", br = "USAR OUTRO {0}?", pt = "USAR OUTRO {0}?", ko = "{0}을(를) 하나 더 쓸까요?"),
+"THE LAST ONE WORE OFF. YOU HAVE {0} LEFT." to Tr(ja = "こうかが きれた。のこり {0}こ。", fr = "L'EFFET S'EST DISSIPÉ. IL VOUS EN RESTE {0}.", de = "DIE WIRKUNG IST VORBEI. NOCH {0} ÜBRIG.", it = "L'EFFETTO È SVANITO. NE HAI ANCORA {0}.", es = "EL EFECTO SE ACABÓ. TE QUEDAN {0}.", br = "O EFEITO ACABOU. RESTAM {0}.", pt = "O EFEITO ACABOU. RESTAM {0}.", ko = "효과가 끝났다. {0}개 남았다."),
+"USE ONE" to Tr(ja = "つかう", fr = "EN UTILISER UN", de = "EINS BENUTZEN", it = "USANE UNO", es = "USAR UNO", br = "USAR UM", pt = "USAR UM", ko = "하나 쓰기"),
+"B NOT NOW" to Tr(ja = "B あとで", fr = "B PLUS TARD", de = "B SPÄTER", it = "B NON ORA", es = "B AHORA NO", br = "B AGORA NÃO", pt = "B AGORA NÃO", ko = "B 나중에"),

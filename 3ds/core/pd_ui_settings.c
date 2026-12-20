@@ -1554,17 +1554,21 @@ static void hud_page(struct pd_ui* ui, struct pd_canvas* c) {
     const char* values[N] = { NULL, pd_hud_layout_name(s->hudLayout), pd_hud_look_name(s->hudLook),
                               pd_hud_size_name(s->hudSize) };
     bool on[N] = { s->hud, true, true, true }, muted[N] = { false, !s->hud, !s->hud, !s->hud };
-    int n = 4 + np, hunt = -1;
+    int n = 4 + np, hunt = -1, repel = -1;
     for (int i = 0; i < np; i++) {
         labels[4 + i] = pd_hud_part_name(parts[i]);
         on[4 + i] = !((s->hudHidden >> parts[i]) & 1);
         muted[4 + i] = !s->hud;
         if (parts[i] == PD_HUD_HUNT) hunt = 4 + i;
+        if (parts[i] == PD_HUD_REPEL) repel = 4 + i;
     }
     int row[2];
     toggle_page(ui, c, "HUD", labels, on, muted, n, "Shown over the overworld, off in menus and battles.", values, row);
     if (hunt >= 0 && (ui->newTags & (1u << PD_NEW_SHINY_HUNT)))
         ui_new_badge(c, row[0], row[1] + hunt * ROW_H, labels[hunt]);
+    // REPEL STEPS now asks to use another when it runs out (linux/repel_ask.h).
+    if (repel >= 0 && (ui->newWide >> (PD_NEW_REPEL_ASK - PD_NEW_FIRST_WIDE) & 1))
+        ui_new_badge(c, row[0], row[1] + repel * ROW_H, labels[repel]);
 }
 
 // MoreScreen: every tab this game has off the bar as an app tile, a line, and the way to SETTINGS' page for it.

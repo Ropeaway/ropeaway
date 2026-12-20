@@ -164,3 +164,46 @@ private fun AutosaveTable(model: AutosaveCardModel, small: GbaTextMetrics, u: an
         }
     }
 }
+
+/**
+ * REPEL STEPS' question ([com.pokedaisy.app.companion.RepelAsk]), the desktop's card in the same glass: USE ANOTHER
+ * [name]?, how many are left ([left]), and NOT NOW (0) / USE ONE (1, [selected] lit). A tap answers ([onPick]); the
+ * controller's directions, A and B are the activity's.
+ */
+@Composable
+fun RepelAskCard(name: String, left: Int, selected: Int, onPick: (Int) -> Unit) {
+    val m = rememberGbaTextMetrics()
+    val small = rememberGbaTextMetrics(1f)
+    val u = m.u
+    val none = remember { MutableInteractionSource() }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+            .clickable(interactionSource = none, indication = null) {},
+        contentAlignment = Alignment.Center,
+    ) {
+        val shape = RoundedCornerShape(u * 4)
+        Column(
+            Modifier.widthIn(max = 420.dp).fillMaxWidth(0.9f).clip(shape).background(GLASS_FILL)
+                .border(1.dp, GLASS_EDGE, shape).padding(u * 8),
+            verticalArrangement = Arrangement.spacedBy(u * 3),
+        ) {
+            GbaText(tr("USE ANOTHER {0}?", name), FOCUS, INK_SHADOW, m, maxLines = 2)
+            GbaText(tr("THE LAST ONE WORE OFF. YOU HAVE {0} LEFT.", left), MUTED, INK_SHADOW, small, maxLines = 2)
+            Row(Modifier.fillMaxWidth().padding(top = u * 4), horizontalArrangement = Arrangement.spacedBy(u * 8)) {
+                listOf(tr("NOT NOW"), tr("USE ONE")).forEachIndexed { i, label ->
+                    val on = selected == i
+                    val bshape = RoundedCornerShape(u * 3)
+                    Box(
+                        Modifier.weight(1f).clip(bshape).background(if (on) FOCUS else BUTTON)
+                            .border(1.dp, if (on) FOCUS else GLASS_EDGE, bshape)
+                            .soundClickable { onPick(i) }.padding(vertical = u * 6, horizontal = u * 4),
+                        contentAlignment = Alignment.Center,
+                    ) { GbaText(label, INK, INK_SHADOW, m) }
+                }
+            }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                GbaText(tr("A CHOOSE") + " | " + tr("B NOT NOW"), MUTED, INK_SHADOW, small)
+            }
+        }
+    }
+}

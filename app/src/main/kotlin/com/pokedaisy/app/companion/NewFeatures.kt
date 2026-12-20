@@ -31,6 +31,9 @@ object NewFeatures {
     /** SETTINGS > HUD > REPEL STEPS: a REPEL's steps left, counting down beside the balls. */
     const val HUD_REPEL = "hud_repel"
 
+    /** SETTINGS > HUD > REPEL STEPS: "use another?" when the count runs out (companion.RepelAsk). */
+    const val REPEL_ASK = "repel_ask"
+
     /** SETTINGS > SINGLE SCREEN: a two-screen device played on one, the companion over the game. */
     const val SINGLE_SCREEN = "single_screen"
 
@@ -368,7 +371,7 @@ object NewFeatures {
     const val PLAY_ORDERS = "playorders"
 
     val ALL = listOf(
-        HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
+        HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, REPEL_ASK, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
         FOLLOWER, COMPANION_HOTKEY, NUZLOCKE, GBA_BUTTONS, DS_RESOLUTION, TIPS, ROMS_FOLDERS, SAVE_BACKUPS, DISCORD, BOXES_TAB,
         GAME_VOLUME, ROM_PATCH, TRADE_EVOLUTIONS, DS_LAYOUT, DS_CPU_BOOST, LINK_PLAY, BATTLE_FOCUS, THEMES, SAVE_TRADE, FOLD_LAYOUT, TOUCH_STYLES, TOUCH_SKINS,

@@ -564,6 +564,11 @@ class PokeDaisyActivity : Activity() {
     /** The question up ([com.pokedaisy.app.companion.ui.AutosaveCard]): the game waits for the answer. */
     private val autosaveCard = androidx.compose.runtime.mutableStateOf<com.pokedaisy.app.companion.ui.AutosaveCardModel?>(null)
     private val autosaveSel = androidx.compose.runtime.mutableIntStateOf(0)
+    /** REPEL STEPS' question ([com.pokedaisy.app.companion.RepelAsk]): its card up (the item offered), USE ONE lit (1) or NOT NOW (0). */
+    private val repelAsk = com.pokedaisy.app.companion.RepelAsk()
+    private val repelCard = androidx.compose.runtime.mutableIntStateOf(0)
+    private val repelSel = androidx.compose.runtime.mutableIntStateOf(1)
+    private var repelHat = 0
     /** RESTORE AUTOSAVE was picked: the next [startGame] boots from the autosave; [autosaveRestoring]: it's loading. */
     private var autosaveRestore = false
     @Volatile private var autosaveRestoring = false
@@ -810,6 +815,67 @@ class PokeDaisyActivity : Activity() {
         val pressed = bits and autosaveHat.inv()
         autosaveHat = bits
         menuKeyFor(pressed)?.let(::autosaveKey)
+        return true
+    }
+
+    /**
+     * REPEL STEPS' question ([com.pokedaisy.app.companion.RepelAsk]), every half second: the steps and the bag read, the
+     * card put up once the field is free again (the game's own "wore off" message closed; no menu, battle, QUICK MENU or
+     * window), only while the HUD shows REPEL STEPS and the game can use one from here.
+     */
+    private fun tickRepelAsk(now: Long) {
+        val e = hudEngine.value?.takeIf { it.running && !it.sleeping }
+        val snap = telemetry.snapshot.value
+        val kinds = com.pokedaisy.app.companion.REPEL_KINDS
+        val on = e != null && hudOn.value && hudStyle.value.shows(com.pokedaisy.app.companion.FieldHudPart.REPEL) &&
+            snap.hasData && !snap.unsupported && kinds.any { itemUse.canUse(it.first) }
+        if (!on) {
+            repelAsk.reset()
+            repelCard.intValue = 0
+            return
+        }
+        val steps = snap.repelSteps ?: itemUse.repelVar?.let { snap.progress?.variable(it) }?.let(itemUse::repelSteps) ?: 0
+        val held = kinds.map { k -> snap.items.filter { it.itemId == k.first }.sumOf { it.quantity } }
+        repelAsk.watch(kinds, steps, held, now)
+        val windowOpen = ::sidePanel.isInitialized && sidePanel.windowOpen
+        val calm = e!!.onField.value && !e.fieldLocked && !snap.inBattle && !quickMenu.open && !hudPanelOpen.value && !windowOpen &&
+            autosaveCard.value == null && !e.holdFrame
+        val wasUp = repelCard.intValue != 0
+        if (repelAsk.open(calm) && !wasUp) repelSel.intValue = 1
+        repelCard.intValue = if (repelAsk.asking) repelAsk.item else 0
+    }
+
+    /** The card's answer: USE ONE uses it as the QUICK MENU's REPEL does (with its notice); NOT NOW, nothing. */
+    private fun answerRepelAsk(use: Boolean) {
+        val item = repelAsk.answer(use)
+        repelCard.intValue = 0
+        if (item != 0) quickMenu.onRepel(item)
+    }
+
+    /** The question takes every game button until it's answered: a direction moves, A picks, B is NOT NOW. */
+    private fun repelAskKey(key: MenuKey) {
+        when (key) {
+            MenuKey.LEFT, MenuKey.RIGHT, MenuKey.UP, MenuKey.DOWN -> repelSel.intValue = repelSel.intValue xor 1
+            MenuKey.A -> answerRepelAsk(repelSel.intValue == 1)
+            MenuKey.B -> answerRepelAsk(false)
+            else -> {}
+        }
+    }
+
+    private fun repelAskTakes(event: KeyEvent): Boolean? {
+        if (repelCard.intValue == 0) return null
+        val code = event.keyCode
+        if (code == KeyEvent.KEYCODE_BACK) return null
+        val key = menuKeyFor(input.buttonFor(code) ?: 0) ?: return true
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) repelAskKey(key)
+        return true
+    }
+
+    private fun repelAskMotion(event: MotionEvent): Boolean {
+        val bits = GbaInput.motionBits(event) ?: return false
+        val pressed = bits and repelHat.inv()
+        repelHat = bits
+        menuKeyFor(pressed)?.let(::repelAskKey)
         return true
     }
 
@@ -5577,6 +5643,15 @@ class PokeDaisyActivity : Activity() {
                         answerAutosave(pick)
                     }
                 }
+                // REPEL STEPS' question, over the game once the field is free: the field stands still until it's answered.
+                val repelItem = repelCard.intValue
+                if (repelItem != 0 && autosaveCard.value == null) {
+                    val left = telemetry.snapshot.value.items.filter { it.itemId == repelItem }.sumOf { it.quantity }
+                    com.pokedaisy.app.companion.ui.RepelAskCard(com.pokedaisy.app.companion.data.itemName(repelItem), left, repelSel.intValue) { pick ->
+                        repelSel.intValue = pick
+                        answerRepelAsk(pick == 1)
+                    }
+                }
             }
             // Tips' clock: field play time, the moments, whether the field is calm ([tickTips]).
             androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -5585,6 +5660,7 @@ class PokeDaisyActivity : Activity() {
                     kotlinx.coroutines.delay(500)
                     val now = android.os.SystemClock.uptimeMillis()
                     runCatching { tickTips((now - last).coerceAtMost(1000)) }.onFailure { Log.w("pokedaisy", "tips", it) }
+                    runCatching { tickRepelAsk(now) }.onFailure { Log.w("pokedaisy", "repel ask", it) }
                     last = now
                 }
             }
@@ -5794,7 +5870,7 @@ class PokeDaisyActivity : Activity() {
         // HOLD from the touch controls' QUICK MENU button: its finger stays with them until it lifts.
         if (quickTouchHold && quickMenu.held) return true
         if (touchEditor != null || keyCapture.request != null || quickMenu.open || hudPanelOpen.value || battlePicking.value || battleSlotsUp.value ||
-            autosaveCard.value != null) return false
+            autosaveCard.value != null || repelCard.intValue != 0) return false
         if (::sidePanel.isInitialized && sidePanel.overGame) return false
         if (coopOverlay.takesKeys || coopOverlay.linkWait != null) return false
         if (coopLockState.value?.ui?.value?.let { it.waiting != null || it.partnerProposed } == true) return false
@@ -5922,6 +5998,7 @@ class PokeDaisyActivity : Activity() {
         if (down && event.repeatCount == 0 && com.pokedaisy.app.companion.Recap.dismiss()) return true
         // AUTOSAVE's question at the start takes every button until it's answered.
         autosaveTakes(event)?.let { return it }
+        repelAskTakes(event)?.let { return it }
         bottomFocusTakes(event)?.let { return it }
         // The co-op prompt / waits / battle menu first: with the single-screen companion window open it would otherwise own every key
         // and the join prompt would time out unanswered.
@@ -6345,6 +6422,7 @@ class PokeDaisyActivity : Activity() {
         if (dsBattleMenu.mode != 0 && dsBattleMotion(event)) return true
         if (coopOverlay.takesKeys && coopMotion(event)) return true
         if (autosaveCard.value != null && autosaveMotion(event)) return true
+        if (repelCard.intValue != 0 && repelAskMotion(event)) return true
         if (event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
             // The right stick: WIDE's look-around (WideCamera). Most pads report it as Z / RZ, some as RX / RY.
             fun axis(a: Int, b: Int) = event.getAxisValue(a).let { v -> if (kotlin.math.abs(v) > 0.05f) v else event.getAxisValue(b) }
