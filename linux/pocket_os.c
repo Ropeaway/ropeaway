@@ -94,7 +94,7 @@ long long pocket_file_time(const char *path) {
   free(w);
   if (!ok)
     return 0;
-  unsigned long long t = ((unsigned long long)d.ftCreationTime.dwHighDateTime << 32) | d.ftCreationTime.dwLowDateTime;
+  unsigned long long t = ((unsigned long long)d.ftLastWriteTime.dwHighDateTime << 32) | d.ftLastWriteTime.dwLowDateTime;
   return t > 116444736000000000ULL ? (long long)((t - 116444736000000000ULL) / 10000000ULL) : 0;
 }
 long long pocket_file_size(const char *path) {
