@@ -50,7 +50,9 @@ A few things stay fast in `SMART` on purpose:
 
 ## A pace that sticks: GAME SPEED
 
-`GAME SPEED` (companion `SETTINGS` only) changes the game's normal speed rather than turning on fast-forward. Pick `0.25×`, `0.5×`, `1×`, `1.5×`, `2×`, `3×` or `4×`.
+`GAME SPEED` (companion `SETTINGS` only) changes the game's normal speed rather than turning on fast-forward. Pick `0.25×`, `0.5×`, `0.75×`, `1×`, `1.25×`, `1.5×`, `2×`, `3×` or `4×`.
+
+On Android, `GAME SPEED` is also in HOME's `SETTINGS`, under `FF / SPEED`. Set there, it's the pace of every game that has no pick of its own; a game you've set in its own `SETTINGS` keeps that pick.
 
 It's saved for each game separately. Set a hack you're replaying to `1.5×` and it opens at 1.5x every time, while your other games stay at 1x. Below 1x the sound is muted. If fast-forward is on, it wins over `GAME SPEED`; turn fast-forward off and you're back at your game speed.
 

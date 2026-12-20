@@ -249,7 +249,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         set(v) = p.edit().putBoolean("rival_look", v).apply()
 
     /** Remembered speed-cycle index per ROM (keyed by CRC32). */
-    fun speedIndexFor(romKey: String): Int = p.getInt("speed_$romKey", 0)
+    /** GAME SPEED from HOME (an index into the engine's speed steps): the pace of a game that has no pick of its own. */
+    var defaultSpeedIndex: Int
+        get() = p.getInt("default_speed_index", 0)
+        set(v) = p.edit().putInt("default_speed_index", v).apply()
+    fun speedIndexFor(romKey: String): Int = p.getInt("speed_$romKey", defaultSpeedIndex)
     fun setSpeedIndexFor(romKey: String, index: Int) = p.edit().putInt("speed_$romKey", index).apply()
 
     /** The ZOOM step the player last picked on this ROM (WideCamera.level: 0 = 1x), put back when it's played again. */
