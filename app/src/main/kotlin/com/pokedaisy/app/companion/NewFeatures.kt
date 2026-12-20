@@ -73,6 +73,8 @@ object NewFeatures {
     const val WILD_PIN = "wild_pin"
     /** SETTINGS > LEVEL CAP: party levels past the next boss's top level show orange (companion.LevelCap). */
     const val LEVEL_CAP = "level_cap"
+    /** The NUZLOCKE tab's LEVEL CAP: the next boss's top level, and TEAM rows past it in orange. */
+    const val NUZLOCKE_LEVEL_CAP = "nuzlocke_level_cap"
     /** SETTINGS > SAFETY NET: states kept by themselves before a boss, a legendary or a shiny, in STATES (SafetyNet). */
     const val SAFETY_NET = "safety_net"
     /** SETTINGS > AUTOSAVE: a state kept by itself after each big moment, and YOUR SAVE IS BEHIND at the start (Autosave). */
@@ -431,6 +433,7 @@ object NewFeatures {
         AUTO_SCREENS,
         PLAY_STATUS,
         PLAY_ORDERS,
+        NUZLOCKE_LEVEL_CAP,
     )
 
     private const val DAYS = 7

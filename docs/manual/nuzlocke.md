@@ -31,7 +31,8 @@ A catch counts whether the Pokémon joins your party or goes to the PC because y
 The title shows how many Pokémon are still in the run and how many have fallen. Below it:
 
 - **HERE**: the area you're standing in. `FREE` means its encounter is still waiting for you.
-- **TEAM**: every Pokémon in the run that's still standing, with where it joined.
+- **LEVEL CAP**: the next boss you haven't beaten and the highest level on their team. A common Nuzlocke rule is to keep your Pokémon at or under it. When one of yours is over, the cap turns orange and says how many are.
+- **TEAM**: every Pokémon in the run that's still standing, with where it joined. One that's over the level cap shows its level in orange and how far over it is.
 - **ENCOUNTERS**: one row for each area, newest first, with the Pokémon you met and what happened.
 - **GRAVEYARD**: the fallen, with where they fainted and their level.
 - **RULES**: the options below, and `NEW RUN`.
@@ -56,6 +57,12 @@ Anything the tracker got wrong, you can put right:
 > Emerald Rogue shows `N/A` too, on purpose. It's a roguelike: every run takes you through the same areas again, so "one catch per area" can't work there.
 
 On Windows and Linux, `NUZLOCKE` works the same way, in the same games: the tab is under `MORE`, the switch is in the `GAMEPLAY` group of the settings, and the warnings show along the bottom of the game screen. Each game's run is kept in the `nuzlocke` folder beside your saves, in the same form as the Android app's.
+
+## Level cap
+
+The `LEVEL CAP` row comes from the same list as the `NEXT BOSS` page of the [Guide](guide.md): the first boss on it you haven't beaten, and the highest level on that boss's team. Beat the boss and the cap moves on to the next one. It only shows in games whose Guide has a `NEXT BOSS` page, and it goes away once every boss is beaten.
+
+Like the rest of the tab, it only warns you. Nothing stops a Pokémon from going over. To see the same orange levels in `PARTY` too, turn on `LEVEL CAP` in the `GAMEPLAY` group of the companion's `SETTINGS`.
 
 > [!TIP]
 > Other common house rules, like giving every catch a nickname or not using items in battle, are up to you. The tracker only follows encounters and faints.

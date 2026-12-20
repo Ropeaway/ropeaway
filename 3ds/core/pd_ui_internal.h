@@ -377,7 +377,8 @@ int ui_out_slots(const struct pd_snapshot* s);
 // The summary's STATS table (stat, IV bar, EV, nature, hidden power) for [m], [w] wide from (x, y); its bottom.
 int ui_mon_stats(struct pd_canvas* c, const struct pd_mon* m, int x, int y, int w);
 // NUZLOCKE (pd_ui_nuzlocke.c): the tab, its two overlays and its taps.
-void ui_nuzlocke_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s);
+void ui_nuzlocke_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                     const struct pd_host_info* host);
 void ui_nuzlocke_overlay(struct pd_ui* ui, struct pd_canvas* c);
 bool ui_nuzlocke_act(struct pd_ui* ui, int id);
 bool ui_nuzlocke_supported(const struct pd_ui* ui);

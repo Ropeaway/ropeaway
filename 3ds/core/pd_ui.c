@@ -570,7 +570,7 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     } else if (ui->tab == PD_TAB_BOXES) {
         ui_boxes_tab(ui, c, g, s);
     } else if (ui->tab == PD_TAB_NUZLOCKE) {
-        ui_nuzlocke_tab(ui, c, g, s);
+        ui_nuzlocke_tab(ui, c, g, s, host);
     } else if (ui->tab == PD_TAB_HUNT) {
         ui_hunt_tab(ui, c, g, s, host);
     } else if (ui->tab == PD_TAB_MISSIONS) {

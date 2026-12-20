@@ -113,6 +113,9 @@ code, so each counts as Lidor's design and work too:
   `ONE SCREEN` X menu (`linux/n3ds/n3ds_usum_xmenu.h`) is ported from the same add-on's X menu: its background test,
   the options cut out of the menu's background with their labels white on a dark edge, the L and R keys with the other
   page's news, back and SAVE.
+- The NUZLOCKE tab's `LEVEL CAP` (the next boss's top level, and the team's Pokemon past it) follows the level cap
+  idea in [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, written here, none of its
+  code (`3ds/core/pd_ui_nuzlocke.c`, `NuzlockeScreen.kt`).
 - `PLAYER: FULLDEX` (`linux/fulldex.c`) starts the player's own [FullDex](https://github.com/mamesj/fulldex) by mamesj
   (GPL-3.0-or-later) as an outside player. Its lists of the games it plays and their save names, and its 3DS dump check,
   are rewritten from FullDex's `frontend/launcher.h`, `regional_profiles.h` and `n3ds.h`. Android's `PLAY IN FULLDEX` (`FullDexPlayer.kt`) uses the same lists. Nothing of FullDex is bundled.

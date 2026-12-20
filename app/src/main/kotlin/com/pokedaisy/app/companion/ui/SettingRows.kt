@@ -60,6 +60,8 @@ class SettingRow(
     /** In the looks: the value as columns under the page's column titles (HOTKEYS: controller, keyboard), already
      * worded for the screen; [value] stays the pixel pages' one-line form. */
     val columns: List<String>? = null,
+    /** The value and subtitle in LEVEL CAP's orange: a warning (NUZLOCKE's TEAM past the cap). */
+    val warn: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -475,7 +477,7 @@ private fun GroupedRowsList(
                     bottomPadding = if (row.subtitle != null) 0.dp else m.u * ONE_LINE_ROW_EXTRA,
                     divider = rows.getOrNull(i + 1)?.header == false, labelBadge = row.labelBadge, labelIcon = row.labelIcon,
                     valueBadge = row.badge, enabled = row.enabled, subtitle = row.subtitle, labelWeight = row.labelWeight ?: labelWeight,
-                    chevron = row.opensPage, slider = row.slider, columns = row.columns,
+                    chevron = row.opensPage, slider = row.slider, columns = row.columns, warn = row.warn,
                     onFocus = onFocused?.let { f -> { f(i) } },
                 ) { onClick(i) }
             }

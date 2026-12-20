@@ -16,6 +16,7 @@ object LevelCap {
 
     private val onState = mutableStateOf(false)
     private val capState = mutableIntStateOf(0)
+    private val bossState = mutableStateOf("")
     private var saveOn: (Boolean) -> Unit = {}
 
     val on: Boolean get() = onState.value
@@ -33,8 +34,15 @@ object LevelCap {
         saveOn(on)
     }
 
-    fun setCap(level: Int) {
+    /** The next boss's top level whether LEVEL CAP is on or not (the NUZLOCKE tab shows it), or 0. */
+    val next: Int get() = capState.intValue
+
+    /** The next boss's name, while [next] isn't 0. */
+    val nextBoss: String get() = bossState.value
+
+    fun setCap(level: Int, boss: String = "") {
         if (capState.intValue != level) capState.intValue = level
+        if (bossState.value != boss) bossState.value = boss
     }
 
     /** Whether a Pokémon at [level] (not an Egg) is past [cap]. */

@@ -117,16 +117,18 @@ fun rememberGuide(game: GameKind?, dex: PokedexState?, live: GuideTables?): Guid
 fun LevelCapWatch(source: GuideSource?, snapshot: SnapshotView) {
     val live = source?.live
     val p = snapshot.progress
-    val trainer = if (!com.pokedaisy.app.companion.LevelCap.on || live == null || p == null) null
-    else source?.text?.let { it.bossesFor?.invoke(snapshot.mapGroup) ?: it.bosses }.orEmpty()
-        .firstOrNull { !it.isDone(p) }?.teams(p)?.firstOrNull()?.second
+    // Read for the NUZLOCKE tab's LEVEL CAP row too, while a run is on.
+    val wanted = com.pokedaisy.app.companion.LevelCap.on || com.pokedaisy.app.companion.Nuzlocke.on
+    val boss = if (!wanted || live == null || p == null) null
+    else source?.text?.let { it.bossesFor?.invoke(snapshot.mapGroup) ?: it.bosses }.orEmpty().firstOrNull { !it.isDone(p) }
+    val trainer = if (boss == null || p == null) null else boss.teams(p).firstOrNull()?.second
     val cap by produceState(
         if (live != null && trainer != null) GuideRomSource.cachedParty(live, trainer)?.maxOfOrNull { it.level } ?: 0 else 0,
         live, trainer,
     ) {
         value = if (live != null && trainer != null) withContext(Dispatchers.IO) { GuideRomSource.party(live, trainer)?.maxOfOrNull { it.level } ?: 0 } else 0
     }
-    LaunchedEffect(cap) { com.pokedaisy.app.companion.LevelCap.setCap(cap) }
+    LaunchedEffect(cap, boss?.title) { com.pokedaisy.app.companion.LevelCap.setCap(cap, if (cap > 0) boss?.title.orEmpty() else "") }
 }
 
 /**
