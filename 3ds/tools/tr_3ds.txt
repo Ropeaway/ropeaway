@@ -584,3 +584,9 @@
 "TALL WINDOW" to Tr(fr = "FENÊTRE HAUTE", de = "HOHES FENSTER", it = "FINESTRA ALTA", es = "VENTANA ALTA", br = "JANELA ALTA", pt = "JANELA ALTA"),
 "TWO SCREENS" to Tr(fr = "DEUX ÉCRANS", de = "ZWEI BILDSCHIRME", it = "DUE SCHERMI", es = "DOS PANTALLAS", br = "DUAS TELAS", pt = "DOIS ECRÃS"),
 "TV" to Tr(fr = "TÉLÉ", de = "FERNSEHER", it = "TV", es = "TELE", br = "TV", pt = "TV"),
+
+// --- UNCAUGHT ALERT (SETTINGS > GAMEPLAY, the game screen's line) and GUIDE > HERE's caught line (the app's "{0} of {1} caught here.") ---
+"UNCAUGHT ALERT" to Tr(fr = "ALERTE NON CAPTURÉ", de = "NICHT GEFANGEN ALARM", it = "AVVISO NON CATTURATO", es = "AVISO NO CAPTURADO", br = "ALERTA NÃO CAPTURADO", pt = "ALERTA NÃO CAPTURADO"),
+"You haven't caught %s yet" to Tr(fr = "Vous n'avez pas encore capturé %s", de = "Du hast %s noch nicht gefangen", it = "Non hai ancora catturato %s", es = "Aún no has capturado a %s", br = "Você ainda não capturou %s", pt = "Ainda não capturaste %s"),
+"You haven't caught %s or %s yet" to Tr(fr = "Vous n'avez encore capturé ni %s ni %s", de = "Du hast %s und %s noch nicht gefangen", it = "Non hai ancora catturato né %s né %s", es = "Aún no has capturado ni a %s ni a %s", br = "Você ainda não capturou %s nem %s", pt = "Ainda não capturaste %s nem %s"),
+"%d of %d caught here." to Tr(fr = "%d sur %d capturés ici.", de = "%d von %d hier gefangen.", it = "%d su %d catturati qui.", es = "%d de %d capturados aquí.", br = "%d de %d capturados aqui.", pt = "%d de %d capturados aqui."),

@@ -99,6 +99,11 @@ code, so each counts as Lidor's design and work too:
   and the save editor's empty bag slots written the game's way (`Gen3SaveData.kt`).
 - Keeping repacked copies of original games out of the library's romhacks (`GameTitles.repackTitle` on Android,
   `game_is_original`'s revisions on the desktop): PokeDaisy 1.7's idea that a repack is not a hack, written our own way.
+- UNCAUGHT ALERT (`3ds/core/pd_uncaught.c`, Android's `UncaughtAlert.kt`): the idea is PokeDaisy 1.7.2's (a line on
+  the game screen when a wild Pokemon the Pokedex hasn't caught shows up); the code is Ropeaway's own, built on the
+  companion's caught marks that the HUD's `WILD` badge already used. The `caught here` line it adds to the HUD's `WILD`
+  list follows Android's `GUIDE` > `HERE` line and the "caught here" count of
+  [FullDex](https://github.com/mamesj/fulldex)'s DexNav by mamesj; the idea only, none of FullDex's code.
 
 ## Ropeaway's own work
 

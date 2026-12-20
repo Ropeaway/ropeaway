@@ -552,7 +552,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                     : !strcmp(key, "mute") ? &s->gameMuted
                     : !strcmp(key, "aspectpicked") ? &s->aspectPicked : !strcmp(key, "autorun") ? &s->autoRun : !strcmp(key, "updatecheck") ? &s->updateCheck
                     : !strcmp(key, "dim") ? &s->dimCompanion : !strcmp(key, "savesbeside") ? &s->savesBeside
-                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "skipanims") ? &s->skipBattleAnims : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "resumeinstant") ? &s->resumeInstant : !strcmp(key, "recaponstart") ? &s->recapOnStart : !strcmp(key, "secondscreen") ? &s->secondScreen : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "tips") ? &s->tips : !strcmp(key, "nobattlebuttons") ? &s->battleButtonsOff : !strcmp(key, "nopchints") ? &s->hidePcHints
+                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "skipanims") ? &s->skipBattleAnims : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "uncaughtalert") ? &s->uncaughtAlert : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "resumeinstant") ? &s->resumeInstant : !strcmp(key, "recaponstart") ? &s->recapOnStart : !strcmp(key, "secondscreen") ? &s->secondScreen : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "tips") ? &s->tips : !strcmp(key, "nobattlebuttons") ? &s->battleButtonsOff : !strcmp(key, "nopchints") ? &s->hidePcHints
                     : !strcmp(key, "boxart") ? &s->boxartAuto : NULL;
             if (b && int_in(value, 0, 1, &on)) *b = on;
         }
@@ -621,6 +621,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "instanttext=%d\nreusabletms=%d\ntradeevos=%d\nquickhatch=%d\n", s->instantText ? 1 : 0, s->reusableTms ? 1 : 0,
             s->tradeEvolutions ? 1 : 0, s->quickHatch ? 1 : 0);
     fprintf(f, "nowildpin=%d\n", s->wildPinOff ? 1 : 0);
+    fprintf(f, "uncaughtalert=%d\n", s->uncaughtAlert ? 1 : 0);
     fprintf(f, "quickbtn=%d\ncompanionbtn=%d\nhudbtn=%d\n", s->quickBtn, s->companionBtn, s->hudBtn);
     fprintf(f, "nobattlebuttons=%d\n", s->battleButtonsOff ? 1 : 0);
     fprintf(f, "levelcap=%d\nresume=%d\nrumble=%d\nbatterysaver=%d\n", s->levelCap ? 1 : 0, s->resumeGames ? 1 : 0,

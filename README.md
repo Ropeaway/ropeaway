@@ -1677,6 +1677,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   (`Platform`, `Type`, `Region`, `Status`, with headers that stay on top and fold away) and `Filter` (only games with
   the picked tags), kept per view. Each shelf's `Show all` opens its games in `Grid` or `List`. Android lists real
   Pokemon carts the companion can't read yet, tagged `Play only` (PokeDaisy left them out).
+- **UNCAUGHT ALERT** on both apps (`SETTINGS` > `GAMEPLAY`, off at first): when a wild Pokemon your Pokedex hasn't
+  caught shows up, a line on the game screen names it, once a battle and never in a trainer's battle (both foes of a
+  double battle). The game isn't stopped or changed. It goes by the same caught marks as the HUD's `WILD` badge, and
+  the HUD's `WILD` list and the desktop's `GUIDE` > `HERE` now open with the line Android's `HERE` had: `3 of 7
+  caught here.` The idea is PokeDaisy's (1.7.2); the code is Ropeaway's own.
 - **Make your own play order** on both apps (`TOOLS` > `PLAY ORDERS` on Android, `SETTINGS` > `LIBRARY` >
   `PLAY ORDERS` on the desktop): a few questions (best first or last, made-up creatures, phases, difficulty, length...)
   turn into a prompt listing every game you have, for any AI chat; paste or open its answer and the `Play order` sort
