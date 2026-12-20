@@ -146,9 +146,9 @@ int main(void) {
     SDL_FreeSurface(pic);
     GAMES[1].art = GAMES[4].art = art;
     static const char *const TABS[] = {"All 8", "GBA 4", "NDS 2", "GB 1", "RPG 1"};
-    static const char *const VIEW_NAME[] = {"", "-grid", "-list", "-list-grouped", "-sheet", "-filter"};
+    static const char *const VIEW_NAME[] = {"", "-grid", "-list", "-list-grouped", "-sheet", "-filter", "-carts"};
     static const int ORDER[] = {1, 2, 4, 6, 0, 3, 5, 7};
-    for (int v = 0; v < 6; v++) // 3: LIST grouped, 4: SHELVES with the sheet open, 5: FILTER's tall sheet
+    for (int v = 0; v < 7; v++) // 3: LIST grouped, 4: SHELVES with the sheet open, 5: FILTER's tall sheet, 6: CARTRIDGES
     for (int t = 0; t < 3; t++) {
       sample(&m);
       snprintf(m.sortLabel, sizeof m.sortLabel, "Sort: Name, A to Z");
@@ -202,6 +202,10 @@ int main(void) {
       if (t == 1 && !v)
         m.focus = HOME_FOCUS_BAR;
       int view = v == 3 ? HOME_VIEW_LIST : v >= 4 ? HOME_VIEW_SHELVES : v;
+      m.carts = v == 6; // SHELF LOOK: CARTRIDGES, one game a 3DS card for its tab
+      GAMES[3].console = v == 6 ? "3DS" : "NDS";
+      if (v == 6)
+        m.focus = HOME_FOCUS_SHELF, m.shelf = 0, m.index = 1;
       m.view = view, m.pick = 2, m.tabs = TABS, m.tabCount = 5; // COLLECTIONS in every view (a row over the shelves)
       if (view)
         m.hero = 2;
@@ -229,7 +233,7 @@ int main(void) {
       } else
         assert(h && (h->kind == (view == HOME_VIEW_LIST ? HOME_HIT_BAR : view ? HOME_HIT_PICK : HOME_HIT_GAME) ||
                      (!view && h->kind == HOME_HIT_SHOWALL)));
-      if (v >= 3)
+      if (v >= 3 && v < 6)
         ;
       else if (view) { // every game drawn (8 fit), and a tab to tap
         int picks = 0, tabs = 0;
