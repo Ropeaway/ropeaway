@@ -24,6 +24,10 @@ PokeDaisy's other contributors, Keegan Whitacre, Thwonp, KewaiiGamer and Sleqa a
 - **The menus' translations**: the French, German, Italian, Spanish and Portuguese text of the app's menus
   (`3ds/tools/tr_app.txt`, from PokeDaisy 1.7.0's `companion/i18n`) and the lookup that uses them (`3ds/core/pd_tr.c`),
   with the translators' work in them.
+- **Saying why a setting is greyed out**: PokeDaisy's Android settings put a line under `PLAYER LOOK` and `FOLLOWER`
+  saying what they need. Ropeaway gives every `N/A` setting such a line, on Android and the desktop
+  (`NaReasons.kt`, `3ds/core/pd_ui_settings.c`), and the game card's `WORKS` row builds on its `COMPANION` support
+  tag (`linux/game_works.c`, `GameWorks.kt`).
 - **The first desktop host**: `linux/main.c` began as PokeDaisy's SDL host (about 2,200 lines); Ropeaway has since
   written most of it.
 

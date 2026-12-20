@@ -171,7 +171,7 @@ fun CompanionSettingsScreen(
                     Page.TABS -> COMPANION_TABS.map { id ->
                         val shown = id in settings.companionTabs
                         // A tab this game doesn't have (DEX, GUIDE) keeps its setting for the games that do.
-                        if (id !in availableTabs) return@map SettingRow(companionTabLabel(id), tk("N/A")) {}
+                        if (id !in availableTabs) return@map SettingRow(companionTabLabel(id), tk("N/A"), subtitle = NaReasons.TAB) {}
                         SettingRow(
                             companionTabLabel(id), if (shown) tk("SHOWN") else tk("HIDDEN"),
                             labelBadge = if (id == "BOXES") NewFeatures.badge(NewFeatures.BOXES_TAB) else null,
@@ -941,13 +941,14 @@ private fun homeRows(
         groupTitle(tk("GAMEPLAY")),
         // The game's own switch for random encounters (WildEncounters.kt): ON (the game's rate) or OFF.
         SettingRow(tk("WILD ENCOUNTERS"), if (s.wildEncountersSupported) wildEncountersLabel(s.wildEncounters) else tk("N/A"),
-            enabled = s.wildEncountersSupported) {
+            enabled = s.wildEncountersSupported, subtitle = if (s.wildEncountersSupported) null else NaReasons.WILD) {
             if (s.wildEncountersSupported) { s.setWildEncounters(if (s.wildEncounters == 0) 100 else 0); changed() }
         },
         // A text box's words appear at once, nothing else sped up (InstantText.kt: the game's text routine patched).
         SettingRow(
             tk("INSTANT TEXT"), if (s.instantTextSupported) onOff(s.instantText) else tk("N/A"),
             enabled = s.instantTextSupported, labelBadge = NewFeatures.badge(NewFeatures.INSTANT_TEXT),
+            subtitle = if (s.instantTextSupported) null else NaReasons.TEXT,
         ) {
             if (s.instantTextSupported) { s.setInstantText(!s.instantText); changed() }
         },
@@ -958,7 +959,7 @@ private fun homeRows(
             when { s.reusableTmsBuiltIn -> tk("ON"); s.reusableTmsSupported -> onOff(s.reusableTms); else -> tk("N/A") },
             enabled = s.reusableTmsSupported && !s.reusableTmsBuiltIn,
             labelBadge = NewFeatures.badge(NewFeatures.REUSABLE_TMS),
-            subtitle = if (s.reusableTmsBuiltIn) "This game's TMs never run out" else null,
+            subtitle = when { s.reusableTmsBuiltIn -> "This game's TMs never run out"; s.reusableTmsSupported -> null; else -> NaReasons.TMS },
         ) {
             if (s.reusableTmsSupported) { s.setReusableTms(!s.reusableTms); changed() }
         },
@@ -966,14 +967,15 @@ private fun homeRows(
         SettingRow(
             tk("TRADE EVOS"), if (s.tradeEvolutionsSupported) onOff(s.tradeEvolutions) else tk("N/A"),
             enabled = s.tradeEvolutionsSupported, labelBadge = NewFeatures.badge(NewFeatures.TRADE_EVOLUTIONS),
-            subtitle = "Evolve without a trade",
+            subtitle = if (s.tradeEvolutionsSupported) "Evolve without a trade" else NaReasons.TRADE_EVOS,
         ) {
             if (s.tradeEvolutionsSupported) { s.setTradeEvolutions(!s.tradeEvolutions); changed() }
         },
         // A PIN on GUIDE > HERE's and the HUD's wild rows (grass, surf, rock smash, rods): the next wild one that way is the pick (WildPin.kt). OFF hides them.
         SettingRow(
             tk("WILD PIN"), if (s.wildPinSupported) onOff(s.wildPin) else tk("N/A"), enabled = s.wildPinSupported,
-            labelBadge = NewFeatures.badge(NewFeatures.WILD_PIN), subtitle = "Pick the next wild POKéMON from HERE",
+            labelBadge = NewFeatures.badge(NewFeatures.WILD_PIN),
+            subtitle = if (s.wildPinSupported) "Pick the next wild POKéMON from HERE" else NaReasons.WILD_PIN,
         ) {
             if (s.wildPinSupported) { s.setWildPin(!s.wildPin); changed() }
         },
@@ -981,6 +983,7 @@ private fun homeRows(
         SettingRow(
             tk("LEVEL CAP"), if (s.levelCapSupported) onOff(s.levelCap) else tk("N/A"), enabled = s.levelCapSupported,
             labelBadge = NewFeatures.badge(NewFeatures.LEVEL_CAP),
+            subtitle = if (s.levelCapSupported) null else NaReasons.LEVEL_CAP,
         ) {
             if (s.levelCapSupported) { s.setLevelCap(!s.levelCap); changed() }
         },
@@ -988,7 +991,7 @@ private fun homeRows(
         SettingRow(
             tk("QUICK HATCH"), if (s.quickHatchSupported) onOff(s.quickHatch) else tk("N/A"),
             enabled = s.quickHatchSupported, labelBadge = NewFeatures.badge(NewFeatures.QUICK_HATCH),
-            subtitle = "Hatch an Egg on your next step",
+            subtitle = if (s.quickHatchSupported) "Hatch an Egg on your next step" else NaReasons.QUICK_HATCH,
         ) {
             if (s.quickHatchSupported) { s.setQuickHatch(!s.quickHatch); changed() }
         },
@@ -996,6 +999,7 @@ private fun homeRows(
         SettingRow(
             tk("SHINY ODDS"), if (s.shinyOddsSupported) shinyOddsLabel(s.shinyOdds) else tk("N/A"),
             enabled = s.shinyOddsSupported, labelBadge = NewFeatures.badge(NewFeatures.SHINY_ODDS),
+            subtitle = if (s.shinyOddsSupported) null else NaReasons.SHINY,
         ) {
             if (s.shinyOddsSupported) {
                 val odds = s.shinyOddsChoices
@@ -1011,7 +1015,7 @@ private fun homeRows(
         SettingRow(
             tk("NUZLOCKE"), if (s.nuzlockeSupported) onOff(s.nuzlocke) else tk("N/A"), enabled = s.nuzlockeSupported,
             labelBadge = NewFeatures.badge(NewFeatures.NUZLOCKE),
-            subtitle = tk("Track a run: one catch per area, a faint is final"),
+            subtitle = if (s.nuzlockeSupported) tk("Track a run: one catch per area, a faint is final") else NaReasons.NUZLOCKE,
         ) {
             if (s.nuzlockeSupported) { s.setNuzlocke(!s.nuzlocke); changed() }
         },
@@ -1019,6 +1023,7 @@ private fun homeRows(
         SettingRow(
             tk("SAFETY NET"), if (s.safetyNetSupported) onOff(s.safetyNet) else tk("N/A"), enabled = s.safetyNetSupported,
             labelBadge = NewFeatures.badge(NewFeatures.SAFETY_NET),
+            subtitle = if (s.safetyNetSupported) null else NaReasons.SAFETY_NET,
         ) {
             if (s.safetyNetSupported) { s.setSafetyNet(!s.safetyNet); changed() }
         },
@@ -1027,6 +1032,7 @@ private fun homeRows(
         SettingRow(
             tk("AUTOSAVE"), if (s.autosaveSupported) onOff(s.autosave) else tk("N/A"), enabled = s.autosaveSupported,
             labelBadge = NewFeatures.badge(NewFeatures.AUTOSAVE),
+            subtitle = if (s.autosaveSupported) null else NaReasons.AUTOSAVE,
         ) {
             if (s.autosaveSupported) { s.setAutosave(!s.autosave); changed() }
         },
@@ -1036,10 +1042,11 @@ private fun homeRows(
             tk("AUTO-RUN"),
             when { s.autoRunBuiltIn -> tk("ON"); s.fieldReadable -> onOff(s.autoRun); else -> tk("N/A") },
             enabled = s.fieldReadable && !s.autoRunBuiltIn,
-            subtitle = if (s.autoRunBuiltIn) "This game has its own auto-run" else null,
+            subtitle = when { s.autoRunBuiltIn -> "This game has its own auto-run"; s.fieldReadable -> null; else -> NaReasons.FIELD },
         ) { if (s.fieldReadable) { s.setAutoRun(!s.autoRun); changed() } },
         // Every map lets the player run (buildings too); FireRed / Emerald engines.
-        SettingRow(tk("RUN INDOORS"), if (s.runIndoorsSupported) onOff(s.runIndoors) else tk("N/A"), enabled = s.runIndoorsSupported) { if (s.runIndoorsSupported) { s.setRunIndoors(!s.runIndoors); changed() } },
+        SettingRow(tk("RUN INDOORS"), if (s.runIndoorsSupported) onOff(s.runIndoors) else tk("N/A"), enabled = s.runIndoorsSupported,
+            subtitle = if (s.runIndoorsSupported) null else NaReasons.FIELD) { if (s.runIndoorsSupported) { s.setRunIndoors(!s.runIndoors); changed() } },
         // This game's cheats on / off (the codes are typed or imported in the top screen's Settings).
         SettingRow(tk("CHEATS"), cheatsValue(s), opensPage = true) { navigate(Page.CHEATS) },
         groupTitle(tk("SCREEN")),
@@ -1449,7 +1456,7 @@ private fun displayRows(s: CompanionSettings, changed: () -> Unit, navigate: (Pa
 private fun sceneRows(s: CompanionSettings, changed: () -> Unit, select: (Selector) -> Unit): List<SettingRow> {
     val labels = SCENE_SPEEDS.map(::sceneSpeedLabel)
     fun row(label: String, value: Float, enabled: Boolean = true, set: (Float) -> Unit) =
-        SettingRow(label, if (enabled) sceneSpeedLabel(value) else tk("N/A"), enabled = enabled) {
+        SettingRow(label, if (enabled) sceneSpeedLabel(value) else tk("N/A"), enabled = enabled, subtitle = if (enabled) null else NaReasons.SCENE) {
             if (enabled) select(Selector(label, labels, sceneSpeedLabel(value)) { l -> set(SCENE_SPEEDS[labels.indexOf(l)]); changed() })
         }
     return listOf(

@@ -367,6 +367,10 @@ object NewFeatures {
      * desktop's PD_NEW_PLAY_ORDERS, "playorders"). */
     const val PLAY_ORDERS = "playorders"
 
+    /** A game's INFO > WORKS (what works in it) and the reason under an N/A setting (GameWorks, NaReasons; the
+     * desktop's PD_NEW_GAME_WORKS, "gameworks"). */
+    const val GAME_WORKS = "gameworks"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -431,6 +435,7 @@ object NewFeatures {
         AUTO_SCREENS,
         PLAY_STATUS,
         PLAY_ORDERS,
+        GAME_WORKS,
     )
 
     private const val DAYS = 7

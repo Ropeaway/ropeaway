@@ -1,6 +1,7 @@
 /* GPL-3.0, see ../NOTICE. The game grid's support tag (game_support.h). */
 #include "pc_game.h"
 #include "game_support.h"
+#include "game_works.h"
 #include "product.h"
 #include "ds_ports.h"
 #include "pd_dex.h"
@@ -21,7 +22,8 @@ const char *game_support_word(int level) {
                                         : NULL;
 }
 
-static int game_support_of_rom_fp(const char *path, char *detail, size_t size, char *build, size_t buildSize);
+static int game_support_of_rom_fp(const char *path, char *detail, size_t size, char *build, size_t buildSize,
+                                  unsigned *works);
 static SDL_atomic_t stop; // (the background pass's: set to give up)
 
 static bool ends_with(const char *s, const char *tail) {
@@ -219,21 +221,25 @@ static void file_sha1(const char *path, char *out, size_t size) {
 
 /* game_support_of_rom, with the ROM's fingerprint for builds.toml in BUILD (a whole ROM's SHA-1; "" for a PC game,
  * whose fingerprint main.c reads each time, and for a 3DS cart, never hashed). */
-static int support_and_build(const char *path, char *detail, size_t size, char *build, size_t buildSize) {
+static int support_and_build(const char *path, char *detail, size_t size, char *build, size_t buildSize,
+                             unsigned *works) {
   if (build && buildSize)
     build[0] = 0;
-  int level = game_support_of_rom_fp(path, detail, size, build, buildSize);
+  int level = game_support_of_rom_fp(path, detail, size, build, buildSize, works);
   if (build && buildSize && !build[0] && ends_with(path, ".nds"))
     file_sha1(path, build, buildSize);
   return level;
 }
 
 int game_support_of_rom(const char *path, char *detail, size_t size) {
-  return game_support_of_rom_fp(path, detail, size, NULL, 0);
+  return game_support_of_rom_fp(path, detail, size, NULL, 0, NULL);
 }
 
-static int game_support_of_rom_fp(const char *path, char *detail, size_t size, char *build, size_t buildSize) {
+static int game_support_of_rom_fp(const char *path, char *detail, size_t size, char *build, size_t buildSize,
+                                  unsigned *works) {
   detail[0] = 0;
+  if (works)
+    *works = 0;
   struct pc_game_info pc;
   if (pc_game_path(path)) { // PC FAN GAMES: the wings' party, place and battle where the companion runs
     if (!pc_game_info(path, &pc) || pc.player == PC_PLAYER_NONE) {
@@ -332,20 +338,24 @@ static int game_support_of_rom_fp(const char *path, char *detail, size_t size, c
       level = GAME_SUPPORT_FULL;
     }
   }
+  if (works) // WORKS: the game features found in the ROM, PLAY ONLY games too (game_works.h)
+    *works = game_works_of(&g, rom, (size_t)len);
   free(rom);
   return level;
 }
 
 /* --- the library in the background, cached as DATA/support-cache.tsv: the stamp, then a line a game (size, time,
- * level, detail, build fingerprint, path) --- */
+ * level, WORKS bits in hex, detail, build fingerprint, path) --- */
 
 struct entry {
   int level;
+  unsigned works;
   char detail[96], build[48];
 };
 struct cached {
   long long size, time;
   int level;
+  unsigned works;
   char detail[96], build[48], path[1024];
 };
 static SDL_Thread *thread;
@@ -385,8 +395,8 @@ static struct cached *read_cache(int *n) {
     }
     struct cached *c = &old[*n];
     // (sscanf, not strtok: the grid's thread may be using strtok's state.)
-    if (sscanf(line, "%lld\t%lld\t%d\t%95[^\t]\t%47[^\t]\t%1023[^\n]", &c->size, &c->time, &c->level, c->detail,
-               c->build, c->path) == 6)
+    if (sscanf(line, "%lld\t%lld\t%d\t%x\t%95[^\t]\t%47[^\t]\t%1023[^\n]", &c->size, &c->time, &c->level, &c->works,
+               c->detail, c->build, c->path) == 7)
       (*n)++;
   }
   fclose(f);
@@ -402,20 +412,23 @@ static int work(void *unused) {
     long long size, time;
     file_key(paths[i], &size, &time);
     int level = -1;
+    unsigned works = 0;
     char detail[96] = "", build[48] = "";
     for (int j = 0; j < oldCount; j++)
       if (old[j].size == size && old[j].time == time && !strcmp(old[j].path, paths[i])) {
         level = old[j].level;
+        works = old[j].works;
         snprintf(detail, sizeof detail, "%s", strcmp(old[j].detail, "-") ? old[j].detail : "");
         snprintf(build, sizeof build, "%s", strcmp(old[j].build, "-") ? old[j].build : "");
         break;
       }
     if (level < 0) {
-      level = support_and_build(paths[i], detail, sizeof detail, build, sizeof build);
+      level = support_and_build(paths[i], detail, sizeof detail, build, sizeof build, &works);
       changed = true;
     }
     SDL_LockMutex(lock);
     entries[i].level = level;
+    entries[i].works = works;
     snprintf(entries[i].detail, sizeof entries[i].detail, "%s", detail);
     snprintf(entries[i].build, sizeof entries[i].build, "%s", build);
     SDL_UnlockMutex(lock);
@@ -429,7 +442,7 @@ static int work(void *unused) {
       long long size, time;
       file_key(paths[i], &size, &time);
       if (entries[i].level != GAME_SUPPORT_UNKNOWN && !strchr(paths[i], '\t') && !strchr(paths[i], '\n'))
-        fprintf(f, "%lld\t%lld\t%d\t%s\t%s\t%s\n", size, time, entries[i].level,
+        fprintf(f, "%lld\t%lld\t%d\t%x\t%s\t%s\t%s\n", size, time, entries[i].level, entries[i].works,
                 entries[i].detail[0] ? entries[i].detail : "-", entries[i].build[0] ? entries[i].build : "-", paths[i]);
     }
     fclose(f);
@@ -462,7 +475,7 @@ void game_support_start(const char *root, const char *const *list, int n, const 
     lock = SDL_CreateMutex();
   snprintf(cachePath, sizeof cachePath, "%s/support-cache.tsv", root);
   // The rules' own revision too, so a build that changes them looks again within a version.
-  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 60", stamp ? stamp : "?");
+  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 61", stamp ? stamp : "?");
   entries = calloc((size_t)n + 1, sizeof *entries);
   paths = calloc((size_t)n + 1, sizeof *paths);
   if (!entries || !paths || !lock)
@@ -503,4 +516,15 @@ bool game_support_build(int i, char *out, size_t size) {
     snprintf(out, size, "%s", entries[i].build);
   SDL_UnlockMutex(lock);
   return out[0] != 0;
+}
+
+unsigned game_support_works(int i) {
+  unsigned works = 0;
+  if (!lock)
+    return 0;
+  SDL_LockMutex(lock);
+  if (i >= 0 && i < count && entries)
+    works = entries[i].works;
+  SDL_UnlockMutex(lock);
+  return works;
 }
