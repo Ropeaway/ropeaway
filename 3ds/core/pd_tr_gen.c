@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1016] = {
+const struct pd_tr_entry pd_tr_table[1026] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -171,7 +171,9 @@ const struct pd_tr_entry pd_tr_table[1016] = {
     { "COMPANION BUTTON", { "COMPANION BUTTON", "BOUTON COMPAGNON", "ASSISTENTENTASTE", "PULSANTE COMPAGNO", "BOTÓN COMPAÑERO", "BOTÃO DO COMPANHEIRO", "BOTÃO COMPANHEIRO" } },
     { "COMPANION OPENS AS", { "COMPANION OPENS AS", "LE COMPAGNON S'OUVRE EN", "BEGLEITER ÖFFNET ALS", "IL COMPAGNO SI APRE COME", "EL COMPAÑERO SE ABRE COMO", "O COMPANHEIRO ABRE COMO", "O COMPANHEIRO ABRE COMO" } },
     { "COMPANION VIEW", { "COMPANION VIEW", "VUE COMPAGNON", "ASSISTENT", "VISTA COMPAGNO", "VISTA COMPAÑERO", "VISTA COMPANHEIRO", "VISTA COMPANHEIRO" } },
+    { "CONTINUE", { "CONTINUE", "REPRENDRE", "WEITER", "CONTINUA", "SEGUIR", "CONTINUAR", "CONTINUAR" } },
     { "CONTINUE THIS HUNT", { "CONTINUE THIS HUNT", "REPRENDRE CETTE CHASSE", "DIESE JAGD FORTSETZEN", "CONTINUA QUESTA CACCIA", "SEGUIR ESTA CAZA", "CONTINUAR ESTA CAÇA", "CONTINUAR ESTA CAÇA" } },
+    { "CONTINUE WHERE YOU LEFT OFF?", { "CONTINUE WHERE YOU LEFT OFF?", "REPRENDRE LÀ OÙ VOUS EN ÉTIEZ ?", "WEITERMACHEN, WO DU WARST?", "RIPRENDERE DA DOVE ERI?", "¿SEGUIR DONDE LO DEJASTE?", "CONTINUAR DE ONDE PAROU?", "CONTINUAR ONDE PARASTE?" } },
     { "CONTROLS", { "CONTROLS", "COMMANDES", "STEUERUNG", "COMANDI", "CONTROLES", "CONTROLES", "CONTROLOS" } },
     { "COPIED AS SHOWDOWN", { "COPIED AS SHOWDOWN", "COPIÉ POUR SHOWDOWN", "ALS SHOWDOWN KOPIERT", "COPIATO PER SHOWDOWN", "COPIADO PARA SHOWDOWN", "COPIADO PARA SHOWDOWN", "COPIADO PARA SHOWDOWN" } },
     { "COPY", { "COPY", "COPIER", "KOPIEREN", "COPIA", "COPIAR", "COPIAR", "COPIAR" } },
@@ -180,11 +182,13 @@ const struct pd_tr_entry pd_tr_table[1016] = {
     { "CORNERS", { "CORNERS", "COINS", "ECKEN", "ANGOLI", "ESQUINAS", "CANTOS", "CANTOS" } },
     { "CORNERS 2", { "CORNERS 2", "COINS 2", "ECKEN 2", "ANGOLI 2", "ESQUINAS 2", "CANTOS 2", "CANTOS 2" } },
     { "COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE", { "COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE", "SAUVEGARDE AUTO INTROUVABLE. JEU DEPUIS VOTRE SAUVEGARDE", "AUTO-SICHERUNG NICHT GELADEN. SPIEL VOM SPIELSTAND", "AUTOSALVATAGGIO NON RIPRISTINATO. GIOCHI DAL SALVATAGGIO", "NO SE PUDO RECUPERAR EL AUTOGUARDADO. JUEGAS DESDE TU PARTIDA", "NÃO FOI POSSÍVEL RESTAURAR. JOGANDO DO SEU SAVE", "NÃO FOI POSSÍVEL RESTAURAR. A JOGAR DO TEU JOGO GUARDADO" } },
+    { "COULDN'T RESUME. PLAYING FROM YOUR SAVE", { "COULDN'T RESUME. PLAYING FROM YOUR SAVE", "REPRISE IMPOSSIBLE. JEU DEPUIS VOTRE SAUVEGARDE", "WEITERMACHEN GING NICHT. SPIEL VOM SPIELSTAND", "IMPOSSIBILE RIPRENDERE. GIOCHI DAL SALVATAGGIO", "NO SE PUDO SEGUIR. JUEGAS DESDE TU PARTIDA", "NÃO DEU PARA CONTINUAR. JOGANDO DO SEU SAVE", "NÃO FOI POSSÍVEL CONTINUAR. A JOGAR DO TEU JOGO GUARDADO" } },
     { "COUNT", { "COUNT", "COMPTE", "ZÄHLER", "CONTEGGIO", "CUENTA", "CONTAGEM", "CONTAGEM" } },
     { "CREATE A THEME", { "CREATE A THEME", "CRÉER UN THÈME", "THEMA ERSTELLEN", "CREA UN TEMA", "CREAR UN TEMA", "CRIAR UM TEMA", "CRIAR UM TEMA" } },
     { "CRT", { "CRT", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "CURRENT MOVES", { "CURRENT MOVES", "CAPACITÉS ACTUELLES", "AKTUELLE ATTACKEN", "MOSSE ATTUALI", "MOVIMIENTOS ACTUALES", "GOLPES ATUAIS", "GOLPES ATUAIS" } },
     { "CUSTOMIZE", { "CUSTOMIZE", "PERSONNALISER", "ANPASSEN", "PERSONALIZZA", "PERSONALIZAR", "PERSONALIZAR", "PERSONALIZAR" } },
+    { "Can't write the save", { "Can't write the save", "Impossible d'écrire la sauvegarde", "Spielstand kann nicht geschrieben werden", "Impossibile scrivere il salvataggio", "No se puede escribir la partida", "Não foi possível gravar o save", "Não foi possível escrever a gravação" } },
     { "Cannot read ROM", { "Cannot read ROM", "Impossible de lire la ROM", "ROM nicht lesbar", "Impossibile leggere la ROM", "No se puede leer la ROM", "Não foi possível ler a ROM", "Não foi possível ler a ROM" } },
     { "Caught", { "Caught", "Pris", "Gefangen", "Preso", "Capturado", "Capturado", "Capturado" } },
     { "Challenge letter", { "Challenge letter", "Lettre de défi", "Herausforderung", "Lettera di sfida", "Carta de desafío", "Carta de desafio", "Carta de desafio" } },
@@ -685,6 +689,7 @@ const struct pd_tr_entry pd_tr_table[1016] = {
     { "RESTORE AUTOSAVE", { "RESTORE AUTOSAVE", "REPRENDRE LA SAUVEGARDE AUTO", "AUTO-SICHERUNG LADEN", "RIPRISTINA AUTOSALVATAGGIO", "RECUPERAR AUTOGUARDADO", "RESTAURAR SALVAMENTO AUTO", "RESTAURAR GRAVAÇÃO AUTO" } },
     { "RESTORING REPLACES YOUR SAVE. A BACKUP OF IT IS KEPT.", { "RESTORING REPLACES YOUR SAVE. A BACKUP OF IT IS KEPT.", "LA REPRISE REMPLACE VOTRE SAUVEGARDE. UNE COPIE EST GARDÉE.", "WIEDERHERSTELLEN ERSETZT DEINEN SPIELSTAND. EINE KOPIE BLEIBT.", "IL RIPRISTINO SOSTITUISCE IL SALVATAGGIO. UNA COPIA RESTA.", "RECUPERAR REEMPLAZA TU PARTIDA. SE GUARDA UNA COPIA.", "RESTAURAR SUBSTITUI SEU SAVE. UMA CÓPIA FICA GUARDADA.", "RESTAURAR SUBSTITUI O TEU JOGO. FICA UMA CÓPIA." } },
     { "RESUME GAMES", { "RESUME GAMES", "REPRENDRE", "FORTSETZEN", "RIPRENDI", "REANUDAR", "RETOMAR JOGOS", "RETOMAR JOGOS" } },
+    { "RESUMED WHERE YOU LEFT OFF", { "RESUMED WHERE YOU LEFT OFF", "REPRIS LÀ OÙ VOUS EN ÉTIEZ", "WEITER, WO DU WARST", "RIPRESO DA DOVE ERI", "SIGUES DONDE LO DEJASTE", "CONTINUANDO DE ONDE PAROU", "CONTINUAS ONDE PARASTE" } },
     { "RETRO", { "RETRO", "RÉTRO", NULL, "RETRÒ", NULL, "RETRÔ", NULL } },
     { "REUSABLE TMS", { "REUSABLE TMS", "CT ILLIMITÉES", "TM BLEIBEN", "MT ILLIMITATE", "MT ILIMITADAS", "MT ILIMITADOS", "MT ILIMITADOS" } },
     { "REWARD", { "REWARD", "RÉCOMPENSE", "BELOHNUNG", "RICOMPENSA", "RECOMPENSA", "RECOMPENSA", "RECOMPENSA" } },
@@ -800,8 +805,11 @@ const struct pd_tr_entry pd_tr_table[1016] = {
     { "STACKED", { "STACKED", "EMPILÉS", "ÜBEREINANDER", "IMPILATI", "APILADAS", "EMPILHADAS", "EMPILHADOS" } },
     { "START", { "START", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "START A HUNT", { "START A HUNT", "LANCER UNE CHASSE", "JAGD STARTEN", "INIZIA UNA CACCIA", "EMPEZAR UNA CAZA", "COMEÇAR UMA CAÇA", "COMEÇAR UMA CAÇA" } },
+    { "START FROM SAVE", { "START FROM SAVE", "DEPUIS LA SAUVEGARDE", "VOM SPIELSTAND", "DAL SALVATAGGIO", "DESDE LA PARTIDA", "DO SAVE", "DO JOGO GUARDADO" } },
     { "START LINK", { "START LINK", "LANCER LE LIEN", "LINK STARTEN", "AVVIA IL LINK", "INICIAR LINK", "INICIAR LINK", "INICIAR LINK" } },
     { "STAT", { "STAT", NULL, "WERT", NULL, "VALOR", NULL, NULL } },
+    { "STATE LOADED", { "STATE LOADED", "ÉTAT CHARGÉ", "STAND GELADEN", "STATO CARICATO", "ESTADO CARGADO", "ESTADO CARREGADO", "ESTADO CARREGADO" } },
+    { "STATE SAVED", { "STATE SAVED", "ÉTAT ENREGISTRÉ", "STAND GESPEICHERT", "STATO SALVATO", "ESTADO GUARDADO", "ESTADO SALVO", "ESTADO GUARDADO" } },
     { "STATES", { "STATES", "ÉTATS", NULL, "STATI", "ESTADOS", "ESTADOS", "ESTADOS" } },
     { "STATS", { "STATS", NULL, "WERTE", NULL, NULL, NULL, NULL } },
     { "STATUS", { "STATUS", "STATUT", NULL, "STATO", "ESTADO", "ESTADO", "ESTADO" } },
@@ -875,6 +883,7 @@ const struct pd_tr_entry pd_tr_table[1016] = {
     { "TIPS", { "TIPS", "ASTUCES", "TIPPS", "CONSIGLI", "CONSEJOS", "DICAS", "DICAS" } },
     { "TIRED OF WILD BATTLES?", { "TIRED OF WILD BATTLES?", "MARRE DES COMBATS SAUVAGES ?", "GENUG VON WILDEN KÄMPFEN?", "STANCO DEI SELVATICI?", "¿HARTO DE LOS SALVAJES?", "CANSADO DE BATALHAS SELVAGENS?", "FARTO DE BATALHAS SELVAGENS?" } },
     { "TM / HM", { "TM / HM", "CT / CS", "TM / VM", "MT / MN", "MT / MO", "MT / MO", "MT / MO" } },
+    { "TMs", { "TMs", "CT", NULL, "MT", "MT", "MTs", "MT" } },
     { "TMs & HMs", { "TMs & HMs", "CT & CS", "TM & VM", "MT & MN", "MT y MO", "MTs e MOs", "MTs e MOs" } },
     { "TO DO", { "TO DO", "À FAIRE", "ZU TUN", "DA FARE", "PENDIENTE", "A FAZER", "A FAZER" } },
     { "TOP", { "TOP", "HAUT", "OBEN", "IN ALTO", "ARRIBA", "TOPO", "TOPO" } },
@@ -903,6 +912,7 @@ const struct pd_tr_entry pd_tr_table[1016] = {
     { "That file is too big for a theme", { "That file is too big for a theme", "Ce fichier est trop gros pour un thème", "Die Datei ist zu groß für ein Thema", "Il file è troppo grande per un tema", "El archivo es demasiado grande para un tema", "O arquivo é grande demais para um tema", "O ficheiro é demasiado grande para um tema" } },
     { "That font file is damaged", { "That font file is damaged", "Ce fichier de police est abîmé", "Die Schriftdatei ist beschädigt", "Il file di carattere è danneggiato", "El archivo de fuente está dañado", "O arquivo de fonte está danificado", "O ficheiro de letra está danificado" } },
     { "That font has no letters in it", { "That font has no letters in it", "Cette police n'a aucune lettre", "Die Schrift enthält keine Buchstaben", "Il carattere non ha lettere", "La fuente no tiene letras", "A fonte não tem letras", "A letra não tem caracteres" } },
+    { "That isn't a save of this game", { "That isn't a save of this game", "Ce fichier n'est pas une sauvegarde de ce jeu", "Das ist kein Spielstand dieses Spiels", "Questo non è un salvataggio di questo gioco", "Ese archivo no es una partida de este juego", "Esse arquivo não é um save deste jogo", "Esse ficheiro não é uma gravação deste jogo" } },
     { "That slot isn't empty", { "That slot isn't empty", "Cet emplacement n'est pas vide", "Dieser Platz ist nicht frei", "Quel posto non è vuoto", "Ese hueco no está vacío", "Esse espaço não está vazio", "Esse espaço não está vazio" } },
     { "The POKéDEX shows once the game", { "The POKéDEX shows once the game", "Le POKéDEX s'affiche quand le jeu", "Der POKéDEX erscheint, sobald das Spiel", "Il POKéDEX appare quando il gioco", "La POKéDEX aparece cuando el juego", "A POKéDEX aparece quando o jogo", "A POKéDEX aparece quando o jogo" } },
     { "The QUICK MENU opens the PC, flies, gets on your bike or saves a state without leaving the field.", { "The QUICK MENU opens the PC, flies, gets on your bike or saves a state without leaving the field.", "Le MENU RAPIDE ouvre le PC, fait voler, sort le vélo ou sauve un état sans quitter la carte.", "Das SCHNELLMENÜ öffnet den PC, fliegt, steigt aufs Rad oder sichert einen Savestate, direkt unterwegs.", "Il MENU RAPIDO apre il PC, vola, prende la bici o salva uno stato senza lasciare la mappa.", "El MENÚ RÁPIDO abre el PC, vuela, saca la bici o guarda un estado sin salir del mapa.", "O MENU RÁPIDO abre o PC, voa, pega a bicicleta ou salva um estado sem sair do mapa.", "O MENU RÁPIDO abre o PC, voa, tira a bicicleta ou guarda um estado sem sair do mapa." } },
@@ -1020,4 +1030,4 @@ const struct pd_tr_entry pd_tr_table[1016] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1016;
+const int pd_tr_table_count = 1026;
