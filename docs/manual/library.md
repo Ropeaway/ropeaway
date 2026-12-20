@@ -67,7 +67,7 @@ Beside the `View` switch are `Sort`, `Group` and `Filter`. `Sort` and `Group` op
 | `Built on` | The game a romhack is made from, the most common first. |
 | `Release` | `Complete`, `Beta` or `Demo`. |
 | `Console` | `Game Boy` up to `PC fan games`. |
-| `Type` | `Original`, `Romhack` or `Fan game`. |
+| `Type` | `Original`, `Romhack` or `Fan game`. A copy of an original game stays `Original` when it is a collection's repack (trimmed, or patched to save without the cart's chip) or its file name carries a revision such as `Rev 1` or `v1.1`. |
 | `Region` | Where the game is set: `Kanto`, `Hoenn` and so on, or `New regions`. |
 | `Difficulty` | `Vanilla`, `Harder` or `Hardcore`. |
 | `Companion` | How much the second screen reads: `Full`, `Partly`, `Play only` and so on. |

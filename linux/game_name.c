@@ -373,7 +373,11 @@ bool game_is_original(const char *file) {
            !strstr(low, "prismatic moon");
   char version[64], name[256];
   game_version(file, version, sizeof version);
-  if (*version)
+  // A retail revision ("Rev 1", "v1.1": retail never went past 1.2) still names the retail game; any other version
+  // is a build of something else.
+  bool revision = !strncmp(version, "Rev ", 4) || !strcmp(version, "v1.0") || !strcmp(version, "v1.1") ||
+                  !strcmp(version, "v1.2");
+  if (*version && !revision)
     return false;
   game_display_name(file, true, name, sizeof name);
   const char *rest = strncmp(name, POKEMON " ", 9) ? name : name + 9;
