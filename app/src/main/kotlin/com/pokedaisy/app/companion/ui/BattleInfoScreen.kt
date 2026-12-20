@@ -258,6 +258,8 @@ internal fun FoeFacts(
 ) {
     val u = m.u
     val ability = rememberFoeAbility(foe, dexTables).takeIf { abilityAndItem }
+    // What it does, in the game's own words (the DEX's text), under the ability and item.
+    val abilityText = rememberAbilityTexts(listOf(foe.abilityId), dexTables)[foe.abilityId]?.takeIf { ability != null }
     // Attack, Defense, Speed, Sp. Atk, Sp. Def - the battle's, else the party struct's.
     val stats = foe.battleStats ?: foe.stats?.stats?.drop(1)
     val item = foe.heldItem?.ifEmpty { tr("NONE") }?.takeIf { abilityAndItem }
@@ -271,6 +273,7 @@ internal fun FoeFacts(
                 ability?.let { FactPair(tr("ABILITY"), it, small, Modifier.fillMaxWidth()) }
                 item?.let { FactPair(tr("HELD ITEM"), it, small, Modifier.fillMaxWidth()) }
             }
+            abilityText?.let { GbaText(it, OptionColors.label, OptionColors.labelShadow, small, maxLines = 3) }
         }
         if (stats != null && stats.size == 5) {
             // The summary's order: Attack, Defense, Sp. Atk, Sp. Def, Speed.
