@@ -36,13 +36,21 @@ same commit:
 If any platform fails to build, neither is published: fix it on `main` and run the workflow again (the version stays
 the same, since nothing was tagged).
 
-Both releases' notes list the `feat`, `fix` and `perf` commits since the last `ropeaway-v` tag, then a **What plays
-where** section: a line per platform and per console (Game Boy / Color, Game Boy Advance, DS, 3DS, RPG Maker fan
-games) with its beta marks, and a link to README's Game support tables. `scripts/release_support.py` writes it from
-README's **Platforms** table, so that table is the one place to change: a PR that changes what plays where (a console
-on a platform, a beta checked on a device, Linux tested) updates that table in the same PR, and the next release
-says so. `python3 scripts/release_support.py` prints the section; `--check` (in `scripts/ci-local.sh quick` and the
-release's plan job) fails when the table no longer reads.
+Each release's notes are for the people reading them (`scripts/release_notes.py`):
+
+- `ropeaway-v` (Windows, Linux): the `feat`, `fix` and `perf` commits since the last `ropeaway-v` tag, then the full
+  **What plays where** section. A commit title ending in `(Android)` is left out, and so is one ending in `(dev)`
+  (a fix that only matters to the build or the tests).
+- `android-v` (what the app's update box shows): that version's WHAT'S NEW lines from `WhatsNew.kt`, then an **On
+  Android** section with just Android's lines of the table, and a pointer to the other release. The `make bump` draft
+  already skips commits tagged `(Windows)`, `(Linux)`, `(desktop)` or `(dev)`.
+
+Tag a commit title at its end, before the PR number: `(Android)`, `(Windows)`, `(Linux)`, `(desktop)` or `(dev)`.
+No tag, or "on both apps", means everyone; two tags keep it for both. `scripts/release_support.py` writes the table's
+sections from README's **Platforms** table, so that table is the one place to change: a PR that changes what plays
+where (a console on a platform, a beta checked on a device, Linux tested) updates it in the same PR, and the next
+release says so. `python3 scripts/release_support.py --check` (in `scripts/ci-local.sh quick` and the release's plan
+job) fails when the table no longer reads, and `python3 -I scripts/test_release_notes.py` checks the filters.
 
 - Releases are immutable once published: a broken APK can't be swapped, nor a file added,
   only followed by a new version.

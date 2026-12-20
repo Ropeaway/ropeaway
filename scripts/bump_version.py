@@ -12,6 +12,8 @@ Android player sees once after updating. Then open "chore: version x.y.z", merge
 import pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'scripts'))
+import release_notes  # noqa: E402
 WHATSNEW = ROOT / 'app/src/main/kotlin/com/pokedaisy/app/companion/WhatsNew.kt'
 
 
@@ -58,6 +60,9 @@ def whats_new(version):
     lead = {'feat': 'New', 'fix': 'Fix', 'perf': 'Faster'}
     new, fixes = [], []
     for s in subjects():
+        if not release_notes.keep(s, 'android'):
+            continue  # for Windows / Linux only, or a (dev) change: not an Android player's WHAT'S NEW
+        s = release_notes.strip_tags(s)
         m = re.match(r'^(feat|fix|perf)(\([^)]*\))?!?:\s*(.+?)(\s*\(#\d+\))?$', s)
         if not m:
             continue

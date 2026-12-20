@@ -63,7 +63,16 @@ def words(cell):
     return cell[:1].lower() + cell[1:] if cell else "not known"
 
 
-def section(table, repo):
+def section(table, repo, platform=None):
+    """The full section, or (with a platform) just that platform's lines, for the update box."""
+    if platform:
+        i = PLATFORMS.index(platform)
+        out = [f"### On {platform}", "", f"- State: {words(table['State'][i])}."]
+        out += [f"- {c}: {words(table[c][i])}." for c in CONSOLES]
+        text = "\n".join(out + [""])
+        if DASHES.search(text):
+            raise SystemExit("release_support: README.md's Platforms table has an em or en dash; use a comma or colon")
+        return text
     out = ["### What plays where", ""]
     state = dict(zip(PLATFORMS, table["State"]))
     out.append("- " + "; ".join(f"**{p}**: {words(state[p])}" for p in PLATFORMS) + ".")
