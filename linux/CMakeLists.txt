@@ -334,6 +334,14 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME ${test} COMMAND ${test})
   endforeach()
+  # UNCAUGHT ALERT's test (its own block, out of the long list above).
+  add_executable(linux-uncaught-test test_uncaught.c)
+  target_compile_options(linux-uncaught-test PRIVATE -UNDEBUG ${PD_WARNINGS})
+  target_link_libraries(linux-uncaught-test PRIVATE pd_linux_common)
+  if(WIN32)
+    target_link_options(linux-uncaught-test PRIVATE -static)
+  endif()
+  add_test(NAME linux-uncaught-test COMMAND linux-uncaught-test)
   # The xdelta reader's fixtures (scripts/gen_vcdiff_fixtures.py), the Android test's own; and against patches xdelta3
   # itself makes, where it's installed.
   target_compile_definitions(linux-vcdiff-test PRIVATE VCDIFF_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../app/src/test/resources/vcdiff")

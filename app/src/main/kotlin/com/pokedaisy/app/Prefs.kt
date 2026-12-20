@@ -179,6 +179,10 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     var quickHatch: Boolean
         get() = p.getBoolean("quick_hatch", false)
         set(v) = p.edit().putBoolean("quick_hatch", v).apply()
+    /** UNCAUGHT ALERT: a line on the game screen when a wild Pokémon the Pokédex hasn't caught shows up (UncaughtAlert.kt). */
+    var uncaughtAlert: Boolean
+        get() = p.getBoolean("uncaught_alert", false)
+        set(v) = p.edit().putBoolean("uncaught_alert", v).apply()
     /** SPOILERS for a ROM (CRC32 key, [com.pokedaisy.app.companion.Spoilers]): 0 SHOW (also never set), 1 HIDE. */
     fun spoilersFor(romKey: String): Int = p.getInt("spoilers_$romKey", -1)
     fun setSpoilersFor(romKey: String, value: Int) = p.edit().putInt("spoilers_$romKey", value).apply()

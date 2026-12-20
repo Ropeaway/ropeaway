@@ -81,6 +81,11 @@ interface CompanionSettings {
     fun setQuickHatch(on: Boolean) {}
     val quickHatchSupported: Boolean get() = false
 
+    /** UNCAUGHT ALERT - see [com.pokedaisy.app.Prefs.uncaughtAlert]; [uncaughtAlertSupported]: this game's Pokédex is read. */
+    val uncaughtAlert: Boolean get() = false
+    fun setUncaughtAlert(on: Boolean) {}
+    val uncaughtAlertSupported: Boolean get() = false
+
     /** TRADE EVOLUTIONS - see [com.pokedaisy.app.Prefs.tradeEvolutions]; [tradeEvolutionsSupported]: this game's
      * evolution code is known ([com.pokedaisy.app.companion.data.tradeEvoFor]). */
     val tradeEvolutions: Boolean get() = false

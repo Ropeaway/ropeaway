@@ -2110,7 +2110,7 @@ sense on a phone (touch controls, a dual-screen device's own rows, sign ins) are
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
-| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
+| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `UNCAUGHT ALERT`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `LAYOUT FOR`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` (PC fan games) adds `BATTLE WINGS`, `WINGS` and `FULL SCREEN`; `OVERWORLD` and its `DETAILS`; `BATTLE`, `BATTLE DETAILS` and `CARD PLACES` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `MENU SCALE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | `SECOND SCREEN` (the companion on a phone's browser) |
@@ -2154,6 +2154,15 @@ Pokemon to your Pokedex. It works on the field with no menu, text or battle
 open, and an Egg higher in your party that's already about to hatch goes first,
 so `HATCH` tells you to hatch that one before this one. **Save in the game** to
 keep it. `QUICK HATCH` works in Emerald and reads `N/A` in other games.
+
+`UNCAUGHT ALERT` (`OFF` until you turn it on) helps you fill your Pokedex. With
+it on, when a wild Pokemon you haven't caught yet shows up, a line on the game
+screen names it, as the battle's menu comes up. It says so once a battle, names
+both in a double battle, and stays quiet in a trainer's battle, where you can't
+catch anything. The game isn't stopped. It goes by your Pokedex's caught marks,
+the same ones as the HUD's `WILD` button, so one you've only seen still counts.
+It works in the GBA and Game Boy games whose Pokedex the companion reads, and
+reads `N/A` elsewhere.
 
 ### LEVEL UP ALL
 
