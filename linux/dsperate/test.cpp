@@ -174,6 +174,9 @@ int main(int argc,char** argv){
     assert(ds_retail_moves(DsGame::Platinum) && ds_retail_moves(DsGame::Black));
     int acc=-1,pp=-1,kind=-1;
     assert(pd_ds_move_facts(false,85,&acc,&pp,&kind) && acc==100 && pp==15 && kind==PD_MOVE_SPECIAL);
+    // The damage ranges' kinds: retail's own table (Tackle physical, Ember special, Growl status).
+    assert(ds_move_kind(33,DsGame::Platinum)==PD_MOVE_PHYSICAL && ds_move_kind(52,DsGame::Platinum)==PD_MOVE_SPECIAL);
+    assert(ds_move_kind(45,DsGame::Black)==PD_MOVE_STATUS && ds_move_kind(0,DsGame::Black)==-1);
     assert(pd_ds_move_facts(true,85,&acc,&pp,&kind) && acc==100 && pp==15 && kind==PD_MOVE_SPECIAL);
     assert(pd_ds_move_facts(false,89,&acc,&pp,&kind) && kind==PD_MOVE_PHYSICAL);
     assert(pd_ds_move_facts(true,14,&acc,&pp,&kind) && kind==PD_MOVE_STATUS && pp==30);

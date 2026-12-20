@@ -165,6 +165,8 @@ object NewFeatures {
     /** Every feature that gets the tag. */
     /** SETTINGS > BATTLE INFO: off, only the battle buttons. */
     const val BATTLE_INFO = "battle_info"
+    /** BATTLE > INFO's damage ranges on your moves (data.DamageCalc): its tag sits on SETTINGS > BATTLE INFO. */
+    const val DAMAGE_RANGES = "damage_ranges"
     /** SETTINGS > BATTLE VIEW: the BATTLE tab opens on INFO. */
     const val BATTLE_VIEW = "battle_view"
     /** Settings > GAME NAMES: the library by file name. */
@@ -370,7 +372,7 @@ object NewFeatures {
     const val PLAY_ORDERS = "playorders"
 
     val ALL = listOf(
-        HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
+        DAMAGE_RANGES, HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
         FOLLOWER, COMPANION_HOTKEY, NUZLOCKE, GBA_BUTTONS, DS_RESOLUTION, TIPS, ROMS_FOLDERS, SAVE_BACKUPS, DISCORD, BOXES_TAB,
         GAME_VOLUME, ROM_PATCH, TRADE_EVOLUTIONS, DS_LAYOUT, DS_CPU_BOOST, LINK_PLAY, BATTLE_FOCUS, THEMES, SAVE_TRADE, FOLD_LAYOUT, TOUCH_STYLES, TOUCH_SKINS,

@@ -1,6 +1,7 @@
 // GPL-3.0. Container/tile decoding adapted from upstream NdsArt.kt.
 #include "map_art.h"
 #include "data_gen.h"
+#include "pd_tables.h"
 #include <algorithm>
 #include <stdexcept>
 #include <string>
@@ -545,6 +546,8 @@ std::vector<uint8_t> ds_arm9(const std::vector<uint8_t>& rom){return nds_arm9(ro
 namespace {
 // Gen 5's type ids to the app's (Gen 4's): Fairy (17) in ???'s slot (9), the rest past it one up (Gen5Reader's gen5Type).
 uint8_t gen5_type(uint8_t t){return t==17?9:t>=9?uint8_t(t+1):t;}
+// A Gen 5 move record's kind (byte 2: 0 status, 1 physical, 2 special) as PD_MOVE_PHYSICAL / SPECIAL / STATUS.
+uint8_t gen5_kind(uint8_t k){return k==1?PD_MOVE_PHYSICAL:k==2?PD_MOVE_SPECIAL:k==0?PD_MOVE_STATUS:255;}
 // Where a Gen 5 cart keeps GUIDE's data (scripts/gen_gen5_guide.py's FILES_BW / FILES_B2W2): the wild sets, the trainers
 // and their Pokemon, the zones' event files, the item balls' scripts (archive and member), the bits of the zone's +0x14
 // that hold its wild set (all set: none), and whether a zone's event file is its +0x16 (Black / White's is the zone id).
@@ -574,9 +577,9 @@ DsOrigin ds_read_redux(const std::vector<uint8_t>& rom,bool ownChart){
       catch(const std::exception&){}
     }
     const auto moves=file(rom,"/a/0/2/1");
-    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});
+    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});o.moveKinds.assign(o.moveMeta.size(),255);
     for(size_t id=1;id<o.moveMeta.size();++id){
-      try{const auto m=member(moves,unsigned(id));if(m.size()>=4)o.moveMeta[id]={gen5_type(m[0]),m[3]};}
+      try{const auto m=member(moves,unsigned(id));if(m.size()>=4){o.moveMeta[id]={gen5_type(m[0]),m[3]};o.moveKinds[id]=gen5_kind(m[2]);}}
       catch(const std::exception&){}
     }
     // The Redux builds' 18 x 18 chart (Moon Black 2 keeps retail's, so ownChart is false and the chart isn't used).
@@ -611,9 +614,9 @@ DsOrigin ds_read_unova_hack(const std::vector<uint8_t>& rom){
       catch(const std::exception&){}
     }
     const auto moves=file(rom,"/a/0/2/1");
-    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});
+    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});o.moveKinds.assign(o.moveMeta.size(),255);
     for(size_t id=1;id<o.moveMeta.size();++id){
-      try{const auto m=member(moves,unsigned(id));if(m.size()>=4)o.moveMeta[id]={gen5_type(m[0]),m[3]};}
+      try{const auto m=member(moves,unsigned(id));if(m.size()>=4){o.moveMeta[id]={gen5_type(m[0]),m[3]};o.moveKinds[id]=gen5_kind(m[2]);}}
       catch(const std::exception&){}
     }
     if(rom.size()>=0x10 && std::equal(rom.begin()+0x0C,rom.begin()+0x10,"IRBO")){
@@ -651,9 +654,9 @@ DsOrigin ds_read_boundless(const std::vector<uint8_t>& rom,int build){
       catch(const std::exception&){}
     }
     const auto moves=file(rom,"/a/0/2/1");
-    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});
+    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});o.moveKinds.assign(o.moveMeta.size(),255);
     for(size_t id=1;id<o.moveMeta.size();++id){
-      try{const auto m=member(moves,unsigned(id));if(m.size()>=4)o.moveMeta[id]={gen5_type(m[0]),m[3]};}
+      try{const auto m=member(moves,unsigned(id));if(m.size()>=4){o.moveMeta[id]={gen5_type(m[0]),m[3]};o.moveKinds[id]=gen5_kind(m[2]);}}
       catch(const std::exception&){}
     }
     try{
@@ -879,9 +882,9 @@ DsOrigin ds_read_sacred(const std::vector<uint8_t>& rom){
       try{const auto p=member(personal,id);if(p.size()>=8)o.speciesTypes[id]={p[6],p[7]};}catch(const std::exception&){}
     }
     const auto moves=file(rom,"/a/0/1/1");
-    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});
+    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});o.moveKinds.assign(o.moveMeta.size(),255);
     for(size_t id=1;id<o.moveMeta.size();++id){
-      try{const auto m=member(moves,unsigned(id));if(m.size()>=5)o.moveMeta[id]={m[4],m[3]};}catch(const std::exception&){}
+      try{const auto m=member(moves,unsigned(id));if(m.size()>=5){o.moveMeta[id]={m[4],m[3]};o.moveKinds[id]=m[2]<=2?m[2]:255;}}catch(const std::exception&){}
     }
     sacred_guide(o,rom);
     cart_evolutions(o,rom,"/a/0/3/4",493,7);
@@ -906,9 +909,9 @@ DsOrigin ds_read_heartfelt(const std::vector<uint8_t>& rom){
       try{const auto p=member(personal,id);if(p.size()>=8)o.speciesTypes[id]={p[6],p[7]};}catch(const std::exception&){}
     }
     const auto moves=file(rom,"/a/0/1/1");
-    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});
+    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});o.moveKinds.assign(o.moveMeta.size(),255);
     for(size_t id=1;id<o.moveMeta.size();++id){
-      try{const auto m=member(moves,unsigned(id));if(m.size()>=5)o.moveMeta[id]={m[4],m[3]};}catch(const std::exception&){}
+      try{const auto m=member(moves,unsigned(id));if(m.size()>=5){o.moveMeta[id]={m[4],m[3]};o.moveKinds[id]=m[2]<=2?m[2]:255;}}catch(const std::exception&){}
     }
     // The chart in overlay 130: retail's { attacker, defender, x10 } triples with Fairy's rows added, found by its
     // first triples (Normal on Rock and on Steel, 1/2), 0xFE before the foresight pair, 0xFF at the end.
@@ -972,9 +975,9 @@ DsOrigin ds_read_renegade(const std::vector<uint8_t>& rom){
       try{const auto p=member(personal,unsigned(id));if(p.size()>=8)o.speciesTypes[id]={p[6],p[7]};}catch(const std::exception&){}
     }
     const auto moves=file(rom,"/poketool/waza/pl_waza_tbl.narc");
-    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});
+    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});o.moveKinds.assign(o.moveMeta.size(),255);
     for(size_t id=1;id<o.moveMeta.size();++id){
-      try{const auto m=member(moves,unsigned(id));if(m.size()>=5)o.moveMeta[id]={m[4],m[3]};}catch(const std::exception&){}
+      try{const auto m=member(moves,unsigned(id));if(m.size()>=5){o.moveMeta[id]={m[4],m[3]};o.moveKinds[id]=m[2]<=2?m[2]:255;}}catch(const std::exception&){}
     }
     // The chart in overlay 21 (RenegadePlatinum.TYPE_CHART_OFFSET; the build is pinned by its signature): { attacker,
     // defender, x10 } triples, 0xFE before the foresight pair, 0xFF at the end. In quarters as the core keeps it.

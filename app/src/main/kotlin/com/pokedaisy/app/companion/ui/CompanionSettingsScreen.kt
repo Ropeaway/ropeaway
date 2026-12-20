@@ -1228,7 +1228,7 @@ private fun homeRows(
         // Off: the battle buttons alone - no INFO, SUGGESTIONS or move ratings. The rows about them go with it.
         SettingRow(
             tk("BATTLE INFO"), onOff(s.battleInfo), subtitle = "INFO, SUGGESTIONS and move ratings",
-            labelBadge = NewFeatures.badge(NewFeatures.BATTLE_INFO),
+            labelBadge = NewFeatures.badge(NewFeatures.BATTLE_INFO) ?: NewFeatures.badge(NewFeatures.DAMAGE_RANGES),
         ) { s.setBattleInfo(!s.battleInfo); changed() },
         SettingRow(tk("BATTLE HINTS"), onOff(s.showHints), subtitle = "Move ratings and the best pick in battle") { s.setShowHints(!s.showHints); changed() }
             .takeIf { s.battleInfo },

@@ -1560,7 +1560,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     // FULL SCREEN CARDS: the battle read a few times a second (the BATTLE tab's reader), in every look.
     const bool cardsWanted=fullScreen && inBattle && !cardsOff && battleField && snap.valid && !peekShown;
     static const DsGame* names=nullptr;names=&shellGame;
-    static const pd_battle_source source={
+    static pd_battle_source source={
       nullptr,
       [](void*,int id){return ds_species(id,*names);},
       [](void*,int id){return ds_move(id,*names);},
@@ -1571,7 +1571,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         *b=ds_species_type(id,1,*names);if(*b<0)*b=PD_TYPE_NONE;
       },
       nullptr,
+      [](void*,int id){return ds_move_kind(id,*names);},
+      0,
     };
+    // The damage ranges follow the cart's generation (the source is made once; the game can change).
+    source.gen=ds_unova(shellGame)?5:4;
     // BATTLE WINGS: DS LAYOUT's WINGS (one screen, the companion's panels beside it) shows the battle's details there.
     const bool btWings=pd_ds_battle==PD_BT_WINGS && inBattle && battleField && snap.valid && layout==DSL_WINGS && !fullScreen;
     if(!btWings){wingBattle=pd_snapshot{};wingReadAt=-100;}

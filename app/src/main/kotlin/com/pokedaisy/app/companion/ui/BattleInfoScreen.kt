@@ -474,6 +474,13 @@ internal fun BattleMoveRow(
                     MoveVerdict(mv, foeCount, short = true, threat = threat)
                 }
                 Spacer(Modifier.weight(1f))
+                // The damage range on the foe out ("34-41%", KO when it finishes it), as the desktop's BATTLE shows.
+                val dmg = if (showHints && !threat && foeCount <= 1 && mv.pp > 0) mv.vs.singleOrNull()?.damage else null
+                if (dmg != null) {
+                    if (dmg.ko > 0) GbaText(dmg.label, OptionColors.value, OptionColors.valueShadow, small)
+                    else GbaText(dmg.label, OptionColors.label, OptionColors.labelShadow, small)
+                    Spacer(Modifier.width(u * 6))
+                }
                 Stat(tr("PWR"), powerLabel(mv.power), small)
                 Spacer(Modifier.width(u * 6))
                 Stat(tr("PP"), "${mv.pp}", small)

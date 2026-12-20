@@ -375,6 +375,8 @@ void DsCompanionUi::draw(pd_canvas* c,const DsCompanion& s,bool match,const DsMa
     [](void* ctx,pd_canvas* c,int id,int x,int y,bool faded){
       return ds_draw_party_icon(c,*static_cast<DsCompanionUi*>(ctx)->icons,id,x,y,1,faded);
     },
+    [](void* ctx,int id){return ds_move_kind(id,static_cast<DsCompanionUi*>(ctx)->game);},
+    ds_unova(game)?5:4,
   };
   frame.battleSource=&battleSource;
   frame.keyFocus=frame.tab==PD_TAB_BATTLE;

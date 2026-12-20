@@ -39,6 +39,19 @@ int main(void) {
   d.hasBattleStats = false;
   assert(!pd_damage_calc(&a, &d, 80, 3, PD_MOVE_PHYSICAL, 100, &lo, &hi));
 
+  d.hasBattleStats = true;
+  // Gen 4 rolls before STAB: base 35, +2 = 37; the rolls 31..37, x1.5 = 46..55, then 2x = 92..110 (Gen 3: 93..110).
+  assert(pd_damage_calc_gen(4, &a, &d, 80, 1, PD_MOVE_PHYSICAL, 200, &lo, &hi) && lo == 92 && hi == 110);
+  // Gen 5 rounds STAB half down in 4096ths: 31 x 1.5 = 46.5 -> 46, 37 -> 55.5 -> 55; 2x = 92..110.
+  assert(pd_damage_calc_gen(5, &a, &d, 80, 1, PD_MOVE_PHYSICAL, 200, &lo, &hi) && lo == 92 && hi == 110);
+  // Gen 5 halves a burn last: 37 (31..37) -> 15..18 (Gen 4 halves the base first: 17 + 2 = 19, 16..19).
+  a.status = 0x10;
+  assert(pd_damage_calc_gen(5, &a, &d, 80, 3, PD_MOVE_PHYSICAL, 100, &lo, &hi) && lo == 15 && hi == 18);
+  assert(pd_damage_calc_gen(4, &a, &d, 80, 3, PD_MOVE_PHYSICAL, 100, &lo, &hi) && lo == 16 && hi == 19);
+  a.status = 0;
+  // Status moves and unknown kinds: no range in any generation.
+  assert(!pd_damage_calc_gen(5, &a, &d, 80, 3, -1, 100, &lo, &hi));
+
   char t[24];
   assert(pd_damage_text(31, 37, 100, 100, t, sizeof t) == 0 && !strcmp(t, "31-37%"));
   assert(pd_damage_text(31, 37, 35, 100, t, sizeof t) == 1 && !strcmp(t, "31-37% KO?"));

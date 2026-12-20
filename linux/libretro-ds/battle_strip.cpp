@@ -114,6 +114,20 @@ DsBattleView ds_read_battle(const PkNdsFieldGame* game,uint32_t (*read32)(uint32
   return view;
 }
 
+namespace {
+// A battler's seven stages from RAW (0..12, 6 = unchanged), stored in the companion's order (Attack, Defense, Speed,
+// Sp. Atk, Sp. Def, accuracy, evasion) from FROM's: stages[k] = raw[from[k]]. Its stats count only once these read
+// sanely: a stage past 12 is a misread, and the damage ranges stay off.
+void battle_stages(pd_battle_mon& m,const uint8_t* raw,std::array<int,7> from){
+  for(int k=0;k<7;++k){
+    const int v=raw[from[k]];
+    if(v>12){std::fill(std::begin(m.stages),std::end(m.stages),0);return;}
+    m.stages[k]=v-6;
+  }
+  m.hasBattleStats=m.stats[0]>0 && m.stats[1]>0 && m.stats[3]>0 && m.stats[4]>0;
+}
+}
+
 void ds_read_battle_companion(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t),
                               const uint8_t* ram,size_t ramSize,const DsCompanion& save,pd_snapshot& out) {
   out={};
@@ -164,6 +178,8 @@ void ds_read_battle_companion(const PkNdsFieldGame* game,uint32_t (*read32)(uint
       m.type1=o[0x236]<=17?o[0x236]:PD_TYPE_NONE;m.type2=o[0x237]<=17?o[0x237]:PD_TYPE_NONE;
       const int st[5]={int(u16(o+0x22C)),int(u16(o+0x22E)),int(u16(o+0x230)),int(u16(o+0x232)),int(u16(o+0x234))};
       m.stats[0]=st[0];m.stats[1]=st[1];m.stats[2]=st[4];m.stats[3]=st[2];m.stats[4]=st[3];
+      // Its stages (+0x240, the stats' order then accuracy and evasion, 6 = unchanged), for the damage ranges.
+      battle_stages(m,o+0x240,{0,1,4,2,3,5,6});
       for(int k=0;k<PD_NUM_MOVES;++k){m.moves[k]=int(u16(o+0x250+k*0x12+2));m.pp[k]=o[0x250+k*0x12+4];}
       DsMon record;
       const auto* raw=at(read32(objects[i]+0x10),monSize);
@@ -224,6 +240,17 @@ void ds_read_battle_companion(const PkNdsFieldGame* game,uint32_t (*read32)(uint
     for(int k=0;k<PD_NUM_MOVES;++k){
       m.moves[k]=u16(b+(gen5?0x104+k*14:0x0c+k*2));
       m.pp[k]=b[gen5?0x106+k*14:0x2c+k];
+    }
+    // The stats and stages the damage ranges need (Gen4Reader / Gen5Reader's decode*BattleMon): Gen 4's BattleMon
+    // keeps Attack, Defense, Speed, Sp. Atk, Sp. Def at +2 and its stat boosts at +0x18 (HP's first, never used);
+    // Gen 5's BTL_POKEPARAM Attack, Defense, Sp. Atk, Sp. Def, Speed at +0xEE and their stages at +0xFC.
+    if(gen5){
+      const int st[5]={int(u16(b+0xEE)),int(u16(b+0xF0)),int(u16(b+0xF2)),int(u16(b+0xF4)),int(u16(b+0xF6))};
+      m.stats[0]=st[0];m.stats[1]=st[1];m.stats[2]=st[4];m.stats[3]=st[2];m.stats[4]=st[3];
+      battle_stages(m,b+0xFC,{0,1,4,2,3,5,6});
+    }else{
+      for(int k=0;k<5;++k)m.stats[k]=int(u16(b+2+k*2));
+      battle_stages(m,b+0x19,{0,1,2,3,4,5,6});
     }
     identities[i]=gen5?b[0x19]:read32(mons[i]+0x68);
     if(i==PD_POS_OPPONENT_LEFT){

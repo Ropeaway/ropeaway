@@ -856,6 +856,10 @@ struct pd_battle_source {
     int (*movePower)(void*, int);
     void (*speciesTypes)(void*, int, int*, int*);
     bool (*icon)(void*, struct pd_canvas*, int, int, int, bool);
+    // Optional, for the moves' damage ranges: a move's kind (PD_MOVE_PHYSICAL / SPECIAL / STATUS, -1 unknown) and the
+    // generation whose damage steps the game follows (4 or 5; 0 = no damage ranges).
+    int (*moveKind)(void*, int);
+    int gen;
 };
 
 struct pd_ui {

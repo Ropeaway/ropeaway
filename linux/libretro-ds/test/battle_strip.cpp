@@ -42,6 +42,13 @@ int main(int argc,char** argv){
   assert(info.valid && info.inBattle && info.isTrainer && !info.isDouble);
   assert(info.battlers[0].species==387 && info.battlers[0].pp[0]==35);
   assert(info.battlers[1].species==390 && info.foeCount==1 && info.foeActive==0);
+  // The damage ranges' stats (PlatinumDecodeTest's): Attack, Defense, Speed, Sp. Atk, Sp. Def, no stages moved.
+  {
+    const auto& me=info.battlers[0];
+    assert(me.hasBattleStats && info.battlers[1].hasBattleStats);
+    assert(me.stats[0]==12 && me.stats[1]==11 && me.stats[2]==8 && me.stats[3]==10 && me.stats[4]==11);
+    for(int k=0;k<7;++k)assert(me.stages[k]==0);
+  }
   ds_read_battle_companion(game,read32,ram.data(),1,platinumSave,info);
   assert(!info.inBattle && !info.valid);
   const auto manager=read32(read32(battle_fieldSystemPtr));
@@ -143,6 +150,13 @@ int main(int argc,char** argv){
   assert(info.valid && info.inBattle && !info.isTrainer && !info.isDouble);
   assert(info.battlers[0].species==381 && info.battlers[0].type1==16);
   assert(info.battlers[1].species==506 && info.foeCount==0);
+  {
+    const auto& me=info.battlers[0];
+    // Gen 5 keeps Sp. Atk before Speed: stored in the companion's order (Attack, Defense, Speed, Sp. Atk, Sp. Def).
+    assert(me.hasBattleStats && info.battlers[1].hasBattleStats);
+    assert(me.stats[0]==194 && me.stats[1]==196 && me.stats[2]==350 && me.stats[3]==359 && me.stats[4]==256);
+    for(int k=0;k<7;++k)assert(me.stages[k]==0);
+  }
   const auto gs=read32(black->fieldSystemPtr);
   const auto proc=read32(read32(gs+8)+8);
   const auto client=read32(read32(proc+0x14)+0x10);
