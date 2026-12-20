@@ -19,6 +19,8 @@ void game_support_start(const char *root, const char *const *paths, int count, c
 int game_support_get(int i, char *detail, size_t size);
 /* Game i's build fingerprint so far (a whole ROM's SHA-1, for game_build_find; none for PC and 3DS games). */
 bool game_support_build(int i, char *out, size_t size);
+/* Game i's WORKS bits so far (game_works.h: 1 << WORKS_*; 0 until it's looked at, and for DS, 3DS and PC games). */
+unsigned game_support_works(int i);
 /* Bumped as results come in. */
 int game_support_generation(void);
 void game_support_stop(void);

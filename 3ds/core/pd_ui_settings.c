@@ -220,6 +220,30 @@ static void muted_row(struct pd_canvas* c, int x, int* y, int w, const char* lab
     *y += ROW_H;
 }
 
+// An N/A row with why under it, greyed and a little in: the player sees what holds the setting back in this game
+// instead of a bare N/A. The words are the Android app's too (NaReasons.kt): keep the two in step.
+#define REASON_H 16
+static void na_row(struct pd_canvas* c, int x, int* y, int w, const char* label, const char* why) {
+    muted_row(c, x, y, w, label, "N/A");
+    if (!why || !*why) return;
+    pd_text_fit(c, x + 8, pd_text_y(*y, REASON_H), w - 8, pd_tr(why), PD_MUTED, PD_MUTED_SHADOW);
+    *y += REASON_H;
+}
+#define WHY_DAY_NIGHT "THIS GAME HAS ITS OWN DAY AND NIGHT"
+#define WHY_WILD "THIS GAME'S WILD SWITCH ISN'T FOUND"
+#define WHY_FIELD "YOUR STEPS AREN'T READ IN THIS GAME"
+#define WHY_TEXT "ITS TEXT CODE ISN'T FOUND IN THE ROM"
+#define WHY_TMS "ITS TM CODE ISN'T FOUND IN THE ROM"
+#define WHY_SKIP_ANIMS "ONLY FIRERED, LEAFGREEN, EMERALD, RUBY, SAPPHIRE"
+#define WHY_TRADE_EVOS "ONLY FIRERED, LEAFGREEN AND EMERALD"
+#define WHY_QUICK_HATCH "ONLY EMERALD"
+#define WHY_WILD_PIN "THIS GAME'S WILD TABLES AREN'T READ"
+#define WHY_SHINY "NOT CHECKED IN THIS GAME YET"
+#define WHY_NUZLOCKE "ONLY GBA GAMES THE COMPANION READS"
+#define WHY_CHEATS "NO CHEATS FOR THIS GAME"
+#define WHY_ASPECT "THIS GAME'S SCREEN CAN'T WIDEN YET"
+#define WHY_SCENE "THIS SCENE ISN'T READ IN THIS GAME"
+
 // COMPANION OPENS AS as its row shows it, picked, and in use (see pd_ui_internal.h).
 int pd_ui_opens_shown(const struct pd_ui* ui) {
     return ui->layoutScopes ? pd_layout_value_at(ui->layoutScopes, PD_LAYOUT_OPENS, ui->layoutScopes->editing, NULL)
@@ -811,7 +835,7 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             group(c, ix, &y, "SCENE SPEEDS");
             for (int k = 0; k < PD_SCENE_COUNT; k++) {
                 if (host->sceneKnown[k]) setting(ui, c, ix, &y, iw, SETTING_SCENE + k, SCENE_NAMES[k], PD_SCENE_SPEEDS[st->sceneSpeed[k]]);
-                else muted_row(c, ix, &y, iw, SCENE_NAMES[k], "N/A");
+                else na_row(c, ix, &y, iw, SCENE_NAMES[k], WHY_SCENE);
             }
             group(c, ix, &y, "FAST-FORWARD");
         }
@@ -945,7 +969,7 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     if (host->hasDayNight) {
         group(c, ix, &y, "MAKEOVER");
         if (host->dayNightFits) setting(ui, c, ix, &y, iw, SETTING_DAY_NIGHT, "DAY AND NIGHT", on_off(st->dayNight));
-        else muted_row(c, ix, &y, iw, "DAY AND NIGHT", "N/A");
+        else na_row(c, ix, &y, iw, "DAY AND NIGHT", WHY_DAY_NIGHT);
     }
 
     group(c, ix, &y, "FF / SPEED");
@@ -968,36 +992,36 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
 
     group(c, ix, &y, "GAMEPLAY");
     if (host->wildSupported) setting(ui, c, ix, &y, iw, SETTING_WILD, "WILD ENCOUNTERS", on_off(!st->wildOff));
-    else muted_row(c, ix, &y, iw, "WILD ENCOUNTERS", "N/A");
+    else na_row(c, ix, &y, iw, "WILD ENCOUNTERS", WHY_WILD);
     if (host->fieldSupported) {
         if (host->hasAutoRun) setting(ui, c, ix, &y, iw, SETTING_AUTO_RUN, "AUTO-RUN", on_off(st->autoRun));
         setting(ui, c, ix, &y, iw, SETTING_RUN_INDOORS, "RUN INDOORS", on_off(st->runIndoors));
     } else {
-        if (host->hasAutoRun) muted_row(c, ix, &y, iw, "AUTO-RUN", "N/A");
-        muted_row(c, ix, &y, iw, "RUN INDOORS", "N/A");
+        if (host->hasAutoRun) na_row(c, ix, &y, iw, "AUTO-RUN", WHY_FIELD);
+        na_row(c, ix, &y, iw, "RUN INDOORS", WHY_FIELD);
     }
     if (host->hasRomTweaks) {
         if (host->instantTextFits) setting(ui, c, ix, &y, iw, SETTING_INSTANT_TEXT, "INSTANT TEXT", on_off(st->instantText));
-        else muted_row(c, ix, &y, iw, "INSTANT TEXT", "N/A");
+        else na_row(c, ix, &y, iw, "INSTANT TEXT", WHY_TEXT);
         if (host->reusableTmsBuiltIn) muted_row(c, ix, &y, iw, "REUSABLE TMS", "ON");
         else if (host->reusableTmsFits) setting(ui, c, ix, &y, iw, SETTING_REUSABLE_TMS, "REUSABLE TMS", on_off(st->reusableTms));
-        else muted_row(c, ix, &y, iw, "REUSABLE TMS", "N/A");
+        else na_row(c, ix, &y, iw, "REUSABLE TMS", WHY_TMS);
     }
     if (host->hasSkipAnims) {
         int ry = y;
         if (host->skipAnimsFits)
             setting(ui, c, ix, &y, iw, SETTING_SKIP_ANIMS, "SKIP ANIMATIONS", on_off(st->skipBattleAnims));
-        else muted_row(c, ix, &y, iw, "SKIP ANIMATIONS", "N/A");
+        else na_row(c, ix, &y, iw, "SKIP ANIMATIONS", WHY_SKIP_ANIMS);
         if (host->newTags & (1u << PD_NEW_SKIP_ANIMS)) ui_new_badge(c, ix, ry, "SKIP ANIMATIONS");
     }
     if (host->hasTradeEvos) {
         if (host->tradeEvoFits) setting(ui, c, ix, &y, iw, SETTING_TRADE_EVOS, "TRADE EVOS", on_off(st->tradeEvolutions));
-        else muted_row(c, ix, &y, iw, "TRADE EVOS", "N/A");
+        else na_row(c, ix, &y, iw, "TRADE EVOS", WHY_TRADE_EVOS);
     }
     if (host->hasQuickHatch) {
         int ry = y;
         if (host->quickHatchFits) setting(ui, c, ix, &y, iw, SETTING_QUICK_HATCH, "QUICK HATCH", on_off(st->quickHatch));
-        else muted_row(c, ix, &y, iw, "QUICK HATCH", "N/A");
+        else na_row(c, ix, &y, iw, "QUICK HATCH", WHY_QUICK_HATCH);
         if (host->newTags & (1u << PD_NEW_QUICK_HATCH)) ui_new_badge(c, ix, ry, "QUICK HATCH");
     }
     if (ui->levelUp && host->levelUpFits) { // only in a game whose records it knows
@@ -1008,16 +1032,16 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     if (host->hasWildPin) {
         int ry = y;
         if (host->wildPinFits) setting(ui, c, ix, &y, iw, SETTING_WILD_PIN, "WILD PIN", on_off(!st->wildPinOff));
-        else muted_row(c, ix, &y, iw, "WILD PIN", "N/A");
+        else na_row(c, ix, &y, iw, "WILD PIN", WHY_WILD_PIN);
         if (host->newTags & (1u << PD_NEW_WILD_PIN)) ui_new_badge(c, ix, ry, "WILD PIN");
     }
     if (host->hasShinyOdds) {
         if (host->shinyOddsFits) setting(ui, c, ix, &y, iw, SETTING_SHINY_ODDS, "SHINY ODDS", PD_SHINY_LABELS[st->shinyOdds]);
-        else muted_row(c, ix, &y, iw, "SHINY ODDS", "N/A");
+        else na_row(c, ix, &y, iw, "SHINY ODDS", WHY_SHINY);
     }
     if (ui->nuzlocke) {
         if (ui_nuzlocke_supported(ui)) setting(ui, c, ix, &y, iw, SETTING_NUZLOCKE, "NUZLOCKE", on_off(ui_nuzlocke_on(ui)));
-        else muted_row(c, ix, &y, iw, "NUZLOCKE", "N/A");
+        else na_row(c, ix, &y, iw, "NUZLOCKE", WHY_NUZLOCKE);
     }
     if (host->hasSafetyNet) { // a state kept by itself before a boss, a legendary or a shiny (STATES lists them)
         int ry = y;
@@ -1055,7 +1079,7 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             if (host->hasLookAround && st->aspect != PD_ASPECT_ORIGINAL)
                 setting(ui, c, ix, &y, iw, SETTING_LOOK_AROUND, "LOOK AROUND", on_off(st->lookAround));
         } else {
-            muted_row(c, ix, &y, iw, "ASPECT", "N/A");
+            na_row(c, ix, &y, iw, "ASPECT", WHY_ASPECT);
         }
     }
     if (host->hasHud) setting(ui, c, ix, &y, iw, SETTING_HUD, "HUD", on_off(st->hud));
@@ -1289,7 +1313,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         if (host->hasDayNight) {
             group(c, ix, &y, "MAKEOVER");
             if (host->dayNightFits) setting(ui, c, ix, &y, iw, SETTING_DAY_NIGHT, "DAY AND NIGHT", st->dayNight ? "ON" : "OFF");
-            else muted_row(c, ix, &y, iw, "DAY AND NIGHT", "N/A");
+            else na_row(c, ix, &y, iw, "DAY AND NIGHT", WHY_DAY_NIGHT);
         }
         group(c, ix, &y, "FF / SPEED");
         setting(ui, c, ix, &y, iw, SETTING_FF_TOGGLE, "FF", host->ffOn ? "ON" : "OFF");
@@ -1306,45 +1330,45 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         setting(ui, c, ix, &y, iw, SETTING_MUTE, "MUTE GAME", st->gameMuted ? "ON" : "OFF");
         group(c, ix, &y, "GAMEPLAY");
         if (host->wildSupported) setting(ui, c, ix, &y, iw, SETTING_WILD, "WILD ENCOUNTERS", st->wildOff ? "OFF" : "ON");
-        else muted_row(c, ix, &y, iw, "WILD ENCOUNTERS", "N/A");
+        else na_row(c, ix, &y, iw, "WILD ENCOUNTERS", WHY_WILD);
         if (host->fieldSupported) {
             setting(ui, c, ix, &y, iw, SETTING_AUTO_RUN, "AUTO-RUN", st->autoRun ? "ON" : "OFF");
             setting(ui, c, ix, &y, iw, SETTING_RUN_INDOORS, "RUN INDOORS", st->runIndoors ? "ON" : "OFF");
         } else {
-            muted_row(c, ix, &y, iw, "AUTO-RUN", "N/A");
-            muted_row(c, ix, &y, iw, "RUN INDOORS", "N/A");
+            na_row(c, ix, &y, iw, "AUTO-RUN", WHY_FIELD);
+            na_row(c, ix, &y, iw, "RUN INDOORS", WHY_FIELD);
         }
         if (host->hasRomTweaks) {
             if (host->instantTextFits) setting(ui, c, ix, &y, iw, SETTING_INSTANT_TEXT, "INSTANT TEXT", st->instantText ? "ON" : "OFF");
-            else muted_row(c, ix, &y, iw, "INSTANT TEXT", "N/A");
+            else na_row(c, ix, &y, iw, "INSTANT TEXT", WHY_TEXT);
             if (host->reusableTmsBuiltIn) muted_row(c, ix, &y, iw, "REUSABLE TMS", "ON");
             else if (host->reusableTmsFits) setting(ui, c, ix, &y, iw, SETTING_REUSABLE_TMS, "REUSABLE TMS", st->reusableTms ? "ON" : "OFF");
-            else muted_row(c, ix, &y, iw, "REUSABLE TMS", "N/A");
+            else na_row(c, ix, &y, iw, "REUSABLE TMS", WHY_TMS);
         }
         if (host->hasTradeEvos) {
             if (host->tradeEvoFits) setting(ui, c, ix, &y, iw, SETTING_TRADE_EVOS, "TRADE EVOS", st->tradeEvolutions ? "ON" : "OFF");
-            else muted_row(c, ix, &y, iw, "TRADE EVOS", "N/A");
+            else na_row(c, ix, &y, iw, "TRADE EVOS", WHY_TRADE_EVOS);
         }
         if (host->hasQuickHatch) {
             if (host->quickHatchFits) setting(ui, c, ix, &y, iw, SETTING_QUICK_HATCH, "QUICK HATCH", st->quickHatch ? "ON" : "OFF");
-            else muted_row(c, ix, &y, iw, "QUICK HATCH", "N/A");
+            else na_row(c, ix, &y, iw, "QUICK HATCH", WHY_QUICK_HATCH);
         }
         if (ui->levelUp && host->levelUpFits) setting(ui, c, ix, &y, iw, SETTING_LEVEL_UP, "LEVEL UP ALL", "");
         if (host->hasWildPin) {
             if (host->wildPinFits) setting(ui, c, ix, &y, iw, SETTING_WILD_PIN, "WILD PIN", st->wildPinOff ? "OFF" : "ON");
-            else muted_row(c, ix, &y, iw, "WILD PIN", "N/A");
+            else na_row(c, ix, &y, iw, "WILD PIN", WHY_WILD_PIN);
         }
         if (host->hasShinyOdds) {
             if (host->shinyOddsFits) setting(ui, c, ix, &y, iw, SETTING_SHINY_ODDS, "SHINY ODDS", PD_SHINY_LABELS[st->shinyOdds]);
-            else muted_row(c, ix, &y, iw, "SHINY ODDS", "N/A");
+            else na_row(c, ix, &y, iw, "SHINY ODDS", WHY_SHINY);
         }
         if (ui->nuzlocke) {
             if (ui_nuzlocke_supported(ui)) setting(ui, c, ix, &y, iw, SETTING_NUZLOCKE, "NUZLOCKE", ui_nuzlocke_on(ui) ? "ON" : "OFF");
-            else muted_row(c, ix, &y, iw, "NUZLOCKE", "N/A");
+            else na_row(c, ix, &y, iw, "NUZLOCKE", WHY_NUZLOCKE);
         }
         setting(ui, c, ix, &y, iw, SETTING_LEVEL_CAP, "LEVEL CAP", st->levelCap ? "ON" : "OFF");
         if (host->hasCheats) setting(ui, c, ix, &y, iw, SETTING_CHEATS, "CHEATS", st->cheats ? "ON" : "OFF");
-        else muted_row(c, ix, &y, iw, "CHEATS", "N/A");
+        else na_row(c, ix, &y, iw, "CHEATS", WHY_CHEATS);
         group(c, ix, &y, "SCREEN");
     }
     // PIXEL 1x is ORIGINAL's: EXPAND that wide can't keep up, so there it reads as the next size (pd_session_screen).
@@ -1364,7 +1388,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
                 setting(ui, c, ix, &y, iw, SETTING_LOOK_AROUND, "LOOK AROUND", st->lookAround ? "ON" : "OFF");
         } else {
             // This game's overworld can't be rebuilt: shown, not tappable.
-            muted_row(c, ix, &y, iw, "ASPECT", "N/A");
+            na_row(c, ix, &y, iw, "ASPECT", WHY_ASPECT);
         }
     }
     if (host && host->hasCompanionView) companion_view_rows(ui, c, ix, &y, iw, host, st);

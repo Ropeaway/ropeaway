@@ -83,6 +83,11 @@ class GameInfo(
                     bestEffort != null -> tr("Partly (best effort, as {0})", bestEffortAs ?: "?")
                     else -> tr("Not supported")
                 })
+                // WORKS: the game features found in the ROM (GameWorks), as on the desktop's game card.
+                if (!n3ds) add(tr("WORKS") to when {
+                    crc == null -> pending
+                    else -> GameWorks.of(rom, crc, game).joinToString(", ") { tr(it) }.ifEmpty { tr("None") }
+                })
                 if (rom.absolutePath in prefs.recentRomPaths()) {
                     add(tr("LAST PLAYED") to tr("#{0} in recent games", prefs.recentRomPaths().indexOf(rom.absolutePath) + 1))
                 }
