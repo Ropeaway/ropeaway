@@ -118,7 +118,8 @@ reaches them with the D-pad):
   `Oldest first`. Games with nothing to sort by (never played, no difficulty
   known) always come last.
 - **Group by**: `None`, `Platform`, `Type` (`Original`, `Romhack`,
-  `Fan game`), `Region` (the first known region of the game, or `New
+  `Fan game`; an original whose file name has a revision such as `Rev 1`
+  or `v1.1` stays `Original`), `Region` (the first known region of the game, or `New
   regions`), `Status` (the play status you gave each game, in its order:
   `New`, `Up next`, `Playing`, `On hold`, `Done`, `Dropped`), `Built on` (the
   game a romhack is made from) or `Fakemon`.

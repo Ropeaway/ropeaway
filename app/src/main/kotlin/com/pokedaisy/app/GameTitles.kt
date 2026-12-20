@@ -280,6 +280,14 @@ object GameTitles {
         return hit?.let { RETAIL[it.retailSha1] }?.let { it + RANDOMIZED }
     }
 
+    /** Retail's name when [rom] is a repacked dump of retail FireRed / Emerald ([RetailDumps]: padding trimmed, save
+     * code patched for another flash chip), else null. The companion already reads these as retail. Blocking. */
+    internal fun repackTitle(rom: File, code: String?): String? {
+        if (code != "BPRE" && code != "BPEE") return null
+        val hit = com.pokedaisy.app.companion.data.RetailDumps.matchStream(code, RomIdentity.revision(rom), RomArchive.romSize(rom)) { RomArchive.open(rom) }
+        return hit?.let { RETAIL[it] }
+    }
+
     /** What kind of game [rom] is, if [identify] has looked at this exact file. Cheap. */
     fun category(context: Context, rom: File): RomCategory? =
         if (rom.isDirectory) RomCategory.PC else cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.category
@@ -332,7 +340,7 @@ object GameTitles {
     private fun categoryOf(rom: File, sha1: String?, hashed: Boolean, randomized: Boolean = false): RomCategory = when {
         RomIdentity.isNds(rom) -> RomCategory.NDS
         sha1 != null && (sha1 in HACKS || sha1 in DESKTOP_HACKS) -> RomCategory.HACK
-        // A randomized retail cart is still the retail game.
+        // A randomized or repacked retail cart is still the retail game.
         randomized -> RomCategory.GBA
         hashed && sha1 != null && sha1 !in RETAIL && sha1 !in RETAIL_PORT_TITLES -> RomCategory.HACK
         RomIdentity.isGameBoy(rom) -> gameBoyPlatform(rom) { sha1 }
@@ -371,8 +379,10 @@ object GameTitles {
                     else RomIdentity.gameCode(rom) in CODES || RomIdentity.isGameBoy(rom)
                 val sha1 = if (worthHashing) RomIdentity.sha1(rom) else null
                 val randomized = if (sha1 != null && sha1 !in BY_SHA1 && !nds) randomizedTitle(rom, RomIdentity.gameCode(rom)) else null
-                val title = sha1?.let { BY_SHA1[it] } ?: randomized
-                Entry(rom.length(), rom.lastModified(), title, categoryOf(rom, sha1, worthHashing, randomized != null), platformOf(rom) { sha1 })
+                // A collection's repack of retail FireRed / Emerald (trimmed, flash patched): the retail game, not a hack.
+                val repack = if (sha1 != null && sha1 !in BY_SHA1 && !nds && randomized == null) repackTitle(rom, RomIdentity.gameCode(rom)) else null
+                val title = sha1?.let { BY_SHA1[it] } ?: randomized ?: repack
+                Entry(rom.length(), rom.lastModified(), title, categoryOf(rom, sha1, worthHashing, randomized != null || repack != null), platformOf(rom) { sha1 })
             }
             synchronized(this) { cache(context)[rom.absolutePath] = entry }
             changed = true

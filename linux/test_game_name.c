@@ -147,6 +147,10 @@ int main(void) {
     assert(game_is_original("Pokemon Black 2.nds"));
     assert(!game_is_original("pokemon radical red v4.1.gba"));
     assert(!game_is_original("Pokemon Emerald Rogue.gba"));
+    // Retail with a revision or a repack's tag is still retail; a hack's own version isn't.
+    assert(game_is_original("Pokemon - FireRed (Rev 1).gba") && game_is_original("Pokemon - Crystal 1.1.gbc"));
+    assert(game_is_original("Pokemon - Black 2 (v1.1).nds") && game_is_original("Pokemon - Pearl (Repack).nds"));
+    assert(!game_is_original("Pokemon - Gaia v3.2.gba"));
   }
   {
     // SteamGridDB's entry must be the same game: no sequels, no spin-offs.

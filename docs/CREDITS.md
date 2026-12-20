@@ -97,6 +97,8 @@ code, so each counts as Lidor's design and work too:
 - From PokeDaisy's 1.7.1 betas: game folders opened three levels down (its desktop game list), DS games started in
   the console's language through melonDS's firmware (`pk_nds_firmware_language`, here `linux/dsperate/ds_language.h`),
   and the save editor's empty bag slots written the game's way (`Gen3SaveData.kt`).
+- Keeping repacked copies of original games out of the library's romhacks (`GameTitles.repackTitle` on Android,
+  `game_is_original`'s revisions on the desktop): PokeDaisy 1.7's idea that a repack is not a hack, written our own way.
 
 ## Ropeaway's own work
 
