@@ -73,6 +73,7 @@ extern const struct pd_text pd_text_epsilon_emerald_v1_0_3;
 extern const struct pd_text pd_text_epsilon_emerald_v1_0_6;
 extern const struct pd_text pd_text_riverteal;
 extern const struct pd_text pd_text_emerald_extended_cut;
+extern const struct pd_text pd_text_ruby_destiny;
 extern const struct pd_text pd_text_light_platinum;
 extern const struct pd_text pd_text_recharged_emerald_v2_2_5;
 extern const struct pd_text pd_text_recharged_emerald_v2_2_8;
@@ -3041,6 +3042,7 @@ static const struct pd_config PD_CONFIG_RUBY_DESTINY = {
     .dexTmhmMoves = 0x0837651C,
     .dexSpeciesCount = 412,
     .dexMapGroups = 0x0880B5E8,
+    .text = &pd_text_ruby_destiny,
 };
 
 // gamedata/gen3/hacks/ruby_hacks.toml: light_platinum (ram, foes, icons, dex, guide, battle, engine, boxes, dexsec)
