@@ -597,16 +597,140 @@ static float hero(struct ukit *u, const struct uk_look *l, float em, float x, fl
   return h;
 }
 
+/* SHELF LOOK > CARTRIDGES: a game as its console's cartridge standing on the shelf, its box art as the label. The
+ * shapes are plain ones of our own (no maker's marks or mouldings): a tall cart for GB / GBC, a wide one for GBA, a
+ * small card for DS (with a corner tab for 3DS) and a disc in its case for a PC fan game. Each stands on the foot of a
+ * slot W wide and CART_H x W tall (shorter than a cover's, so more shelves fit), the covers' focus and taps kept. */
+#define CART_H 1.12f
+enum { CART_TALL, CART_WIDE, CART_CARD, CART_CARD_TAB, CART_DISC };
+static int cart_kind(const char *console) {
+  if (!console)
+    return CART_TALL;
+  if (!strcmp(console, "GBA"))
+    return CART_WIDE;
+  if (!strcmp(console, "NDS"))
+    return CART_CARD;
+  if (!strcmp(console, "3DS"))
+    return CART_CARD_TAB;
+  if (!strcmp(console, "RPG") || !strcmp(console, "PC"))
+    return CART_DISC;
+  return CART_TALL;
+}
+
+static float luma(uint32_t c) { return 0.299f * (c >> 16 & 255) + 0.587f * (c >> 8 & 255) + 0.114f * (c & 255); }
+
+/* The label: the art (cropped to fill), or the game's colours with its name. */
+static void cart_label(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, float h, float rad,
+                       const struct home_game *g) {
+  SDL_Renderer *r = uk_renderer(u);
+  if (g->art) {
+    uk_image(r, g->art, x, y, w, h, rad, l->dimArt ? 200 : 255, l->lcdArt ? 0xCFE8B0 : 0);
+    return;
+  }
+  uint32_t c1 = g->c1 ? g->c1 : 0x2F7A55, c2 = g->c2 ? g->c2 : 0x7FE0A8;
+  if (l->lcdArt)
+    c1 = mix(c1, 0x1F3A1C, 0.6f), c2 = mix(c2, 0xCFE8B0, 0.6f);
+  if (l->dimArt)
+    c1 = mix(c1, 0, 0.25f), c2 = mix(c2, 0, 0.25f);
+  uk_rrect(r, x, y, w, h, rad, c1, 255);
+  uk_rrect(r, x + w * 0.55f, y + h * 0.08f, w * 0.4f, w * 0.4f, w * 0.2f, c2, 150);
+  float px = w * 0.16f;
+  if (px > 0.9f * em)
+    px = 0.9f * em;
+  float lh = px * 1.1f;
+  int lines = uk_text_wrap(u, l->face, true, px, -10000, -10000, w * 0.86f, lh, 3, 0xFFFFFF, g->title);
+  if (lines < 1)
+    lines = 1;
+  uk_text_wrap(u, l->face, true, px, x + w * 0.07f, y + h - px * 0.35f - lines * lh, w * 0.86f, lh, 3, 0xFFFFFF,
+               g->title);
+}
+
+static void cart(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, const struct home_game *g,
+                 bool focused, uint32_t bg) {
+  SDL_Renderer *r = uk_renderer(u);
+  int kind = cart_kind(g->console);
+  static const float CW[] = {0.84f, 1.0f, 0.74f, 0.74f, 0.94f}, CH[] = {0.96f, 0.64f, 0.82f, 0.82f, 1.02f};
+  static const uint32_t BODY[] = {0xB8B5AD, 0x5A5764, 0x34353B, 0x3C3D45, 0x24262C};
+  float cw = w * CW[kind], ch = w * CH[kind];
+  float cx = x + (w - cw) / 2, cy = y + w * CART_H - ch - (focused ? 0.35f * em : 0); // the focused one lifted
+  uint32_t body = mix(BODY[kind], g->c1 ? g->c1 : 0x2F7A55, 0.28f); // each game's cart a shade of its own colour
+  if (l->lcdArt)
+    body = mix(body, 0x1F3A1C, 0.5f);
+  if (l->dimArt)
+    body = mix(body, 0, 0.25f);
+  uint32_t dark = mix(body, 0, 0.45f), light = mix(body, 0xFFFFFF, 0.22f);
+  uint32_t onBody = luma(body) > 140 ? mix(body, 0, 0.7f) : mix(body, 0xFFFFFF, 0.75f);
+  float rad = cw * 0.06f, ew = maxf1(em);
+  if (kind == CART_DISC) {
+    // The disc peeking out of the top of its case.
+    float dr = cw * 0.4f, dx = cx + cw / 2, dy = cy + dr * 0.9f;
+    if (focused)
+      ring(r, l, em, cx, cy, cw, ch, rad, bg);
+    uk_rrect(r, dx - dr, dy - dr, 2 * dr, 2 * dr, dr, l->dimArt ? 0x8D9096 : 0xC9CCD3, 255);
+    uk_rrect(r, dx - dr * 0.72f, dy - dr * 0.72f, dr * 1.44f, dr * 1.44f, dr * 0.72f, l->dimArt ? 0x9EA2AA : 0xE2E5EB, 255);
+    uk_rrect(r, dx - dr * 0.16f, dy - dr * 0.16f, dr * 0.32f, dr * 0.32f, dr * 0.16f, bg, 255);
+    float by = cy + dr * 0.9f, bh = ch - dr * 0.9f; // the case
+    uk_rrect(r, cx, by, cw, bh, rad, dark, 255);
+    uk_rrect(r, cx + ew, by + ew, cw - 2 * ew, bh - 2 * ew, rad - ew, body, 255);
+    float m = cw * 0.07f;
+    cart_label(u, l, em, cx + m * 1.6f, by + m, cw - m * 2.6f, bh - 2 * m, rad * 0.4f, g);
+    uk_rrect(r, cx + m * 0.45f, by + m, m * 0.5f, bh - 2 * m, m * 0.25f, light, 255); // the case's hinge
+    return;
+  }
+  if (kind == CART_CARD_TAB) // the little tab on the card's corner
+    uk_rrect(r, cx + cw * 0.7f, cy - ch * 0.05f, cw * 0.2f, ch * 0.12f, ch * 0.03f, dark, 255);
+  if (focused)
+    ring(r, l, em, cx, cy, cw, ch, rad, bg);
+  uk_rrect(r, cx + cw * 0.04f, cy + ch - ew, cw * 0.92f, ew * 2, ew, 0, 90); // its shadow on the plank
+  uk_rrect(r, cx, cy, cw, ch, rad, dark, 255);
+  uk_rrect(r, cx + ew, cy + ew, cw - 2 * ew, ch - 2 * ew, rad - ew, body, 255);
+  uk_rrect(r, cx + ew, cy + ew, cw - 2 * ew, ch * 0.05f, rad - ew, light, 255); // light on its top edge
+  if (kind == CART_TALL) {
+    for (int i = 0; i < 3; i++) // grip lines along the top
+      uk_rrect(r, cx + cw * 0.18f, cy + ch * (0.05f + 0.03f * i), cw * 0.64f, ew, 0, dark, 160);
+    float lx = cx + cw * 0.1f, ly = cy + ch * 0.17f, lw = cw * 0.8f, lh = ch * 0.56f;
+    uk_rrect(r, lx - ew, ly - ew, lw + 2 * ew, lh + 2 * ew, rad * 0.5f, dark, 255);
+    cart_label(u, l, em, lx, ly, lw, lh, rad * 0.4f, g);
+    float px = cw * 0.1f < 0.62f * em ? cw * 0.1f : 0.62f * em;
+    if (g->art) // the name under the art (a label with no art has it already)
+      uk_text_wrap(u, l->face, true, px, lx, ly + lh + px * 0.45f, lw, px * 1.05f, 2, onBody, g->title);
+  } else if (kind == CART_WIDE) {
+    float lx = cx + cw * 0.12f, ly = cy + ch * 0.12f, lw = cw * 0.76f, lh = ch * 0.62f;
+    uk_rrect(r, lx - ew, ly - ew, lw + 2 * ew, lh + 2 * ew, rad * 0.5f, dark, 255);
+    cart_label(u, l, em, lx, ly, lw, lh, rad * 0.4f, g);
+    for (int i = 0; i < 3; i++) { // grips at both ends
+      uk_rrect(r, cx + cw * 0.035f, cy + ch * (0.3f + 0.1f * i), cw * 0.05f, ew, 0, dark, 160);
+      uk_rrect(r, cx + cw * 0.915f, cy + ch * (0.3f + 0.1f * i), cw * 0.05f, ew, 0, dark, 160);
+    }
+    float px = ch * 0.12f < 0.6f * em ? ch * 0.12f : 0.6f * em;
+    if (g->art)
+      uk_text_alpha(u, l->face, true, px, lx, ly + lh + (ch * 0.26f - px) / 2 - ew, onBody, 255, g->title, lw);
+  } else { // a card: its label over most of the face, a ridge along the top
+    uk_rrect(r, cx + cw * 0.12f, cy + ch * 0.06f, cw * 0.5f, ch * 0.04f, 0, dark, 180);
+    cart_label(u, l, em, cx + cw * 0.09f, cy + ch * 0.15f, cw * 0.82f, ch * 0.76f, rad * 0.5f, g);
+  }
+}
+
+/* The plank a row of cartridges stands on: its top, then its darker front. */
+static void plank(SDL_Renderer *r, const struct uk_look *l, float em, float x, float y, float w) {
+  uint32_t top = mix(l->card, 0x9A7350, l->lcdArt ? 0.25f : 0.55f);
+  if (l->dimArt)
+    top = mix(top, 0, 0.3f);
+  uint32_t front = mix(top, 0, 0.35f);
+  uk_rrect(r, x - 0.3f * em, y - 0.1f * em, w + 0.6f * em, 0.35f * em, 0.1f * em, top, 255);
+  uk_rrect(r, x - 0.3f * em, y + 0.2f * em, w + 0.6f * em, 0.38f * em, 0.12f * em, front, 255);
+}
+
 static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, float bottom,
                     struct home_model *m) {
   // Covers a ninth of the width, smaller when that keeps a whole shelf in view under the hero.
-  float gap = 0.8f * em, headPx = 1.05f * em;
-  float cw = w * 0.11f, fit = (bottom - y - headPx * 1.5f - 1.2f * em) / COVER_H;
+  float gap = 0.8f * em, headPx = 1.05f * em, slotH = m->carts ? CART_H : COVER_H; // a slot's height for its width
+  float cw = w * 0.11f, fit = (bottom - y - headPx * 1.5f - 1.2f * em) / slotH;
   if (cw > fit)
     cw = fit;
   if (cw < 4.0f * em) // 6 em tall at least
     cw = 4.0f * em;
-  float rowH = headPx * 1.5f + cw * COVER_H + 0.9f * em;
+  float rowH = headPx * 1.5f + cw * slotH + 0.9f * em;
   // Scroll so the focused shelf is in view (eased a little each frame).
   float want = m->focus == HOME_FOCUS_SHELF ? m->shelf * rowH : 0;
   float view = bottom - y;
@@ -644,15 +768,17 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
       m->shelfScroll[s] = (float)first;
     }
     float ry = sy + headPx * 1.5f;
-    if (ry + cw * COVER_H + 0.3f * em > bottom)
+    if (ry + cw * slotH + 0.3f * em > bottom)
       continue;
     int tiles = sh->count + (sh->showAll > 0 ? 1 : 0);
+    if (m->carts)
+      plank(uk_renderer(u), l, em, x, ry + cw * slotH, w);
     for (int i = first; i < tiles && i < first + perRow; i++) {
       float cx = x + (i - first) * (cw + gap);
       bool f = m->focus == HOME_FOCUS_SHELF && m->shelf == s && m->index == i;
       if (i == sh->count) { // the shelf's end: a Show all card
         SDL_Renderer *r = uk_renderer(u);
-        float h = cw * COVER_H, rad = l->radius * em * 0.6f;
+        float h = cw * slotH, rad = l->radius * em * 0.6f;
         if (f)
           ring(r, l, em, cx, ry, cw, h, rad, l->panel ? l->panel : l->page);
         uk_card(r, l, em, cx, ry, cw, h, rad, l->card, false);
@@ -667,8 +793,11 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
       struct home_game g = m->games[sh->games[i]];
       if (!g.art && m->art)
         g.art = m->art(sh->games[i]);
-      cover(u, l, em, cx, ry, cw, &g, f, l->panel ? l->panel : l->page);
-      hit(m, cx, ry, cw, cw * COVER_H, HOME_HIT_GAME, s, i);
+      if (m->carts)
+        cart(u, l, em, cx, ry, cw, &g, f, l->panel ? l->panel : l->page);
+      else
+        cover(u, l, em, cx, ry, cw, &g, f, l->panel ? l->panel : l->page);
+      hit(m, cx, ry, cw, cw * slotH, HOME_HIT_GAME, s, i);
     }
   }
 }
@@ -1276,7 +1405,7 @@ void home_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct h
   }
   if (m->view == HOME_VIEW_SHELVES && m->hero >= 0 && m->hero < m->gameCount) {
     // As much of the hero as leaves room for a whole shelf of covers under it.
-    float bottom = oh - foot - (l->panel ? 0.8f * em : 0), row = 1.05f * em * 1.5f + 4.5f * em * COVER_H + 1.2f * em;
+    float bottom = oh - foot - (l->panel ? 0.8f * em : 0), row = 1.05f * em * 1.5f + 4.5f * em * (m->carts ? CART_H : COVER_H) + 1.2f * em;
     int level = 0;
     float sx0, sw0;
     while (level < 3 && y + hero_height(m, em, level, about_beside(u, l, em, x, w, m, level, &sx0, &sw0)) + 0.9f * em + row > bottom)
