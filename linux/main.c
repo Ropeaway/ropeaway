@@ -16,6 +16,7 @@
 #include "game_info.h"
 #include "play_order.h"
 #include "game_support.h"
+#include "game_works.h"
 #include "game_name.h"
 #include "patch_naming.h"
 #include "pd_sha1.h"
@@ -22960,11 +22961,11 @@ static bool library_info(struct library *l, int g) {
   char supportDetail[96];
   int support = game_support_get(g, supportDetail, sizeof supportDetail);
   const char *auto_ = l->games.autoNames && l->games.autoNames[g] ? l->games.autoNames[g] : NULL;
-  enum { I_NAME, I_AUTO, I_SYSTEM, I_KIND, I_VERSION, I_SUPPORT, I_FILE, I_FOLDER, I_EXE, I_PLAYER, I_SIZE, I_SAVE,
+  enum { I_NAME, I_AUTO, I_SYSTEM, I_KIND, I_VERSION, I_SUPPORT, I_WORKS, I_FILE, I_FOLDER, I_EXE, I_PLAYER, I_SIZE, I_SAVE,
          I_ADDED, I_PLAYED, I_COPIES };
-  static char text[15][1600];
-  const char *rows[15];
-  int ids[15], n = 0;
+  static char text[16][1600];
+  const char *rows[16];
+  int ids[16], n = 0;
 #define ROW(id, ...)                                                                                                   \
   do {                                                                                                                 \
     snprintf(text[n], sizeof text[n], __VA_ARGS__);                                                                    \
@@ -22985,6 +22986,12 @@ static bool library_info(struct library *l, int g) {
             ? PD_MENU_NEW
             : "",
         game_support_word(support));
+  {
+    char worksList[160];
+    game_works_text(game_support_works(g), worksList, sizeof worksList);
+    if (*worksList)
+      ROW(I_WORKS, "WORKS\t%s", worksList);
+  }
   if (pc) { // the game's own folder, whole, and the program in it that PLAY starts
     ROW(I_FOLDER, "GAME FOLDER\t%s", path);
     if (hasExe)
@@ -23307,7 +23314,7 @@ static bool library_status_pick(const char *path, const char *name, struct play_
   return true;
 }
 static int library_options(struct library *l, int g, bool *reload, bool *finding) {
-  enum { OPT_PLAY, OPT_INFO, OPT_STATUS, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
+  enum { OPT_PLAY, OPT_INFO, OPT_STATUS, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT, OPT_WORKS,
          OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS, OPT_BUTTONS, OPT_SLOTS, OPT_PLAYER, OPT_IMPORT };
   (void)finding; // CHOOSE BOX ART no longer starts a search of its own
   const char *label = l->games.labels[g];
@@ -23422,6 +23429,14 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
              game_support_word(support));
     OPT(OPT_SUPPORT, supportRow);
   }
+  // WORKS: the game features found in this ROM (game_works.h); A shows them whole.
+  unsigned works = game_support_works(g);
+  char worksList[160], worksRow[200];
+  game_works_text(works, worksList, sizeof worksList);
+  if (*worksList) {
+    snprintf(worksRow, sizeof worksRow, "%sWORKS\t%s", menu_new(PD_NEW_GAME_WORKS) ? PD_MENU_NEW : "", worksList);
+    OPT(OPT_WORKS, worksRow);
+  }
   if (fileHidden || !hiddenNow)
     OPT(OPT_HIDE, fileHidden ? "INCLUDE\tBACK IN THE LIST" : "HIDE\tKEEP IT OUT OF THE LIST");
   OPT(OPT_HIDE_FOLDER, folderRow);
@@ -23490,6 +23505,12 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   case OPT_SUPPORT: {
     char line[128];
     snprintf(line, sizeof line, "%s: %s", game_support_word(support), supportDetail);
+    notice(line);
+    break;
+  }
+  case OPT_WORKS: {
+    char line[200];
+    snprintf(line, sizeof line, "WORKS IN THIS GAME: %s", worksList);
     notice(line);
     break;
   }

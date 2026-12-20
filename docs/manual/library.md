@@ -435,11 +435,13 @@ Prefer the library without the cursor and legend? Turn off `DUAL-SCREEN LAUNCHER
 
 `INFO` in a game's menu shows what Ropeaway knows about it, in sections:
 
-- **GAME**: its name, which game it was recognized as, whether the companion supports it (`SECOND SCREEN`), when you last played it and where its cover came from.
+- **GAME**: its name, which game it was recognized as, whether the companion supports it (`SECOND SCREEN`), what works in it (`WORKS`), when you last played it and where its cover came from.
 - **ROM**: the file, its folder, where it came from, its size and the game code from its header.
 - **SAVE FILE**: where the save is (or where it will be, before the game's first save) and how many backups there are.
 - **SAVE STATES**: how many of the 10 slots are used, the newest one and the resume state.
 - **RetroAchievements**: whether the game has an achievement set, and how many you've earned if you're signed in.
+
+`WORKS` lists the game features found in the ROM itself: `EXPAND`, `AUTO-RUN`, `INSTANT TEXT`, `REUSABLE TMS` and `DAY AND NIGHT`, or `None`. It shows `…` while the file is read. On Windows and Linux the same list is the `WORKS` row of a game's menu.
 
 For a game the companion doesn't support, `ASK FOR SUPPORT` opens a game request on the Ropeaway website with the file's name, size and fingerprint filled in. The ROM itself is never sent.
 

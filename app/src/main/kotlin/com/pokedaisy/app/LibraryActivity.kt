@@ -1967,7 +1967,8 @@ class LibraryActivity : ComponentActivity() {
                 add(RomMenuItem(tr("FAVORITE"), Icons.Filled.Star, pixel = com.pokedaisy.app.companion.ui.PixelIcons.star) { setFavorite(rom, true) })
             }
             add(statusMenuItem(rom))
-            add(RomMenuItem(tr("INFO"), Icons.Filled.Info, opens = true) { showInfo(rom) })
+            // INFO's WORKS row (GameWorks) is new: the tag shows here, where it's reached.
+            add(RomMenuItem(tr("INFO"), Icons.Filled.Info, opens = true, isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.GAME_WORKS)) { showInfo(rom) })
             add(RomMenuItem(tr("RENAME"), Icons.Filled.Edit, opens = true, onClick = onRename))
             add(RomMenuItem(tr("REPLACE COVER"), Icons.Filled.Search, opens = true) { coverError = null; coverPickerFor = rom })
             add(RomMenuItem(tr("SET COVER"), Icons.Filled.Image, opens = true) { pendingCoverTarget = rom; pickCoverImage.launch("image/*") })

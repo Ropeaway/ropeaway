@@ -89,6 +89,7 @@ enum pd_new_feature {
     PD_NEW_NUZ_LEVEL_CAP, // the NUZLOCKE tab's LEVEL CAP: the next boss's top level, TEAM rows past it (pd_ui_nuzlocke.c)
     PD_NEW_REPEL_ASK,   // SETTINGS > HUD > REPEL STEPS: "use another?" when the count runs out (linux/repel_ask.h)
     PD_NEW_RESUME_3DS,  // SETTINGS > APP > RESUME GAMES: 3DS games keep their place too (n3ds_frontend.cpp)
+    PD_NEW_GAME_WORKS, // a game's WORKS row (what works in it) and the reason under an N/A setting
     PD_NEW_COUNT
 };
 

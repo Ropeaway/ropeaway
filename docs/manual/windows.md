@@ -572,6 +572,13 @@ Press `X`, right click or hold a finger on a game for its options:
   that is hidden.
 - **`STATUS`** says where you are with the game: `NEW`, `UP NEXT`, `PLAYING`,
   `ON HOLD`, `DONE` or `DROPPED` (see [Play status](#play-status)).
+- **`WORKS`** lists the game features that work in this game, found in the ROM
+  itself: `EXPAND`, `AUTO-RUN`, `INSTANT TEXT`, `REUSABLE TMS` and `DAY AND
+  NIGHT`. Pick it to read the whole list. It sits under `COMPANION`, which says
+  how much of the companion reads the game. `INFO` shows it too. A game with
+  none of them (a DS or 3DS game, or a PC fan game) has no `WORKS` row. Inside a
+  game, a setting that can't work there shows `N/A` with the reason on the line
+  under it, such as `ONLY EMERALD` or `THIS GAME HAS ITS OWN DAY AND NIGHT`.
 - **`FAVORITE`** adds the game to the `FAVORITES` tab (`UNFAVORITE` takes it
   out again).
 - **`HIDE`** keeps the game out of the list (see above); on a hidden game it

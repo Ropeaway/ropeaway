@@ -260,6 +260,21 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
         draw(p);
     }
     if (has_hit(p, HIT_SETTING + SETTING_TIPS)) shot(p->out, p->name, "desktop-settings-tips", p->c->px);
+    { // A game that has less: each N/A row says why under it (MAKEOVER, then GAMEPLAY scrolled into view).
+        struct pd_host_info full = *host;
+        host->dayNightFits = host->instantTextFits = host->reusableTmsFits = host->tradeEvoFits = false;
+        host->hasRomTweaks = host->hasTradeEvos = host->hasQuickHatch = host->hasWildPin = true;
+        host->wildSupported = host->fieldSupported = host->quickHatchFits = host->wildPinFits = host->shinyOddsFits = false;
+        p->ui->settingsScroll = 0;
+        draw(p);
+        shot(p->out, p->name, "desktop-settings-na", p->c->px);
+        for (int scroll = 0; scroll < 4000 && !has_hit(p, HIT_SETTING + SETTING_LEVEL_CAP); scroll += 40) {
+            p->ui->settingsScroll = scroll;
+            draw(p);
+        }
+        shot(p->out, p->name, "desktop-settings-na-gameplay", p->c->px);
+        *host = full;
+    }
     p->ui->settingsScroll = 0;
     draw(p);
     // GAME SPEED's list, 1.15x picked: eleven steps on one screen.
