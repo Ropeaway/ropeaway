@@ -377,6 +377,9 @@ object NewFeatures {
     /** A game's INFO > WORKS (what works in it) and the reason under an N/A setting (GameWorks, NaReasons; the
      * desktop's PD_NEW_GAME_WORKS, "gameworks"). */
     const val GAME_WORKS = "gameworks"
+    /** SETTINGS > APP > REPORT A BUG and SETUP DOCTOR's Report a bug (BugReport; the desktop's PD_NEW_REPORT_BUG,
+     * "reportbug"). */
+    const val REPORT_BUG = "reportbug"
     /** SETTINGS > UNCAUGHT ALERT ([com.pokedaisy.app.companion.data.UncaughtAlert]): a wild one the Pokédex hasn't caught
      * is named on the game screen (the desktop's PD_NEW_UNCAUGHT_ALERT). */
     const val UNCAUGHT_ALERT = "uncaughtalert"
@@ -453,6 +456,7 @@ object NewFeatures {
         NUZLOCKE_LEVEL_CAP,
         GAME_WORKS,
         SHELF_LOOK,
+        REPORT_BUG,
     )
 
     private const val DAYS = 7

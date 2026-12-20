@@ -147,9 +147,9 @@ The play time the library uses to ask for support once ([Supporting Ropeaway](li
 
 - **Want help, or not sure it's a bug?** Ask on [PokeDaisy's Discord](https://discord.gg/vcmyKZZV5q) (Settings > `DISCORD` opens it). It's also the place for ideas and a chat.
 - **No GitHub account?** Use the [feedback page](https://pokedaisy.com/feedback/) for bug reports, game requests and ideas.
-- **On GitHub:** report a bug in [Issues](https://github.com/lidor30/pokedaisy/issues). Ask for a game in [Game requests](https://github.com/lidor30/pokedaisy/discussions/categories/game-requests) and share an idea in [Ideas](https://github.com/lidor30/pokedaisy/discussions/categories/ideas), where you can also upvote other people's.
+- **On GitHub:** `REPORT A BUG` (Settings, `APP` group; on Windows and Linux `SETTINGS` > `APP` > `REPORT A BUG`) gets a report ready for you: the version and your device, the last game you played with its SHA-1, what `SETUP DOCTOR` found, the settings you set and your last 40 steps in the app since it started (screens opened, settings changed, games started). `Copy report` puts it on the clipboard; `Copy and open a bug page` also opens a new bug in [Ropeaway's Issues](https://github.com/Ropeaway/ropeaway/issues) so you can paste it there and say what happened. `See the report` shows every line first: no game, no save, no keys or sign-ins, your home folder written as `~`. The steps are kept only until you close the app. Ask for a game in [Game requests](https://github.com/lidor30/pokedaisy/discussions/categories/game-requests) and share an idea in [Ideas](https://github.com/lidor30/pokedaisy/discussions/categories/ideas), where you can also upvote other people's.
 - **For a game the companion doesn't read,** `ASK FOR SUPPORT` on the companion's NOT SUPPORTED page (or in the game's library `INFO`) fills in the details we need.
 
-Paste the report from [`SETUP DOCTOR`](#check-your-setup) too: it answers most of the first questions.
+Paste the report from `REPORT A BUG` (or from [`SETUP DOCTOR`](#check-your-setup)): it answers most of the first questions.
 
 For a bug, it helps a lot to say which device you have, which game and version, what you did and what happened instead. Never attach a ROM: a file name and the SHA-1 from the game's `INFO` are enough.
