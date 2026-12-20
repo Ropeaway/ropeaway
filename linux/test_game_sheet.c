@@ -75,6 +75,27 @@ int main(void) {
         assert(pd_png_write(path, W, H, rgb));
         free(rgb);
       }
+      // REPEL STEPS' question (repel_ask.h), as the host words it: the same card, both answers found by a tap.
+      SDL_SetRenderDrawColor(r, 88, 168, 72, 255);
+      SDL_RenderClear(r);
+      memset(&s, 0, sizeof s);
+      s.ask = "USE ANOTHER MAX SPRAY?";
+      s.detail = "THE LAST ONE WORE OFF. YOU HAVE 3 LEFT.";
+      s.answer[0] = "NOT NOW", s.answer[1] = "USE ONE", s.askSelected = 1;
+      game_sheet_question(u, &l, W, H, &s, "A CHOOSE · B NOT NOW");
+      SDL_RenderPresent(r);
+      assert(s.hitCount == 2);
+      for (int i = 0; i < 2; i++)
+        assert(game_sheet_hit(&s, s.hits[i].r.x + 3, s.hits[i].r.y + 3, &kind) == i && kind == 1);
+      if (shots) {
+        char path[512];
+        snprintf(path, sizeof path, "%s/repel-%s-%dx%d.png", shots, app_theme_name(THEMES[t]), W, H);
+        uint32_t *rgb = malloc((size_t)W * H * 4);
+        for (int i = 0; i < W * H; i++)
+          rgb[i] = ((uint32_t *)sf->pixels)[i] & 0xFFFFFF;
+        assert(pd_png_write(path, W, H, rgb));
+        free(rgb);
+      }
       // The resume question on its own: two answers, both on screen, both found by a tap.
       SDL_SetRenderDrawColor(r, 88, 168, 72, 255);
       SDL_RenderClear(r);

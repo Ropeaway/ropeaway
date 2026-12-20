@@ -184,7 +184,7 @@ fun fieldHudRows(
     ) + FieldHudPart.entries.map { p ->
         SettingRow(p.label, onOff(style.shows(p)), enabled = on, labelBadge = when (p) {
             FieldHudPart.PC -> NewFeatures.badge(NewFeatures.HUD_PC)
-            FieldHudPart.REPEL -> NewFeatures.badge(NewFeatures.HUD_REPEL)
+            FieldHudPart.REPEL -> NewFeatures.badge(NewFeatures.HUD_REPEL) ?: NewFeatures.badge(NewFeatures.REPEL_ASK)
             else -> null
         }) {
             setStyle(style.copy(hidden = if (style.shows(p)) style.hidden + p else style.hidden - p))

@@ -98,6 +98,7 @@
 #include "autosave.h"
 #include "play_status.h"
 #include "autosave_card.h"
+#include "repel_ask.h"
 #include "power_profile.h"
 #include "shader.h"
 #include "slang.h"
@@ -9679,6 +9680,10 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   static uint32_t autosaveThumb[PD_STATE_THUMB_W * PD_STATE_THUMB_H];
   memset(&autosaveWatch, 0, sizeof autosaveWatch);
   bool autosaveAsk = false, autosaveThumbOk = false;
+  // REPEL STEPS' question (repel_ask.h): another one when the count runs out, its card in the look over the game.
+  struct repel_ask repelAsk = {0};
+  struct game_sheet repelSheet;
+  memset(&repelSheet, 0, sizeof repelSheet);
   unsigned autosaveSyncs = 0; // the game's save writes seen ...
   int savedInfoDue = 0;       // ... and the frame its summary is due (a moment after the save, once it's written)
   // The game as first read, straight from its save (no state loaded since the start), tells the save's place and party.
@@ -9886,9 +9891,34 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     sideBars = settings.sideBars;
     sideBarPic[0] = my_look_bar(root, &settings, false);
     sideBarPic[1] = my_look_bar(root, &settings, true);
-    hkGame = !companion && !autosaveAsk; // HOTKEYS' keys and combos: over the game and the QUICK MENU, not the companion's pages
+    hkGame = !companion && !autosaveAsk && !repelAsk.asking; // HOTKEYS' keys and combos: over the game and the QUICK MENU, not the companion's pages
     events();
     hkGame = false;
+    if (repelAsk.asking && !autosaveAsk) {
+      // REPEL STEPS' question takes every button until it's answered (the field stands still): A answers, B is NOT NOW.
+      int pick = -1;
+      if (down(LEFT) || down(RIGHT) || down(UP) || down(DOWN))
+        repelAsk.selected ^= 1;
+      if (down(A))
+        pick = repelAsk.selected;
+      else if (down(B))
+        pick = 0;
+      for (int i = 0; i < tapCount; i++) {
+        int kind, at = taps[i].down ? -1 : game_sheet_hit(&repelSheet, (float)taps[i].x, (float)taps[i].y, &kind);
+        if (at >= 0 && kind == 1)
+          pick = at;
+      }
+      tapCount = 0;
+      held = pressed = 0;
+      if (pick >= 0) {
+        int item = repel_ask_answer(&repelAsk, pick);
+        if (item && job == JOB_NONE) {
+          job = JOB_REPEL; // the QUICK MENU's own use (repel_use), with its "Used!" notice
+          jobItem = item;
+          jobFrames = 0;
+        }
+      }
+    }
     if (autosaveAsk) { // AUTOSAVE's question takes every button until it's answered
       int pick = -1;
       if (down(LEFT) || down(RIGHT) || down(UP) || down(DOWN))
@@ -11042,7 +11072,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       muted = rewinding || clipOn || (racing && songState == FFM_COMING) || (racing && !settings.ffAudio);
       static unsigned turboTick;
       static bool battleWas; // the battle controls pressed last frame: their keys come off again
-      uint32_t playerKeys = (quickOpen || hudFocus || recapState == 2 || autosaveAsk) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
+      uint32_t playerKeys = (quickOpen || hudFocus || recapState == 2 || autosaveAsk || repelAsk.asking) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
       // AUTO-RUN: B flipped while walking on the player's own field (holding it walks), as on the 3DS and Android -
       // never in a script, a battle, a menu or on a bike (the Acro Bike's wheelie is B).
       if (settings.autoRun && gameKeyFrames <= 0 && (playerKeys & 0xF0) && !(playerKeys & 1) &&
@@ -11122,7 +11152,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         ra_frame();
         battleBusyWas = ui.battleInput && pd_binput_busy(&battleIn);
         if (gameKeyFrames > 0 && --gameKeyFrames == 0)
-          c->setKeys(c, (quickOpen || hudFocus || recapState == 2 || autosaveAsk) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
+          c->setKeys(c, (quickOpen || hudFocus || recapState == 2 || autosaveAsk || repelAsk.asking) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
         if (c->platform(c) == mPLATFORM_GBA)
           pk_rest_note(c);
         if (shinyOk && settings.shinyOdds > 0 && shiny_tick(&shinyRoller, SHINY_ODDS[settings.shinyOdds], c))
@@ -11785,6 +11815,23 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       snprintf(card.game, sizeof card.game, "%s",
                home_short_name(game.title && *game.title && strcmp(game.title, "Unknown game") ? game.title : shotName));
       present_autosave(&card, gw, gh);
+    } else if (repelAsk.asking) {
+      companion_canvas();
+      static char repelQ[96], repelD[96];
+      int have = 0;
+      for (int k = 0; k < REPEL_ASK_KINDS; k++)
+        if (repel_kinds[k][0] == repelAsk.item)
+          have = bag_count(&snap, repel_kinds[k][0]);
+      char haveText[12], repelHint[64];
+      snprintf(haveText, sizeof haveText, "%d", have);
+      PD_TRF1(repelQ, "USE ANOTHER {0}?", pd_item_name(&game, repelAsk.item));
+      PD_TRF1(repelD, "THE LAST ONE WORE OFF. YOU HAVE {0} LEFT.", haveText);
+      snprintf(repelHint, sizeof repelHint, "%s · %s", pd_tr("A CHOOSE"), pd_tr("B NOT NOW"));
+      repelSheet.ask = repelQ;
+      repelSheet.detail = repelD;
+      repelSheet.answer[0] = pd_tr("NOT NOW"), repelSheet.answer[1] = pd_tr("USE ONE");
+      repelSheet.askSelected = repelAsk.selected;
+      present_sheet(&repelSheet, &sheetLook, gw, gh, repelHint);
     } else if (recapState == 2) {
       companion_canvas();
       present_recap(&recapCard, (int)(RECAP_SECONDS - (SDL_GetTicks() - recapSince) / 1000u), gw, gh);
@@ -12007,6 +12054,20 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       if (game.cfg && c->platform(c) == mPLATFORM_GBA && (frames & 15) == 0) {
         int steps = repel_steps(c, game.cfg);
         hudRepelSteps = steps > 0 ? steps : 0;
+        // REPEL STEPS' question: only with that part of the HUD on, and asked once the field is free again (the game's
+        // own "wore off" message closed, no menu, battle or companion up).
+        if (itemsOk && settings.hud && !(settings.hudHidden >> PD_HUD_REPEL & 1) && snap.valid) {
+          int repelHeld[REPEL_ASK_KINDS];
+          for (int k = 0; k < REPEL_ASK_KINDS; k++)
+            repelHeld[k] = bag_count(&snap, repel_kinds[k][0]);
+          repel_ask_watch(&repelAsk, repel_kinds, hudRepelSteps, repelHeld, SDL_GetTicks());
+          bool calm = !companion && !quickOpen && !menuOpen && job == JOB_NONE && !autosaveAsk && recapState != 2 &&
+                      !snap.inBattle && !(fieldFlags & PK_FIELD_BATTLE) && !(fieldFlags & PK_FIELD_LOCKED) &&
+                      (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD) && pk_call_safe(c) &&
+                      !field_locked(c, game.cfg);
+          repel_ask_open(&repelAsk, calm);
+        } else
+          repelAsk = (struct repel_ask){0};
       }
       if (!(viewShown.cards && snap.valid && !snap.isDouble)) {
         cardsAtOn = false; // no cards to press or drag

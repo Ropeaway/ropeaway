@@ -407,4 +407,9 @@ internal val trCompanion: Map<String, Tr> = mapOf(
     "COPIED AS SHOWDOWN" to Tr(ja = "SHOWDOWN形式で コピーしました", fr = "COPIÉ POUR SHOWDOWN", de = "ALS SHOWDOWN KOPIERT", it = "COPIATO PER SHOWDOWN", es = "COPIADO PARA SHOWDOWN", br = "COPIADO PARA SHOWDOWN", pt = "COPIADO PARA SHOWDOWN", ko = "쇼다운 형식으로 복사했어요"),
     "TEAM COPIED AS SHOWDOWN" to Tr(ja = "チームを SHOWDOWN形式で コピーしました", fr = "ÉQUIPE COPIÉE POUR SHOWDOWN", de = "TEAM ALS SHOWDOWN KOPIERT", it = "SQUADRA COPIATA PER SHOWDOWN", es = "EQUIPO COPIADO PARA SHOWDOWN", br = "TIME COPIADO PARA SHOWDOWN", pt = "EQUIPA COPIADA PARA SHOWDOWN", ko = "팀을 쇼다운 형식으로 복사했어요"),
     "NOTHING TO COPY" to Tr(ja = "コピーするものが ありません", fr = "RIEN À COPIER", de = "NICHTS ZU KOPIEREN", it = "NIENTE DA COPIARE", es = "NADA QUE COPIAR", br = "NADA PARA COPIAR", pt = "NADA PARA COPIAR", ko = "복사할 게 없어요"),
+    // REPEL STEPS' question (RepelAsk).
+    "USE ANOTHER {0}?" to Tr(ja = "{0}を もうひとつ つかう？", fr = "UTILISER UN AUTRE {0} ?", de = "NOCH EIN {0} BENUTZEN?", it = "USARE UN ALTRO {0}?", es = "¿USAR OTRO {0}?", br = "USAR OUTRO {0}?", pt = "USAR OUTRO {0}?", ko = "{0}을(를) 하나 더 쓸까요?"),
+    "THE LAST ONE WORE OFF. YOU HAVE {0} LEFT." to Tr(ja = "こうかが きれた。のこり {0}こ。", fr = "L'EFFET S'EST DISSIPÉ. IL VOUS EN RESTE {0}.", de = "DIE WIRKUNG IST VORBEI. NOCH {0} ÜBRIG.", it = "L'EFFETTO È SVANITO. NE HAI ANCORA {0}.", es = "EL EFECTO SE ACABÓ. TE QUEDAN {0}.", br = "O EFEITO ACABOU. RESTAM {0}.", pt = "O EFEITO ACABOU. RESTAM {0}.", ko = "효과가 끝났다. {0}개 남았다."),
+    "USE ONE" to Tr(ja = "つかう", fr = "EN UTILISER UN", de = "EINS BENUTZEN", it = "USANE UNO", es = "USAR UNO", br = "USAR UM", pt = "USAR UM", ko = "하나 쓰기"),
+    "B NOT NOW" to Tr(ja = "B あとで", fr = "B PLUS TARD", de = "B SPÄTER", it = "B NON ORA", es = "B AHORA NO", br = "B AGORA NÃO", pt = "B AGORA NÃO", ko = "B 나중에"),
 )

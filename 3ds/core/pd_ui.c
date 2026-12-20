@@ -498,6 +498,7 @@ const struct pd_game* ui_game;
 void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
                 const struct pd_snapshot* s, const struct pd_host_info* host) {
     ui->newTags = host ? host->newTags : 0;
+    ui->newWide = host ? host->newWide : 0;
     ui->lookPictures = host && host->hasMyLook ? host->lookPictures : 0;
     const bool dexFont = ui->handheldDex && ui->tab == PD_TAB_DEX;
     const struct pd_glyph* glyphs;
