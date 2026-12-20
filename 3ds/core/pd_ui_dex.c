@@ -243,7 +243,8 @@ static void draw_sprite(struct pd_canvas* c, int x, int y, const uint32_t* px) {
 }
 
 // The base stats on a line of their own, spread over the page's width, and the entry's text under them.
-static void info_page(struct pd_canvas* c, const struct pd_dex_entry* e, int ix, int dy, int iw, int lines) {
+static void info_page(struct pd_canvas* c, const struct pd_game* g, const struct pd_dex_entry* e, int ix, int dy, int iw,
+                      int lines) {
     static const char* const STAT[6] = { "HP", "AT", "DF", "SA", "SD", "SP" };
     static const char* const STAT_GEN1[5] = { "HP", "AT", "DF", "SP", "SC" }; // one SPECIAL, in its own order
     char buf[8];
@@ -310,7 +311,24 @@ static void info_page(struct pd_canvas* c, const struct pd_dex_entry* e, int ix,
         pd_text(c, tx, dy, row, PD_LABEL, PD_LABEL_SHADOW);
         pd_text(c, tx - 6 - pd_text_width("TOTAL"), dy, "TOTAL", PD_MUTED, PD_MUTED_SHADOW);
     }
-    pd_text_wrap(c, ix, dy + 16, iw, 15, lines - 1, e->description, PD_LABEL, PD_LABEL_SHADOW);
+    int used = pd_text_wrap(c, ix, dy + 16, iw, 15, lines - 1, e->description, PD_LABEL, PD_LABEL_SHADOW);
+    // What each ability does, in the game's own words (read from the ROM), in the lines the dex text leaves: the name,
+    // then its text. None where the ROM's table doesn't read, or the page has no room (the 3DS's).
+    const int ids[3] = { e->ability1Id, e->ability2Id, e->hiddenAbilityId };
+    const char* const names[3] = { e->ability1, e->ability2, e->hiddenAbility };
+    int left = lines - 1 - used, ty = dy + 16 + used * 15 + 4;
+    for (int i = 0; i < 3 && !e->gen1Stats; i++) {
+        char text[256];
+        if (!ids[i] || !*names[i] || left < 2) continue;
+        pd_ability_text(g, ids[i], text, sizeof(text));
+        if (!*text) continue;
+        pd_text_fit(c, ix, ty, iw, names[i], PD_VALUE, PD_VALUE_SHADOW);
+        ty += 15;
+        left--;
+        int n = pd_text_wrap(c, ix, ty, iw, 15, left < 3 ? left : 3, text, PD_LABEL, PD_LABEL_SHADOW);
+        ty += n * 15 + 2;
+        left -= n;
+    }
 }
 
 // A line of a section's page, kept to the page.
@@ -688,7 +706,21 @@ static void entry_view(struct pd_ui* ui, struct pd_canvas* c, const struct pd_ga
                 snprintf(buf, sizeof buf, "%s  LV%d-%d", pd_tr(methods[spot->method]), spot->minLevel, spot->maxLevel);
                 pd_text_fit(c, pane.x + 3, y + 14, pane.w - 6, buf, PD_MUTED, PD_MUTED_SHADOW);
             }
-        } else pd_ui_dex_info(c, pane, e.description, entryOk ? e.stats : NULL, e.gen1Stats);
+        } else {
+            // The dex text, then what each ability does (the game's own words), as far as the page's lines go.
+            static char text[sizeof(e.description) + 3 * 300];
+            snprintf(text, sizeof text, "%s", e.description);
+            const int ids[3] = { e.ability1Id, e.ability2Id, e.hiddenAbilityId };
+            const char* const names[3] = { e.ability1, e.ability2, e.hiddenAbility };
+            for (int i = 0; i < 3 && !e.gen1Stats; i++) {
+                char line[256];
+                if (!ids[i] || !*names[i]) continue;
+                pd_ability_text(g, ids[i], line, sizeof line);
+                size_t n = strlen(text);
+                if (*line) snprintf(text + n, sizeof text - n, "\n%s: %s", names[i], line);
+            }
+            pd_ui_dex_info(c, pane, text, entryOk ? e.stats : NULL, e.gen1Stats);
+        }
         return;
     }
     int x = MARGIN, y = CONTENT_Y, w = c->w - 2 * MARGIN, h = c->h - CONTENT_Y - MARGIN;
@@ -751,7 +783,7 @@ static void entry_view(struct pd_ui* ui, struct pd_canvas* c, const struct pd_ga
             dy += 20;
         }
         int pageBottom = y + h - f - 28;
-        if (ui->dexSection == 0 || sectionCount == 1) info_page(c, &e, ix, dy, iw, (y + h - f - 28 - dy) / 15);
+        if (ui->dexSection == 0 || sectionCount == 1) info_page(c, g, &e, ix, dy, iw, (y + h - f - 28 - dy) / 15);
         else section_page(ui, c, g, s, &e, ix, dy, iw, pageBottom - dy);
 
     }

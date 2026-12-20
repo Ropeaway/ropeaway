@@ -508,16 +508,18 @@ private fun EntryPage(
                 section == DexSection.EVOLVE -> Box(body) { DexEvolveSection(t, species, m, small) { no -> ui.open = no } }
                 section == DexSection.AREA && guide != null -> Box(body) { DexAreaSection(guide, species, m, small) }
                 section == DexSection.MOVES -> Box(body) { DexMovesSection(t, guide, species, m, small) }
-                else -> DexInfoSection(e, small, m, body)
+                else -> DexInfoSection(e, t, small, m, body)
             }
         } }
     }
 }
 
-/** INFO: the dex text, base stats, abilities, egg groups, gender and catch rate. */
+/** INFO: the dex text, base stats, abilities (each with what it does, where the ROM's text reads), egg groups, gender and
+ * catch rate. */
 @Composable
-private fun DexInfoSection(e: DexEntry?, small: GbaTextMetrics, m: GbaTextMetrics, modifier: Modifier) {
+private fun DexInfoSection(e: DexEntry?, t: PokedexTables, small: GbaTextMetrics, m: GbaTextMetrics, modifier: Modifier) {
     val u = m.u
+    val texts = rememberAbilityTexts(e?.let { it.abilityIds + listOf(it.hiddenAbilityId) }.orEmpty(), t)
     // Nothing to tap: one D-pad stop that scrolls (the companion's window).
     val scroll = rememberScrollState()
     Column(modifier.dpadScroll(scroll, RectangleShape, m.lineHeight * 3).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(u * 2)) {
@@ -533,6 +535,8 @@ private fun DexInfoSection(e: DexEntry?, small: GbaTextMetrics, m: GbaTextMetric
                 InfoLine(tr("ABILITY"), e.abilities.joinToString(if (wide) "\n" else " / "), small, maxLines = if (wide) e.abilities.size else 1)
             }
             e.hiddenAbility?.let { InfoLine(tr("HIDDEN|ability"), it, small) }
+            // What each does, in the game's own words, under the names (the page scrolls; one D-pad stop as before).
+            AbilityTexts(e.abilities.zip(e.abilityIds) + listOfNotNull(e.hiddenAbility?.let { it to e.hiddenAbilityId }), texts, small)
             if (e.eggGroups.isNotEmpty()) InfoLine(tr("EGG GROUP"), e.eggGroups.joinToString(" / ") { dexCase(it) }, small)
             if (e.genderRatio >= 0) InfoLine(tr("GENDER"), genderLabel(e.genderRatio), small)
             InfoLine(tr("CATCH RATE"), "${e.catchRate}", small)
@@ -597,6 +601,26 @@ private fun StatBar(value: Int, modifier: Modifier, u: Dp) {
 }
 
 @Composable
+/** [ids]' descriptions ([PokedexSource.abilityDescription]), read off the UI thread; empty until read or where none reads. */
+@Composable
+internal fun rememberAbilityTexts(ids: List<Int>, t: PokedexTables?): Map<Int, String> = rememberLoaded(
+    ids, t,
+    cached = { if (t == null || ids.all { it <= 0 }) emptyMap() else null },
+    load = { t?.let { tables -> ids.filter { it > 0 }.mapNotNull { id -> PokedexSource.abilityDescription(tables, id)?.let { id to it } }.toMap() } },
+).orEmpty()
+
+/** Each ability that has a description: its name, then what it does, a few lines at most. Nothing for one without. */
+@Composable
+internal fun AbilityTexts(abilities: List<Pair<String, Int>>, texts: Map<Int, String>, small: GbaTextMetrics) {
+    abilities.distinctBy { it.second }.forEach { (name, id) ->
+        val text = texts[id] ?: return@forEach
+        Column {
+            GbaText(name.trim(), OptionColors.value, OptionColors.valueShadow, small, maxLines = 1)
+            GbaText(text, OptionColors.label, OptionColors.labelShadow, small, maxLines = 3)
+        }
+    }
+}
+
 private fun InfoLine(label: String, value: String, small: GbaTextMetrics, maxLines: Int = 1) {
     Row(verticalAlignment = Alignment.Top) {
         // A fixed-width game font (Gen 1's 8px letters) needs a wider label column.
