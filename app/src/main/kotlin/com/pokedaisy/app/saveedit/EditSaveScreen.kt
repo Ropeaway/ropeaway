@@ -1512,6 +1512,8 @@ private fun ChangesPage(s: EditSaveState, orig: SaveEditor, onSave: () -> Unit, 
     s.version.let { } // the editor changed: read it again
     val e = s.editor
     val list = changes(e, orig).take(120)
+    // The note and the rows stack in a Column: the list window is a Box, so loose they drew over each other.
+    Column {
     GbaText(
         if (list.isEmpty()) tr("Nothing differs from the save now.") else tr("{0} changes. A on one puts it back as it was.", list.size),
         OptionColors.muted, OptionColors.mutedShadow, m, maxLines = 2, modifier = Modifier.padding(m.u * 4),
@@ -1523,6 +1525,7 @@ private fun ChangesPage(s: EditSaveState, orig: SaveEditor, onSave: () -> Unit, 
         }
     }
     Rows(rows, m, labelWeight = 0.5f)
+    }
 }
 
 // ---- sheets --------------------------------------------------------------------------------------------------------
