@@ -70,6 +70,7 @@
 #include "http.h"
 #include "updater.h"
 #include "setup_doctor.h"
+#include "bug_report.h"
 #include "ra.h"
 #include "game_look.h"
 #include "screen_filter.h"
@@ -284,7 +285,67 @@ static bool desk_item_can_use(int item) { return pd_items_can_use(item); }
 static bool desk_item_applies_all(int item) { return pd_items_heals(item); }
 static int desk_item_benefit(int item) { return item > 0 && item < DESK_ITEMS ? deskBenefit[item] : -1; }
 
+/* REPORT A BUG's last steps (bug_report.h): pages opened, rows picked, games started and closed, settings changed,
+ * messages shown. Only kept in memory; nothing leaves the app unless the player copies the report. */
+static struct bug_steps bugSteps;
+static char bugGame[1024]; // the game playing now, or the last one played ("" none since the start)
+static bool bugPlaying;
+static const char *bug_home(void) {
+#ifdef _WIN32
+  return getenv("USERPROFILE");
+#else
+  return getenv("HOME");
+#endif
+}
+static void bug_note(const char *fmt, ...)
+#if defined(__GNUC__)
+    __attribute__((format(printf, 1, 2)))
+#endif
+    ;
+static void bug_note(const char *fmt, ...) {
+  static bool ready;
+  if (!ready) {
+    bug_steps_clear(&bugSteps, bug_home());
+    ready = true;
+  }
+  char line[512];
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(line, sizeof line, fmt, ap);
+  va_end(ap);
+  bug_step(&bugSteps, SDL_GetTicks(), "%s", line);
+}
+/* A whole small text file (settings), "" when it can't be read. */
+static void bug_read_text(const char *path, char *out, size_t size) {
+  out[0] = 0;
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return;
+  size_t n = fread(out, 1, size - 1, f);
+  out[n] = 0;
+  fclose(f);
+}
+/* pd_settings_save, and the keys it changed as REPORT A BUG steps ("Setting aspect=0"). */
+static bool settings_store(const struct pd_settings *s, const char *path) {
+  static char before[16384], after[16384], diff[4096];
+  bug_read_text(path, before, sizeof before);
+  bool ok = pd_settings_save(s, path);
+  bug_read_text(path, after, sizeof after);
+  int count = 0;
+  if (before[0])
+    bug_settings_diff(after, before, bug_home(), diff, sizeof diff, &count);
+  for (char *line = diff, *end; count && *line; line = end + 1) {
+    end = strchr(line, '\n');
+    if (!end)
+      break;
+    *end = 0;
+    bug_note("Setting %s", line + 2);
+  }
+  return ok;
+}
+
 static void notice(const char *s) {
+  bug_note("Said: %s", s);
   snprintf(message, sizeof message, "%.*s", (int)sizeof message - 1, s);
   messageUntil = SDL_GetTicks() + 2500;
   fprintf(stderr, "%s\n", s);
@@ -1027,7 +1088,7 @@ static void fullscreen_set(bool on) {
   pd_settings_load(&st, path);
   if (st.fullscreen != (on ? 1 : 0)) {
     st.fullscreen = on ? 1 : 0;
-    pd_settings_save(&st, path);
+    settings_store(&st, path);
   }
 }
 static void fullscreen_toggle(void) { fullscreen_set(!fullscreenOn); }
@@ -5780,7 +5841,7 @@ static void ds_cheats_saved(bool on) {
   pd_settings_load(&st, cfg);
   if (st.cheats != on) {
     st.cheats = on;
-    pd_settings_save(&st, cfg);
+    settings_store(&st, cfg);
   }
 }
 extern bool pd_ds_muted;
@@ -5794,7 +5855,7 @@ static void ds_muted_saved(bool on) {
   pd_settings_load(&st, cfg);
   if (st.gameMuted != on) {
     st.gameMuted = on;
-    pd_settings_save(&st, cfg);
+    settings_store(&st, cfg);
   }
 }
 /* SECOND SCREEN flipped on a DS game's SET page: kept in settings.ini, as the GBA companion keeps it. */
@@ -5805,7 +5866,7 @@ static void ds_second_screen_saved(bool on) {
   pd_settings_load(&st, cfg);
   if (st.secondScreen != on) {
     st.secondScreen = on;
-    pd_settings_save(&st, cfg);
+    settings_store(&st, cfg);
   }
 }
 /* AUTOSAVE flipped on a DS game's SET page: kept in settings.ini, the same setting as the GBA games'. */
@@ -5816,7 +5877,7 @@ static void ds_autosave_saved(bool on) {
   pd_settings_load(&st, cfg);
   if (st.autosave != on) {
     st.autosave = on;
-    pd_settings_save(&st, cfg);
+    settings_store(&st, cfg);
   }
 }
 static bool ds_rewind_held(void) { return rewindHeld || rewindKey; }
@@ -6211,14 +6272,14 @@ static void settings_put(struct pd_settings *live, const char *config) {
     s = &own;
   }
   if (!*gameConfig) {
-    pd_settings_save(s, config);
+    settings_store(s, config);
     return;
   }
-  pd_settings_save(s, gameConfig);
+  settings_store(s, gameConfig);
   struct pd_settings g;
   pd_settings_load(&g, config);
   settings_host_wide(&g, s);
-  pd_settings_save(&g, config);
+  settings_store(&g, config);
 }
 /* POWER PROFILE (power_profile.h): the profile in use. AUTO looks at the battery every few seconds and at DOCKED;
  * when it moves to another profile (plugged in, unplugged, docked) a short notice names the new one. */
@@ -9128,7 +9189,12 @@ static void play_run_end(const char *path, uint32_t startedAt, int maxFrames) {
 static void run_game(const char *path, int maxFrames, const char *shot) {
   play_run_begin();
   uint32_t startedAt = SDL_GetTicks();
+  snprintf(bugGame, sizeof bugGame, "%s", path);
+  bugPlaying = true;
+  bug_note("Started %s", path);
   run_game_in(path, maxFrames, shot);
+  bugPlaying = false;
+  bug_note("Closed the game after %u min", (unsigned)((SDL_GetTicks() - startedAt) / 60000));
   second_close();
   play_run_end(path, startedAt, maxFrames);
 }
@@ -12318,7 +12384,16 @@ static int letter_jump(const struct pd_menu *m, bool next) {
 /* Set just before a menu_pick: the line under the list for the row selected, as it moves (NULL row text = HINT). */
 static const char *(*pickHintFor)(int row);
 /* A pick-list: the chosen row, or -1 for B (or the app closing). HINT, when set, is a line under the list. */
+static int menu_pick_hint_in(const char *title, const char *hint, const char *const *items, int count, int selected);
+/* A pick-list (menu_pick_hint_in), its opening and its pick kept as REPORT A BUG steps. */
 static int menu_pick_hint(const char *title, const char *hint, const char *const *items, int count, int selected) {
+  bug_note("Opened %s", title);
+  int pick = menu_pick_hint_in(title, hint, items, count, selected);
+  if (pick >= 0 && pick < count && items[pick])
+    bug_note("%s: picked %s", title, items[pick]);
+  return pick;
+}
+static int menu_pick_hint_in(const char *title, const char *hint, const char *const *items, int count, int selected) {
   char shortTitle[1100], bar[120];
   const char *(*hintFor)(int row) = pickHintFor;
   pickHintFor = NULL;
@@ -13363,6 +13438,7 @@ static void customize_screen(void);
 enum { SETUP_WELCOME, SETUP_THEME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_LOOK, SETUP_DONE };
 static bool get_started_in(void);
 static void setup_doctor_page(void);
+static void bug_report_page(void);
 static struct library *homeLib; // the game list on show (HOME, SETUP DOCTOR)
 /* GET STARTED, its pages on the kit in Ropeaway's looks (as SETTINGS draws them). */
 static bool get_started(void) {
@@ -13426,7 +13502,7 @@ static bool get_started_in(void) {
         step = SETUP_WELCOME;
       else {
         st.appTheme = themes[pick];
-        pd_settings_save(&st, path);
+        settings_store(&st, path);
         library_look(&st); // the next pages wear it already
         step = SETUP_FOLDERS;
       }
@@ -13468,7 +13544,7 @@ static bool get_started_in(void) {
         step = SETUP_FOLDERS;
       else {
         st.buttonLayout = pick == 1 ? PD_LAYOUT_XBOX : PD_LAYOUT_NINTENDO;
-        pd_settings_save(&st, path);
+        settings_store(&st, path);
         controls_load();
         step = SETUP_FULL;
       }
@@ -13498,7 +13574,7 @@ static bool get_started_in(void) {
         step = SETUP_FULL;
       else {
         st.companionView = pd_views_listed[v];
-        pd_settings_save(&st, path);
+        settings_store(&st, path);
         step = SETUP_DS;
       }
       break;
@@ -13531,7 +13607,7 @@ static bool get_started_in(void) {
 #endif
       } else {
         st.colors = pick;
-        pd_settings_save(&st, path);
+        settings_store(&st, path);
         pocket_shader_set(st.shader, st.colors, false);
         oledBlack = st.colors == POCKET_COLORS_OLED;
         step = SETUP_LOOK;
@@ -13713,6 +13789,7 @@ enum {
   ROW_N3DS_FOLLOW, // FOLLOW AUTO AGAIN: 3DS LAYOUT's
   ROW_TOUCH_GROW,
   ROW_DOCTOR,
+  ROW_BUG,
   ROW_POWER_EDIT,
   ROW_POWER_RESET,
   ROW_SYNC_FOLDER,
@@ -14049,7 +14126,7 @@ static void my_look_use(struct pd_settings *st, const char *ini, int slot, const
     st->companionBackground = PD_LOOK_BG_PICTURE;
   else
     st->sideBars = PD_SIDE_BARS_PICTURES;
-  pd_settings_save(st, ini);
+  settings_store(st, ini);
   notice(slot == PD_LOOK_SLOT_APP         ? "Picture set: it's behind the game list and SETTINGS now"
          : slot == PD_LOOK_SLOT_COMPANION ? "Picture set: it's behind the companion now"
                                           : "Picture set: it's beside the game now, when the game doesn't fill the screen");
@@ -14071,7 +14148,7 @@ static void my_look_drop(struct pd_settings *st, const char *ini, int slot) {
   } else if (!(has & (1u << PD_LOOK_SLOT_LEFT_BAR | 1u << PD_LOOK_SLOT_RIGHT_BAR)) &&
              st->sideBars == PD_SIDE_BARS_PICTURES)
     st->sideBars = PD_SIDE_BARS_DEFAULT;
-  pd_settings_save(st, ini);
+  settings_store(st, ini);
 }
 /* MY LOOK > MY THEMES: the ready colours a theme's COLOR / SECOND COLOR / TEXT COLOR offer. */
 static const struct {
@@ -14223,7 +14300,7 @@ static void my_theme_page(int id) {
     }
     case T_WEAR:
       st.theme = id;
-      pd_settings_save(&st, ini);
+      settings_store(&st, ini);
       keep = false;
       break;
     case T_EXPORT: {
@@ -14246,7 +14323,7 @@ static void my_theme_page(int id) {
         my_themes_delete(root, id);
         if (st.theme == id) { // the theme on goes: back to the default
           st.theme = PD_THEME_FOLLOWS_LOOK;
-          pd_settings_save(&st, ini);
+          settings_store(&st, ini);
         }
         return;
       }
@@ -14264,7 +14341,7 @@ static void my_font_use(struct pd_settings *st, const char *ini, const char *fil
     st->font[0] = 0;
     notice("That font can't be read, so PIXEL is on");
   }
-  pd_settings_save(st, ini);
+  settings_store(st, ini);
 }
 /* ADD A FONT: the font at FILE kept and worn. */
 static void my_font_take(struct pd_settings *st, const char *ini, const char *file) {
@@ -14291,7 +14368,7 @@ static void my_theme_take(struct pd_settings *st, const char *ini, const char *f
     return;
   }
   st->theme = id;
-  pd_settings_save(st, ini);
+  settings_store(st, ini);
   const struct my_theme *t = my_themes_find(id);
   snprintf(line, sizeof line, "Theme added and worn: %s", t ? t->spec.name : "");
   notice(line);
@@ -14433,7 +14510,7 @@ static void my_look_screen(void) {
         continue;
       }
       st.theme = made;
-      pd_settings_save(&st, ini);
+      settings_store(&st, ini);
       my_theme_page(made);
       continue;
     }
@@ -14537,7 +14614,7 @@ static void my_look_screen(void) {
         st.companionBackground = v;
       else
         st.sideBars = v;
-      pd_settings_save(&st, ini);
+      settings_store(&st, ini);
     }
   }
 }
@@ -14593,7 +14670,7 @@ static void customize_screen(void) {
       }
       if (pick == 1) {
         customize_put(&start, &st);
-        pd_settings_save(&st, ini);
+        settings_store(&st, ini);
         notice("The look is as it was");
       }
       customize_wear(&st, -1);
@@ -14684,7 +14761,7 @@ static void customize_screen(void) {
           customize_wear(&st, -1);
         }
       }
-      pd_settings_save(&st, ini);
+      settings_store(&st, ini);
       return;
     }
     const struct customize_choice *c = &choices[pick];
@@ -14702,7 +14779,7 @@ static void customize_screen(void) {
     }
     customize_put_step(step, &before, &st, docked);
     customize_choose(step, &st, docked, c->value);
-    pd_settings_save(&st, ini);
+    settings_store(&st, ini);
     customize_wear(&st, step + 1);
     step++;
   }
@@ -15540,6 +15617,7 @@ static int settings_page_in(bool *foldersChanged) {
       }
       ROW(ROW_SETUP, "RUN SETUP" PD_MENU_PAGE);
       ROW(ROW_DOCTOR, "%sSETUP DOCTOR" PD_MENU_PAGE, menu_new(PD_NEW_SETUP_DOCTOR) ? PD_MENU_NEW : "");
+      ROW(ROW_BUG, "%sREPORT A BUG" PD_MENU_PAGE, menu_new(PD_NEW_REPORT_BUG) ? PD_MENU_NEW : "");
       ROW(0, "VERSION\t" PD_MENU_MUTED "%s", POCKET_VERSION);
       ROW(0, PD_MENU_GROUP "RETROACHIEVEMENTS");
 #ifdef POCKET_DS
@@ -16348,6 +16426,10 @@ static int settings_page_in(bool *foldersChanged) {
       setup_doctor_page();
       save = false;
       break;
+    case ROW_BUG:
+      bug_report_page();
+      save = false;
+      break;
     case ROW_SHADER:
       st.shader = (st.shader + 1) % PD_SHADERS;
       break;
@@ -16731,7 +16813,7 @@ static int settings_page_in(bool *foldersChanged) {
         save = false;
     }
     if (save) {
-      pd_settings_save(&st, path);
+      settings_store(&st, path);
       controls_load();
     }
   }
@@ -17994,6 +18076,8 @@ static void setup_doctor_page(void) {
     DOCTOR_ROW(-1, "Copy report for Discord\tText, no game data");
     int againRow = n;
     DOCTOR_ROW(-1, "Check again");
+    int bugRow = n;
+    DOCTOR_ROW(-1, "Report a bug" PD_MENU_PAGE);
     for (int g = 0; g < DOCTOR_GROUPS; g++) {
       int worst = -1;
       for (int i = 0; i < doctor.n; i++)
@@ -18037,6 +18121,10 @@ static void setup_doctor_page(void) {
     }
     if (pick == againRow)
       continue;
+    if (pick == bugRow) {
+      bug_report_page();
+      continue;
+    }
     int i = doctorRowCheck[pick];
     if (i < 0)
       continue;
@@ -18088,6 +18176,148 @@ static void setup_doctor_page(void) {
       break;
     default:
       break;
+    }
+  }
+}
+/* ---- REPORT A BUG (bug_report.h): SETTINGS > APP's report to paste in a bug, built on SETUP DOCTOR ---- */
+#define BUG_ISSUES_URL "https://github.com/Ropeaway/ropeaway/issues/new"
+static char bugText[24576];
+/* The game line: "Emerald.gba (GBA), 16 MB, SHA-1 ..., in ~/roms" (no SHA-1 past 600 MB: a 3DS cart). */
+static void bug_game_line(char *out, size_t size) {
+  out[0] = 0;
+  if (!bugGame[0])
+    return;
+  struct doctor_game g;
+  doctor_game_note(&g, bugGame, true);
+  const char *ext = strrchr(g.file, '.');
+  char kind[16] = "";
+  for (int i = 0; ext && ext[i + 1] && i < 8; i++)
+    kind[i] = (char)toupper((unsigned char)ext[i + 1]), kind[i + 1] = 0;
+  long long bytes = pocket_file_size(bugGame);
+  char sizeWords[24] = "";
+  if (bytes > 0)
+    doctor_size_words(bytes / (1024 * 1024) ? bytes / (1024 * 1024) : 1, sizeWords, sizeof sizeWords);
+  snprintf(out, size, "%s%s%s%s%s%s, in %s", g.file, kind[0] ? " (" : "", kind, kind[0] ? ")" : "",
+           sizeWords[0] ? ", " : "", sizeWords, g.folder);
+  if (g.sha1[0])
+    snprintf(out + strlen(out), size - strlen(out), ", SHA-1 %s", g.sha1);
+}
+/* The report's text in bugText (and how many settings differ, for the page). */
+static int bug_build(void) {
+  doctor_gather(false);
+  char head[300];
+  int ww = 0, wh = 0;
+  if (renderer)
+    SDL_GetRendererOutputSize(renderer, &ww, &wh);
+  SDL_version v;
+  SDL_GetVersion(&v);
+  snprintf(head, sizeof head, "%s %s on %s, SDL %d.%d.%d, window %dx%d", PRODUCT_NAME, POCKET_VERSION,
+           SDL_GetPlatform(), v.major, v.minor, v.patch, ww, wh);
+  // The settings as they are against a fresh install's, both written as the file would be.
+  static char now[16384], fresh[16384], diff[8192];
+  char path[1100], tmp[1100];
+  snprintf(path, sizeof path, "%s/settings.ini", root);
+  bug_read_text(path, now, sizeof now);
+  struct pd_settings d;
+  pd_settings_defaults(&d);
+  snprintf(tmp, sizeof tmp, "%s/.bug-defaults.ini", root);
+  fresh[0] = 0;
+  if (pd_settings_save(&d, tmp)) {
+    bug_read_text(tmp, fresh, sizeof fresh);
+    pocket_remove(tmp);
+  }
+  int count = 0;
+  bug_settings_diff(now, fresh, bug_home(), diff, sizeof diff, &count);
+  char game[1400];
+  bug_game_line(game, sizeof game);
+  struct bug_info b = {head, game, bugPlaying, diff, count, &bugSteps, &doctor};
+  bug_report(&b, bugText, sizeof bugText);
+  return count;
+}
+/* The report on the clipboard and in DATA/bug-report.txt; what happened, for the page. */
+static void bug_copy(char *said, size_t size) {
+  bug_build();
+  char path[1100];
+  snprintf(path, sizeof path, "%s/bug-report.txt", root);
+  FILE *f = fopen(path, "wb");
+  bool saved = f && fputs(bugText, f) >= 0;
+  if (f)
+    saved = fclose(f) == 0 && saved;
+  bool copied = getenv("POCKET_PASTE") || SDL_SetClipboardText(bugText) == 0;
+  snprintf(said, size, "%s%s", copied ? "Copied." : "The clipboard couldn't take it.",
+           saved ? " Also in the data folder: bug-report.txt." : "");
+}
+/* SEE THE REPORT: the text a line a row, nothing to pick. */
+static void bug_show(void) {
+  static char lines[260][160];
+  const char *rows[260];
+  int n = 0;
+  const char *from = strstr(bugText, "```\n"); // the facts: the questions above them are for the bug page
+  for (const char *p = from ? from + 4 : bugText; *p && n < 260;) {
+    const char *end = strchr(p, '\n');
+    size_t len = end ? (size_t)(end - p) : strlen(p);
+    snprintf(lines[n], sizeof lines[n], PD_MENU_MUTED "%.*s", (int)(len < 150 ? len : 150), p);
+    if (len && strncmp(p, "```", 3))
+      rows[n] = lines[n], n++;
+    p = end ? end + 1 : p + len;
+  }
+  menu_pick_hint_in("THE REPORT", "This is all it holds: no game, no save, your home folder as ~.", rows, n, 0);
+}
+static void bug_report_page(void) {
+  char said[200] = "";
+  int keep = 0;
+  while (running) {
+    int settingsCount = bug_build();
+    static char rows[12][420];
+    const char *items[12];
+    int n = 0;
+#define BUG_ROW(...)                                                                                                   \
+  do {                                                                                                                 \
+    snprintf(rows[n], sizeof rows[n], __VA_ARGS__);                                                                    \
+    items[n] = rows[n];                                                                                                \
+    n++;                                                                                                               \
+  } while (0)
+    const char *file = bugGame + strlen(bugGame);
+    while (file > bugGame && file[-1] != '/' && file[-1] != '\\')
+      file--;
+    BUG_ROW(PD_MENU_MUTED "%s: %.80s", bugPlaying ? "Game" : "Last game", bugGame[0] ? file : "none yet");
+    BUG_ROW(PD_MENU_MUTED "Settings you changed: %d. Last steps kept: %d.", settingsCount, bugSteps.count);
+    BUG_ROW(PD_MENU_MUTED "Setup: %.160s", doctorSummary);
+    if (said[0])
+      BUG_ROW(PD_MENU_MUTED "%s", said);
+    int copyRow = n;
+    BUG_ROW("Copy report\tText, no game data");
+    int openRow = n;
+    BUG_ROW("Copy and open a bug page\tGitHub");
+    int seeRow = n;
+    BUG_ROW("See the report" PD_MENU_PAGE);
+#undef BUG_ROW
+    int selected = keep == 1 ? openRow : keep == 2 ? seeRow : copyRow;
+    int pick = menu_pick_hint("REPORT A BUG",
+                              "Copies the version, the game, the settings you changed and your last steps. Paste it in "
+                              "the bug page and say what happened.",
+                              items, n, selected);
+    said[0] = 0;
+    if (pick < 0)
+      return;
+    if (pick == copyRow) {
+      keep = 0;
+      bug_copy(said, sizeof said);
+    } else if (pick == openRow) {
+      keep = 1;
+      bug_copy(said, sizeof said);
+      char title[300], url[1400], enc[900], ver[64];
+      snprintf(title, sizeof title, "[%s] ", bugGame[0] ? file : "Ropeaway");
+      bug_url_encode(title, enc, sizeof enc);
+      bug_url_encode(POCKET_VERSION, ver, sizeof ver);
+      snprintf(url, sizeof url, BUG_ISSUES_URL "?template=bug_report.yml&title=%s&app_version=%s", enc, ver);
+      if (getenv("POCKET_PASTE"))
+        fprintf(stderr, "bug page: %s\n", url);
+      else if (SDL_OpenURL(url) == 0)
+        snprintf(said + strlen(said), sizeof said - strlen(said), " The bug page is open: paste it there.");
+    } else if (pick == seeRow) {
+      keep = 2;
+      bug_show();
     }
   }
 }
@@ -24329,7 +24559,7 @@ static void library_view_set(struct game_grid *grid, int view) {
   struct pd_settings vs;
   pd_settings_load(&vs, ini);
   vs.libraryView = view;
-  pd_settings_save(&vs, ini);
+  settings_store(&vs, ini);
   grid->layout = library_view_layout(view);
   grid->follow = true;
   char line[48];
@@ -24488,6 +24718,12 @@ static void library_screen(void) {
   if (getenv("POCKET_DOCTOR") && !strcmp(getenv("POCKET_DOCTOR"), "1")) {
     settingsDepth++;
     setup_doctor_page();
+    settingsDepth--;
+  }
+  // POCKET_BUG_REPORT=1 opens REPORT A BUG first, as SETTINGS draws it (a headless look at it).
+  if (getenv("POCKET_BUG_REPORT") && !strcmp(getenv("POCKET_BUG_REPORT"), "1")) {
+    settingsDepth++;
+    bug_report_page();
     settingsDepth--;
   }
   // POCKET_PLAY_ORDERS=1 opens SETTINGS > LIBRARY > PLAY ORDERS first, as SETTINGS draws it (a headless look at it).
@@ -24778,7 +25014,7 @@ static void library_screen(void) {
         struct pd_settings st;
         pd_settings_load(&st, ini);
         st.librarySort = pick;
-        pd_settings_save(&st, ini);
+        settings_store(&st, ini);
         library_load(&lib);
         grid->follow = true; // the selected game, wherever it went
       }
@@ -24799,7 +25035,7 @@ static void library_screen(void) {
       pd_settings_load(&st, ini);
       st.darkMode = !st.darkMode;
       st.darkAuto = false; // a pick of its own ends AUTO
-      pd_settings_save(&st, ini);
+      settings_store(&st, ini);
       library_look(&st);
       LIBRARY_BAR[GRID_BAR_THEME] = st.darkMode ? GAME_GRID_ICON_MOON : GAME_GRID_ICON_SUN;
       notice(st.darkMode ? "Dark mode" : "Light mode");
@@ -25077,7 +25313,7 @@ int main(int argc, char **argv) {
       struct pd_settings st;
       pd_settings_load(&st, path);
       st.buttonLayout = PD_LAYOUT_XBOX;
-      pd_settings_save(&st, path);
+      settings_store(&st, path);
     }
   }
   controls_load();
@@ -25110,7 +25346,7 @@ int main(int argc, char **argv) {
       if (st.shader == POCKET_SHADER_OFF && !SDL_GetDesktopDisplayMode(0, &desk) &&
           (desk.w > desk.h ? desk.h : desk.w) >= 2160)
         st.shader = POCKET_SHADER_XBRZ;
-      pd_settings_save(&st, path);
+      settings_store(&st, path);
     }
     if (startScreen == LAUNCH_SCREEN_SAVED)
       fullscreen = st.fullscreen == 1;
