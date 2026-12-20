@@ -64,6 +64,7 @@ jobs:
           fi
           # Both releases' notes carry "What plays where", read from README's Platforms table.
           python3 scripts/release_support.py --check
+          python3 scripts/release_notes.py android --version "${version}" --repo "$GITHUB_REPOSITORY" > /dev/null
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           if [[ "${version}" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
           echo "Releasing ${version} for Windows, Linux and Android"
@@ -116,10 +117,9 @@ jobs:
           test -f "${apk}" || { echo "::error::no APK"; exit 1; }
           (cd dist && sha256sum "${zips[@]#dist/}" "${apk#dist/}" | sed 's#  [a-z]*/#  #' > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
-          # The desktop's notes (feat / fix / perf since the last ropeaway-v) say which release holds the other app.
-          sed -e "s#The Android app of the same version is .*#The Windows and Linux zips of the same version are on the \`ropeaway-v${VERSION}\` release.#" \
-              -e '/^Download `Ropeaway-.*windows/d' -e '/linux-x86_64.zip` is the Linux build/d' \
-              dist/notes/notes.md | cat -s > android-notes.md   # cat -s: one blank line where the zips' lines were
+          # The Android notes are the app's own WHAT'S NEW lines for this version plus an "On Android" line, not the
+          # desktop's commit list: they are what the in-app update box shows (scripts/release_notes.py).
+          python3 scripts/release_notes.py android --version "${VERSION}" --repo "$GITHUB_REPOSITORY" > android-notes.md
           printf '\nDownload `Ropeaway-%s.apk` on your Android device and open it to install or update. Installed Ropeaway apps also offer it themselves.\n' "${VERSION}" >> android-notes.md
           gh release create "ropeaway-v${VERSION}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Ropeaway ${VERSION} (Windows, Linux)" --notes-file dist/notes/notes.md --prerelease \
