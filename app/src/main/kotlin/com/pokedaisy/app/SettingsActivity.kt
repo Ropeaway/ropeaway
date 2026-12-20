@@ -1510,6 +1510,16 @@ class SettingsActivity : ComponentActivity() {
                     prefs.ffMaxSpeed = RATES[rateLabels.indexOf(it)]
                 }
             },
+            // The pace with FF off, for every game without a pick of its own (a game's own GAME SPEED, in its settings, wins).
+            SettingRow(tk("GAME SPEED"), com.pokedaisy.app.companion.ui.speedLabel(EmulatorEngine.SPEED_STEPS[prefs.defaultSpeedIndex.coerceIn(0, EmulatorEngine.SPEED_STEPS.size - 1)]),
+                       subtitle = "The pace with FF off, for games without their own") {
+                val steps = EmulatorEngine.SPEED_STEPS.sorted()
+                val labels = steps.map { com.pokedaisy.app.companion.ui.speedLabel(it) }
+                val cur = EmulatorEngine.SPEED_STEPS[prefs.defaultSpeedIndex.coerceIn(0, EmulatorEngine.SPEED_STEPS.size - 1)]
+                selector = Selector(tk("GAME SPEED"), labels, com.pokedaisy.app.companion.ui.speedLabel(cur)) {
+                    prefs.defaultSpeedIndex = EmulatorEngine.SPEED_STEPS.indexOf(steps[labels.indexOf(it)])
+                }
+            },
             // Keeps the last ~20 s; the REWIND HOLD hotkey plays them backwards.
             SettingRow(tk("REWIND"), if (prefs.rewind) tk("ON") else tk("OFF")) { prefs.rewind = !prefs.rewind; revision++ },
             // FF MODE and FF MUSIC: set once and rarely touched, on their own page (the companion's has SCENE SPEEDS too).

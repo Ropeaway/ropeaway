@@ -1390,6 +1390,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Finer GAME SPEED steps, sound at its own pitch** on the desktop host: `1.15x`, `1.25x`, `1.75x` and `2.5x` join
   `1x` to `4x` and the slow two, and the game's sound is time stretched to keep its pitch at any `GAME SPEED` or
   `SCENE SPEEDS` pace instead of rising or dropping with it. An older `settings.ini` keeps its pick.
+- **GAME SPEED in HOME's settings on Android**, with `0.75x` and `1.25x` steps: set the normal pace of every game that has
+  no pick of its own, without fast-forward; a game's own `GAME SPEED` still wins.
 - **Settings rows that now do what they say** on the desktop host: `FF MODE` `SMART` drops fast-forward to 1x while a
   GBA battle waits on its menus and on a menu screen (where `EXPAND` reads it), `GAME VOLUME` and `MUTE GAME` set the
   game's sound, `AUTO-RUN` runs while you walk on the field, and the `STATES` tab's `UNDO SAVE` and `UNDO LOAD` put
