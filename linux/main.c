@@ -12498,34 +12498,41 @@ extern int pd_n3ds_layout_load(const char *root, bool docked);
 extern bool pd_n3ds_layout_save(const char *root, int layout, bool docked);
 extern int pd_n3ds_touch_grow_load(const char *root);
 extern bool pd_n3ds_touch_grow_save(const char *root, int grow);
+extern int pd_n3ds_resolution_load(const char *root); // 3DS RESOLUTION, 1 (ORIGINAL) .. 10
+extern bool pd_n3ds_resolution_save(const char *root, int scale);
 #endif
 #ifdef POCKET_DS
 extern int pd_ds_touch_grow_load(const char *root);
 extern bool pd_ds_touch_grow_save(const char *root, int grow);
 #endif
-/* TOUCH GROWS: how a tap grows TOUCH IN WING's touch screen, DS and 3DS alike (each keeps it in its own settings
- * file). -1: neither kind of game is built in. */
-static int touch_grow_load(const char *root) {
+/* TOUCH GROWS: how a tap grows TOUCH IN WING's touch screen, set apart for DS and 3DS games (SETTINGS > DS, > 3DS;
+ * each keeps it in its own settings file). N3DS: the 3DS's. -1: that kind of game isn't built in. */
+static int touch_grow_load(const char *root, bool n3ds) {
 #ifdef POCKET_DS
-  return pd_ds_touch_grow_load(root);
-#elif defined(POCKET_N3DS)
-  return pd_n3ds_touch_grow_load(root);
-#else
-  (void)root;
-  return -1;
-#endif
-}
-static bool touch_grow_save(const char *root, int grow) {
-  bool ok = true;
-#ifdef POCKET_DS
-  ok = pd_ds_touch_grow_save(root, grow) && ok;
+  if (!n3ds)
+    return pd_ds_touch_grow_load(root);
 #endif
 #ifdef POCKET_N3DS
-  ok = pd_n3ds_touch_grow_save(root, grow) && ok;
+  if (n3ds)
+    return pd_n3ds_touch_grow_load(root);
 #endif
   (void)root;
+  (void)n3ds;
+  return -1;
+}
+static bool touch_grow_save(const char *root, bool n3ds, int grow) {
+#ifdef POCKET_DS
+  if (!n3ds)
+    return pd_ds_touch_grow_save(root, grow);
+#endif
+#ifdef POCKET_N3DS
+  if (n3ds)
+    return pd_n3ds_touch_grow_save(root, grow);
+#endif
+  (void)root;
+  (void)n3ds;
   (void)grow;
-  return ok;
+  return false;
 }
 #ifdef POCKET_DS
 extern const struct pd_layout_option *pd_ds_layouts(int *count);
@@ -12535,6 +12542,8 @@ extern bool pd_ds_wing_left_load(const char *root);
 extern bool pd_ds_wing_left_save(const char *root, bool left);
 extern bool pd_ds_popout_load(const char *root);
 extern bool pd_ds_popout_save(const char *root, bool on);
+extern int pd_ds_resolution_load(const char *root); // DS RESOLUTION, 1 (ORIGINAL) .. 8
+extern bool pd_ds_resolution_save(const char *root, int scale);
 #endif
 /* LAYOUT's picker from the game list's Settings: the layouts as drawn tiles (pd_layout_pick.h). The D-pad walks
  * them, A or a tap picks one, B leaves. The picked index, or -1. */
@@ -13655,7 +13664,12 @@ static void trade_saves(const char *firstRom, const char *firstName);
 static void import_saves_screen(const char *rom, const char *gameName);
 static void collection(void);
 enum { PAGE_SET_HOME, PAGE_SET_DISPLAY, PAGE_SET_BUTTONS, PAGE_SET_HOTKEYS, PAGE_SET_BEZEL, PAGE_SET_LIST, PAGE_SET_POWER,
-       PAGE_SET_OW, PAGE_SET_BT, PAGE_SET_CARDS, PAGE_SETS };
+       PAGE_SET_OW, PAGE_SET_BT, PAGE_SET_CARDS, PAGE_SET_CONSOLE, PAGE_SETS };
+/* SETTINGS > BY CONSOLE: a page each, ALL GAMES' companion layout (Global) and each console's own over it, with the
+ * screen rows only that console has (DS and 3DS LAYOUT, RESOLUTION, TOUCH GROWS). */
+enum { CON_ALL, CON_GBA, CON_GB, CON_NDS, CON_N3DS, CON_FAN, CONSOLES };
+static const char *const CONSOLE_TITLES[CONSOLES] = {"ALL GAMES", "GAME BOY ADVANCE", "GAME BOY AND COLOR", "DS",
+                                                     "3DS",       "PC FAN GAMES"};
 /* LAYOUT's lists (SETTINGS > SCREEN > LAYOUT): the top bar, the bottom bar and the right wing. */
 enum { LIST_TOP, LIST_BOTTOM, LIST_WING, LIST_BATTLE_TOP, LIST_BATTLE_BOTTOM, LIST_BATTLE_WING, LISTS };
 static const char *const LIST_TITLES[LISTS] = {"TOP BAR",           "BOTTOM BAR",        "RIGHT WING",
@@ -13814,7 +13828,11 @@ enum {
   ROW_BT_DETAILS,         // BATTLE DETAILS' page (BATTLE WINGS)
   ROW_BT_BALANCE,         // BALANCE ALL AUTOMATICALLY there
   ROW_BT_CARDS,           // CARD PLACES' page (FULL SCREEN CARDS)
-  ROW_BT_CARDS_BACK       // PUT THE CARDS BACK there
+  ROW_BT_CARDS_BACK,      // PUT THE CARDS BACK there
+  ROW_CONSOLE0 = 480,     // BY CONSOLE's pages, + CON_*
+  ROW_DS_RES = 490,       // DS RESOLUTION (SETTINGS > DS)
+  ROW_N3DS_RES,           // 3DS RESOLUTION (SETTINGS > 3DS)
+  ROW_N3DS_TOUCH_GROW     // TOUCH GROWS for 3DS games (ROW_TOUCH_GROW: DS games')
 };
 static bool text_entry(const char *title, char *buf, size_t size);
 static void link_setup(const char *firstRom, const char *firstName);
@@ -15331,6 +15349,34 @@ static int settings_page(bool *foldersChanged) {
   kitHitsFor = NULL;
   return r;
 }
+#if defined(POCKET_DS) || defined(POCKET_N3DS)
+/* DS RESOLUTION and 3DS RESOLUTION's value: ORIGINAL at 1, else the scale ("3X"). */
+static const char *resolution_name(int scale) {
+  static char name[8][16];
+  static int at;
+  char *out = name[at++ & 7];
+  if (scale < 2)
+    snprintf(out, 16, "ORIGINAL");
+  else
+    snprintf(out, 16, "%dX", scale);
+  return out;
+}
+/* RESOLUTION's list, ORIGINAL to MAX times the console's pixels; the scale picked, or -1. */
+static int resolution_pick(const char *title, int max, int now) {
+  static char rows[10][40];
+  const char *items[10];
+  for (int i = 0; i < max && i < 10; i++) {
+    if (i == 0)
+      snprintf(rows[i], sizeof rows[i], "ORIGINAL\tTHE CONSOLE'S OWN");
+    else
+      snprintf(rows[i], sizeof rows[i], "%dX%s", i + 1, i == max - 1 ? "\tHEAVIEST" : "");
+    items[i] = rows[i];
+  }
+  int l = menu_pick_hint(title, "HIGHER SCALES DRAW THE 3D SMOOTHER AND NEED A STRONGER GRAPHICS CARD.", items, max < 10 ? max : 10,
+                         now >= 1 && now <= max ? now - 1 : 0);
+  return l < 0 ? -1 : l + 1;
+}
+#endif
 static int settings_page_in(bool *foldersChanged) {
   static const char *const ORIENTATIONS[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED",
                                                             "PORTRAIT FLIPPED"};
@@ -15338,22 +15384,27 @@ static int settings_page_in(bool *foldersChanged) {
   static const char *const WING_ROOMS[4] = {"GAME FIRST", "BALANCED", "WINGS FIRST", "AUTO"};
   static const char *const TITLES[PAGE_SETS] = {"SETTINGS", "DISPLAY OPTIONS", "GAME BUTTONS", "HOTKEYS",
                                                 "LAYOUT",   "LIST",            "EDIT PROFILES",
-                                                "OVERWORLD DETAILS", "BATTLE DETAILS", "CARD PLACES"};
+                                                "OVERWORLD DETAILS", "BATTLE DETAILS", "CARD PLACES", "BY CONSOLE"};
   static int listOpen = LIST_TOP, layoutRow = -1;
   int focusId = -1;
   char path[1100];
   snprintf(path, sizeof path, "%s/settings.ini", root);
-  int page = settingsStart, homeRow = -1, focus = PD_MENU_FOCUS_LIST;
-  int selectedOn[PAGE_SETS] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+  int page = settingsStart, homeRow = -1, consoleRow = -1, focus = PD_MENU_FOCUS_LIST;
+  int selectedOn[PAGE_SETS];
+  for (int i = 0; i < PAGE_SETS; i++)
+    selectedOn[i] = -1;
   while (running) {
     struct pd_settings st;
     pd_settings_load(&st, path);
     const struct pd_layout_option *views = companion_layouts();
-    // LAYOUT FOR here: GLOBAL, or the profile of a console whose games read COMPANION VIEW on the desktop.
+    // The layout level a BY CONSOLE page sets: GLOBAL (ALL GAMES), or the profile of a console whose games read the
+    // companion's layout on the desktop. 3DS games have none (their page has screen rows only).
     static const int LAYOUT_PROFILES[] = {-1, PD_LPROFILE_GBA, PD_LPROFILE_GB, PD_LPROFILE_NDS, PD_LPROFILE_FAN};
-    static int layoutFor; // an index in LAYOUT_PROFILES
+    static const int CONSOLE_LAYOUT[CONSOLES] = {0, 1, 2, 3, 0, 4}; // CON_* -> an index in LAYOUT_PROFILES
+    static int consoleOpen = CON_ALL;
+    const int layoutFor = CONSOLE_LAYOUT[consoleOpen];
     struct pd_layout_scopes ls;
-    char lpf[1100], lgf[1100], lname[40], lfrom[40];
+    char lpf[1100], lgf[1100], lfrom[40];
     layout_load(&ls, LAYOUT_PROFILES[layoutFor], NULL, &st, -1, PD_OPENS_AUTO, lpf, sizeof lpf, lgf, sizeof lgf);
     ls.editing = layoutFor ? PD_LEVEL_PROFILE : PD_LEVEL_GLOBAL;
     int lfromLevel = PD_LEVEL_GLOBAL;
@@ -15450,115 +15501,21 @@ static int settings_page_in(bool *foldersChanged) {
       }
       ROW(ROW_APP_VIEW, "%sVIEW\t%s", view_new() ? PD_MENU_NEW : "", st.viewModern ? "MODERN" : "RETRO");
       ROW(ROW_MY_LOOK, "%sMY LOOK" PD_MENU_PAGE, menu_new(PD_NEW_MY_LOOK) ? PD_MENU_NEW : "");
-      ROW(ROW_LAYOUT_FOR, "%sLAYOUT FOR\t%s", menu_new(PD_NEW_LAYOUT_SCOPES) ? PD_MENU_NEW : "",
-          pd_layout_level_name(&ls, ls.editing, lname, sizeof lname));
-      // AUTO LAYOUT: what AUTO goes by on this window, while a layout row follows it.
-      if (lopensFrom == PD_LEVEL_AUTO || lowFrom == PD_LEVEL_AUTO || lbtFrom == PD_LEVEL_AUTO)
-        ROW(0, "%sAUTO LAYOUT\t" PD_MENU_MUTED "%s", menu_new(PD_NEW_AUTO_LAYOUT) ? PD_MENU_NEW : "",
-            auto_device_word(lautoDevice));
-      // OVERWORLD and BATTLE took COMPANION VIEW's place; PC fan games still go by it (FULL SCREEN's wide view).
-      // A fan game's view follows AUTO while nothing but Global's old default (BATTLE WINGS) sets it (fan_view_for).
-      if (LAYOUT_PROFILES[layoutFor] == PD_LPROFILE_FAN) {
-        const bool fanAuto = fan_view_follows_auto(lfromLevel, lview);
-        const bool globalAuto = fan_view_follows_auto(PD_LEVEL_GLOBAL, st.companionView);
-        if (fanAuto) {
-          int ow = W, oh = H;
-          if (renderer)
-            SDL_GetRendererOutputSize(renderer, &ow, &oh);
-          ROW(ROW_VIEW, "%sCOMPANION VIEW\tAUTO: %s",
-              menu_new(PD_NEW_AUTO_SCREENS) || menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "",
-              fan_auto_view(ow, oh, true) == PD_VIEW_FULL_SCREEN ? "FULL SCREEN" : "WINGS");
-          ROW(0, "SET AT\t" PD_MENU_MUTED "AUTO");
-        } else {
-          ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s",
-              menu_new(PD_NEW_AUTO_SCREENS) || menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "", views[lviewAt].name);
-          ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lfromLevel, lfrom, sizeof lfrom));
-        }
-        if (lfromLevel == PD_LEVEL_PROFILE)
-          ROW(ROW_LAYOUT_FOLLOW, globalAuto ? "FOLLOW AUTO AGAIN" : "FOLLOW GLOBAL AGAIN");
-      }
-      ROW(ROW_OPENS, "%sCOMPANION OPENS AS\t%s", menu_new(PD_NEW_OPENS_AS) ? PD_MENU_NEW : "", lopensName);
-      if (layoutFor || lopensFrom != PD_LEVEL_GLOBAL) {
-        char ofrom[40];
-        ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lopensFrom, ofrom, sizeof ofrom));
-      }
-      if (lopensFrom == ls.editing) {
-        char above[40];
-        ROW(ROW_OPENS_FOLLOW, "FOLLOW %s AGAIN", pd_layout_level_name(&ls, pd_layout_above(&ls, ls.editing), above, sizeof above));
-      }
-      {
-        int inUse = lopensFrom == PD_LEVEL_AUTO ? PD_OPENS_SIDE_RIGHT : lopens;
-        if (lopensFrom == PD_LEVEL_AUTO) {
-          int ow = W, oh = H;
-          if (renderer)
-            SDL_GetRendererOutputSize(renderer, &ow, &oh);
-          inUse = opens_auto(ow, oh);
-        }
-        if (inUse == PD_OPENS_SIDE_RIGHT || inUse == PD_OPENS_SIDE_LEFT)
-          ROW(ROW_PANEL_LOOK, "PANEL LOOK\t%s", st.panelGlass ? "GLASS" : "SOLID");
-      }
-      ROW(ROW_OVERWORLD, "%sOVERWORLD\t%s", menu_new(PD_NEW_OVERWORLD) ? PD_MENU_NEW : "", lowName);
-      if (layoutFor || lowFrom != PD_LEVEL_GLOBAL) {
-        char owfrom[40];
-        ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lowFrom, owfrom, sizeof owfrom));
-      }
-      if (lowFrom == ls.editing) { // FOLLOW GLOBAL AGAIN on a profile, FOLLOW AUTO AGAIN on Global
-        char above[40];
-        ROW(ROW_OW_FOLLOW, "FOLLOW %s AGAIN", pd_layout_level_name(&ls, pd_layout_above(&ls, ls.editing), above, sizeof above));
-      }
-      {
-        int on = 0;
-        for (int d = 0; d < PD_OW_DETAIL_COUNT; d++)
-          on += lowDetails >> d & 1;
-        ROW(ROW_OW_DETAILS, "DETAILS\t%d ON" PD_MENU_PAGE, on);
-      }
-      ROW(ROW_BATTLE, "%sBATTLE\t%s", menu_new(PD_NEW_BATTLE) ? PD_MENU_NEW : "", lbtName);
-      if (layoutFor || lbtFrom != PD_LEVEL_GLOBAL) {
-        char btfrom[40];
-        ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lbtFrom, btfrom, sizeof btfrom));
-      }
-      if (lbtFrom == ls.editing) {
-        char above[40];
-        ROW(ROW_BT_FOLLOW, "FOLLOW %s AGAIN", pd_layout_level_name(&ls, pd_layout_above(&ls, ls.editing), above, sizeof above));
-      }
-      if (lbtLook == PD_BT_WINGS) {
-        int on = 0;
-        for (int d = 0; d < PD_BT_DETAIL_COUNT; d++)
-          on += lbtDetails >> d & 1;
-        ROW(ROW_BT_DETAILS, "BATTLE DETAILS\t%d ON" PD_MENU_PAGE, on);
-      } else if (lbtLook == PD_BT_CARDS)
-        ROW(ROW_BT_CARDS, "CARD PLACES\t%s" PD_MENU_PAGE, pd_bt_cards_moved(lbtCards) ? "MOVED" : "AS THEY START");
-      if (dsLayouts) {
-        // While DOCKED the row is the TV's own pick (docked.h); AUTO: <pick> while it follows AUTO.
-        int dl = dsLayout >= 0 && dsLayout < dsCount ? dsLayout : auto_ds_now();
-        ROW(ROW_DS, "%s%s\t%s%s", menu_new(PD_NEW_AUTO_SCREENS) ? PD_MENU_NEW : "",
-            docked_now() ? "DS LAYOUT ON TV" : "DS LAYOUT", dsLayout < 0 ? "AUTO: " : "",
-            dsLayouts[dl >= 0 && dl < dsCount ? dl : 0].name);
-        if (dsLayout >= 0)
-          ROW(ROW_DS_FOLLOW, "FOLLOW AUTO AGAIN");
-        ROW(ROW_DS_SIDE, "DS WING SIDE\tTOUCH %s", dsWingLeft ? "LEFT" : "RIGHT");
-        ROW(ROW_DS_POPOUT, "TOUCH WINDOW\t%s", dsPopout ? "ON" : "OFF");
-      }
-#ifdef POCKET_N3DS
-      {
-        int n3dsCount = 0;
-        const struct pd_layout_option *n3dsLayouts = pd_n3ds_layouts(&n3dsCount);
-        int l = pd_n3ds_layout_load(root, docked_now()), shown = l >= 0 && l < n3dsCount ? l : auto_n3ds_now(true);
-        ROW(ROW_N3DS, "%s%s\t%s%s",
-            menu_new(PD_NEW_AUTO_SCREENS) || menu_new(PD_NEW_N3DS_ONE_SCREEN) ? PD_MENU_NEW : "",
-            docked_now() ? "3DS LAYOUT ON TV" : "3DS LAYOUT", l < 0 ? "AUTO: " : "",
-            n3dsLayouts[shown >= 0 && shown < n3dsCount ? shown : 0].name);
-        if (l >= 0)
-          ROW(ROW_N3DS_FOLLOW, "FOLLOW AUTO AGAIN");
-      }
-#endif
-      {
-        int grow = touch_grow_load(root);
-        if (grow >= 0)
-          ROW(ROW_TOUCH_GROW, "TOUCH GROWS\t%s", grow == 1 ? "BESIDE THE GAME" : "OVER THE GAME");
-      }
       ROW(ROW_DISPLAY, "DISPLAY OPTIONS" PD_MENU_PAGE);
       ROW(ROW_SCREEN_LAYOUT, "LAYOUT" PD_MENU_PAGE);
+      ROW(0, PD_MENU_GROUP "BY CONSOLE");
+      {
+        const char *tag = menu_new(PD_NEW_BY_CONSOLE) ? PD_MENU_NEW : "";
+        ROW(ROW_CONSOLE0 + CON_ALL, "%sALL GAMES\tGLOBAL" PD_MENU_PAGE, tag);
+        ROW(ROW_CONSOLE0 + CON_GBA, "%sGAME BOY ADVANCE" PD_MENU_PAGE, tag);
+        ROW(ROW_CONSOLE0 + CON_GB, "%sGAME BOY AND COLOR" PD_MENU_PAGE, tag);
+        if (dsLayouts)
+          ROW(ROW_CONSOLE0 + CON_NDS, "%sDS" PD_MENU_PAGE, tag);
+#ifdef POCKET_N3DS
+        ROW(ROW_CONSOLE0 + CON_N3DS, "%s3DS" PD_MENU_PAGE, tag);
+#endif
+        ROW(ROW_CONSOLE0 + CON_FAN, "%sPC FAN GAMES" PD_MENU_PAGE, tag);
+      }
       ROW(0, PD_MENU_GROUP "LIBRARY");
       ROW(ROW_FOLDERS, "GAME FOLDERS" PD_MENU_PAGE);
       ROW(ROW_PATCH, "%sPATCH A ROM" PD_MENU_PAGE, menu_new(PD_NEW_XDELTA_PACKED) ? PD_MENU_NEW : "");
@@ -15634,6 +15591,133 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_RA, "%sACCOUNT\t%s", raNew, ra_login_state() == RA_LOGGED_IN    ? ra_user()
                                  : ra_login_state() == RA_LOGGING_IN ? "SIGNING IN"
                                                                      : "SIGN IN");
+    } else if (page == PAGE_SET_CONSOLE) {
+      // A console's page: its companion layout (ALL GAMES: Global's, which the others follow until they set their
+      // own), then the screen rows only its games have.
+      if (consoleOpen != CON_N3DS) {
+        ROW(0, PD_MENU_GROUP "COMPANION");
+        // AUTO LAYOUT: what AUTO goes by on this window, while a layout row follows it.
+        if (lopensFrom == PD_LEVEL_AUTO || lowFrom == PD_LEVEL_AUTO || lbtFrom == PD_LEVEL_AUTO)
+          ROW(0, "%sAUTO LAYOUT\t" PD_MENU_MUTED "%s", menu_new(PD_NEW_AUTO_LAYOUT) ? PD_MENU_NEW : "",
+              auto_device_word(lautoDevice));
+        // OVERWORLD and BATTLE took COMPANION VIEW's place; PC fan games still go by it (FULL SCREEN's wide view).
+        // A fan game's view follows AUTO while nothing but Global's old default (BATTLE WINGS) sets it (fan_view_for).
+        if (LAYOUT_PROFILES[layoutFor] == PD_LPROFILE_FAN) {
+          const bool fanAuto = fan_view_follows_auto(lfromLevel, lview);
+          const bool globalAuto = fan_view_follows_auto(PD_LEVEL_GLOBAL, st.companionView);
+          if (fanAuto) {
+            int ow = W, oh = H;
+            if (renderer)
+              SDL_GetRendererOutputSize(renderer, &ow, &oh);
+            ROW(ROW_VIEW, "%sCOMPANION VIEW\tAUTO: %s",
+                menu_new(PD_NEW_AUTO_SCREENS) || menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "",
+                fan_auto_view(ow, oh, true) == PD_VIEW_FULL_SCREEN ? "FULL SCREEN" : "WINGS");
+            ROW(0, "SET AT\t" PD_MENU_MUTED "AUTO");
+          } else {
+            ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s",
+                menu_new(PD_NEW_AUTO_SCREENS) || menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "", views[lviewAt].name);
+            ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lfromLevel, lfrom, sizeof lfrom));
+          }
+          if (lfromLevel == PD_LEVEL_PROFILE)
+            ROW(ROW_LAYOUT_FOLLOW, globalAuto ? "FOLLOW AUTO AGAIN" : "FOLLOW GLOBAL AGAIN");
+        }
+        ROW(ROW_OPENS, "%sCOMPANION OPENS AS\t%s", menu_new(PD_NEW_OPENS_AS) ? PD_MENU_NEW : "", lopensName);
+        if (layoutFor || lopensFrom != PD_LEVEL_GLOBAL) {
+          char ofrom[40];
+          ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lopensFrom, ofrom, sizeof ofrom));
+        }
+        if (lopensFrom == ls.editing) {
+          char above[40];
+          ROW(ROW_OPENS_FOLLOW, "FOLLOW %s AGAIN", pd_layout_level_name(&ls, pd_layout_above(&ls, ls.editing), above, sizeof above));
+        }
+        {
+          int inUse = lopensFrom == PD_LEVEL_AUTO ? PD_OPENS_SIDE_RIGHT : lopens;
+          if (lopensFrom == PD_LEVEL_AUTO) {
+            int ow = W, oh = H;
+            if (renderer)
+              SDL_GetRendererOutputSize(renderer, &ow, &oh);
+            inUse = opens_auto(ow, oh);
+          }
+          if (consoleOpen == CON_ALL && (inUse == PD_OPENS_SIDE_RIGHT || inUse == PD_OPENS_SIDE_LEFT))
+            ROW(ROW_PANEL_LOOK, "PANEL LOOK\t%s", st.panelGlass ? "GLASS" : "SOLID");
+        }
+        ROW(ROW_OVERWORLD, "%sOVERWORLD\t%s", menu_new(PD_NEW_OVERWORLD) ? PD_MENU_NEW : "", lowName);
+        if (layoutFor || lowFrom != PD_LEVEL_GLOBAL) {
+          char owfrom[40];
+          ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lowFrom, owfrom, sizeof owfrom));
+        }
+        if (lowFrom == ls.editing) { // FOLLOW GLOBAL AGAIN on a profile, FOLLOW AUTO AGAIN on Global
+          char above[40];
+          ROW(ROW_OW_FOLLOW, "FOLLOW %s AGAIN", pd_layout_level_name(&ls, pd_layout_above(&ls, ls.editing), above, sizeof above));
+        }
+        {
+          int on = 0;
+          for (int d = 0; d < PD_OW_DETAIL_COUNT; d++)
+            on += lowDetails >> d & 1;
+          ROW(ROW_OW_DETAILS, "DETAILS\t%d ON" PD_MENU_PAGE, on);
+        }
+        ROW(ROW_BATTLE, "%sBATTLE\t%s", menu_new(PD_NEW_BATTLE) ? PD_MENU_NEW : "", lbtName);
+        if (layoutFor || lbtFrom != PD_LEVEL_GLOBAL) {
+          char btfrom[40];
+          ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lbtFrom, btfrom, sizeof btfrom));
+        }
+        if (lbtFrom == ls.editing) {
+          char above[40];
+          ROW(ROW_BT_FOLLOW, "FOLLOW %s AGAIN", pd_layout_level_name(&ls, pd_layout_above(&ls, ls.editing), above, sizeof above));
+        }
+        if (lbtLook == PD_BT_WINGS) {
+          int on = 0;
+          for (int d = 0; d < PD_BT_DETAIL_COUNT; d++)
+            on += lbtDetails >> d & 1;
+          ROW(ROW_BT_DETAILS, "BATTLE DETAILS\t%d ON" PD_MENU_PAGE, on);
+        } else if (lbtLook == PD_BT_CARDS)
+          ROW(ROW_BT_CARDS, "CARD PLACES\t%s" PD_MENU_PAGE, pd_bt_cards_moved(lbtCards) ? "MOVED" : "AS THEY START");
+      }
+      if (consoleOpen != CON_ALL && consoleOpen != CON_N3DS)
+        ROW(0, PD_MENU_MUTED "WHAT THIS PAGE DOESN'T SET FOLLOWS ALL GAMES.");
+      if (consoleOpen == CON_NDS && dsLayouts) {
+        ROW(0, PD_MENU_GROUP "SCREENS");
+        // While DOCKED the row is the TV's own pick (docked.h); AUTO: <pick> while it follows AUTO.
+        int dl = dsLayout >= 0 && dsLayout < dsCount ? dsLayout : auto_ds_now();
+        ROW(ROW_DS, "%s%s\t%s%s", menu_new(PD_NEW_AUTO_SCREENS) ? PD_MENU_NEW : "",
+            docked_now() ? "DS LAYOUT ON TV" : "DS LAYOUT", dsLayout < 0 ? "AUTO: " : "",
+            dsLayouts[dl >= 0 && dl < dsCount ? dl : 0].name);
+        if (dsLayout >= 0)
+          ROW(ROW_DS_FOLLOW, "FOLLOW AUTO AGAIN");
+        ROW(ROW_DS_SIDE, "DS WING SIDE\tTOUCH %s", dsWingLeft ? "LEFT" : "RIGHT");
+        ROW(ROW_DS_POPOUT, "TOUCH WINDOW\t%s", dsPopout ? "ON" : "OFF");
+        int grow = touch_grow_load(root, false);
+        if (grow >= 0)
+          ROW(ROW_TOUCH_GROW, "TOUCH GROWS\t%s", grow == 1 ? "BESIDE THE GAME" : "OVER THE GAME");
+        ROW(ROW_TOUCH, "GAME TOUCH\t%s", st.gameTouch == PD_GAME_TOUCH_OFF ? "OFF" : "DS SCREEN ONLY");
+#ifdef POCKET_DS
+        {
+          int r = pd_ds_resolution_load(root);
+          ROW(ROW_DS_RES, "%sDS RESOLUTION\t%s", menu_new(PD_NEW_DS_RESOLUTION) ? PD_MENU_NEW : "", resolution_name(r));
+        }
+#endif
+      }
+#ifdef POCKET_N3DS
+      if (consoleOpen == CON_N3DS) {
+        ROW(0, PD_MENU_GROUP "SCREENS");
+        int n3dsCount = 0;
+        const struct pd_layout_option *n3dsLayouts = pd_n3ds_layouts(&n3dsCount);
+        int l = pd_n3ds_layout_load(root, docked_now()), shown = l >= 0 && l < n3dsCount ? l : auto_n3ds_now(true);
+        ROW(ROW_N3DS, "%s%s\t%s%s",
+            menu_new(PD_NEW_AUTO_SCREENS) || menu_new(PD_NEW_N3DS_ONE_SCREEN) ? PD_MENU_NEW : "",
+            docked_now() ? "3DS LAYOUT ON TV" : "3DS LAYOUT", l < 0 ? "AUTO: " : "",
+            n3dsLayouts[shown >= 0 && shown < n3dsCount ? shown : 0].name);
+        if (l >= 0)
+          ROW(ROW_N3DS_FOLLOW, "FOLLOW AUTO AGAIN");
+        int grow = touch_grow_load(root, true);
+        if (grow >= 0)
+          ROW(ROW_N3DS_TOUCH_GROW, "TOUCH GROWS\t%s", grow == 1 ? "BESIDE THE GAME" : "OVER THE GAME");
+        ROW(ROW_N3DS_RES, "%s3DS RESOLUTION\t%s", menu_new(PD_NEW_BY_CONSOLE) ? PD_MENU_NEW : "",
+            resolution_name(pd_n3ds_resolution_load(root)));
+      }
+#endif
+      if (consoleOpen == CON_NDS || consoleOpen == CON_N3DS)
+        ROW(0, PD_MENU_MUTED "A NEW RESOLUTION SHOWS IN THE NEXT GAME YOU OPEN.");
     } else if (page == PAGE_SET_DISPLAY) {
       ROW(ROW_SHADER, "%sSHADER\t%s", menu_new(PD_NEW_SHADER_PRESET) ? PD_MENU_NEW : "", pd_shader_names[st.shader >= 0 && st.shader < PD_SHADERS ? st.shader : 0]);
       if (st.shader == POCKET_SHADER_PRESET) {
@@ -15663,7 +15747,6 @@ static int settings_page_in(bool *foldersChanged) {
                                                                 POCKET_COLORS_OLED, st.darkMode) == POCKET_BACKGROUND_BLACK)]);
       ROW(ROW_FULL, "FULLSCREEN\t%s", fullscreenOn ? "ON" : "OFF");
       ROW(ROW_ORIENT, "ORIENTATION\t%s", ORIENTATIONS[st.orientation]);
-      ROW(ROW_TOUCH, "GAME TOUCH\t%s", st.gameTouch == PD_GAME_TOUCH_OFF ? "OFF" : "DS SCREEN ONLY");
     } else if (page == PAGE_SET_OW) {
       // OVERWORLD DETAILS: each detail OFF or the wing it's on (KEPT: pinned there); picking one steps OFF, shown,
       // kept on the other wing, OFF. The same rows as the game's SETTINGS page.
@@ -15802,7 +15885,10 @@ static int settings_page_in(bool *foldersChanged) {
     }
     focusId = -1;
     struct pd_menu m;
-    pd_menu_init(&m, page == PAGE_SET_LIST ? LIST_TITLES[listOpen] : TITLES[page], items, n);
+    pd_menu_init(&m, page == PAGE_SET_LIST      ? LIST_TITLES[listOpen]
+                     : page == PAGE_SET_CONSOLE ? CONSOLE_TITLES[consoleOpen]
+                                                : TITLES[page],
+                 items, n);
     rail_setup(&m, RAIL_SETTINGS);
     m.focus = focus;
     if (selectedOn[page] >= 0 && pd_menu_pickable(&m, selectedOn[page]))
@@ -15860,6 +15946,12 @@ static int settings_page_in(bool *foldersChanged) {
           selectedOn[PAGE_SET_BEZEL] = layoutRow;
         continue;
       }
+      if (page == PAGE_SET_OW || page == PAGE_SET_BT || page == PAGE_SET_CARDS) { // back to their console's page
+        page = PAGE_SET_CONSOLE;
+        if (consoleRow >= 0)
+          selectedOn[PAGE_SET_CONSOLE] = consoleRow;
+        continue;
+      }
       page = PAGE_SET_HOME;
       if (homeRow >= 0)
         selectedOn[PAGE_SET_HOME] = homeRow;
@@ -15883,11 +15975,6 @@ static int settings_page_in(bool *foldersChanged) {
       }
       break;
     }
-    case ROW_LAYOUT_FOR:
-      layoutFor = (layoutFor + 1) % (int)(sizeof LAYOUT_PROFILES / sizeof LAYOUT_PROFILES[0]);
-      focusId = id;
-      save = false;
-      break;
     case ROW_LAYOUT_FOLLOW:
       pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE, PD_LAYOUT_FOLLOWS);
       layout_save(&ls, lpf, lgf);
@@ -15953,7 +16040,7 @@ static int settings_page_in(bool *foldersChanged) {
       focusId = ROW_OVERWORLD;
       break;
     case ROW_OW_DETAILS:
-      homeRow = pick;
+      consoleRow = pick;
       page = PAGE_SET_OW;
       save = false;
       break;
@@ -15983,12 +16070,12 @@ static int settings_page_in(bool *foldersChanged) {
       focusId = ROW_BATTLE;
       break;
     case ROW_BT_DETAILS:
-      homeRow = pick;
+      consoleRow = pick;
       page = PAGE_SET_BT;
       save = false;
       break;
     case ROW_BT_CARDS:
-      homeRow = pick;
+      consoleRow = pick;
       page = PAGE_SET_CARDS;
       save = false;
       break;
@@ -16033,13 +16120,37 @@ static int settings_page_in(bool *foldersChanged) {
       save = false;
       focusId = ROW_DS;
       break;
-    case ROW_TOUCH_GROW: {
-      int grow = touch_grow_load(root);
-      if (grow >= 0 && !touch_grow_save(root, grow == 1 ? 0 : 1))
+    case ROW_TOUCH_GROW:
+    case ROW_N3DS_TOUCH_GROW: {
+      const bool n3ds = id == ROW_N3DS_TOUCH_GROW;
+      int grow = touch_grow_load(root, n3ds);
+      if (grow >= 0 && !touch_grow_save(root, n3ds, grow == 1 ? 0 : 1))
         notice("Couldn't save TOUCH GROWS");
       save = false;
       break;
     }
+    case ROW_DS_RES:
+#ifdef POCKET_DS
+    {
+      int r = resolution_pick("DS RESOLUTION", 8, pd_ds_resolution_load(root));
+      if (r > 0 && !pd_ds_resolution_save(root, r))
+        notice("Couldn't save DS RESOLUTION");
+    }
+#endif
+      save = false;
+      focusId = id;
+      break;
+    case ROW_N3DS_RES:
+#ifdef POCKET_N3DS
+    {
+      int r = resolution_pick("3DS RESOLUTION", 10, pd_n3ds_resolution_load(root));
+      if (r > 0 && !pd_n3ds_resolution_save(root, r))
+        notice("Couldn't save 3DS RESOLUTION");
+    }
+#endif
+      save = false;
+      focusId = id;
+      break;
     case ROW_N3DS:
 #ifdef POCKET_N3DS
     {
@@ -16073,6 +16184,19 @@ static int settings_page_in(bool *foldersChanged) {
       if (!pd_ds_popout_save(root, !dsPopout))
         notice("Couldn't save TOUCH WINDOW");
 #endif
+      save = false;
+      break;
+    case ROW_CONSOLE0 + CON_ALL:
+    case ROW_CONSOLE0 + CON_GBA:
+    case ROW_CONSOLE0 + CON_GB:
+    case ROW_CONSOLE0 + CON_NDS:
+    case ROW_CONSOLE0 + CON_N3DS:
+    case ROW_CONSOLE0 + CON_FAN:
+      homeRow = pick;
+      if (consoleOpen != id - ROW_CONSOLE0)
+        selectedOn[PAGE_SET_CONSOLE] = -1; // another console's page starts at its top
+      consoleOpen = id - ROW_CONSOLE0;
+      page = PAGE_SET_CONSOLE;
       save = false;
       break;
     case ROW_DISPLAY:
