@@ -324,8 +324,21 @@ static void build_here(const struct pd_game* g, const struct pd_snapshot* s, con
     }
 
     if (intro) {
-        snprintf(intro->note, sizeof(intro->note), "%s",
-                 entryCount == before ? "Nothing listed for this area." : "Its buildings included. A ball = done.");
+        // The app's DexNav line: how many of the kinds met wild here are caught (each species once, whichever way it's met).
+        char tally[64] = "";
+        int kinds[PD_WILD_METHODS * PD_WILD_MAX], kindCount = 0, kindsCaught = 0;
+        for (int m = 0; hasWild && m < PD_WILD_METHODS; m++)
+            for (int i = 0; i < wild.count[m]; i++) {
+                int sp = wild.mons[m][i].species, k = 0;
+                while (k < kindCount && kinds[k] != sp) k++;
+                if (k < kindCount) continue;
+                kinds[kindCount++] = sp;
+                kindsCaught += caught_species(g, s, sp);
+            }
+        if (kindCount) snprintf(tally, sizeof(tally), pd_tr("%d of %d caught here."), kindsCaught, kindCount);
+        // Each part in the player's language here: the note as a whole has no line of its own.
+        snprintf(intro->note, sizeof(intro->note), "%s%s%s", tally, *tally ? " " : "",
+                 pd_tr(entryCount == before ? "Nothing listed for this area." : "Its buildings included. A ball = done."));
     }
 }
 

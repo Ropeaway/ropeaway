@@ -1011,6 +1011,13 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         else muted_row(c, ix, &y, iw, "WILD PIN", "N/A");
         if (host->newTags & (1u << PD_NEW_WILD_PIN)) ui_new_badge(c, ix, ry, "WILD PIN");
     }
+    if (host->hasUncaughtAlert) { // a line when a wild one the Pokedex hasn't caught shows up (pd_uncaught.h)
+        int ry = y;
+        if (host->uncaughtAlertFits)
+            setting(ui, c, ix, &y, iw, SETTING_UNCAUGHT_ALERT, "UNCAUGHT ALERT", on_off(st->uncaughtAlert));
+        else muted_row(c, ix, &y, iw, "UNCAUGHT ALERT", "N/A");
+        if (host->newWide >> (PD_NEW_UNCAUGHT_ALERT - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "UNCAUGHT ALERT");
+    }
     if (host->hasShinyOdds) {
         if (host->shinyOddsFits) setting(ui, c, ix, &y, iw, SETTING_SHINY_ODDS, "SHINY ODDS", PD_SHINY_LABELS[st->shinyOdds]);
         else muted_row(c, ix, &y, iw, "SHINY ODDS", "N/A");
@@ -1332,6 +1339,11 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         if (host->hasWildPin) {
             if (host->wildPinFits) setting(ui, c, ix, &y, iw, SETTING_WILD_PIN, "WILD PIN", st->wildPinOff ? "OFF" : "ON");
             else muted_row(c, ix, &y, iw, "WILD PIN", "N/A");
+        }
+        if (host->hasUncaughtAlert) {
+            if (host->uncaughtAlertFits)
+                setting(ui, c, ix, &y, iw, SETTING_UNCAUGHT_ALERT, "UNCAUGHT ALERT", st->uncaughtAlert ? "ON" : "OFF");
+            else muted_row(c, ix, &y, iw, "UNCAUGHT ALERT", "N/A");
         }
         if (host->hasShinyOdds) {
             if (host->shinyOddsFits) setting(ui, c, ix, &y, iw, SETTING_SHINY_ODDS, "SHINY ODDS", PD_SHINY_LABELS[st->shinyOdds]);
