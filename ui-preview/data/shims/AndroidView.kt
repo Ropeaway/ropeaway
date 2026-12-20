@@ -48,7 +48,9 @@ class KeyEvent(val action: Int = ACTION_DOWN, val keyCode: Int = 0, val repeatCo
 class MotionEvent {
     fun isFromSource(source: Int): Boolean = false
     fun getAxisValue(axis: Int): Float = 0f
+    val action: Int get() = ACTION_MOVE
     companion object {
+        const val ACTION_MOVE = 2
         const val AXIS_LTRIGGER = 17
         const val AXIS_RTRIGGER = 18
         const val AXIS_THROTTLE = 19

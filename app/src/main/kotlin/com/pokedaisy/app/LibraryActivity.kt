@@ -513,6 +513,7 @@ class LibraryActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         isResumed = true
+        ropeCarts = prefs.homeCarts
         n3dsHealth = n3dsProblem()
         // Brought back on the bottom screen (its icon tapped there while open): over to the top one again.
         if (Screens.reopenOnMainDisplay(this)) return
@@ -663,6 +664,8 @@ class LibraryActivity : ComponentActivity() {
     /** Ropeaway's HOME (Shelves): which game the card shows (its path), and Grid / List picked from its bar, which show
      * the library below until BACK. */
     private var ropeFocus by mutableStateOf<String?>(null)
+    /** SHELF LOOK: CARTRIDGES ([Prefs.homeCarts]), read again on resume (back from SETTINGS). */
+    private var ropeCarts by mutableStateOf(false)
     private var ropeViewState: androidx.compose.runtime.MutableState<Int>? = null
     /** HOME's Shelves / Grid / List (0 / 1 / 2), kept in [Prefs.homeView]. */
     private var ropeView: Int
@@ -903,7 +906,7 @@ class LibraryActivity : ComponentActivity() {
             com.pokedaisy.app.companion.ui.look.HomeModel(
                 games = games,
                 shelves = shelves,
-                hero = hero, view = ropeView, logo = ropeLogo,
+                hero = hero, view = ropeView, logo = ropeLogo, carts = ropeCarts,
                 empty = if (library.isEmpty()) "No games yet. Open Settings and add the folder your games are in." else null,
                 order = ordered,
                 tabs = views.shown.map { v -> "${com.pokedaisy.app.companion.ui.look.sentenceCase(tr(v.label))} ${views.counts[v] ?: 0}" },

@@ -2422,6 +2422,9 @@ fun main(args: Array<String>) {
             val n = l.name.lowercase()
             listOf(
                 Shot("rope-home-$n-1920x1080", 1920, 1080, 2f, ropeHome(l)),
+                Shot("rope-carts-$n-1920x1200", 1920, 1200, 2f, ropeHomeCarts(l)),
+                Shot("rope-carts-$n-dark-1920x1080", 1920, 1080, 2f, ropeHomeCarts(l, dark = true)),
+                Shot("rope-carts-$n-phone", 1080, 2400, 2.625f, ropeHomeCarts(l)),
                 Shot("rope-home-$n-1920x1200", 1920, 1200, 2f, ropeHome(l)),
                 Shot("rope-home-$n-1280x800", 1280, 800, 1.5f, ropeHome(l)),
                 Shot("rope-home-$n-tablet-portrait", 1200, 1920, 2f, ropeHome(l)),

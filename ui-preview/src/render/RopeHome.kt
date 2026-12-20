@@ -71,6 +71,25 @@ fun ropeHomeArranged(look: RopeLook, view: Int, sheet: Boolean = false): () -> (
     content
 }
 
+/** HOME's Shelves with SHELF LOOK: CARTRIDGES, a DS card, a 3DS card, a GB cart and a PC disc among the GBA carts. */
+fun ropeHomeCarts(look: RopeLook, dark: Boolean = false): () -> (@Composable () -> Unit) = {
+    val base = ropeHomeModel()
+    val games = base.games.toMutableList()
+    games[3] = games[3].copy(console = "GB")
+    games[7] = games[7].copy(console = "3DS")
+    games += HomeGame("lr", "Lantern Road", "PC", null, listOf(HomeTag("Fakemon", HomeTagKind.PURPLE)), Color(0xFF5A4A2A), Color(0xFFE0C88A))
+    val shelves = listOf(
+        HomeShelf("Keep playing", "4 games", listOf(0, 6, 3, 8), showAll = true),
+        HomeShelf("Everything", "9 games", listOf(4, 1, 7, 5, 3, 0, 2, 6, 8), showAll = true),
+    )
+    val m = HomeModel(
+        games, shelves, base.hero, view = 0, logo = base.logo, tabs = base.tabs, tab = 0,
+        sortLabel = base.sortLabel, sortShort = base.sortShort, groupLabel = base.groupLabel, carts = true,
+    )
+    val content: @Composable () -> Unit = { HomeScreen(look, dark = dark, model = m, actions = HomeActions()) }
+    content
+}
+
 fun ropeHome(look: RopeLook): () -> (@Composable () -> Unit) = {
     val m = ropeHomeModel()
     val content: @Composable () -> Unit = { HomeScreen(look, dark = false, model = m, actions = HomeActions()) }
