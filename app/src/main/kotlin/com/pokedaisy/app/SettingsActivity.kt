@@ -1517,7 +1517,8 @@ class SettingsActivity : ComponentActivity() {
                 val labels = steps.map { com.pokedaisy.app.companion.ui.speedLabel(it) }
                 val cur = EmulatorEngine.SPEED_STEPS[prefs.defaultSpeedIndex.coerceIn(0, EmulatorEngine.SPEED_STEPS.size - 1)]
                 selector = Selector(tk("GAME SPEED"), labels, com.pokedaisy.app.companion.ui.speedLabel(cur)) {
-                    prefs.defaultSpeedIndex = EmulatorEngine.SPEED_STEPS.indexOf(steps[labels.indexOf(it)])
+                    val pick = steps[labels.indexOf(it)]
+                    prefs.defaultSpeedIndex = EmulatorEngine.SPEED_STEPS.indexOfFirst { s -> s == pick }.coerceAtLeast(0)
                 }
             },
             // Keeps the last ~20 s; the REWIND HOLD hotkey plays them backwards.
