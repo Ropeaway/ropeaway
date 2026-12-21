@@ -5701,7 +5701,15 @@ class PokeDaisyActivity : Activity() {
                     dsFoeCard.value = if (romIsNds) cardInfo else null
                     battleSlotsUp.value = slotsUp && cardLook != null
                 }
-                if (slotsUp && cardLook != null && cardInfo != null) com.pokedaisy.app.companion.ui.look.LookBattleSlots(
+                // A GBA game: BATTLE BOXES in the game's own text box instead of the four cards (the desktop's
+                // battle_box.c); a Game Boy game keeps its cards for now.
+                val boxInfo = if (slotsUp && cardLook != null && !romIsGameBoy) com.pokedaisy.app.companion.ui.look.battleBoxInfo(snap) else null
+                if (boxInfo != null && cardLook != null) com.pokedaisy.app.companion.ui.look.LookBattleBox(
+                    cardLook, boxInfo, coreFrame.value, battleInput,
+                    onAction = if (battleRead) ({ k -> if (!(k == 3 && boxInfo.card.trainer)) battleInput.selectAction(k) }) else null,
+                    onMove = if (battleRead) ({ k -> battleInput.selectMove(k) }) else null,
+                    onBack = if (battleRead) ({ battleInput.back() }) else null,
+                ) else if (slotsUp && cardLook != null && cardInfo != null) com.pokedaisy.app.companion.ui.look.LookBattleSlots(
                     cardLook, com.pokedaisy.app.companion.ui.theme.DarkMode.on, cardInfo, battleCardsAt.intValue,
                     onAction = if (battleRead) ({ k -> if (!(k == 3 && cardInfo.trainer)) battleInput.selectAction(k) }) else null,
                     onMove = if (battleRead) ({ k -> battleInput.selectMove(k) }) else null,
