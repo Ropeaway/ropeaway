@@ -165,6 +165,9 @@ class TelemetryStore {
     fun knownShinyTarget(): com.pokedaisy.app.companion.data.ShinyOdds.Target? = sampler.knownShinyTarget
     fun knownDsShinyTarget(): com.pokedaisy.app.companion.data.ShinyOdds.DsTarget? = sampler.knownDsShinyTarget
 
+    /** SHINY ODDS' foe and base data in retail Gold, Silver and Crystal (Gen2ShinyOdds.kt), or null. */
+    fun knownGen2ShinyTarget(): com.pokedaisy.app.companion.data.Gen2ShinyOdds.Target? = sampler.knownGen2ShinyTarget
+
     /** SKIP ANIMATIONS' SaveBlock2 on a retail Gen 3 cart, or null. */
     fun knownBattleScene(): com.pokedaisy.app.companion.data.BattleScene.Target? = sampler.knownBattleScene
 

@@ -85,6 +85,9 @@
 //   gbinject TRAMP BANK ADDR [AT] - GB (hex): make the game call BANK:ADDR from its frame wait (runs on in `wait`s)
 //   gbpoke BANK ADDR BYTE.. - GB (hex): write WRAM bank BANK's bytes at ADDR
 //   gbpeek BANK ADDR N - GB (hex): print N bytes of WRAM bank BANK at ADDR (C000-CFFF ignores the bank)
+//   gbshinyon ODDS BASEDATA MODE ENEMY - GB: SHINY ODDS for Gold / Silver / Crystal after every frame from now on
+//                        (linux/shiny_gb.c), 1 in ODDS (decimal); BASEDATA the ROM's BaseData (a file offset), MODE /
+//                        ENEMY wBattleMode / wEnemyMon as (bank << 16) | address (hex); prints each foe made shiny
 //   gbcallat AT FN A B HL - GB (hex): the game calls FN (A, B, HL) from its loop at AT, back there after (pk_gb_call_at)
 //   gbvdump DIR        - GB: VRAM (both banks), OAM and the Color palettes into DIR
 //   rompatch AT EXPECT ADDR VALUE - a game option's ROM patch the way the app makes it
@@ -213,6 +216,7 @@ static int lastRomDiffs[3], markRomDiffs[3];
 #include "../app/src/main/cpp/pk_wide.c"
 #include "../app/src/main/cpp/pk_wide_gb.c"
 #include "../app/src/main/cpp/pk_gb_field.c"
+#include "../linux/shiny_gb.c"   // gbshinyon: SHINY ODDS in Gold, Silver and Crystal
 #define HAVE_PK_WIDE 1
 #endif
 #if __has_include("../app/src/main/cpp/pk_gb_audio.c")
@@ -425,11 +429,30 @@ static uint32_t pk_rest_sp(void) {
 
 static void pairAfterFrame(void);   // `pair` mode (below): the other core's frame and the link bridge's blocks
 
+// `gbshinyon`: SHINY ODDS in Gold, Silver and Crystal, after every frame as the app's engine runs it.
+static bool pk_gb_read_bank(struct mCore* core, unsigned bank, uint16_t addr, uint8_t* dst, int len);
+static struct shiny_gb_roller gbShiny;
+static int gbShinyOdds;
+static bool gbShinyRead(void* ctx, uint32_t a, uint8_t* out, size_t n) {
+    struct mCore* c = ctx;
+    if (a >= 0x10000) return pk_gb_read_bank(c, a >> 16, (uint16_t) a, out, (int) n);
+    for (size_t i = 0; i < n; i++) out[i] = (uint8_t) c->busRead8(c, (uint16_t) (a + i));
+    return true;
+}
+static bool gbShinyWrite(void* ctx, uint32_t a, const uint8_t* in, size_t n) { return pk_gb_write(ctx, a, in, (int) n); }
+static void gbShinyAfterFrame(struct mCore* c) {
+    if (gbShinyOdds <= 0 || !shiny_gb_tick(&gbShiny, gbShinyOdds, gbShinyRead, gbShinyWrite, c)) return;
+    uint8_t m[SHINY_GB_MON];
+    gbShinyRead(c, gbShiny.t.enemyMon, m, sizeof m);
+    printf("gbshiny: foe made shiny: species %u level %u DVs %02x %02x HP %u\n", m[0], m[13], m[6], m[7], m[18] << 8 | m[19]);
+}
+
 static void frameOne(void) {
 #ifdef HAVE_PK_WIDE
     if (wildKeep >= 0) pk_field_state(core, 0, wildKeep);
 #endif
     core->runFrame(core);
+    if (core->platform(core) == mPLATFORM_GB) gbShinyAfterFrame(core);
 #ifdef HAVE_PK_COOP
     pk_coop_lock_tick(core);   // coop-lock (plan 5 Task 5)
     pk_coop_link_tick(core);   // task 5
@@ -1577,6 +1600,19 @@ int main(int argc, char** argv) {
             printf("gbpeek %x:%04x:", bank, addr);
             for (unsigned k = 0; k < cnt; k++) printf(" %02x", buf[k]);
             printf("\n");
+        } else if (!strcmp(cmd, "gbshinyon")) {
+            int odds = 0;
+            unsigned base = 0, mode = 0, enemy = 0;
+            sscanf(line, "%*s %d %x %x %x", &odds, &base, &mode, &enemy);
+            FILE* f = fopen(romPath, "rb");
+            static uint8_t romBytes[8 << 20];
+            size_t len = f ? fread(romBytes, 1, sizeof romBytes, f) : 0;
+            if (f) fclose(f);
+            struct shiny_gb_target t;
+            bool ok = shiny_gb_target_make(romBytes, len, base, mode, enemy, &t);
+            if (ok) shiny_gb_roller_init(&gbShiny, &t, 1);
+            gbShinyOdds = ok ? odds : 0;
+            printf("gbshinyon: 1 in %d, base data %s\n", odds, ok ? "checked" : "NOT FOUND (off)");
         } else if (!strcmp(cmd, "gbcallat")) {
             // gbcallat AT FN A B HL: the app's pkGbCallAt - Yellow's PC anywhere (Bankswitch into the PC tile's routine
             // from the overworld loop).
