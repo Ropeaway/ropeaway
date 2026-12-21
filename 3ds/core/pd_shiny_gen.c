@@ -55,6 +55,8 @@ const struct pd_shiny_rom pd_shiny_roms[] = {
     {"e10105d8544469c6a11ca2cf510289981df3c3b0", 16, 0}, // Glazed 9.2.0 (its own 1 in 4096)
     {"3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58", 8, 0}, // Ultra Violet v1.22
     {"8bac897de515f88e6ce92d0712ce2c018a394b37", 8, 0}, // Orange Islands
+    {"d2e3800e69e44c9649c3d9a15dc1cd12c1d90501", 8, 0}, // Orange Islands, newer build
+    {"3b0d97f93913244c95623fa4c9b4e27b23d73875", 8, 0}, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
     {"033d05374ae34eb84fae62c693ca8f3da23dd1bd", 8, 0}, // FireRed Rocket Edition
     {"1ee1557db1e4c2e0e94c6306efcc40506bc40cc9", 8, 0}, // Ash Gray v4.5.3
     {"92ed82145c013069472153391c7aab1cfbf37b75", 8, 0}, // Ash Gray Fork Bug Fix v1.0

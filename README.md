@@ -1554,6 +1554,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   the foe side by side with each stat's IV and EV and the nature, in wild and trainer battles.
 - **SHINY ODDS on the desktop**: `GAMEPLAY` gets `SHINY ODDS` (`NORMAL` up to `1 IN 128`) in the same GBA games and
   hacks as on Android. A wild foe is made shiny as the game creates it, keeping its nature, gender and ability.
+- **SHINY ODDS fixed on the desktop**: Windows and Linux read the player's ID a word off (mGBA's 32-bit read rounds
+  down to a 4-byte boundary), so no foe ever matched it and raised odds did nothing. It reads the ID byte by byte now.
+- **SHINY ODDS in more hacks**: Light Platinum and the newer Orange Islands build, on both apps, each through the same
+  headless check (most of Light Platinum's own creatures have no shiny colours of their own, so a shiny one there looks
+  normal in battle and only the companion's SHINY mark tells).
 - **INSTANT TEXT and REUSABLE TMS on the desktop**: the two `GAMEPLAY` settings from the Android app, found in the
   ROM's own code the same way, so they fit the same GBA games and show `N/A` elsewhere.
 - **DS double battles on the desktop**: Black, White, Black 2 and White 2 show the BATTLE tab in a double battle too,
