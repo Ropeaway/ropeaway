@@ -74,6 +74,7 @@
 #include "ra.h"
 #include "game_look.h"
 #include "screen_filter.h"
+#include "unlit.h"
 #include "link_play.h"
 #include "link_online.h"
 #include "coop_crypto.h"
@@ -2468,6 +2469,7 @@ static void render_lcd(void) {
  * made again when the picture's size, the game's or the filter changes. */
 static int gameFilter, gameGrid;
 static SDL_Texture *filterTexture;
+static bool gameUnlit; // UNLIT SCREEN for the game on screen (render_unlit)
 static int filterKey[6];
 /* FILTER, GRID and BRIGHTNESS are GB / GBA rows (pd_screen_rows.h): a DS or 3DS game starts with none of them, not
  * with what the last GB / GBA game left in these globals (timed_present draws the SUBPIXEL mask for every loop, and the
@@ -2475,8 +2477,36 @@ static int filterKey[6];
 static __attribute__((unused)) void gb_look_off(void) {
   lcdEnabled = false;
   gameFilter = PD_FILTER_OFF;
+  gameUnlit = false;
   pocket_shader_brightness(100);
   pocket_shader_desaturate(0);
+}
+/* UNLIT SCREEN (unlit.h): this frame's mask of the GW x GH picture PX (XBGR, STRIDE a row), multiplied over AT. Under
+ * FILTER, which draws over it, as on Android. GB / GBA games only (gb_look_off). */
+static SDL_Texture *unlitTexture;
+static int unlitW, unlitH;
+static uint32_t *unlitMask;
+static void render_unlit(const SDL_Rect *at, const uint32_t *px, int stride, int gw, int gh) {
+  if (!gameUnlit || !px || at->w <= 0 || at->h <= 0 || gw <= 0 || gh <= 0)
+    return;
+  int k = unlit_scale(at->w, gw), mw = gw * k, mh = gh * k;
+  if (!unlitTexture || mw != unlitW || mh != unlitH) {
+    if (unlitTexture)
+      SDL_DestroyTexture(unlitTexture);
+    free(unlitMask);
+    unlitMask = malloc((size_t)mw * mh * 4);
+    unlitTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, mw, mh);
+    if (!unlitMask || !unlitTexture || SDL_SetTextureBlendMode(unlitTexture, SDL_BLENDMODE_MOD) < 0) {
+      if (unlitTexture)
+        SDL_DestroyTexture(unlitTexture);
+      unlitTexture = NULL;
+      return;
+    }
+    SDL_SetTextureScaleMode(unlitTexture, SDL_ScaleModeLinear); // the shadow falls between the game's pixels
+    unlitW = mw, unlitH = mh;
+  }
+  if (unlit_mask(px, stride, gw, gh, k, unlitMask) && SDL_UpdateTexture(unlitTexture, NULL, unlitMask, mw * 4) == 0)
+    SDL_RenderCopy(renderer, unlitTexture, NULL, at);
 }
 static void render_game_filter(const SDL_Rect *at, int sw, int sh) {
   if (!screen_filter_on_game(gameFilter) || at->w <= 0 || at->h <= 0 || at->w > 8192 || at->h > 8192)
@@ -3380,6 +3410,7 @@ static bool render_game(unsigned gw, unsigned gh) {
       notice(SDL_GetError());
       return false;
     }
+    render_unlit(&lastGameRect, wide ? wideFrame : video, wide ? (int)gw : 256, (int)gw, (int)gh);
     render_game_filter(&lastGameRect, (int)gw, (int)gh);
     return true;
   }
@@ -3390,6 +3421,8 @@ static bool render_game(unsigned gw, unsigned gh) {
     notice(SDL_GetError());
     return false;
   }
+  render_unlit(&lastGameRect, drawn == wideTexture ? wideFrame : video, drawn == wideTexture ? (int)gw : 256, (int)gw,
+               (int)gh);
   render_game_filter(&lastGameRect, (int)gw, (int)gh);
   return true;
 }
@@ -9963,6 +9996,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     lcdEnabled = settings.filter == PD_FILTER_SUBPIXEL;
     gameFilter = settings.filter;
     gameGrid = settings.grid;
+    gameUnlit = settings.unlitScreen;
     pocket_shader_desaturate(settings.filter == PD_FILTER_LCD_PAPER ? 15 : 0);
     powerSetting = settings.powerProfile;
     memcpy(powerValues, settings.power, sizeof powerValues);
@@ -13853,6 +13887,7 @@ enum {
   ROW_RA,
   ROW_FILTER,
   ROW_GRID,
+  ROW_UNLIT,
   ROW_PRESET,
   ROW_DOCKED,
   ROW_TV_SAFE,
@@ -15878,6 +15913,7 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_FILTER, "FILTER\t%s", pd_filter_names[st.filter >= 0 && st.filter < PD_FILTERS ? st.filter : 0]);
       if (st.filter == PD_FILTER_LCD || st.filter == PD_FILTER_LCD_PAPER)
         ROW(ROW_GRID, "GRID\t%s", pd_grid_names[st.grid >= 0 && st.grid < PD_GRIDS ? st.grid : 1]);
+      ROW(ROW_UNLIT, "%sUNLIT SCREEN\t%s", menu_new(PD_NEW_UNLIT_SCREEN) ? PD_MENU_NEW : "", st.unlitScreen ? "ON" : "OFF");
       ROW(ROW_BRIGHTNESS, "BRIGHTNESS\t%d%%", st.brightness);
       ROW(ROW_DIM, "DIM COMPANION\t%s", st.dimCompanion ? "ON" : "OFF");
       ROW(ROW_MOTION, "REDUCE MOTION\t%s", st.reduceMotion ? "ON" : "OFF");
@@ -16748,6 +16784,9 @@ static int settings_page_in(bool *foldersChanged) {
     }
     case ROW_GRID:
       st.grid = (st.grid + 1) % PD_GRIDS;
+      break;
+    case ROW_UNLIT:
+      st.unlitScreen = !st.unlitScreen;
       break;
     case ROW_BRIGHTNESS: {
       static char levels[(POCKET_BRIGHTNESS_MAX - POCKET_BRIGHTNESS_MIN) / POCKET_BRIGHTNESS_STEP + 1][24];

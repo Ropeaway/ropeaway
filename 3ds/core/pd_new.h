@@ -98,6 +98,7 @@ enum pd_new_feature {
     PD_NEW_CLEAN_FONT,  // MY LOOK > FONT TYPE's CLEAN: the program's own easier to read letters (linux/my_fonts.h)
     PD_NEW_DS_CHEEVOS,  // the desktop DS companion's CHEEVOS tab (RetroAchievements, under MORE) (companion_ui.cpp)
     PD_NEW_HIDDEN_GAMES, // the desktop's SETTINGS > LIBRARY > HIDDEN GAMES: each hidden game with SHOW (linux/main.c)
+    PD_NEW_UNLIT_SCREEN, // SETTINGS > FILTER's UNLIT SCREEN on the desktop: the GBA's own unlit look (linux/unlit.h)
     PD_NEW_COUNT
 };
 

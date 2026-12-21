@@ -271,6 +271,7 @@ enum setting_row {
     SETTING_BT_CARDS,      // ... FULL SCREEN CARDS' places (PD_OVERLAY_BT_CARDS)
     SETTING_ASPECT_FOLLOW, // hosts with aspectAuto: FOLLOW AUTO AGAIN, ASPECT lets go of the player's pick
     SETTING_SIDE_MENU,     // hosts with hasSideMenu: MENU ON THE SIDE, flips in place
+    SETTING_UNLIT,         // hasDisplayFilter: UNLIT SCREEN, under FILTER
 };
 _Static_assert(SETTING_ASPECT_FOLLOW < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
