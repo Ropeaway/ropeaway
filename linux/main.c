@@ -25283,6 +25283,7 @@ struct home_state {
   const struct game_grid_item *builtFrom; // the library's items it was built from (a new list: built again)
   int builtCount;
   int heroRead; // the game whose saves the hero shows (-1: read again)
+  char focusPath[1400]; // the file of the game in focus, kept across a list read again (its places all new)
 };
 static struct library *homeLib;
 static SDL_Texture *home_art(int g) {
@@ -25315,12 +25316,15 @@ static void home_build(struct home_state *h, struct library *l) {
   static const char *const CONSOLE[] = {"GBA", "GBC", "GB", "NDS", "RPG", "3DS"};
   static const uint32_t COLORS[][2] = {{0x2F7A55, 0x7FE0A8}, {0xA07A1F, 0xF2D06B}, {0x7A2F6A, 0xE08AD0},
                                        {0x4B5A73, 0xC8D6EA}, {0x2F4F7A, 0x8AB8E8}, {0x6A3A2A, 0xE09A6B}};
+  // The game in focus stays in focus. The same list built again (builtFrom NULL: its tags changed, as the
+  // companion check goes through the games after start) still has its places; a list read again from the folders
+  // doesn't, so the game's file kept from before tells it.
   int keepGame = home_focused_game(&h->m);
   char keepPath[1400] = "";
-  if (keepGame >= 0 && keepGame < h->builtCount && h->builtFrom == l->items && keepGame < l->count)
+  if (keepGame >= 0 && keepGame < h->builtCount && keepGame < l->count && (!h->builtFrom || h->builtFrom == l->items))
     snprintf(keepPath, sizeof keepPath, "%s", l->games.paths[keepGame]);
-  else if (h->m.hero >= 0 && h->m.hero < l->count && h->builtFrom)
-    keepPath[0] = 0;
+  else
+    snprintf(keepPath, sizeof keepPath, "%s", h->focusPath);
   free(h->games);
   h->games = calloc((size_t)l->count + 1, sizeof *h->games);
   struct home_model *m = &h->m;
@@ -25475,6 +25479,7 @@ static void home_build(struct home_state *h, struct library *l) {
       break;
     }
   m->hero = home_focused_game(m);
+  snprintf(h->focusPath, sizeof h->focusPath, "%s", m->hero >= 0 && m->hero < l->count ? l->games.paths[m->hero] : "");
   m->empty = l->count ? NULL
              : l->search[0] ? "No game has those words in its name. B clears the search."
                             : "Your shelf is empty. Pick the folder your games live in: Settings, Game folders.";
@@ -26032,6 +26037,8 @@ static void home_input(struct home_state *h, struct library *l, int *play, int *
   if (m->focus == HOME_FOCUS_SHELF && home_focused_game(m) >= 0) // a header or Show all keeps the card's game
     m->hero = home_focused_game(m);
   int g = m->hero;
+  if (g >= 0 && g < l->count && strcmp(h->focusPath, l->games.paths[g]))
+    snprintf(h->focusPath, sizeof h->focusPath, "%s", l->games.paths[g]);
   if (down(X) && g >= 0)
     *options = g;
   pressed &= ~(1u << LEFT | 1u << RIGHT | 1u << UP | 1u << DOWN | 1u << A | 1u << X);
