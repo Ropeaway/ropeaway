@@ -515,6 +515,7 @@ bool pd_ui_wing_buttons_on;
 struct pd_ui_rect pd_ui_wing_buttons[PD_WING_BUTTONS];
 int pd_ui_repel_steps = -1;
 int pd_ui_wing_pc = -1;
+bool pd_ui_leader_open = false;
 
 // The guide's (a walk over the boss teams, this area's wild sets and things): worked out twice a second at most.
 static char boss[40], itemNames[ITEMS_SHOWN][32], tmNames[ITEMS_SHOWN][32], tip[160];
@@ -820,10 +821,14 @@ static void here_list(struct pd_canvas* c, const struct pd_game* g, int x, int y
 // level and its types.
 static int boss_team(struct pd_canvas* c, const struct pd_game* g, int x, int y, int w) {
     if (bossN <= 0 || !boss[0]) return 0;
-    // A heading of its own, a little apart from the card above, then the leader's name, so the team never reads as
-    // part of what's over it.
-    int h = 6 + 16 + 14 + bossN * HERE_ROW + GAP;
+    // A heading of its own, a little apart from the card above; the leader's name, then the level to reach (the
+    // team's top level). A click shows the team (pd_ui_leader_open), and a line under it says so.
+    bool open = pd_ui_leader_open;
+    int h = 6 + 16 + 14 + 14 + (open ? bossN * HERE_ROW : 0) + 14 + GAP;
     if (!c) return h;
+    int top = 0;
+    for (int i = 0; i < bossN; i++)
+        if (bossTeam[i].level % 1000 > top) top = bossTeam[i].level % 1000;
     y += 6;
     pd_heading_fit(c, x, y, w, "NEXT LEADER", PD_MUTED, PD_MUTED_SHADOW);
     y += 16;
@@ -837,19 +842,26 @@ static int boss_team(struct pd_canvas* c, const struct pd_game* g, int x, int y,
     for (int t = 0; t < 32; t++)
         if (counts[t] * 2 > bossN && (best < 0 || counts[t] > counts[best])) best = t;
     int pw = best >= 0 ? ui_type_pills(NULL, 0, 0, best, PD_TYPE_NONE, w / 2, false) : 0;
-    pd_heading_fit(c, x, y, w - (pw ? pw + 6 : 0), boss, PD_MUTED, PD_MUTED_SHADOW);
+    pd_text_fit(c, x, y, w - (pw ? pw + 6 : 0), boss, PD_LABEL, PD_LABEL_SHADOW);
     if (pw) ui_type_pills(c, x + w, y, best, PD_TYPE_NONE, w / 2, true);
     y += 14;
-    for (int i = 0; i < bossN; i++, y += HERE_ROW) {
-        row_icon(c, g, bossTeam[i].species, x, y, false);
-        char lv[16];
-        snprintf(lv, sizeof(lv), "Lv%d", bossTeam[i].level % 1000);
-        int ty = pd_text_y(y, HERE_ROW), lx = x + PD_ICON + 2;
-        int lw = pd_text_fit(c, lx, ty, w - PD_ICON - 2, lv, PD_LABEL, PD_LABEL_SHADOW);
-        int t1, t2;
-        pd_species_type_pair(g, bossTeam[i].species, &t1, &t2);
-        ui_type_pills(c, x + w, y + (HERE_ROW - 12) / 2, t1, t2, w - PD_ICON - lw - 8, true);
-    }
+    char lvTop[16];
+    snprintf(lvTop, sizeof(lvTop), "Lv%d", top);
+    pd_text_fit(c, x, y, w / 2, pd_tr("LEVEL CAP"), PD_MUTED, PD_MUTED_SHADOW);
+    pd_number_right(c, x + w, y, lvTop, PD_LABEL, PD_LABEL_SHADOW);
+    y += 14;
+    if (open)
+        for (int i = 0; i < bossN; i++, y += HERE_ROW) {
+            row_icon(c, g, bossTeam[i].species, x, y, false);
+            char lv[16];
+            snprintf(lv, sizeof(lv), "Lv%d", bossTeam[i].level % 1000);
+            int ty = pd_text_y(y, HERE_ROW), lx = x + PD_ICON + 2;
+            int lw = pd_text_fit(c, lx, ty, w - PD_ICON - 2, lv, PD_LABEL, PD_LABEL_SHADOW);
+            int t1, t2;
+            pd_species_type_pair(g, bossTeam[i].species, &t1, &t2);
+            ui_type_pills(c, x + w, y + (HERE_ROW - 12) / 2, t1, t2, w - PD_ICON - lw - 8, true);
+        }
+    pd_text_fit(c, x, y, w, open ? pd_tr("HIDE TEAM") : pd_tr("SHOW TEAM"), PD_MUTED, PD_MUTED_SHADOW);
     return h;
 }
 

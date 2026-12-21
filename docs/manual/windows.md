@@ -1806,7 +1806,7 @@ draws each choice as a small picture of the screen:
 
 `DETAILS`, under it, opens `OVERWORLD DETAILS`: `PARTY`, `MINIMAP`, the steps left
 on the spray, `WILD HERE`, `BAG`, `PC BOX`, `MONEY`, `TRAINER CARD` (your
-badges and play time), `NEXT LEADER` (the next leader's team and your badges),
+badges and play time), `NEXT LEADER` (the next leader and the level cap, the top level on their team; click `SHOW TEAM` to see the team),
 `WEAK TO` (the kinds your party is weak to) and `DEX` (how many kinds you have
 caught and seen), each on or off. `NEXT LEADER` and `WEAK TO` are on to begin
 with. `QUICK SET`, at the top of the page, steps through ready lists of details

@@ -30,6 +30,8 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
@@ -388,12 +390,31 @@ private fun owCard(d: OwDetail, snapshot: SnapshotView, m: GbaTextMetrics): (@Co
         OwDetail.MONEY -> (snapshot.money ?: card?.money)?.let { factCard("MONEY", "$it", m) }
         OwDetail.CARD -> card?.let { factCard("TRAINER CARD", "${Integer.bitCount(it.badges)} ${tr("BADGES")}  ${it.hours}:${it.minutes.toString().padStart(2, '0')}", m) }
         OwDetail.LEADER -> {
-            val boss = rememberNextBoss(snapshot)
+            // The leader and the level to reach (their team's top level); SHOW TEAM opens the team itself.
+            val boss = rememberNextBossTeam(snapshot)
             if (boss == null && card == null) null else {
                 {
-                    CardHead("NEXT LEADER", boss?.second?.takeIf { it > 0 }?.let { tr("Lv{0}", it) }, m)
+                    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                    CardHead("NEXT LEADER", null, m)
                     if (boss != null) GbaText(boss.first, OptionColors.label, OptionColors.labelShadow, m, maxLines = 2)
+                    if (boss != null && boss.second > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                        GbaText(tr("LEVEL CAP"), OptionColors.muted, OptionColors.mutedShadow, m, Modifier.weight(1f))
+                        GbaText(tr("Lv{0}", boss.second), OptionColors.label, OptionColors.labelShadow, m)
+                    }
                     if (card != null) BadgeDots(card.badges, m)
+                    if (boss != null && boss.third.isNotEmpty()) {
+                        if (open) boss.third.forEach { (species, level) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                HudSpecies(spriteAsset("pokemon", species), hudIconSize(m))
+                                Spacer(Modifier.width(u * 3))
+                                GbaText(tr("Lv{0}", level), OptionColors.label, OptionColors.labelShadow, m)
+                            }
+                        }
+                        GbaText(
+                            tr(if (open) "HIDE TEAM" else "SHOW TEAM"), OptionColors.value, OptionColors.valueShadow, m,
+                            Modifier.soundClickable { open = !open },
+                        )
+                    }
                 }
             }
         }
