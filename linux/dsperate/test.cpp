@@ -690,7 +690,7 @@ int main(int argc,char** argv){
       // BATTLE WINGS on a DS game (DS LAYOUT WINGS): this battle's details split by weight, each wing drawn from the
       // read with the game's own names, every shown detail landing where a drag can pick it up.
       struct pd_ow_split sp{};pd_bt_split(PD_BT_DETAILS_DEFAULT,0,&sp);
-      assert(sp.nLeft>0 && sp.nRight>0 && sp.nLeft+sp.nRight==4);
+      assert(sp.nLeft>0 && sp.nRight>0 && sp.nLeft+sp.nRight==6);
       // platinumNames has no icons, as frontend.cpp's source: the wing draws a ball in their place.
       int seen=0;
       for(int side=0;side<2;side++){
