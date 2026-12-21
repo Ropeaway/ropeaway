@@ -180,6 +180,48 @@ int main(void) {
       }
     }
   in.gb = false;
+  // A DS game's band (ONE SCREEN's strip along the game's foot, the window's width): the panel fills what the foe's
+  // card leaves, every button inside it, a touch game's every move with its range.
+  for (int z = 0; z < 4; z++)
+    for (int menu = BATTLE_BOX_ACTIONS; menu <= BATTLE_BOX_MOVES; menu++) {
+      int W = SIZES[z][0], H = SIZES[z][1], bh = H * 52 / 192, keep = W / 6;
+      struct view_rect band = {keep, H - bh, W - keep, bh};
+      in.menu = (enum battle_box_menu)menu;
+      in.moves = 4;
+      in.cursor = -1;
+      struct battle_box_place p;
+      battle_box_place_rect(band, &in, &p);
+      assert(p.panel && !p.tag);
+      assert(p.x == band.x && p.w == band.w && p.y == band.y && p.h == band.h);
+      for (int k = 0; k < p.buttons; k++) {
+        if (p.bw[k] <= 0)
+          continue;
+        assert(p.bx[k] >= band.x && p.bx[k] + p.bw[k] <= band.x + band.w + 0.5f);
+        assert(p.by[k] >= band.y && p.by[k] + p.bh[k] <= band.y + band.h + 0.5f);
+        assert(battle_box_hit(&p, p.bx[k] + p.bw[k] / 2, p.by[k] + p.bh[k] / 2) == k);
+      }
+      if (shots && z == 1) {
+        SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, W, H, 32, SDL_PIXELFORMAT_ARGB8888);
+        SDL_Renderer *r = SDL_CreateSoftwareRenderer(s);
+        struct ukit *u = uk_open(r);
+        struct uk_look look;
+        uk_look_for(APP_THEME_NIGHT, true, &look);
+        int gw = (H - bh) * 4 / 3;
+        stand_in(r, (struct view_rect){(W - gw) / 2, 0, gw, H - bh}, (struct view_rect){(W - gw) / 2, 0, gw, H - bh});
+        battle_box_draw(u, &look, &p, &in);
+        SDL_RenderPresent(r);
+        char path[512];
+        snprintf(path, sizeof path, "%s/box-ds-band-%s-%dx%d.png", shots, menu == BATTLE_BOX_ACTIONS ? "actions" : "moves", W, H);
+        uint32_t *rgb = malloc((size_t)W * H * 4), *px = s->pixels;
+        for (int i = 0; i < W * H; i++)
+          rgb[i] = px[i] & 0xFFFFFF;
+        assert(pd_png_write(path, W, H, rgb));
+        free(rgb);
+        uk_close(u);
+        SDL_DestroyRenderer(r);
+        SDL_FreeSurface(s);
+      }
+    }
   puts("battle boxes ok");
   SDL_Quit();
   return 0;

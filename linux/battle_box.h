@@ -56,6 +56,14 @@ struct view_rect battle_box_core(struct view_rect pic);
 /* The same for a Game Boy game: its 10:9 picture inside PIC. */
 struct view_rect battle_box_core_gb(struct view_rect pic);
 void battle_box_place(struct view_rect core, const struct battle_box_info *in, struct battle_box_place *out);
+/* The panel and its buttons in PANEL itself (a DS game's battle band), with no foe tag. */
+void battle_box_place_rect(struct view_rect panel, const struct battle_box_info *in, struct battle_box_place *out);
+/* A DS game's facts through its SOURCE (the cards' and each move's name, kind, PP, matchup and damage range); MENU what
+ * its touch screen shows. */
+struct pd_snapshot;
+struct pd_battle_source;
+void battle_box_fill_source(const struct pd_snapshot *s, const struct pd_battle_source *src, enum battle_box_menu menu,
+                            struct battle_box_info *out);
 /* The button at (X, Y): 0..3 (an action, enum pd_battle_action, or a move), BATTLE_BOX_BACK, -1 none. */
 int battle_box_hit(const struct battle_box_place *p, float x, float y);
 void battle_box_draw(struct ukit *u, const struct uk_look *l, const struct battle_box_place *p,

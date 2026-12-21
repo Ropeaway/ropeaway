@@ -23,6 +23,7 @@
 #include "../wing_look.h"
 #include "../wide_camera.h"
 #include "../battle_cards.h"
+#include "../battle_box.h"
 #include "../qr.h"
 #include "../second_screen.h"
 #include "second_screen_ds.h"
@@ -1143,6 +1144,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // pointer, A taps (held, a drag) and B or R3 puts it away. HIDE CARDS: cardsOff.
   const bool fullScreen=pd_ds_full_screen;int fsLayout=DSL_ONE;bool fsBattle=false,peekPin=false,peekHold=false,cardsOff=false;
   ukit* cardKit=nullptr;pd_snapshot cardBattle{};battle_card_info cardInfo{};int cardReadAt=-100;
+  battle_box_info dsBox{};struct battle_box_place dsBoxAt{};  // FULL SCREEN CARDS: the battle boxes in ONE SCREEN's band
   pd_snapshot wingBattle{};int wingReadAt=-100;  // BATTLE WINGS' read of the battle, as the cards'
   // SECOND SCREEN: on with the setting, off with the game (its destructor).
   DsSecondScreen second;second.follow(pd_ds_second_screen);
@@ -2038,15 +2040,39 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       auto cardGame=[&]{return wideShown?view_rect{0,place.top.y,ow,place.top.h}:view_rect{place.top.x,place.top.y,place.top.w,place.top.h};};
       DsPieceLayout lay;
       const DsPieceGame* layGame=pieceGame;
+      int keep=0;  // the band's left end the foe's card takes
       if(place.pieces){int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));if(sc>=0)lay=ds_pieces_arrange(*pieceGame,sc,place.wing);}
       else if(stripShown && !peekShown && stripGame && place.used==DSL_ONE && place.top.shown() && ds_pieces_detect(*stripGame,nds->framebuffer(1))==stripScreen){
         layGame=stripGame;
         DsBox band;
         // FULL SCREEN: the row leaves the band's left end to the foe's card (none when the side bars have room for it).
-        const int keep=cardsWanted && cardInfo.foe[0]?battle_cards_band_room(ow,oh,cardGame(),&cardInfo):0;
+        keep=cardsWanted && cardInfo.foe[0]?battle_cards_band_room(ow,oh,cardGame(),&cardInfo):0;
         if(stripGame->screens[stripScreen].place)lay=ds_pieces_overlay(*stripGame,stripScreen,place.top,ow);  // over the top screen
         else lay=ds_pieces_strip(*stripGame,stripScreen,place.top,ow,band,keep);                              // along its foot
         if(lay.shown()){place.pieces=true;place.strip=true;place.band=band;}
+      }
+      // FULL SCREEN CARDS: the band carries the battle boxes (../battle_box.h) instead of the game's own button art:
+      // FIGHT / BAG / POKeMON / RUN, or the moves tinted by kind with the newer games' words, each pressing the game's
+      // own button under it (the piece's place becomes the box's, so a press lands on the game's button).
+      bool boxesShown=false;
+      if(cardsWanted && place.strip && lay.shown() && place.band.shown() && layGame==stripGame &&
+         !stripGame->screens[lay.screen].place){
+        const DsPieceScreen& sc=stripGame->screens[lay.screen];
+        battle_box_fill_source(&cardBattle,&source,!std::strcmp(sc.name,"COMMAND")?BATTLE_BOX_ACTIONS:BATTLE_BOX_MOVES,&dsBox);
+        const int need=dsBox.menu==BATTLE_BOX_ACTIONS?4:BATTLE_BOX_BACK+1;
+        if(dsBox.menu!=BATTLE_BOX_NONE && sc.count==need && int(lay.placed.size())==need){
+          battle_box_place_rect(view_rect{place.band.x+keep,place.band.y,place.band.w-keep,place.band.h},&dsBox,&dsBoxAt);
+          if(dsBoxAt.panel){
+            for(int i=0;i<need;i++){
+              DsPiecePlaced& pl=lay.placed[i];
+              if(i<dsBoxAt.buttons && dsBoxAt.bw[i]>0){
+                const DsBox b{int(dsBoxAt.bx[i]),int(dsBoxAt.by[i]),int(dsBoxAt.bw[i]),int(dsBoxAt.bh[i])};
+                pl.card=b;pl.art=b;
+              }else pl=DsPiecePlaced{};
+            }
+            boxesShown=true;
+          }
+        }
       }
       if(lay.shown()!=pieceLay.shown() || lay.screen!=pieceLay.screen || (lay.shown() && layGame!=pieceLayGame))pointerDown=false;  // the screen changed under a press
       bool topInset=place.inset && view.bottom;  // PICTURE IN PICTURE swapped: the top screen is the small one
@@ -2101,7 +2127,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         SDL_Rect rule{place.band.x,place.band.y,place.band.w,std::max(1,place.band.h/52)};SDL_RenderFillRect(renderer,&rule);
         SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);
       }
-      if(lay.shown() && pieceTex.p && pieceLabel.p)draw_pieces(renderer,pieceTex.p,pieceLabel.p,*layGame,lay,nds->framebuffer(1),look);
+      if(boxesShown){
+        if(!cardKit)cardKit=uk_open(renderer);
+        if(cardKit){uk_look boxLook;uk_look_for(pd_ds_app_theme,pd_ds_dark,&boxLook);battle_box_draw(cardKit,&boxLook,&dsBoxAt,&dsBox);}
+      }else if(lay.shown() && pieceTex.p && pieceLabel.p)draw_pieces(renderer,pieceTex.p,pieceLabel.p,*layGame,lay,nds->framebuffer(1),look);
       else if(place.split()){for(int i=0;i<2;i++)gutter_screen(renderer,place.half[i],look);draw_halves(renderer,touchTex.p,nds->framebuffer(1),place);}
       // FULL SCREEN's battle cards over ONE SCREEN's battle: the foe's card at the strip's left end (or in the side bars,
       // with the moves' card), and how each move does on the strip's own move buttons.
@@ -2114,7 +2143,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           const bool inStrip=place.strip && lay.shown() && place.band.shown() && layGame==stripGame;
           const view_rect band=inStrip?view_rect{place.band.x,place.band.y,place.band.w,place.band.h}:view_rect{0,0,0,0};
           battle_cards_draw_ds(cardKit,&cardLook,ow,oh,g,band,&cardInfo);
-          if(inStrip && !std::strcmp(layGame->screens[lay.screen].name,"MOVES"))
+          if(inStrip && !boxesShown && !std::strcmp(layGame->screens[lay.screen].name,"MOVES"))
             for(int i=0;i<cardInfo.moves && i<4 && i<int(lay.placed.size());i++){
               const DsPiecePlaced& pl=lay.placed[i];
               battle_cards_move_tag(cardKit,&cardLook,pl.card.h*0.26f,float(pl.card.x),float(pl.card.y),float(pl.card.w),cardInfo.pct[i]);
