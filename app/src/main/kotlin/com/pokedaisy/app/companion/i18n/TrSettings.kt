@@ -963,4 +963,7 @@ internal val trSettings: Map<String, Tr> = mapOf(
     // SETTINGS > CONTROLS > RUMBLE (Rumble.kt), the desktop's row.
     "RUMBLE" to Tr(ja = "しんどう", fr = "VIBRATION", de = "VIBRATION", it = "VIBRAZIONE", es = "VIBRACIÓN", br = "VIBRAÇÃO", pt = "VIBRAÇÃO", ko = "진동"),
     "Your controller buzzes when a battle starts" to Tr(ja = "バトルが はじまると コントローラーが ふるえる", fr = "Votre manette vibre quand un combat commence", de = "Dein Controller vibriert, wenn ein Kampf beginnt", it = "Il controller vibra quando inizia una lotta", es = "Tu mando vibra al empezar un combate", br = "Seu controle vibra quando uma batalha começa", pt = "O comando vibra quando começa uma batalha", ko = "배틀이 시작되면 컨트롤러가 진동"),
+    // The DS wings' facts: the time of day (CLOCK) and HeartGold / SoulSilver's Berry Pots, as on the desktop.
+    "CLOCK" to Tr(ja = "じかんたい", fr = "MOMENT", de = "TAGESZEIT", it = "MOMENTO", es = "MOMENTO", br = "PERÍODO", pt = "PERÍODO", ko = "시간대"),
+    "POT" to Tr(ja = "うえきばち", fr = "POT", de = "TOPF", it = "VASO", es = "MACETA", br = "VASO", pt = "VASO", ko = "화분"),
 )

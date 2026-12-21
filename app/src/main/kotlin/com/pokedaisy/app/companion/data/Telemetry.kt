@@ -156,6 +156,8 @@ data class Telemetry(
     val trainerCard: TrainerCardInfo? = null,
     /** A Repel's steps left, where the reader has it itself (a DS game); null = from [progress]'s variable (GBA). */
     val repelSteps: Int? = null,
+    /** HeartGold / SoulSilver's four Berry Pots once the BERRY POTS are in the bag; null = none (any other game). */
+    val berryPots: List<BerryPot>? = null,
     /** The player's tile on the region map where the reader works it out itself (a DS game: their Town Map block); null =
      * from the map section and position ([PlayerMapTile]). */
     val regionMapTile: Pair<Int, Int>? = null,
@@ -230,3 +232,35 @@ data class IconTables(
 }
 
 class TelemetryDecodeException(message: String) : Exception(message)
+
+/** A HeartGold / SoulSilver Berry Pot: [item] the berry's item id (0 = empty), [stage] 1 planted, 2 sprouted, 3 growing,
+ * 4 blooming, 5 berries; [minutes] left in this stage (at the berries: until they fall); [moisture] 0 dry .. 100. */
+data class BerryPot(val item: Int, val stage: Int, val minutes: Int, val moisture: Int) {
+    /** "GROWING 3H 20M", "READY, FALLS 45M", "SPROUTED 1H 5M, DRY" (the desktop's ds_berry_pot_text, shorter for a
+     * phone's wing), "" when it's empty. */
+    val text: String get() {
+        if (item == 0 || stage !in 1..5) return ""
+        val m = maxOf(0, minutes)
+        val left = if (m >= 60) "${m / 60}H ${m % 60}M" else "${m}M"
+        val dry = if (moisture == 0 && stage < 5) ", DRY" else ""
+        return STAGES[stage] + (if (stage == 5) ", FALLS " else " ") + left + dry
+    }
+
+    companion object {
+        private val STAGES = listOf("", "PLANTED", "SPROUTED", "GROWING", "BLOOMING", "READY")
+    }
+}
+
+/** The DS games' time of day for an hour of the DS clock (the device's): HeartGold / SoulSilver MORNING 4-9, DAY 10-19,
+ * NIGHT 20-3; Platinum adds EVENING 17-19 (the desktop's ds_day_period). Black / White and their sequels go by season:
+ * null there, and for every other game. */
+fun dsDayPeriod(game: GameKind?, hour: Int): String? {
+    if (!game.isDsGame || game.isGen5 || hour < 0) return null
+    val h = hour % 24
+    return when {
+        h in 4..9 -> "MORNING"
+        game == GameKind.PLATINUM && h in 17..19 -> "EVENING"
+        h in 10..19 -> "DAY"
+        else -> "NIGHT"
+    }
+}

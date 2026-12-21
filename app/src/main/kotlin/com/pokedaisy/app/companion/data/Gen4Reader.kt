@@ -64,6 +64,9 @@ data class Gen4Config(
     /** HeartGold / SoulSilver: the Kanto badges' byte in TrainerInfo ([trainerOff] + this; the Johto / Sinnoh badges'
      * is +0x1A in both games), or -1. */
     val kantoBadgesOff: Int = -1,
+    /** HeartGold / SoulSilver: the four Berry Pots in the body (SAVE_MISC_DATA's berry_pots, after the Pal Pad's 128
+     * apricorn trees: the desktop's offset, checked on a SoulSilver save), or -1 ([readGen4BerryPots]). */
+    val berryPotsOff: Int = -1,
     /** The last species id a party record may hold (a bigger one is a bad read). */
     val maxSpecies: Int = 493,
     /** A record's species and form (block B's byte 0x18, bits 3-7) as the species id the tables use: a hack whose forms
@@ -423,6 +426,7 @@ internal fun gen4HeartGoldFamily(
     numVars = 0x170,
     // PlayerProfile: johtoBadges at 0x1A, kantoBadges at 0x1F (include/player_data.h)
     kantoBadgesOff = 0x1F,
+    berryPotsOff = 8292 + 0x200,
     // SAVE_POKEGEAR's chunk (0xBAE0) + 4
     pokegearWordOff = 0xBAE4,
     // gOverlayTemplate_Battle; BattleSystem / BattleContext laid out as Platinum's (battleMons at 0x2D40, 0xC0 each:
@@ -456,6 +460,8 @@ val GEN4_HEARTGOLD_DE = gen4HeartGoldFamily(saveDataPtr = 0x021D2208, fieldSyste
  * National Dex's 1025 from its cart ([POKEDEX_ORIGIN]). No GUIDE; its battles are its own engine's ([Gen4ManagedBattle]).
  */
 val GEN4_ORIGIN_HEARTGOLD = gen4HeartGoldFamily(saveDataPtr = 0x021D11B4, fieldSystemPtr = 0x021D31F4).copy(
+    // Its grown save moved SAVE_MISC_DATA, and no save of it has been checked: no Berry Pots.
+    berryPotsOff = -1,
     pocketSizes = intArrayOf(165, 50, 151, 12, 40, 64, 24, 30),
     locationOff = 0x1324,
     repelStepsOff = 0x6A48 + 0x65,
@@ -932,6 +938,7 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
         playerGender = u8(trainer, 0x18).takeIf { it <= 1 } ?: -1,
         mapSecName = cfg.placeName(mapHeader),
         repelSteps = cfg.repelStepsOff?.let { u8(r.readCoreMemory(body + it, 1), 0) },
+        berryPots = readGen4BerryPots(r, cfg, body, items),
         enemyParty = if (battle?.trainer == true) battle.foes else emptyList(),
         battleFoes = battle?.foes ?: emptyList(),
         enemyActive = if (battle?.trainer == true) enemyActive else -1,
@@ -944,6 +951,24 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
 }
 
 /** REPEL's kinds on a Gen 4 game, weakest first: item id and steps (Platinum's REPEL / SUPER REPEL / MAX REPEL). */
+/** The BERRY POTS key item (470): the pots are only read once it's in the bag. */
+private const val BERRY_POTS_ITEM = 470
+
+/** HeartGold / SoulSilver's four Berry Pots (pret/pokeheartgold's BerryPot: berry id - 148 + 1 ... as the desktop reads
+ * them: byte 0 the berry, 1 the stage, 2-3 the minutes left in it, 9 the soil's moisture), once the BERRY POTS are in
+ * the bag; null otherwise. An empty or unknown pot reads as 0. */
+private fun readGen4BerryPots(r: MemoryReader, cfg: Gen4Config, body: Long, items: List<Item>): List<BerryPot>? {
+    if (cfg.berryPotsOff < 0 || items.none { it.itemId == BERRY_POTS_ITEM }) return null
+    val raw = runCatching { r.readCoreMemory(body + cfg.berryPotsOff, 4 * 12) }.getOrNull()?.takeIf { it.size >= 48 } ?: return null
+    return (0 until 4).map { i ->
+        val o = i * 12
+        val berry = u8(raw, o)
+        val stage = u8(raw, o + 1)
+        if (berry == 0 || stage !in 1..5) BerryPot(0, 0, 0, 0)
+        else BerryPot(berry + 148, stage, u16(raw, o + 2), minOf(100, u8(raw, o + 9)))
+    }
+}
+
 val GEN4_REPEL_KINDS = listOf(79 to 100, 76 to 200, 77 to 250)
 
 /**

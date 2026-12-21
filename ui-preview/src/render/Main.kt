@@ -2303,6 +2303,28 @@ fun main(args: Array<String>) {
         *listOf("PARTY", "ITEMS", "DEX", com.pokedaisy.app.companion.N3dsCompanion.SETTINGS).map { tab ->
             Shot("n3ds-companion-${tab.lowercase()}", bw, bh, bd, { { com.pokedaisy.app.companion.ui.N3dsCompanionScreen(n3dsCompanionView(), initialTab = tab) } })
         }.toTypedArray(),
+        // A DS game's WINGS beside the game: the party, and the trainer's facts with the time of day and, once the BERRY
+        // POTS are in the bag, HeartGold's four pots.
+        Shot("ds-wings-heartgold", 1920, 1200, 2f, {
+            {
+                val snap = snapshot().copy(game = GameKind.HEARTGOLD, berryPots = listOf(
+                    "ORAN" to com.pokedaisy.app.companion.data.BerryPot(149, 3, 200, 40),
+                    "PECHA" to com.pokedaisy.app.companion.data.BerryPot(151, 5, 75, 60),
+                    "CHERI" to com.pokedaisy.app.companion.data.BerryPot(148, 2, 45, 0),
+                    null to com.pokedaisy.app.companion.data.BerryPot(0, 0, 0, 0),
+                ))
+                com.pokedaisy.app.companion.ui.AppBackdrop()
+                androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f).fillMaxSize()) {
+                        com.pokedaisy.app.companion.ui.DsWingPanel(0, snap, {})
+                    }
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(2f).fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF58A048)))
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f).fillMaxSize()) {
+                        com.pokedaisy.app.companion.ui.DsWingPanel(1, snap, {})
+                    }
+                }
+            }
+        }),
         Shot("ds-touch-window", tw, th, td, {
             {
                 androidx.compose.foundation.layout.Box(
