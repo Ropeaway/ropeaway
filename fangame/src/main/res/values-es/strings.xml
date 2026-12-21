@@ -182,5 +182,7 @@
     <string name="zoom_badge">ZOOM %1$d%%</string>
     <string name="zoom_badge_off">SIN ZOOM</string>
     <string name="wide_badge">ANCHA</string>
+    <string name="shiny_odds_normal">Probabilidad variocolor: normal</string>
+    <string name="shiny_odds_one_in">Probabilidad variocolor: 1 de %1$d</string>
     <string name="new_tag">NUEVO</string>
 </resources>

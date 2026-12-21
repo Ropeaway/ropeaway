@@ -320,6 +320,9 @@ It works in the original FireRed, LeafGreen, Ruby, Sapphire and Emerald, in ever
 
 On Windows and Linux, `SHINY ODDS` is in the same `GAMEPLAY` group and works in the same games.
 
+PC fan games have it too, in the game menu on Windows and in the player's menu on Android: see
+[PC fan games](pc-fan-games.md#zoom-fast-forward-and-instant-text).
+
 ## External controllers
 
 Bluetooth and USB controllers (8BitDo, GameSir, Xbox and so on) work, and you can connect one while a game is running without restarting it. A short message on the game screen says when a controller connects or goes away. Its buttons follow `GAME BUTTONS` and `HOTKEYS` like the built-in ones, and diagonals on its D-pad press both directions.

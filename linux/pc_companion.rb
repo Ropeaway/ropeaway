@@ -37,6 +37,7 @@ module PokeDaisyCompanion
   @zoom = 0
   @zoomApplied = 0
   @baseSize = nil
+  @shinyOdds = 0
   @slow = 0
 
   class << self
@@ -149,6 +150,7 @@ module PokeDaisyCompanion
       return if @frames % 10 != 0
       t = now
       timed(:hook_battle) { hook_battle } if @frames % 200 == 0 || !@battleClass
+      timed(:hook_shiny) { hook_shiny } if @frames % 200 == 0 || !@shinyHook
       timed(:hook_text) { hook_text } unless @textHooked
       timed(:hook_entry) { hook_entry } unless @entryHooked
       timed(:hook_zoom) { hook_zoom } unless @zoomHooked
@@ -241,6 +243,80 @@ module PokeDaisyCompanion
       end
       klass.send(:ruby2_keywords, name) if klass.respond_to?(:ruby2_keywords, true)
       true
+    end
+
+    # SHINY ODDS (POKEDAISY_PC_CMD's shiny=<N>, 0 = the game's own): a wild Pokemon the game has just made, not shiny by
+    # itself, is made shiny so one in about N is. Through the game's own hook for a new wild one (v20+'s
+    # EventHandlers :on_wild_pokemon_created, v15 to v19's Events.onWildPokemonCreate), which runs after the game's own
+    # shiny roll and Shiny Charm and before the battle shows it; a game with neither gets pbGenerateWildPokemon wrapped
+    # (looked at again like the battle's, in case the game defines it anew). Trainers' Pokemon, gifts, eggs and trades
+    # never pass there. Made shiny by the game's own flag (shiny= from v18, makeShiny before), so its nature, gender,
+    # ability, IVs and moves stay as the game rolled them. No game file is changed.
+    attr_reader :shinyOdds, :shinyMade
+
+    def hook_shiny
+      if @shinyHook.nil?
+        if defined?(::EventHandlers) && ::EventHandlers.respond_to?(:add)
+          ::EventHandlers.add(:on_wild_pokemon_created, :pokedaisy_shiny_odds, proc { |pk| PokeDaisyCompanion.shiny_roll(pk) })
+          @shinyHook = :handlers
+        elsif defined?(::Events) && ::Events.respond_to?(:onWildPokemonCreate) && ::Events.respond_to?(:onWildPokemonCreate=)
+          ::Events.onWildPokemonCreate += proc { |_sender, e| PokeDaisyCompanion.shiny_roll(e.is_a?(Array) ? e[0] : e) }
+          @shinyHook = :events
+        end
+        log_line("shiny: #{@shinyHook} hooked") if @shinyHook
+      end
+      return if @shinyHook && @shinyHook != :wrap
+      return unless Object.private_method_defined?(:pbGenerateWildPokemon) || Object.method_defined?(:pbGenerateWildPokemon)
+      cur = (Object.instance_method(:pbGenerateWildPokemon) rescue nil)
+      return if cur && @shinyWrap && cur == @shinyWrap
+      @shinyWrapN = (@shinyWrapN || 0) + 1
+      orig = :"pokedaisy_wild_#{@shinyWrapN}"
+      Object.send(:alias_method, orig, :pbGenerateWildPokemon)
+      Object.send(:define_method, :pbGenerateWildPokemon) do |*args|
+        pk = send(orig, *args)
+        PokeDaisyCompanion.shiny_roll(pk)
+        pk
+      end
+      Object.send(:private, :pbGenerateWildPokemon)
+      @shinyWrap = (Object.instance_method(:pbGenerateWildPokemon) rescue nil)
+      @shinyHook = :wrap
+      log_line("shiny: pbGenerateWildPokemon wrapped#{@shinyWrapN > 1 ? ' again' : ''}")
+    rescue Exception => e
+      note(:hook_shiny, e)
+    end
+
+    # The game's own odds, out of 65536 (v19+'s Settings::SHINY_POKEMON_CHANCE, older SHINYPOKEMONCHANCE; 8 if neither).
+    def shiny_base
+      n = nil
+      n = ::Settings::SHINY_POKEMON_CHANCE if defined?(::Settings::SHINY_POKEMON_CHANCE)
+      n ||= ::SHINYPOKEMONCHANCE if defined?(::SHINYPOKEMONCHANCE)
+      n.is_a?(Numeric) && n > 0 ? n : 8
+    rescue StandardError
+      8
+    end
+
+    # The chance one that isn't shiny by itself is made shiny, so one in [odds] is (0 when the game's are as good).
+    def shiny_chance(odds, base)
+      return 0.0 if odds.nil? || odds <= 0
+      b = base / 65536.0
+      c = (1.0 / odds - b) / (1.0 - b)
+      c < 0 ? 0.0 : c > 1 ? 1.0 : c
+    end
+
+    def shiny_roll(pk)
+      return false if pk.nil? || @shinyOdds.to_i <= 0 || egg?(pk) || shiny?(pk)
+      return false unless rand < shiny_chance(@shinyOdds, shiny_base)
+      if pk.respond_to?(:shiny=) then pk.shiny = true
+      elsif pk.respond_to?(:makeShiny) then pk.makeShiny
+      else return false
+      end
+      made = shiny?(pk)
+      @shinyMade = (@shinyMade || 0) + 1 if made
+      log_line("shiny: wild one made shiny (1 in #{@shinyOdds})") if made
+      made
+    rescue Exception => e
+      note(:shiny_roll, e)
+      false
     end
 
     # THE CONTROLLER. A game on mkxp-z's own Input reads the controller itself (PAD native). Older Essentials games
@@ -1236,6 +1312,7 @@ module PokeDaisyCompanion
         when 'window'
           w, h = v.split('x').map { |n| n.to_i }
           @window = w && h && w > 0 && h > 0 ? [w, h] : nil
+        when 'shiny' then @shinyOdds = [v.to_i, 0].max
         when 'book'
           @bookWanted = true if @bookAsk && v.to_i != @bookAsk
           @bookAsk = v.to_i

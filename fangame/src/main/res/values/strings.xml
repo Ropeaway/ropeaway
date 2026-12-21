@@ -183,5 +183,8 @@
     <string name="zoom_badge">ZOOM %1$d%%</string>
     <string name="zoom_badge_off">ZOOM OFF</string>
     <string name="wide_badge">WIDE</string>
+    <!-- Ropeaway: SHINY ODDS for fan games (FanZoom's shiny=, the companion's hook) -->
+    <string name="shiny_odds_normal">Shiny odds: normal</string>
+    <string name="shiny_odds_one_in">Shiny odds: 1 in %1$d</string>
     <string name="new_tag">NEW</string>
 </resources>

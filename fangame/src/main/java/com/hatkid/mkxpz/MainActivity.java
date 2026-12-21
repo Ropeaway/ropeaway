@@ -782,6 +782,13 @@ public class MainActivity extends SDLActivity
                 }, wideTag);
             mDrawer.addItem(R.drawable.ic_add, getString(R.string.zoom_in), () -> zoomStep(1), tag);
             mDrawer.addItem(R.drawable.ic_image, getString(R.string.zoom_out), () -> zoomStep(-1));
+            // Ropeaway: SHINY ODDS, the app's choices; the next wild Pokemon the game makes follows it.
+            int odds = mFanZoom.shinyOdds();
+            mDrawer.addItem(R.drawable.ic_info, odds > 0 ? getString(R.string.shiny_odds_one_in, odds)
+                : getString(R.string.shiny_odds_normal), () -> {
+                    mFanZoom.nextShinyOdds();
+                    rebuildDrawer();
+                });
         }
         if (mOneshot != null) {
             mDrawer.addSection("OneShot");
