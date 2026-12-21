@@ -1123,20 +1123,19 @@ void pd_ui_map_panel(struct pd_canvas* c, const struct pd_game* g, const struct 
     int foot = c->h - f - 3, buttonsH = buttonsOn ? wing_buttons_height(w) : 0;
     if (buttonsH && foot - buttonsH - 6 > y + 2 * 16 + 40) foot -= buttonsH + 6;  // the buttons' room
     else buttonsH = 0;
+    const struct pd_map_art* art = mapOn ? pd_map_art(g) : NULL;
+    if (buttonsH) wing_buttons(c, x, w, c->h - f - 3, y);
+    // No map (MINIMAP off, or a game with no map art): the sections from the top, the place's name left to the strip
+    // over the game, so the wing isn't a heading over empty room.
+    if (!art) {
+        hereAsList = true;
+        if (s->valid && sectionsOn) wing_sections(c, g, s, list, count, x, y, w, foot);
+        else if (mapOn) pd_text_wrap(c, x, y, w, 16, 2, "NO MAP IN THIS ROM", PD_MUTED, PD_MUTED_SHADOW);
+        return;
+    }
     const char* here = s->valid && s->posOk ? pd_mapsec_name(g, s->mapsec) : "";
     pd_text_wrap(c, x, y, w, 16, 2, *here ? here : "MAP", PD_LABEL, PD_LABEL_SHADOW);
     y += 2 * 16 + 4;
-    const struct pd_map_art* art = mapOn ? pd_map_art(g) : NULL;
-    if (buttonsH) wing_buttons(c, x, w, c->h - f - 3, y);
-    if (!mapOn) { // no map: the sections from the top
-        hereAsList = true;
-        if (s->valid) wing_sections(c, g, s, list, count, x, y, w, foot);
-        return;
-    }
-    if (!art) {
-        pd_text_wrap(c, x, y, w, 16, 2, "NO MAP IN THIS ROM", PD_MUTED, PD_MUTED_SHADOW);
-        return;
-    }
     int playerPage = -1, ptx = 0, pty = 0;
     bool hasPlayer = pd_map_player_tile(g, s, &playerPage, &ptx, &pty);
     int page = hasPlayer && playerPage < art->pages ? playerPage : 0;
@@ -1205,6 +1204,9 @@ int pd_ow_detail_sections(int detail, int* out) {
     case PD_OWD_PC: out[0] = PD_WS_PC_BOX; return 1;
     case PD_OWD_MONEY: out[0] = PD_WS_MONEY; return 1;
     case PD_OWD_CARD: out[0] = PD_WS_BADGES; out[1] = PD_WS_PLAY_TIME; return 2;
+    case PD_OWD_LEADER: out[0] = PD_WS_BOSS_TEAM; return 1;
+    case PD_OWD_WEAK: out[0] = PD_WS_PARTY_TYPES; return 1;
+    case PD_OWD_DEX: out[0] = PD_WS_CAUGHT_SEEN; return 1;
     default: return 0;
     }
 }
@@ -1265,9 +1267,10 @@ void pd_ui_ow_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd
         pd_ui_party_panel(c, g, s);
         pd_ui_ow_hits[pd_ui_ow_hit_count++] = (struct pd_ow_hit) {PD_OWD_PARTY, 0, c->h};
     } else {
-        // The party gets its weight's share of the height, never under 45% (six rows) nor over 75%.
+        // The party gets its weight's share of the height, never under 60% (six rows with their HP numbers) nor
+        // over 75%.
         int ph = c->h * wParty / (wAll > 0 ? wAll : 1);
-        if (ph < c->h * 45 / 100) ph = c->h * 45 / 100;
+        if (ph < c->h * 60 / 100) ph = c->h * 60 / 100;
         if (ph > c->h * 75 / 100) ph = c->h * 75 / 100;
         struct pd_canvas sub;
         int marks0 = pd_icon_mark_count;

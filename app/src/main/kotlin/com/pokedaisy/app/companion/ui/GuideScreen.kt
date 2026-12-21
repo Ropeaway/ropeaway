@@ -132,6 +132,27 @@ fun LevelCapWatch(source: GuideSource?, snapshot: SnapshotView) {
 }
 
 /**
+ * The next leader (or boss) the save hasn't beaten and the top level on their first team (0 while it's read), for
+ * OVERWORLD's NEXT LEADER card: LevelCapWatch's reading, whether LEVEL CAP is on or not. Null: no guide, or none left.
+ */
+@Composable
+fun rememberNextBoss(snapshot: SnapshotView): Pair<String, Int>? {
+    val source = rememberGuide(snapshot.game, snapshot.pokedex, snapshot.guideTables)
+    val live = source?.live
+    val p = snapshot.progress
+    val boss = if (live == null || p == null) null
+    else source?.text?.let { it.bossesFor?.invoke(snapshot.mapGroup) ?: it.bosses }.orEmpty().firstOrNull { !it.isDone(p) }
+    val trainer = if (boss == null || p == null) null else boss.teams(p).firstOrNull()?.second
+    val cap by produceState(
+        if (live != null && trainer != null) GuideRomSource.cachedParty(live, trainer)?.maxOfOrNull { it.level } ?: 0 else 0,
+        live, trainer,
+    ) {
+        value = if (live != null && trainer != null) withContext(Dispatchers.IO) { GuideRomSource.party(live, trainer)?.maxOfOrNull { it.level } ?: 0 } else 0
+    }
+    return boss?.let { trGuide(it.title) to cap }
+}
+
+/**
  * The GUIDE tab's view state, held by CompanionScreen so the page, the open
  * entry and the scroll position survive switching tabs. Only one entry is
  * open at a time: opening another closes it.

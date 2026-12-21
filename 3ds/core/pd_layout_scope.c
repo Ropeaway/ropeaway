@@ -23,7 +23,7 @@ static const struct {
     [PD_LAYOUT_VIEW] = {"view", PD_COMPANION_VIEWS, false},
     [PD_LAYOUT_OPENS] = {"opens", PD_OPENS_AS, true},
     [PD_LAYOUT_OVERWORLD] = {"overworld", PD_OVERWORLDS, true},
-    [PD_LAYOUT_OW_DETAILS] = {"details", PD_OW_DETAILS_ALL + 1, false},
+    [PD_LAYOUT_OW_DETAILS] = {"details2", PD_OW_DETAILS_ALL + 1, false}, // "details": from before NEXT LEADER
     [PD_LAYOUT_OW_SIDES] = {"sides", PD_OW_SIDES_COUNT, false},
     [PD_LAYOUT_BATTLE] = {"battle", PD_BATTLES, true},
     [PD_LAYOUT_BT_DETAILS] = {"battle_details", PD_BT_DETAILS_ALL + 1, false},
@@ -194,6 +194,11 @@ bool pd_layout_layer_load(const char* path, struct pd_layout_layer* layer) {
         if (end == eq + 1) continue;
         if (!strcmp(line, "moved")) {
             layer->moved = v != 0;
+            continue;
+        }
+        // A details list from before NEXT LEADER and WEAK TO: those turned on once (saved as "details2" from now on).
+        if (!strcmp(line, "details") && v >= 0) {
+            layer->v[PD_LAYOUT_OW_DETAILS] = layer_value(PD_LAYOUT_OW_DETAILS, ((int) v | PD_OW_DETAILS_NEW) & PD_OW_DETAILS_ALL);
             continue;
         }
         for (int k = 0; k < PD_LAYOUT_KEYS; k++)

@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1042] = {
+const struct pd_tr_entry pd_tr_table[1044] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -143,6 +143,7 @@ const struct pd_tr_entry pd_tr_table[1042] = {
     { "BY LEVEL", { "BY LEVEL", "PAR NIVEAU", "NACH LEVEL", "PER LIVELLO", "POR NIVEL", "POR NÍVEL", "POR NÍVEL" } },
     { "BY NOW", { "BY NOW", "À CE STADE", "BISHER", "FINORA", "HASTA AHORA", "ATÉ AGORA", "ATÉ AGORA" } },
     { "BY NUMBER", { "BY NUMBER", "PAR NUMÉRO", "NACH NUMMER", "PER NUMERO", "POR NÚMERO", "POR NÚMERO", "POR NÚMERO" } },
+    { "Back", { "Back", "Retour", "Zurück", "Indietro", "Atrás", "Voltar", "Voltar" } },
     { "Back to the game", { "Back to the game", "Retour au jeu", "Zurück zum Spiel", "Torna al gioco", "Volver al juego", "Voltar ao jogo", "Voltar ao jogo" } },
     { "Buried %s.", { "Buried %s.", "Enterré %s.", "Vergraben %s.", "Sepolto %s.", "Enterrado %s.", "Enterrado %s.", "Enterrado %s." } },
     { "CAN'T MOVE IT", { "CAN'T MOVE IT", "DÉPLACEMENT IMPOSSIBLE", "LÄSST SICH NICHT BEWEGEN", "IMPOSSIBILE SPOSTARLO", "NO SE PUEDE MOVER", "NÃO DÁ PARA MOVER", "NÃO É POSSÍVEL MOVER" } },
@@ -403,6 +404,7 @@ const struct pd_tr_entry pd_tr_table[1042] = {
     { "It can't be used here.", { "It can't be used here.", "Impossible de l'utiliser ici.", "Kann hier nicht eingesetzt werden.", "Non si può usare qui.", "No se puede usar aquí.", "Não pode ser usado aqui.", "Não pode ser usado aqui." } },
     { "It isn't dark here", { "It isn't dark here", "Il ne fait pas noir ici", "Hier ist es nicht dunkel", "Qui non è buio", "Aquí no está oscuro", "Aqui não está escuro", "Aqui não está escuro" } },
     { "It will hatch in time.", { "It will hatch in time.", "Il éclora avec le temps.", "Es schlüpft mit der Zeit.", "Si schiuderà col tempo.", "Eclosionará con el tiempo.", "Vai chocar com o tempo.", "Vai eclodir com o tempo." } },
+    { "Items", { "Items", "Objets", NULL, "Strumenti", "Objetos", "Itens", "Itens" } },
     { "Its buildings included. A ball = done.", { "Its buildings included. A ball = done.", "Bâtiments inclus. Une BALL = fait.", "Gebäude inbegriffen. Ein BALL = erledigt.", "Edifici inclusi. Una BALL = fatto.", "Edificios incluidos. Una BALL = hecho.", "Inclui os prédios. Uma BOLA = feito.", "Inclui os edifícios. Uma BOLA = feito." } },
     { "JOB LIST", { "JOB LIST", "LISTE DES MISSIONS", "AUFTRAGSLISTE", "LISTA MISSIONI", "LISTA DE MISIONES", "LISTA DE MISSÕES", "LISTA DE MISSÕES" } },
     { "JOBS", { "JOBS", "MISSIONS", "AUFTRÄGE", "MISSIONI", "MISIONES", "MISSÕES", "MISSÕES" } },
@@ -1046,4 +1048,4 @@ const struct pd_tr_entry pd_tr_table[1042] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1042;
+const int pd_tr_table_count = 1044;

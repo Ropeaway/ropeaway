@@ -2298,6 +2298,34 @@ fun main(args: Array<String>) {
                 }
             }
         }),
+        // OVERWORLD WINGS beside a GBA game on a 2560x1600 tablet (game at 8x, wings 320 px each): the default cards.
+        Shot("gba-ow-wings", 2560, 1600, 2.42f, {
+            {
+                val base = card()
+                val more = listOf(25 to 14, 1 to 11, 7 to 10).mapIndexed { i, (sp, lv) ->
+                    base.party[0].copy(species = sp, level = lv, hp = 20 + 5 * i, maxHp = 34, status = "", types = listOf(if (sp == 25) "Electric" else if (sp == 1) "Grass" else "Water"),
+                        name = speciesName(sp), iconAsset = monIcon(sp), personality = 0x2000L + i)
+                }
+                val snap = base.copy(
+                    party = base.party + more, pcBoxes = boxesSnapshot().pcBoxes,
+                    items = base.items + listOf(
+                        ItemView(14, "Antidote", 2, null, POCKET_ITEMS), ItemView(86, "Repel", 4, null, POCKET_ITEMS),
+                        ItemView(289, "TM01", 1, null, com.pokedaisy.app.companion.data.POCKET_TM_HM), ItemView(133, "Oran Berry", 6, null, com.pokedaisy.app.companion.data.POCKET_BERRIES),
+                    ),
+                )
+                val split = com.pokedaisy.app.companion.OwSplit.split(com.pokedaisy.app.companion.OwDetail.DEFAULT, 0)
+                com.pokedaisy.app.companion.ui.AppBackdrop()
+                androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width(132.2.dp).fillMaxSize()) {
+                        com.pokedaisy.app.companion.ui.CompanionWingPane(com.pokedaisy.app.companion.ui.WingPane.LEFT, snap, {}, details = split.left)
+                    }
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f).fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF58A048)))
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width(132.2.dp).fillMaxSize()) {
+                        com.pokedaisy.app.companion.ui.CompanionWingPane(com.pokedaisy.app.companion.ui.WingPane.RIGHT, snap, {}, details = split.right)
+                    }
+                }
+            }
+        }),
         // A 3DS game's companion panel (N3dsCompanionScreen): the party, the bag by pocket, a tab the 3DS reader can't
         // fill yet, and the gear's facts.
         *listOf("PARTY", "ITEMS", "DEX", com.pokedaisy.app.companion.N3dsCompanion.SETTINGS).map { tab ->

@@ -15,6 +15,7 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     init {
         if (!p.getBoolean("opens_moved", false)) moveOpens()
         if (!p.getBoolean("overworld_moved", false)) moveOverworld()
+        if (!p.getBoolean("ow_new_details_added", false)) addNewWingDetails()
         if (!p.getBoolean("battle_moved", false)) moveBattle()
         if (!p.getBoolean("auto_moved", false)) moveAuto()
         if (!p.getBoolean("auto_moved_3", false)) moveAutoScreens()
@@ -972,8 +973,8 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         }
 
     var overworldSides: Int
-        get() = p.getInt("overworld_sides", 0) and 0xFFFF
-        set(v) = p.edit().putInt("overworld_sides", v and 0xFFFF).apply()
+        get() = p.getInt("overworld_sides", 0) and (com.pokedaisy.app.companion.OwDetail.SIDES_COUNT - 1)
+        set(v) = p.edit().putInt("overworld_sides", v and (com.pokedaisy.app.companion.OwDetail.SIDES_COUNT - 1)).apply()
 
     private fun hudHiddenWith(details: Int) =
         com.pokedaisy.app.companion.FieldHudStyle(hidden = hudHidden()).withDetails(details).hidden
@@ -1028,6 +1029,18 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
 
     /** The one-time move to OVERWORLD ([com.pokedaisy.app.companion.Overworld.move], the desktop's pd_overworld_move):
      * WINGS from COMPANION VIEW's WINGS, else the HUD's switch; the details from the HUD's parts. */
+    /**
+     * NEXT LEADER and WEAK TO came after the details lists people have saved (Global's, a profile's, a game's): they're
+     * turned on once in each, as the desktop does when it reads an older list.
+     */
+    private fun addNewWingDetails() {
+        val e = p.edit()
+        for ((k, v) in p.all)
+            if ((k == "overworld_details" || k.startsWith("overworld_details_")) && v is Int)
+                e.putInt(k, (v or com.pokedaisy.app.companion.OwDetail.NEW) and com.pokedaisy.app.companion.OwDetail.ALL)
+        e.putBoolean("ow_new_details_added", true).apply()
+    }
+
     private fun moveOverworld() {
         val e = p.edit()
         if (!p.contains("overworld")) {

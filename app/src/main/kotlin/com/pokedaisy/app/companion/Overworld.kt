@@ -62,14 +62,40 @@ enum class OwDetail(val key: String, val label: String, val weight: Int) {
     PC("pc", tk("PC BOX"), 1),
     MONEY("money", tk("MONEY"), 1),
     CARD("card", tk("TRAINER CARD"), 1),
+    /** The next leader (or boss), their team's top level, your badges. A wing card only (no HUD part). */
+    LEADER("leader", tk("NEXT LEADER"), 2),
+    /** The types most of your party is weak to. A wing card only. */
+    WEAK("weak", tk("WEAK TO"), 1),
+    /** Caught and seen. A wing card only. */
+    DEX("dex", tk("DEX"), 1),
     ;
 
     val bit get() = 1 shl ordinal
 
     companion object {
-        const val ALL = (1 shl 8) - 1
-        /** On at first: the HUD's parts as they were (party, minimap, the steps left, wild, bag, PC). */
-        val DEFAULT = PARTY.bit or MINIMAP.bit or REPEL.bit or WILD.bit or BAG.bit or PC.bit
+        const val ALL = (1 shl 11) - 1
+        /** The details added with the fuller wings, on at first and turned on once in an older saved list. */
+        val NEW get() = LEADER.bit or WEAK.bit
+        /** On at first: the HUD's parts as they were (party, minimap, the steps left, wild, bag, PC), and [NEW]. */
+        val DEFAULT get() = PARTY.bit or MINIMAP.bit or REPEL.bit or WILD.bit or BAG.bit or PC.bit or NEW
+        /** Two bits a detail ([OwSplit]). */
+        const val SIDES_COUNT = 1 shl 22
+    }
+}
+
+/** SETTINGS > OVERWORLD DETAILS' QUICK SET (the desktop's pd_ow_set): a list of details to start from. */
+enum class OwSet(val label: String, val details: Int) {
+    EXPLORER(tk("EXPLORER"), OwDetail.PARTY.bit or OwDetail.MINIMAP.bit or OwDetail.REPEL.bit or OwDetail.WILD.bit or OwDetail.BAG.bit or OwDetail.PC.bit or OwDetail.LEADER.bit),
+    NUZLOCKE(tk("NUZLOCKE"), OwDetail.PARTY.bit or OwDetail.MINIMAP.bit or OwDetail.REPEL.bit or OwDetail.WILD.bit or OwDetail.LEADER.bit or OwDetail.WEAK.bit),
+    COLLECTOR(tk("COLLECTOR"), OwDetail.PARTY.bit or OwDetail.MINIMAP.bit or OwDetail.WILD.bit or OwDetail.BAG.bit or OwDetail.PC.bit or OwDetail.DEX.bit),
+    MINIMAL(tk("MINIMAL"), OwDetail.PARTY.bit or OwDetail.MINIMAP.bit),
+    ;
+
+    companion object {
+        /** The set [details] is (null: the player's own, MINE). */
+        fun of(details: Int) = entries.firstOrNull { it.details == details and OwDetail.ALL }
+        /** QUICK SET's next pick after [details]' (MINE: the first). */
+        fun next(details: Int) = of(details)?.let { entries[(it.ordinal + 1) % entries.size] } ?: entries.first()
     }
 }
 

@@ -361,7 +361,11 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "panelglass")) s->panelGlass = atoi(value) != 0;
         else if (!strcmp(key, "opensmoved")) s->opensMoved = atoi(value) != 0;
         else if (!strcmp(key, "overworld")) int_in(value, PD_LAYOUT_FOLLOWS, PD_OVERWORLDS - 1, &s->overworld);
-        else if (!strcmp(key, "owdetails")) int_in(value, 0, PD_OW_DETAILS_ALL, &s->owDetails);
+        else if (!strcmp(key, "owdetails2")) int_in(value, 0, PD_OW_DETAILS_ALL, &s->owDetails);
+        else if (!strcmp(key, "owdetails")) { // a list from before NEXT LEADER and WEAK TO: those turned on once
+            int_in(value, 0, PD_OW_DETAILS_ALL, &s->owDetails);
+            s->owDetails |= PD_OW_DETAILS_NEW;
+        }
         else if (!strcmp(key, "owsides")) int_in(value, 0, PD_OW_SIDES_COUNT - 1, &s->owSides);
         else if (!strcmp(key, "owmoved")) s->owMoved = atoi(value) != 0;
         else if (!strcmp(key, "battle")) int_in(value, PD_LAYOUT_FOLLOWS, PD_BATTLES - 1, &s->battle);
@@ -611,7 +615,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "hudlayout=%d\nhudlook=%d\nhudsize=%d\n", s->hudLayout, s->hudLook, s->hudSize);
     fprintf(f, "view=%d\npanellock=%d\n", s->companionView, s->panelLocked ? 1 : 0);
     fprintf(f, "opens=%d\npanelglass=%d\nopensmoved=%d\n", s->opensAs, s->panelGlass ? 1 : 0, s->opensMoved ? 1 : 0);
-    fprintf(f, "overworld=%d\nowdetails=%d\nowsides=%d\nowmoved=%d\n", s->overworld, s->owDetails, s->owSides,
+    fprintf(f, "overworld=%d\nowdetails2=%d\nowsides=%d\nowmoved=%d\n", s->overworld, s->owDetails, s->owSides,
             s->owMoved ? 1 : 0);
     fprintf(f, "battle=%d\nbtdetails=%d\nbtsides=%d\nbtcards=%d\nbtmoved=%d\n", s->battle, s->btDetails, s->btSides,
             s->btCards, s->btMoved ? 1 : 0);

@@ -1805,8 +1805,17 @@ draws each choice as a small picture of the screen:
 - **`BOTH SCREENS`**: offered for DS games, which show both of their screens.
 
 `DETAILS`, under it, opens `OVERWORLD DETAILS`: `PARTY`, `MINIMAP`, the steps left
-on the spray, `WILD HERE`, `BAG`, `PC BOX`, `MONEY` and `TRAINER CARD` (your
-badges and play time), each on or off. The same details show in the HUD's
+on the spray, `WILD HERE`, `BAG`, `PC BOX`, `MONEY`, `TRAINER CARD` (your
+badges and play time), `NEXT LEADER` (the next leader's team and your badges),
+`WEAK TO` (the kinds your party is weak to) and `DEX` (how many kinds you have
+caught and seen), each on or off. `NEXT LEADER` and `WEAK TO` are on to begin
+with. `QUICK SET`, at the top of the page, steps through ready lists of details
+to start from: `EXPLORER`, `NUZLOCKE`, `COLLECTOR` and `MINIMAL`. It says
+`MINE` once you change a detail yourself.
+
+In the wings, each creature in the party gets its full name, its level, its
+kinds and its HP, and a game with no map of its own puts the other cards in the
+map's place. The same details show in the HUD's
 corners and in the wings, and the HUD's own part switches change them too.
 Where the window leaves room for a bar above the game, your money, badges and
 play time show in that bar, so `MONEY` and `TRAINER CARD` don't repeat them in

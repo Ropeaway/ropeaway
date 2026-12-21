@@ -105,6 +105,8 @@ static const int HUD_OF_DETAIL[PD_OW_DETAIL_COUNT] = {
     [PD_OWD_PARTY] = PD_HUD_PARTY, [PD_OWD_MINIMAP] = PD_HUD_MAP, [PD_OWD_REPEL] = PD_HUD_REPEL,
     [PD_OWD_WILD] = PD_HUD_WILD,   [PD_OWD_BAG] = PD_HUD_BAG,     [PD_OWD_PC] = PD_HUD_PC,
     [PD_OWD_MONEY] = PD_HUD_MONEY, [PD_OWD_CARD] = PD_HUD_CARD,
+    // NEXT LEADER, WEAK TO and DEX are wing cards only: no HUD part.
+    [PD_OWD_LEADER] = -1,          [PD_OWD_WEAK] = -1,            [PD_OWD_DEX] = -1,
 };
 
 int pd_hud_part_of_detail(int d) { return d >= 0 && d < PD_OW_DETAIL_COUNT ? HUD_OF_DETAIL[d] : -1; }
@@ -121,9 +123,9 @@ void pd_overworld_move(struct pd_settings* s) {
     for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) {
         int part = HUD_OF_DETAIL[d];
         // MONEY and TRAINER CARD weren't HUD parts: they start off.
-        if (part != PD_HUD_MONEY && part != PD_HUD_CARD && !(s->hudHidden >> part & 1)) details |= 1 << d;
+        if (part >= 0 && part != PD_HUD_MONEY && part != PD_HUD_CARD && !(s->hudHidden >> part & 1)) details |= 1 << d;
     }
-    s->owDetails = details;
+    s->owDetails = details | PD_OW_DETAILS_NEW;
     s->owSides = 0;
 }
 
@@ -138,6 +140,7 @@ void pd_ow_to_hud(struct pd_settings* s) {
     int ow = pd_overworld_in_use(s->overworld, true); // AUTO's pick when it follows AUTO
     s->hud = ow == PD_OW_DETAILS || ow == PD_OW_BOTH;
     for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) {
+        if (HUD_OF_DETAIL[d] < 0) continue;
         int bit = 1 << HUD_OF_DETAIL[d];
         s->hudHidden = s->owDetails >> d & 1 ? s->hudHidden & ~bit : s->hudHidden | bit;
     }
@@ -150,7 +153,8 @@ void pd_ow_from_hud(struct pd_settings* s) {
     if (!s->hud && details) s->overworld = PD_OW_GAME_ONLY;
     int d0 = 0;
     for (int d = 0; d < PD_OW_DETAIL_COUNT; d++)
-        if (!(s->hudHidden >> HUD_OF_DETAIL[d] & 1)) d0 |= 1 << d;
+        if (HUD_OF_DETAIL[d] < 0) d0 |= s->owDetails & 1 << d; // a wing card only: as it was
+        else if (!(s->hudHidden >> HUD_OF_DETAIL[d] & 1)) d0 |= 1 << d;
     s->owDetails = d0;
 }
 
@@ -302,11 +306,15 @@ static void toggle_page(struct pd_ui* ui, struct pd_canvas* c, const char* title
                         int* firstRow);
 
 // OVERWORLD's DETAILS page: the eight details, then BALANCE ALL AUTOMATICALLY while one is kept on a side.
-enum { OW_ROW_BALANCE = PD_OW_DETAIL_COUNT };
+enum { OW_ROW_SET = PD_OW_DETAIL_COUNT, OW_ROW_BALANCE };
 
 void ui_ow_details_act(struct pd_ui* ui, int i) {
     int details = pd_ui_ow_shown(ui, PD_LAYOUT_OW_DETAILS), sides = pd_ui_ow_shown(ui, PD_LAYOUT_OW_SIDES);
     if (i >= 0 && i < PD_OW_DETAIL_COUNT) pd_ui_ow_pick(ui, PD_LAYOUT_OW_DETAILS, details ^ 1 << i);
+    else if (i == OW_ROW_SET) { // QUICK SET: the next ready-made list, every detail back on automatic
+        pd_ui_ow_pick(ui, PD_LAYOUT_OW_DETAILS, pd_ow_set_details((pd_ow_set_of(details) + 1) % PD_OW_SETS));
+        pd_ui_ow_pick(ui, PD_LAYOUT_OW_SIDES, pd_ow_balance_all());
+    }
     else if (i == OW_ROW_BALANCE && pd_ow_any_pinned(details, sides)) pd_ui_ow_pick(ui, PD_LAYOUT_OW_SIDES, pd_ow_balance_all());
     else return;
     ui->action = PD_ACTION_SETTINGS_CHANGED;
@@ -322,7 +330,7 @@ bool ui_ow_details_move(struct pd_ui* ui, int i, int dir) {
 }
 
 static void ow_details_page(struct pd_ui* ui, struct pd_canvas* c) {
-    enum { N = PD_OW_DETAIL_COUNT + 1 };
+    enum { N = PD_OW_DETAIL_COUNT + 2 };
     int details = pd_ui_ow_shown(ui, PD_LAYOUT_OW_DETAILS), sides = pd_ui_ow_shown(ui, PD_LAYOUT_OW_SIDES);
     struct pd_ow_split split;
     pd_ow_split(details, sides, &split);
@@ -341,6 +349,9 @@ static void ow_details_page(struct pd_ui* ui, struct pd_canvas* c) {
         } else values[d] = wing;
     }
     int n = PD_OW_DETAIL_COUNT;
+    labels[n] = "QUICK SET";
+    values[n] = pd_ow_set_name(pd_ow_set_of(details));
+    on[n++] = true;
     if (pd_ow_any_pinned(details, sides)) {
         labels[n] = "BALANCE ALL AUTOMATICALLY";
         values[n] = "";
