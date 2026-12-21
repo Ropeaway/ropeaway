@@ -820,8 +820,13 @@ static void here_list(struct pd_canvas* c, const struct pd_game* g, int x, int y
 // level and its types.
 static int boss_team(struct pd_canvas* c, const struct pd_game* g, int x, int y, int w) {
     if (bossN <= 0 || !boss[0]) return 0;
-    int h = 16 + bossN * HERE_ROW + GAP;
+    // A heading of its own, a little apart from the card above, then the leader's name, so the team never reads as
+    // part of what's over it.
+    int h = 6 + 16 + 14 + bossN * HERE_ROW + GAP;
     if (!c) return h;
+    y += 6;
+    pd_heading_fit(c, x, y, w, "NEXT LEADER", PD_MUTED, PD_MUTED_SHADOW);
+    y += 16;
     int counts[32] = {0}, best = -1;
     for (int i = 0; i < bossN; i++) {
         int t1, t2;
@@ -833,8 +838,8 @@ static int boss_team(struct pd_canvas* c, const struct pd_game* g, int x, int y,
         if (counts[t] * 2 > bossN && (best < 0 || counts[t] > counts[best])) best = t;
     int pw = best >= 0 ? ui_type_pills(NULL, 0, 0, best, PD_TYPE_NONE, w / 2, false) : 0;
     pd_heading_fit(c, x, y, w - (pw ? pw + 6 : 0), boss, PD_MUTED, PD_MUTED_SHADOW);
-    if (pw) ui_type_pills(c, x + w, y + 2, best, PD_TYPE_NONE, w / 2, true);
-    y += 16;
+    if (pw) ui_type_pills(c, x + w, y, best, PD_TYPE_NONE, w / 2, true);
+    y += 14;
     for (int i = 0; i < bossN; i++, y += HERE_ROW) {
         row_icon(c, g, bossTeam[i].species, x, y, false);
         char lv[16];
