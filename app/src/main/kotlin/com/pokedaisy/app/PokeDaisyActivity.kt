@@ -2777,24 +2777,26 @@ class PokeDaisyActivity : Activity() {
                     applyPower()
                 }
         }
-        // PLAYER LOOK's Pokémon: the party's species (national numbers) with their names in the game.
+        // PLAYER LOOK's Pokémon: the party's species (national numbers) with their names in the game. The number is the
+        // real dex's, checked by name (FollowerSpecies): a hack's own table can number them its own way.
         lookGender.launch {
             telemetry.snapshot.map { Triple(it.party.map { m -> m.species }, it.party.firstOrNull { m -> !m.isEgg }?.species, it.pokedex) }
                 .distinctUntilChanged().collect { (species, leadSpecies, dex) ->
-                val tables = dex?.tables ?: return@collect
-                val named = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    species.distinct().mapNotNull { sp ->
-                        runCatching { com.pokedaisy.app.companion.data.PokedexSource.nationalOf(tables, sp) }.getOrNull()
-                            ?.takeIf { it in 1..com.pokedaisy.app.companion.data.MonArt.LAST }
-                            ?.let { it to com.pokedaisy.app.companion.data.speciesName(sp) }
-                    }
+                val tables = dex?.tables
+                val (named, lead) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val names = com.pokedaisy.app.companion.data.activeSpeciesNames
+                    val english = com.pokedaisy.app.companion.data.FollowerSpecies.english(names.values)
+                    fun real(sp: Int) = com.pokedaisy.app.companion.data.FollowerSpecies.national(
+                        tables?.let { t -> runCatching { com.pokedaisy.app.companion.data.PokedexSource.nationalOf(t, sp) }.getOrNull() } ?: 0,
+                        names[sp], english,
+                    )?.takeIf { it in 1..com.pokedaisy.app.companion.data.MonArt.LAST }
+                    Pair(
+                        species.distinct().mapNotNull { sp -> real(sp)?.let { it to com.pokedaisy.app.companion.data.speciesName(sp) } },
+                        leadSpecies?.let { real(it) },
+                    )
                 }
                 lookRunner.onParty(named.map { it.first }.distinct(), named.toMap())
-                followerLead = leadSpecies?.let { sp ->
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        runCatching { com.pokedaisy.app.companion.data.PokedexSource.nationalOf(tables, sp) }.getOrNull()
-                    }
-                }?.takeIf { it in 1..com.pokedaisy.app.companion.data.MonArt.LAST }
+                followerLead = lead
                 applyFollower()
             }
         }
