@@ -3427,7 +3427,7 @@ class PokeDaisyActivity : Activity() {
                 // SHINY ODDS: the foe party of a game it knows (retail FireRed / Emerald), handed to the engine.
                 // RUMBLE: the controllers buzz as a battle starts, harder for a shiny foe (the foes' places 1 and 3).
                 if (snap.connected) {
-                    val shinyFoe = listOf(1, 3).any { i -> snap.battleMons.getOrNull(i)?.let { it.species != 0 && it.shiny } == true }
+                    val shinyFoe = snap.battleOpponent.any { it.species != 0 && it.shiny }
                     when (rumbleWatch.next(snap.inBattle, snap.inBattle && shinyFoe)) {
                         1 -> if (Prefs(this@PokeDaisyActivity).rumble) Rumble.battle(this@PokeDaisyActivity)
                         2 -> if (Prefs(this@PokeDaisyActivity).rumble) Rumble.shiny(this@PokeDaisyActivity)
