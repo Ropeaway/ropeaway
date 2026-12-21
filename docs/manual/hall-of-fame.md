@@ -6,15 +6,15 @@ order: 6.6
 keywords: [hall of fame, fame, champion, completion, percent, progress, badges, bosses, caught, play time, every game, all games, screenshot, picture, trophy]
 ---
 
-The `FAME` tab is your Hall of Fame across every game you play on Windows and Linux. Each game gets a record that keeps itself up to date while you play: its badges, the bosses you've beaten, how many Pokémon you've caught, your play time and how much of the game you've done.
+The `FAME` tab is your Hall of Fame across every game you play on Windows, Linux and Android. Each game gets a record that keeps itself up to date while you play: its badges, the bosses you've beaten, how many Pokémon you've caught, your play time and how much of the game you've done.
 
-When a save becomes champion, the app notices, says so, and takes a picture of the screen at that moment. The picture and the team you won with stay on that game's record.
+When a save becomes champion, the app notices, says so, and takes a picture of the screen at that moment. The picture and the team you won with stay on that game's record. On Android the record keeps the day and the team, but no picture yet.
 
 ## Opening the FAME tab
 
 `FAME` lives under `MORE`, left of the gear. You can also put it on the tab bar: open `SETTINGS` > `TAB BAR` and set `FAME` to `SHOWN`.
 
-It opens on the game you're playing. Below that record, `EVERY GAME` lists all the games you've played, the most recent first, each with a bar for how much is done. Click a game to see its record.
+It opens on the game you're playing. Below that record, `EVERY GAME` lists all the games you've played, the most recent first, each with a bar for how much is done. Click or tap a game to see its record. The tab shows up once a game has a record.
 
 ## What a record shows
 
@@ -30,7 +30,7 @@ It opens on the game you're playing. Below that record, `EVERY GAME` lists all t
 
 ## Where it's kept
 
-Each game's record is a small text file in the `fame` folder inside your data folder, named after the game file's checksum. The champion's picture is saved there too, at your screen's size, as `<checksum>-champion.png`.
+Each game's record is a small text file in the `fame` folder inside your data folder (on Android, inside the app's own storage), named after the game file's checksum. The champion's picture is saved there too, at your screen's size, as `<checksum>-champion.png`.
 
 If you start a new save in a game that was already champion, the record starts over with the new save once it has no badges and no bosses beaten.
 

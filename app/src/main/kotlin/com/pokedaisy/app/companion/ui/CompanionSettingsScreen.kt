@@ -176,7 +176,7 @@ fun CompanionSettingsScreen(
                         if (id !in availableTabs) return@map SettingRow(companionTabLabel(id), tk("N/A"), subtitle = NaReasons.TAB) {}
                         SettingRow(
                             companionTabLabel(id), if (shown) tk("SHOWN") else tk("HIDDEN"),
-                            labelBadge = when (id) { "BOXES" -> NewFeatures.badge(NewFeatures.BOXES_TAB); "HUNT" -> NewFeatures.badge(NewFeatures.SHINY_HUNT); "MISSIONS" -> NewFeatures.badge(NewFeatures.MISSIONS); else -> null },
+                            labelBadge = when (id) { "BOXES" -> NewFeatures.badge(NewFeatures.BOXES_TAB); "HUNT" -> NewFeatures.badge(NewFeatures.SHINY_HUNT); "MISSIONS" -> NewFeatures.badge(NewFeatures.MISSIONS); "FAME" -> NewFeatures.badge(NewFeatures.FAME); else -> null },
                         ) {
                             val now = settings.companionTabs
                             when {

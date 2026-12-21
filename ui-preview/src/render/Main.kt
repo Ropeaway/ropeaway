@@ -2366,6 +2366,10 @@ fun main(args: Array<String>) {
             }
         }),
         // LEVEL UP ALL's pop-ups (Monomyth), over a stand-in game: who, how high, and the last check.
+        // HALL OF FAME on Android: the FAME tab with the running game's record and EVERY GAME; MORE lists FAME.
+        Shot("fame-1920x1200", 1920, 1200, 2f, { previewFame(); companion("FAME")() }),
+        Shot("fame-champion-1920x1200", 1920, 1200, 2f, { previewFame(); com.pokedaisy.app.companion.Fame.current.value = "b1"; companion("FAME")() }),
+        Shot("fame-more-1920x1200", 1920, 1200, 2f, { previewFame(); companion("MORE")() }),
         // SHINY HUNT on Android: MORE lists HUNT; the tab with no hunt, with one going, its options; the HUD's count.
         Shot("hunt-more-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.ShinyHunts.preview(com.pokedaisy.app.companion.data.HuntLog()); companion("MORE")() }),
         Shot("hunt-none-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.ShinyHunts.preview(previewHuntLog(active = false)); companion("HUNT")() }),
@@ -4028,4 +4032,25 @@ fun previewHuntLog(active: Boolean = true): com.pokedaisy.app.companion.data.Hun
         found = com.pokedaisy.app.companion.data.HuntShiny(other, com.pokedaisy.app.companion.data.speciesName(other), 3871, 1), status = com.pokedaisy.app.companion.data.HuntStatus.FOUND,
     )
     return com.pokedaisy.app.companion.data.HuntLog(listOf(hunt, done))
+}
+
+
+/** HALL OF FAME's preview book: the running game on the way, a champion, two more. */
+fun previewFame() {
+    val F = com.pokedaisy.app.companion.Fame
+    val day = 86400L
+    val now = 1797800000L
+    fun team(vararg p: Pair<String, Int>) = p.map { com.pokedaisy.app.companion.Fame.Mon(it.first, it.second) }
+    F.records.value = listOf(
+        com.pokedaisy.app.companion.Fame.Record("a1", "FireRed", now - 9 * day, now, badges = 5, bosses = 7, bossTotal = 13, dexCaught = 61, dexTotal = 151, hours = 18, minutes = 42,
+            team = team("EMBERPUP" to 34, "GALEFINCH" to 31, "VOLTMOUSE" to 30, "PEBBLON" to 29, "BUBBLEFIN" to 27)),
+        com.pokedaisy.app.companion.Fame.Record("b1", "Emerald", now - 60 * day, now - 4 * day, badges = 8, bosses = 14, bossTotal = 14, dexCaught = 152, dexTotal = 202, hours = 41, minutes = 7,
+            champion = true, championAt = now - 6 * day, championHours = 38, championMinutes = 55,
+            team = team("CRAGMAW" to 58, "MOTHWICK" to 55, "THORNLET" to 54, "WISPLET" to 54, "SPROUTLING" to 53, "GALEFINCH" to 52)),
+        com.pokedaisy.app.companion.Fame.Record("c1", "Crystal", now - 90 * day, now - 20 * day, badges = 3, dexCaught = 40, dexTotal = 251, hours = 9, minutes = 15,
+            team = team("BUBBLEFIN" to 22, "PEBBLON" to 20)),
+        com.pokedaisy.app.companion.Fame.Record("d1", "Unbound", now - 120 * day, now - 45 * day, badges = 8, bosses = 30, bossTotal = 32, dexCaught = 390, dexTotal = 898, hours = 77, minutes = 30,
+            champion = true, championAt = now - 50 * day, team = team("VOLTMOUSE" to 80)),
+    )
+    F.current.value = "a1"
 }

@@ -431,6 +431,9 @@ object NewFeatures {
      * [com.pokedaisy.app.companion.ui.theme.MyThemes]; the desktop's PD_NEW_MY_LOOK). */
     const val MY_LOOK = "mylook"
 
+    /** The FAME tab: HALL OF FAME, every game's record ([com.pokedaisy.app.companion.Fame]; the desktop's PD_NEW_FAME). */
+    const val FAME = "fame"
+
     /** SETTINGS > CUSTOMIZE: the look, one question a page (the desktop's PD_NEW_CUSTOMIZE). */
     const val CUSTOMIZE = "customize"
 
@@ -527,6 +530,7 @@ object NewFeatures {
         THIS_GAME_ONLY,
         MY_LOOK,
         CUSTOMIZE,
+        FAME,
         CLEAN_FONT,
         RUMBLE,
         FOLLOWER_FALLBACK,
