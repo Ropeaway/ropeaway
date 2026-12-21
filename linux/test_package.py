@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='pd-linux-package-') as d:
         # A POCKET_AZAHAR build (3DS games) also carries Azahar's and its libraries' licenses under licenses/azahar/.
         n3ds=b'3DS: running' in binary.read_bytes()
         azahar=[n for n in names if n.startswith(name+'/licenses/azahar/')]
-        assert len(names)-len(azahar)==17+extra,names
+        assert len(names)-len(azahar)==19+extra,names
         assert name+'/CREDITS.md' in names
         if n3ds:
             assert name+'/licenses/azahar/Azahar-GPL-2.0-or-later.txt' in names
