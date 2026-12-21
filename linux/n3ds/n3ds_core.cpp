@@ -331,6 +331,11 @@ class AzaharCore final : public Core {
     system.Memory().WriteBlock(*process, addr, data, size);
     return true;
   }
+  bool patchCode(uint32_t addr, const void* data, uint32_t size) override {
+    if (!write(addr, data, size)) return false;
+    ::Core::System::GetInstance().InvalidateCacheRange(addr, size);
+    return true;
+  }
   uint64_t titleId() const override { return programId; }
   uint64_t frames() const override { return top ? top->frames : 0; }
   double gameFps() const override {

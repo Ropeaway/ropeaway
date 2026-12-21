@@ -323,6 +323,14 @@ On Windows and Linux, `SHINY ODDS` is in the same `GAMEPLAY` group and works in 
 PC fan games have it too, in the game menu on Windows and in the player's menu on Android: see
 [PC fan games](pc-fan-games.md#zoom-fast-forward-and-instant-text).
 
+The 3DS games follow it on Windows and Linux: X and Y, Omega Ruby and Alpha Sapphire, Sun and Moon, Ultra Sun and
+Ultra Moon, and the hacks built on them, such as Rising Ruby, Sinking Sapphire and Prismatic Moon. Their own odds are 1
+in 4096, so `1 IN 4096` changes nothing there; `1 IN 1024`, `1 IN 512` and `1 IN 128` give each new Pokémon the game
+makes more rolls at being shiny. The game's files are never changed, only the copy of its code that's running, and only from your pick on: a Pokémon you met
+before stays as it was. While the odds are raised, they replace the extra rolls the Shiny Charm, a chain or the Masuda
+method would give, so set `NORMAL` for those. Pick the odds in a GBA game's `GAMEPLAY` group before you start the 3DS
+game; it takes them as it starts. The NATIVE 3DS player keeps the game's own odds.
+
 ## External controllers
 
 Bluetooth and USB controllers (8BitDo, GameSir, Xbox and so on) work, and you can connect one while a game is running without restarting it. A short message on the game screen says when a controller connects or goes away. Its buttons follow `GAME BUTTONS` and `HOTKEYS` like the built-in ones, and diagonals on its D-pad press both directions.
