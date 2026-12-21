@@ -23,6 +23,11 @@ object ModernEmerald {
     const val TYPES_OFF = 0x3DA5
     /** SaveBlock1 + this: tx_Mode_TypeEffectiveness bit 4 (1 = "Modern"). */
     const val CHART_OFF = 0x3DA7
+    /** SaveBlock1 + this: tx_Mode_Modern_Moves bit 1 (the POKéMON MOVEPOOL setting: 1 = the newer lists). */
+    const val MOVES_OFF = 0x3DA6
+    /** The original movepool's tables (gLevelUpLearnsets_Original, gTMHMLearnsets_Old), read with [Settings.modernMoves] off. */
+    const val LEARNSETS_ORIGINAL = 0x088F7BB8L
+    const val TMHM_OLD = 0x088E3C24L
     /** SaveBlock2 + this: playerTrainerId (GetTrainerId: little-endian u32). */
     const val TRAINER_ID_OFF = 0x0A
     /** sTypeEffectivenessList (EWRAM, the build's `nm`): each type's stand-in with random type matchups on. */
@@ -34,6 +39,8 @@ object ModernEmerald {
         val modernTypes: Boolean = false,
         val fairyTypes: Boolean = false,
         val modernChart: Boolean = false,
+        /** POKéMON MOVEPOOL: the newer level-up and TM lists (off = the original ones). */
+        val modernMoves: Boolean = true,
         val randomTypes: Boolean = false,
         val randomChart: Boolean = false,
         /** The randomizer's CHAOS: its types change on every read, so the companion can't follow them. */
@@ -51,12 +58,14 @@ object ModernEmerald {
         val random = c.readCoreMemory(sb1 + RANDOM_OFF, 1)[0].toInt()
         val types = c.readCoreMemory(sb1 + TYPES_OFF, 1)[0].toInt()
         val chart = c.readCoreMemory(sb1 + CHART_OFF, 1)[0].toInt()
+        val moves = c.readCoreMemory(sb1 + MOVES_OFF, 1)[0].toInt()
         val randomChart = random and 0x40 != 0
         val id = c.readCoreMemory(sb2 + TRAINER_ID_OFF, 4)
         return Settings(
             modernTypes = types and 0x20 != 0,
             fairyTypes = types and 0x40 != 0,
             modernChart = chart and 0x10 != 0,
+            modernMoves = moves and 0x02 != 0,
             randomTypes = random and 0x20 != 0,
             randomChart = randomChart,
             chaos = random and 0x01 != 0,

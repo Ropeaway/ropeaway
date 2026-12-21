@@ -4733,6 +4733,7 @@ val NATIVE_MERCURY_DE_B28 = NATIVE_FIRERED_REV0.copy(
 // a new game played headless (`modern_emerald` fixtures' README).
 val NATIVE_MODERN_EMERALD = NativeConfig(
     guideTables = GUIDE_TABLES_MODERN_EMERALD,
+    pokedex = POKEDEX_MODERN_EMERALD,
     itemDescs = vanillaItems(0x088A89A4L),
     playerParty = 0x0201D9CCL,
     playerPartyCount = 0x0201D9C9L,

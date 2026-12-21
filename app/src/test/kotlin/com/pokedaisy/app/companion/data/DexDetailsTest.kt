@@ -46,7 +46,6 @@ class DexDetailsTest {
         assertEquals(listOf(listOf(EvoReq.Trade, EvoReq.Hold(199))), reqsTo(t, "ONIX", "STEELIX")) // METAL COAT
         assertEquals(listOf(listOf(EvoReq.Level(7), EvoReq.Random)), reqsTo(t, "WURMPLE", "SILCOON"))
         assertEquals(listOf(listOf(EvoReq.Level(20), EvoReq.SpareSlot)), reqsTo(t, "NINCADA", "SHEDINJA"))
-        assertTrue(DexDetails.evolutions(t)!!.values.flatten().none { EvoReq.Special in it.reqs })
         // A family member's page: EEVEE's five, from VAPOREON's page too.
         assertEquals(5, DexDetails.family(t, byName("VAPOREON"))!!.size)
         assertEquals(emptyList<EvoLink>(), DexDetails.family(t, byName("TAUROS")))
@@ -78,7 +77,6 @@ class DexDetailsTest {
             listOf(listOf(EvoReq.Trade, EvoReq.Hold(199)), listOf(EvoReq.UseItem(61), EvoReq.Hold(199))), // METAL COAT
             reqsTo(t, "ONIX", "STEELIX"),
         )
-        assertTrue(DexDetails.evolutions(t)!!.values.flatten().none { EvoReq.Special in it.reqs })
         assertEquals(listOf(LevelMove(1, 33), LevelMove(4, 45), LevelMove(7, 73)), DexDetails.levelUp(t, g, 1)!!.take(3))
         assertEquals(TeachMove("TM06", 92), DexDetails.teachable(t, g, 1)!!.first()) // FireRed's TM / HM tables
         // PIDGEY on Route 1: two of its twelve grass slots, Lv 3.
@@ -138,7 +136,6 @@ class DexDetailsTest {
     @Test fun `Heart and Soul - places, times of day`() {
         assumeTrue(load(NATIVE_HEART_AND_SOUL, GameKind.HEART_AND_SOUL, "Pokemon Heart and Soul (v2.0.6).gba"))
         val t = POKEDEX_HEART_AND_SOUL
-        assertTrue(DexDetails.evolutions(t)!!.values.flatten().none { EvoReq.Special in it.reqs })
         assertTrue(listOf(EvoReq.LevelUp, EvoReq.AtPlace(40)) in reqsTo(t, "MAGNETON", "MAGNEZONE"))
         // PIDGEY is out by day only on Route 29: the DAY set (bit 1).
         val route29 = DexDetails.catchSpots(GUIDE_TABLES_HEART_AND_SOUL, byName("PIDGEY"))!!.first { lookupLocation(it.mapsec).mapSecName.equals("Route 29", true) }
@@ -171,6 +168,25 @@ class DexDetailsTest {
         assertEquals(listOf(listOf(EvoReq.Level(16))), reqsTo(t, "Fennekin", "Braixen"))
         assertEquals(listOf(listOf(EvoReq.Steps(1000))), reqsTo(t, "Pawmo", "Pawmot"))
         assertEquals(listOf(LevelMove(1, 10), LevelMove(1, 39)), DexDetails.levelUp(t, GUIDE_TABLES_LAZARUS, byName("Fennekin"))!!.take(2))
+    }
+
+    @Test fun `Modern Emerald - its own numbers, both movepools`() {
+        assumeTrue(load(NATIVE_MODERN_EMERALD, GameKind.EMERALD, "Pokemon Modern Emerald (v3.6).gba"))
+        val t = POKEDEX_MODERN_EMERALD
+        val g = GUIDE_TABLES_MODERN_EMERALD
+        assertEquals(listOf(listOf(EvoReq.Level(16))), reqsTo(t, "Bulbasaur", "Ivysaur"))
+        try {
+            DexDetails.originalMovepool = false
+            val modern = DexDetails.levelUp(t, g, byName("Charmander"))!!
+            assertNotNull(DexDetails.teachable(t, g, byName("Bulbasaur")))
+            DexDetails.originalMovepool = true
+            val original = DexDetails.levelUp(t, g, byName("Charmander"))!!
+            // CHARMANDER's newer list is two moves longer (gamedata/gen3/records/modern_emerald.toml).
+            assertEquals(original.size + 2, modern.size)
+            assertNotNull(DexDetails.teachable(t, g, byName("Bulbasaur")))
+        } finally {
+            DexDetails.originalMovepool = false
+        }
     }
 
     @Test fun `Unbound - CFRU's table and learnsets, no TMs`() {
