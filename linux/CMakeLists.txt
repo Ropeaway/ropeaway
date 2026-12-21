@@ -408,6 +408,11 @@ if(BUILD_TESTING)
   if(NOT CMAKE_CROSSCOMPILING AND NOT WIN32)
     add_test(NAME portmaster-launcher COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_portmaster.py $<TARGET_FILE:pokedaisy-linux>)
   endif()
+  # SHINY ODDS in the 3DS games: the roll count's load found and set (n3ds/n3ds_shiny.h, no Azahar needed).
+  add_executable(linux-n3ds-shiny-test n3ds/test_shiny.cpp)
+  set_target_properties(linux-n3ds-shiny-test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+  target_compile_options(linux-n3ds-shiny-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
+  add_test(NAME n3ds-shiny COMMAND linux-n3ds-shiny-test)
   # The companion runs in Ruby 1.8 players too: no newer syntax (test_companion_ruby18.py).
   add_test(NAME companion-ruby18 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_ruby18.py)
   find_program(PD_RUBY ruby)

@@ -45,6 +45,7 @@ extern "C" {
 #include "../autosave_card.h"
 #include "../game_name.h"
 #include "../quick_menu.h"
+#include "n3ds_shiny.h"
 #include "../ra.h"
 }
 #include <sys/stat.h>
@@ -71,6 +72,7 @@ int pd_n3ds_wing_room = DS_WING_ROOM_AUTO;  // WING ROOM (the host's SCREEN sett
 int pd_n3ds_ff_speed = 300;
 bool pd_n3ds_autosave = true;  // AUTOSAVE (the host's GAMEPLAY setting)
 int pd_n3ds_resume = 1;        // RESUME GAMES (the host's APP setting): 0 OFF, 1 ASK, 2 INSTANT
+int pd_n3ds_shiny_odds = 0;    // SHINY ODDS (the host's GAMEPLAY setting): 1 in this many, 0 the game's own
 int pd_n3ds_shader = 0, pd_n3ds_colors = 0;
 char pd_n3ds_preset[200] = "";
 // PLAYER: NATIVE 3DS inside the window (main.c's native3ds_play): with a bridge set, the game runs on Zakuro's
@@ -713,6 +715,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   auto setSpeed = [&]() { core->setSpeed(native && headless ? 0 : fastForward ? pd_n3ds_ff_speed : 100); };
   if (native) setSpeed();
   int frame = 0;
+  long shinyAt = -2;  // SHINY ODDS: the count load's address, -2 not looked for yet, -1 none
+  uint8_t shinyShipped[4] = {};
   n3ds::Placement lastPlace{};
   int wingReadAt = -1;  // the frame the wings' party was last read
   int outW = 0, outH = 0;
@@ -1075,6 +1079,38 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           showToast(stateWant == 1 ? (ok ? "STATE SAVED" : "COULDN'T SAVE THE STATE")
                                    : (ok ? "STATE LOADED" : why == "no state yet" ? "NO STATE YET" : "COULDN'T LOAD THE STATE"));
         stateWant = 0;
+      }
+    }
+
+    // SHINY ODDS (n3ds_shiny.h): the personality loop's count load, looked for once the game's code is up (two
+    // seconds in), then set once a second to what the pick wants (a state loaded brings the game's own back).
+    if (frame >= 120 && frame % 60 == 0 && shinyAt != -1) {
+      if (shinyAt == -2) {
+        shinyAt = -1;
+        constexpr uint32_t CHUNK = 0x10000, MOST = 0x2000000, OVERLAP = sizeof n3ds::shiny::LOOP + 4;
+        std::vector<uint8_t> buf(CHUNK + OVERLAP);
+        for (uint32_t at = 0; at < MOST && shinyAt == -1; at += CHUNK) {
+          const uint32_t n = at + CHUNK + OVERLAP <= MOST ? CHUNK + OVERLAP : CHUNK;
+          if (!core->read(n3ds::shiny::CODE_BASE + at, buf.data(), n)) break;
+          const long i = n3ds::shiny::find_load(buf.data(), n);
+          if (i >= 0) shinyAt = long(n3ds::shiny::CODE_BASE + at) + i;
+        }
+        if (shinyAt >= 0 && core->read(uint32_t(shinyAt), shinyShipped, 4) && n3ds::shiny::fixed_rolls(shinyShipped) != -2)
+          std::fprintf(stderr, "[n3ds] shiny odds: the roll count at 0x%08lx (%d as shipped)\n", shinyAt,
+                       n3ds::shiny::fixed_rolls(shinyShipped));
+        else {
+          shinyAt = -1;
+          std::fprintf(stderr, "[n3ds] shiny odds: no roll count found, the game's own odds stay\n");
+        }
+      }
+      uint8_t want[4], now[4];
+      if (shinyAt >= 0) {
+        n3ds::shiny::wanted(shinyShipped, n3ds::shiny::rolls_for(pd_n3ds_shiny_odds), want);
+        if (core->read(uint32_t(shinyAt), now, 4) && std::memcmp(now, want, 4) &&
+            n3ds::shiny::fixed_rolls(now) != -2 && core->patchCode(uint32_t(shinyAt), want, 4))
+          std::fprintf(stderr, "[n3ds] shiny odds: %s\n", n3ds::shiny::fixed_rolls(want) == n3ds::shiny::fixed_rolls(shinyShipped)
+                                                                ? "the game's own count again"
+                                                                : ("1 in " + std::to_string(pd_n3ds_shiny_odds)).c_str());
       }
     }
 

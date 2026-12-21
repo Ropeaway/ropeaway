@@ -56,6 +56,9 @@ class Core {
   // The game's memory, as the game sees it; false for an address it hasn't mapped.
   virtual bool read(uint32_t addr, void* out, uint32_t size) = 0;
   virtual bool write(uint32_t addr, const void* data, uint32_t size) = 0;
+  // A change to the game's own code (SHINY ODDS, n3ds_shiny.h): written, and what the CPU kept of it dropped so the
+  // next run takes it. False where the game's code isn't ARM in that memory (NATIVE 3DS).
+  virtual bool patchCode(uint32_t, const void*, uint32_t) { return false; }
   virtual uint64_t titleId() const = 0;
   virtual uint64_t frames() const = 0;
   // The game's frames a second (Azahar's measure).

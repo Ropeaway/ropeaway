@@ -1558,6 +1558,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **SHINY ODDS in PC fan games**: the Windows game menu and the Android player's menu get `SHINY ODDS` (the same
   choices). The companion script makes a new wild Pokemon shiny through the game's own hook for it (Essentials v15 to
   v21, Reborn style games), keeping everything else the game rolled; no game file is changed.
+- **SHINY ODDS in 3DS games on the desktop**: X / Y, Omega Ruby / Alpha Sapphire, Sun / Moon, Ultra Sun / Ultra Moon
+  and their hacks follow `SHINY ODDS` on Azahar. The count of shiny rolls a new Pokemon gets is set in the running
+  code (found by pk3DS's pattern), so only Pokemon made from then on change; the game's files never do.
 - **INSTANT TEXT and REUSABLE TMS on the desktop**: the two `GAMEPLAY` settings from the Android app, found in the
   ROM's own code the same way, so they fit the same GBA games and show `N/A` elsewhere.
 - **DS double battles on the desktop**: Black, White, Black 2 and White 2 show the BATTLE tab in a double battle too,

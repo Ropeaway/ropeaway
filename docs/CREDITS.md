@@ -229,7 +229,9 @@ and the download carries the license texts in its `licenses` folder.
   map of the 3DS games' saves (the block table, where the bag, money, party, PC and battle teams sit, the pockets' sizes
   and Sun's packed bag slots) the 3DS save editor follows (`linux/n3ds/save_edit_3ds.cpp`), checked on players' own
   saves; and for its MemeCrypto, which the Sun / Moon signature (`linux/n3ds/memecrypto.cpp`) is rewritten from, with
-  the save key PKHeX publishes. Credit to pk3DS (Kaphotics, GPLv3) for which text file holds the abilities' names.
+  the save key PKHeX publishes. Credit to pk3DS (Kaphotics, GPLv3) for which text file holds the abilities' names, and
+  for its shiny rate editor's byte pattern for the 3DS games' personality loop and its count load, which SHINY ODDS
+  looks for in the running game and sets (`linux/n3ds/n3ds_shiny.h`).
 - **Credit to other emulators for their save formats**: IMPORT SAVES reads RetroArch's RZIP saves (GPLv3, format only), NO$GBA's
   backup header, the Action Replay `.duc` header and DeSmuME's save footer (GPLv2, format only) by their published
   layouts; no code is taken from them.
