@@ -1392,6 +1392,13 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getInt("dark_mode", 0)
         set(v) = p.edit().putInt("dark_mode", v).apply()
 
+    /** SETTINGS > FONT TYPE: CLEAN (true) puts the companion's words in an easier to read font
+     * ([com.pokedaisy.app.companion.ui.theme.CompanionFont]); PIXEL (false) keeps the pixel letters. The desktop's
+     * settings.ini font=*clean is the same. */
+    var companionFontClean: Boolean
+        get() = p.getBoolean("companion_font_clean", false)
+        set(v) = p.edit().putBoolean("companion_font_clean", v).apply()
+
     /** SETTINGS > MENU SCALE: the home screen, menus and settings in the app's look, in percent (90 to 150 by tens,
      * 100 the usual; RopeScale). The desktop's settings.ini menuscale= is the same. */
     var menuScale: Int

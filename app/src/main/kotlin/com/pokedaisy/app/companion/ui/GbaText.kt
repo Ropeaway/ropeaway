@@ -105,6 +105,9 @@ fun rememberGbaTextMetrics(textScale: Float = 1.25f, wholePixels: Boolean = true
     // except where a layout is sized to the line ([gameScaled] false: the tab chips, battle INFO).
     val gameScale = if (gameScaled) com.pokedaisy.app.companion.ui.theme.LocalGameTextScale.current else 1f
     val step = LocalTextStep.current
+    // FONT TYPE's CLEAN: a smooth font, sized exactly.
+    @Suppress("NAME_SHADOWING")
+    val wholePixels = wholePixels && !com.pokedaisy.app.companion.ui.theme.LocalCleanText.current
     return remember(density, textScale, wholePixels, gameScale, step) {
         with(density) {
             val k = (20.dp.toPx() / 16f).roundToInt().coerceAtLeast(2)

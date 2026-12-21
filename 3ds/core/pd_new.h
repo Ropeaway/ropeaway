@@ -95,6 +95,7 @@ enum pd_new_feature {
     PD_NEW_SHELF_LOOK,  // SETTINGS > SCREEN > SHELF LOOK: HOME's shelves as cartridges on a shelf (linux/home_screen.h)
     PD_NEW_BY_CONSOLE,  // SETTINGS > BY CONSOLE: a page per console (layout, DS and 3DS RESOLUTION) (linux/main.c)
     PD_NEW_SIDE_MENU,   // a GBA game's SETTINGS > MENU ON THE SIDE: zoomed out, its START menu at the edge (pk_wide.c)
+    PD_NEW_CLEAN_FONT,  // MY LOOK > FONT TYPE's CLEAN: the program's own easier to read letters (linux/my_fonts.h)
     PD_NEW_COUNT
 };
 

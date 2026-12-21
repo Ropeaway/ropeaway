@@ -204,6 +204,10 @@ The game's own art stays as it is: party slots, the map, the trainer card and ba
 
 `MENU SCALE` makes the home screen, the menus and Settings bigger or smaller, from `90%` to `150%`. `100%` is the usual size, and on a phone that is already a little larger than it used to be. The change shows at once. When a big scale leaves too little room, the game's card stacks its cover over its name and its buttons in two rows, so nothing is cut off. The Windows and Linux program has the same setting, under `SCREEN` > `DISPLAY OPTIONS`.
 
+## Font type
+
+`FONT TYPE` sets the letters the companion uses. `PIXEL` is the usual pixel font. `CLEAN` is a smooth font made to be easy to read: pick it if the summary, the moves or the type chips are hard to make out. It covers the companion and a Pokémon's summary opened over the game, and the change shows at once. On Windows and Linux the same choice is `CLEAN` under `MY LOOK` > `FONT TYPE`.
+
 ## Shelf look
 
 `SHELF LOOK` picks how Home's shelves show your games. `COVERS` (the default) shows each game's box art. `CARTRIDGES` stands each game on a wooden plank as its console's cartridge, with its box art as the label: a tall cart for Game Boy games, a wide one for Game Boy Advance games, a small card for DS and 3DS games and a disc for PC fan games. `Grid` and `List` stay as they are. The Windows and Linux program has the same setting, under `SCREEN`.

@@ -2,6 +2,7 @@
 #include "my_fonts.h"
 
 #include "pocket_os.h"
+#include "clean_font.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -437,6 +438,9 @@ int my_fonts_load(const char *root) {
 int my_fonts_count(void) { return store.count; }
 const struct my_font *my_fonts_at(int i) { return i >= 0 && i < store.count ? &store.fonts[i] : NULL; }
 const struct my_font *my_fonts_find(const char *file) {
+  static const struct my_font clean = {MY_FONT_CLEAN, "CLEAN"};
+  if (file && !strcmp(file, MY_FONT_CLEAN))
+    return &clean;
   for (int i = 0; file && i < store.count; i++)
     if (!strcmp(store.fonts[i].file, file))
       return &store.fonts[i];
@@ -561,6 +565,12 @@ bool my_fonts_remove(const char *root, const char *file) {
 bool my_fonts_wear(const char *root, const char *file) {
   if (!file)
     file = "";
+  if (!strcmp(file, MY_FONT_CLEAN)) {
+    if (!my_fonts_wear_bytes("clean", CLEAN_FONT_TTF, sizeof CLEAN_FONT_TTF))
+      return false;
+    snprintf(store.worn, sizeof store.worn, "%s", file);
+    return true;
+  }
   if (!strcmp(store.worn, file) && !*store.builtin && (!*file || store.glyphs))
     return true;
   pd_font_app(NULL, 0);

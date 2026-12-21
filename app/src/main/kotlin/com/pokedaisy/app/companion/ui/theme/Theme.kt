@@ -305,6 +305,28 @@ fun pixelFontFamily(): FontFamily {
 val LocalGameFont = androidx.compose.runtime.staticCompositionLocalOf<FontFamily?> { null }
 
 /**
+ * SETTINGS > FONT TYPE: CLEAN puts the companion's words in Atkinson Hyperlegible (the manual reader's font,
+ * [com.pokedaisy.app.readingFontFamily]) instead of the pixel letters, over a game's own font too; PIXEL keeps them.
+ * The desktop's MY LOOK > FONT TYPE > CLEAN. Set at app start and by the settings row.
+ */
+object CompanionFont {
+    var clean by androidx.compose.runtime.mutableStateOf(false)
+
+    /** CLEAN's letters at this share of the pixel font's size, unrounded ([LocalCleanText]): Atkinson's letters are
+     * wider for their height than Pixel Operator's, so a little smaller keeps each line in the room it had. */
+    const val CLEAN_SCALE = 0.72f
+}
+
+/** True under FONT TYPE's CLEAN: rememberGbaTextMetrics sizes text exactly, not in whole font pixels (no pixels to keep
+ * crisp in a smooth font). */
+val LocalCleanText = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** CLEAN's font family while FONT TYPE is CLEAN, else null (the pixel letters, or the game's own). */
+@Composable
+fun cleanCompanionFont(): FontFamily? =
+    if (CompanionFont.clean) com.pokedaisy.app.readingFontFamily(LocalContext.current) else null
+
+/**
  * How much larger than Pixel Operator text [LocalGameFont] is set, so its letters come out
  * as tall: Gen 1's capitals are 7 pixels to Pixel Operator's 9 (rememberGbaTextMetrics still
  * rounds to whole screen pixels per font pixel). 1 with no game font.
