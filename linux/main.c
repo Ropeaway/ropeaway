@@ -64,6 +64,8 @@
 #include "../3ds/host/pd_items.h"
 #include "ff_music.h"
 #include "shiny_odds.h"
+#include "shiny_gb.h"
+#include "../app/src/main/cpp/pk_gb_field.h"
 #include "fly.h"
 #include "flash.h"
 #include "gb_field.h"
@@ -649,6 +651,20 @@ static void companion_click(void) {
   if (n && SDL_GetQueuedAudioSize(audio) < 32768)
     SDL_QueueAudio(audio, buf, (Uint32)n * 4);
 }
+/* SHINY ODDS in Gold, Silver and Crystal (shiny_gb.h): retail, every language, on its own base data table. */
+static bool shiny_gb_rd(void *ctx, uint32_t a, uint8_t *out, size_t n);
+static bool shiny_gb_wr(void *ctx, uint32_t a, const uint8_t *in, size_t n) { return pk_gb_write(ctx, a, in, (int)n); }
+static bool shiny_gb_fits(const struct pd_game *g, const uint8_t *rom, size_t len, struct shiny_gb_target *t) {
+  static const struct pd_gb_config *const RETAIL[] = {&pd_gb_crystal, &pd_gb_crystal_de, &pd_gb_crystal_fr,
+                                                      &pd_gb_crystal_it, &pd_gb_crystal_es, &pd_gb_gold,
+                                                      &pd_gb_gold_de, &pd_gb_gold_fr, &pd_gb_gold_it, &pd_gb_gold_es};
+  const struct pd_gb_config *gb = g->cfg ? g->cfg->gb : NULL;
+  bool retail = false;
+  for (size_t i = 0; gb && i < sizeof RETAIL / sizeof *RETAIL; i++)
+    retail |= gb == RETAIL[i];
+  const struct pd_gb_dex *d = retail ? pd_gb2_dex(g) : NULL;
+  return d && d->baseDataSize == 32 && shiny_gb_target_make(rom, len, d->baseData, gb->battleMode, gb->enemyMon, t);
+}
 /* SKIP ANIMATIONS' one byte into the game's RAM (battle_scene.h). */
 static bool write_memory8(void *ctx, uint32_t a, uint8_t v) {
   struct mCore *c = ctx;
@@ -680,6 +696,7 @@ static bool read_memory(void *ctx, uint32_t a, void *out, size_t n) {
     p[i] = c->busRead8(c, a + (uint32_t)i);
   return true;
 }
+static bool shiny_gb_rd(void *ctx, uint32_t a, uint8_t *out, size_t n) { return read_memory(ctx, a, out, n); }
 static int keyboard(SDL_Keycode k) {
   switch (k) {
   case SDLK_z:
@@ -10266,7 +10283,15 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   bool shinyOk = c->platform(c) == mPLATFORM_GBA && shiny_target_for(&game, &shinyTarget);
   if (shinyOk)
     shiny_roller_init(&shinyRoller, &shinyTarget, (uint64_t)SDL_GetPerformanceCounter() ^ (uint64_t)time(NULL) << 32);
-  host.hasShinyOdds = c->platform(c) == mPLATFORM_GBA;
+  // Gold, Silver and Crystal: their foe's DVs (shiny_gb.h).
+  static struct shiny_gb_target shinyGbTarget;
+  static struct shiny_gb_roller shinyGbRoller;
+  bool shinyGb = c->platform(c) == mPLATFORM_GB && shiny_gb_fits(&game, romdata, (size_t)len, &shinyGbTarget);
+  if (shinyGb)
+    shiny_gb_roller_init(&shinyGbRoller, &shinyGbTarget, (uint64_t)SDL_GetPerformanceCounter() ^ (uint64_t)time(NULL) << 32);
+  shinyOk |= shinyGb;
+  host.hasShinyOdds = c->platform(c) == mPLATFORM_GBA || (c->platform(c) == mPLATFORM_GB && game.cfg && game.cfg->gb &&
+                                                          game.cfg->gb->gen == 2);
   host.shinyOddsFits = shinyOk;
   // DAY AND NIGHT: any GBA game but those with a day and night of their own (DayNight.OWN_DAY_NIGHT).
   host.hasDayNight = c->platform(c) == mPLATFORM_GBA;
@@ -11922,7 +11947,10 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
           c->setKeys(c, (quickOpen || hudFocus || recapState == 2 || autosaveAsk || repelAsk.asking) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
         if (c->platform(c) == mPLATFORM_GBA)
           pk_rest_note(c);
-        if (shinyOk && settings.shinyOdds > 0 && shiny_tick(&shinyRoller, SHINY_ODDS[settings.shinyOdds], c))
+        if (shinyGb && settings.shinyOdds > 0 &&
+            shiny_gb_tick(&shinyGbRoller, SHINY_ODDS[settings.shinyOdds], shiny_gb_rd, shiny_gb_wr, c))
+          fprintf(stderr, "shiny odds: foe made shiny (1 in %d)\n", SHINY_ODDS[settings.shinyOdds]);
+        else if (shinyOk && !shinyGb && settings.shinyOdds > 0 && shiny_tick(&shinyRoller, SHINY_ODDS[settings.shinyOdds], c))
           fprintf(stderr, "shiny odds: foe made shiny (1 in %d)\n", SHINY_ODDS[settings.shinyOdds]);
         if (fieldKnown)
           fieldFlags = pk_field_state(c, settings.runIndoors, wildSwitch && settings.wildOff ? 0 : 100);

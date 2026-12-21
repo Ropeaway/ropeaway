@@ -190,6 +190,16 @@ class EmulatorEngine(
     /** SPEED OPTIONS > SLOW SPEED: SLOWMO HOLD's, SLOW TOGGLE's and the QUICK MENU's SLOW pace (0.75, 0.5 or 0.25). */
     @Volatile var slowSpeed = 0.5f
 
+    /** SHINY ODDS in Gold, Silver and Crystal ([com.pokedaisy.app.companion.data.Gen2ShinyOdds]); null = not one of them. */
+    @Volatile private var gen2ShinyRoller: com.pokedaisy.app.companion.data.Gen2ShinyOdds.Roller? = null
+    @Volatile private var gen2ShinyTarget: com.pokedaisy.app.companion.data.Gen2ShinyOdds.Target? = null
+
+    fun setGen2ShinyTarget(target: com.pokedaisy.app.companion.data.Gen2ShinyOdds.Target?) {
+        if (target === gen2ShinyTarget) return
+        gen2ShinyTarget = target
+        gen2ShinyRoller = target?.let { com.pokedaisy.app.companion.data.Gen2ShinyOdds.Roller(it) }
+    }
+
     fun setShinyTarget(target: com.pokedaisy.app.companion.data.ShinyOdds.Target?) {
         if (target == shinyTarget) return
         shinyTarget = target
@@ -1518,6 +1528,13 @@ class EmulatorEngine(
                     runCatching {
                         val n = r.tick(shinyOdds, InProcessReader::readCoreMemory, MgbaCore::pkWriteBytes)
                         if (n > 0) Log.i("pokedaisy", "shiny odds: foe made shiny (1 in $shinyOdds)")
+                    }.onFailure { Log.w("pokedaisy", "shiny odds failed", it) }
+                }
+                // SHINY ODDS in Gold, Silver and Crystal: the foe's DVs, between LoadEnemyMon and the battle's shiny check.
+                if (!gba && shinyOdds < com.pokedaisy.app.companion.data.ShinyOdds.NORMAL) gen2ShinyRoller?.let { r ->
+                    runCatching {
+                        if (r.tick(shinyOdds, InProcessReader::readCoreMemory, MgbaCore::pkWriteBytes) > 0)
+                            Log.i("pokedaisy", "shiny odds: foe made shiny (1 in $shinyOdds)")
                     }.onFailure { Log.w("pokedaisy", "shiny odds failed", it) }
                 }
                 // WILD PIN: out on the frame its wild battle starts (the foe is made by then); a trainer's battle keeps it.

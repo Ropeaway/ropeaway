@@ -994,6 +994,16 @@ class TelemetrySampler {
             ?.let { ShinyOdds.targetFor(it, fireRedFamily = fireRedEngine, plaintext = romSha1 in ShinyOdds.PLAINTEXT_SHA1S,
                 national = romSha1 in ShinyOdds.NATIONAL_SHA1S) }
 
+    /** SHINY ODDS in retail Gold, Silver and Crystal ([Gen2ShinyOdds]): their foe and base data, or null. */
+    val knownGen2ShinyTarget: Gen2ShinyOdds.Target?
+        get() {
+            val cfg = gen2Cfg
+            val rom = Gen1Dex.rom
+            gen2ShinyFor?.let { (c, r, t) -> if (c === cfg && r === rom) return t }
+            return Gen2ShinyOdds.targetFor(cfg, rom).also { gen2ShinyFor = Triple(cfg, rom, it) }
+        }
+    private var gen2ShinyFor: Triple<Gen2Config?, ByteArray?, Gen2ShinyOdds.Target?>? = null
+
     /** SKIP ANIMATIONS' SaveBlock2 ([BattleScene]): retail Ruby, Sapphire, FireRed, LeafGreen and Emerald only (a hack
      * may have moved the options), as the desktop's battle_scene_fits; null for every other game. */
     val knownBattleScene: BattleScene.Target?

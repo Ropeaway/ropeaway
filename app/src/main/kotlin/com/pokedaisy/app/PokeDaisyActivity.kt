@@ -168,6 +168,8 @@ class PokeDaisyActivity : Activity() {
     /** SHINY ODDS: the detected game's foe party and player ID ([com.pokedaisy.app.companion.data.ShinyOdds]), null = a
      * game it doesn't know (the row shows N/A). Set once the game is detected. */
     @Volatile private var shinyTarget: com.pokedaisy.app.companion.data.ShinyOdds.Target? = null
+    /** SHINY ODDS in retail Gold, Silver and Crystal ([com.pokedaisy.app.companion.data.Gen2ShinyOdds]), or null. */
+    @Volatile private var gen2ShinyTarget: com.pokedaisy.app.companion.data.Gen2ShinyOdds.Target? = null
     /** SKIP ANIMATIONS: where the game keeps its BATTLE SCENE option (a retail Gen 3 cart), or null (the row says N/A). */
     @Volatile private var battleScene: com.pokedaisy.app.companion.data.BattleScene.Target? = null
     /** RUMBLE's buzzes, once each: a battle's start and its first shiny foe. */
@@ -231,7 +233,7 @@ class PokeDaisyActivity : Activity() {
 
     /** RetroAchievements pause while SHINY ODDS is raised on a game it works in ("catch a shiny" sets). */
     private fun syncShinyAchievements() {
-        val raised = shinyTarget != null && shinyOddsPref() < com.pokedaisy.app.companion.data.ShinyOdds.NORMAL
+        val raised = (shinyTarget != null || gen2ShinyTarget != null) && shinyOddsPref() < com.pokedaisy.app.companion.data.ShinyOdds.NORMAL
         runCatching { com.pokedaisy.app.achievements.RetroAchievements.setShinyOddsActive(raised) }
     }
 
@@ -2356,7 +2358,7 @@ class PokeDaisyActivity : Activity() {
             syncShinyAchievements()
         }
         override val shinyOddsChoices get() = com.pokedaisy.app.companion.data.ShinyOdds.choices(BuildConfig.DEBUG)
-        override val shinyOddsSupported get() = shinyTarget != null
+        override val shinyOddsSupported get() = shinyTarget != null || gen2ShinyTarget != null
         override val playerLookSupported get() = lookRunner.supported.value
         override val playerLooks get() = lookRunner.offered.value.map { it.name } + lookRunner.offeredMons.value.map { "MON:$it" }
         override val playerLook get() = lookRunner.picked.value?.name ?: lookRunner.pickedMon.value?.let { "MON:$it" }
@@ -3274,6 +3276,8 @@ class PokeDaisyActivity : Activity() {
         if (::engine.isInitialized) engine.setInstantText(null, false)
         shinyTarget = null
         if (::engine.isInitialized) engine.setShinyTarget(null)
+        gen2ShinyTarget = null
+        if (::engine.isInitialized) engine.setGen2ShinyTarget(null)
         battleScene = null
         if (::engine.isInitialized) engine.battleScene = null
         rumbleWatch.reset()
@@ -3489,6 +3493,13 @@ class PokeDaisyActivity : Activity() {
                     if (t != shinyTarget) {
                         shinyTarget = t
                         engine.setShinyTarget(t)
+                        syncShinyAchievements()
+                    }
+                }
+                if (snap.connected) telemetry.knownGen2ShinyTarget().let { t ->
+                    if (t !== gen2ShinyTarget) {
+                        gen2ShinyTarget = t
+                        engine.setGen2ShinyTarget(t)
                         syncShinyAchievements()
                     }
                 }
@@ -3722,6 +3733,7 @@ class PokeDaisyActivity : Activity() {
         e.setReusableTms(tmSites, p.reusableTms)
         e.setInstantText(textPatch, p.instantText)
         e.setShinyTarget(shinyTarget)
+        e.setGen2ShinyTarget(gen2ShinyTarget)
         e.shinyOdds = shinyOddsPref()
         e.battleScene = battleScene
         e.skipBattleAnims = p.skipBattleAnims

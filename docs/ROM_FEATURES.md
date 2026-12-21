@@ -13,16 +13,16 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Yellow Legacy (GB) | 1.0.10 | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | n/a | — | — |
 | Red / Blue (GB) | USA/Europe | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | n/a | — | — |
 | PureRed / PureBlue (GB) | 2.7.6 | n/a | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | n/a | — | — |
-| Gold / Silver (GBC) | USA/Europe | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | — | — | — |
-| Gold / Silver (GBC) | DE (Goldene Edition, Silberne Edition) | n/a | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | — | n/a | — | — | — |
-| Crystal (GBC) | USA, USA/Europe rev 1, AU | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | — | — | — |
-| Crystal (GBC) | DE (Kristall) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | — | — | — |
+| Gold / Silver (GBC) | USA/Europe | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | ✅ ¹⁹ | — | — |
+| Gold / Silver (GBC) | DE (Goldene Edition, Silberne Edition) | n/a | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | — | n/a | ✅ ¹⁹ | — | — |
+| Crystal (GBC) | USA, USA/Europe rev 1, AU | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | ✅ ¹⁹ | — | — |
+| Crystal (GBC) | DE (Kristall) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | ✅ ¹⁹ | — | — |
 | Red / Blue (GB) | DE / FR / IT / ES ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Red / Yellow Gen II Graphics (GB) | Red 2.0, Yellow 1.1 ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Brown (GB) | 6.1.2, 6.0.1 ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Green, translated (GB) | LandaR 1.0 ³⁸ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Gold / Silver (GBC) | FR / IT / ES ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Crystal (GBC) | FR / IT / ES ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Gold / Silver (GBC) | FR / IT / ES ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | ✅ ¹⁹ | — | — |
+| Crystal (GBC) | FR / IT / ES ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | ✅ ¹⁹ | — | — |
 | Crystal Legacy (GBC) | 1.3.1 | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | — | — | — |
 | Crystal Clear (GBC) | 2.5.11, 2.6.0 (4 builds) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | — | n/a | — | — | — |
 | Prism (GBC) | 0.95 build 254 | n/a | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | ✅ ¹⁶ | n/a | — | — | — |
@@ -360,6 +360,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     retail check (`NativeConfig.shinyBelow`) gives the battle's SHINY marks and shiny icons on PARTY, the summary, the HUD
     and battle: the shared-palette icon recoloured through the species' normal / shiny battle palettes
     (`shinyIconPalette`; gMonShinyPaletteTable 0xDC0 past gMonPaletteTable, every entry's tag checked).
+    Gold, Silver and Crystal (every language): their foe's DVs instead (`Gen2ShinyOdds.kt`, `linux/shiny_gb.c`), in the
+    frames between LoadEnemyMon and the battle's shiny check, the Attack DV kept to its gender, stats worked out again;
+    not the roaming beasts, a forced-shiny battle or UNOWN. The base data each reads is checked in the ROM first.
 20. SHINY ODDS on Orange Islands: the build with a save on this machine (8bac897d...) only; the other one isn't checked.
 21. Wishes of Tomorrow (pokeemerald-expansion 1.15.3, `NATIVE_WISHES`), checked headless on its new-game save: the five
     controller handlers read live (the target screen's in a double battle), RIGHT / DOWN walked the action cursor 0 -> 1
