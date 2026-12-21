@@ -1516,6 +1516,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   game's text box and letters, from your own copy of it (the game you start, or one in the game list), written into
   the running ROM in memory (`linux/text_look.c`, the app's `TextLook.kt`; `DATA/rom-art/look/text/`). Each game keeps
   its own pick (`rom-art/look/picks.txt`). The row shows once the other game's look is kept.
+- **PLAYER LOOK on the desktop**: `MAKEOVER` gets the app's `PLAYER LOOK` and `RIVAL LOOK` in FireRed, LeafGreen,
+  Emerald, Ruby and Sapphire: play as another game's hero, its sprites, trainer pictures and map head taken from your
+  own copy of that game (the game you start, or one in the game list) and written into the running ROM in memory
+  (`linux/player_look.c`, the app's `PlayerLook.kt`; `DATA/rom-art/look/<hero>/`). A tap on the row picks the next
+  hero; `RIVAL LOOK` (on) dresses Emerald's and Ruby / Sapphire's rival as the same game's other hero. Each game keeps
+  its own pick. The app's Pokémon picks aren't on the desktop yet.
 - **FOLLOWER on the desktop**: `MAKEOVER` gets the app's `FOLLOWER` and `IF NO SPRITE`: your first Pokémon walks
   behind you on the map in a GBA game EXPAND knows, drawn over the game (`pk_wide.c`'s follower, shared with the app).
   Its sprites are kept from your own copy of a hack with following Pokémon (Heart and Soul, R.O.W.E., Recharged

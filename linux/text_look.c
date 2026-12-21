@@ -150,14 +150,7 @@ void text_art_free(struct text_art *art) {
 
 /* --- the writes ------------------------------------------------------------------------------------------------ */
 
-struct writes {
-  struct {
-    uint32_t at, size;
-    uint8_t *data;
-  } * w;
-  int n, cap;
-};
-static void add(struct writes *ws, uint32_t at, const uint8_t *data, uint32_t size) {
+void look_writes_add(struct look_writes *ws, uint32_t at, const uint8_t *data, uint32_t size) {
   if (ws->n == ws->cap) {
     int cap = ws->cap ? ws->cap * 2 : 16;
     void *p = realloc(ws->w, sizeof *ws->w * (size_t)cap);
@@ -175,7 +168,7 @@ static void add(struct writes *ws, uint32_t at, const uint8_t *data, uint32_t si
   ws->w[ws->n].data = copy;
   ws->n++;
 }
-static void writes_free(struct writes *ws) {
+void look_writes_free(struct look_writes *ws) {
   for (int i = 0; i < ws->n; i++)
     free(ws->w[i].data);
   free(ws->w);
@@ -188,7 +181,7 @@ static int cmp_span(const void *a, const void *b) {
 }
 
 /* Writes merged into blocks that don't overlap (a later write wins), each with the CRC32 of the file under it. */
-static bool merge(const uint8_t *rom, size_t size, const struct writes *ws, struct look_patch *out) {
+bool look_merge(const uint8_t *rom, size_t size, const struct look_writes *ws, struct look_patch *out) {
   memset(out, 0, sizeof *out);
   if (!ws->n)
     return false;
@@ -381,7 +374,7 @@ static void word(uint8_t *out, uint32_t v) {
 
 /* The writes making Emerald's ROM call the dialogue code for both of its frame routines (two copies in the ROM's last
  * 2 KB, every pointer to the game's own moved to them). False where the code isn't Emerald's or the end isn't empty. */
-static bool emerald_dialogue(const struct text_scan *scan, struct writes *ws) {
+static bool emerald_dialogue(const struct text_scan *scan, struct look_writes *ws) {
   const uint8_t *rom = scan->rom;
   size_t size = scan->size;
   long std = find_code(rom, size, &DIALOGUE_FRAME);
@@ -428,12 +421,12 @@ static bool emerald_dialogue(const struct text_scan *scan, struct writes *ws) {
   word(code + CODE_FN + 4, (uint32_t)(0x08000000 + consts));
   word(code + CODE_FN + 8, (uint32_t)(0x08000000 + consts + 2));
   int before = ws->n;
-  add(ws, (uint32_t)at, code, (uint32_t)n);
+  look_writes_add(ws, (uint32_t)at, code, (uint32_t)n);
   word(code + CODE_FN + 4, ewram[0]);
   word(code + CODE_FN + 8, ewram[1]);
-  add(ws, (uint32_t)(at + n), code, (uint32_t)n);
+  look_writes_add(ws, (uint32_t)(at + n), code, (uint32_t)n);
   static const uint8_t CONSTS[4] = {0x00, 0x02, 0x0F, 0x00};
-  add(ws, (uint32_t)consts, CONSTS, 4);
+  look_writes_add(ws, (uint32_t)consts, CONSTS, 4);
   uint32_t stdPtr = 0x08000000u + (uint32_t)std + 1, customPtr = 0x08000000u + (uint32_t)custom + 1;
   int moved = 0;
   uint8_t w[4];
@@ -441,11 +434,11 @@ static bool emerald_dialogue(const struct text_scan *scan, struct writes *ws) {
     uint32_t v = u32(rom, o);
     if (v == stdPtr) {
       word(w, 0x08000000u + (uint32_t)at + 1);
-      add(ws, (uint32_t)o, w, 4);
+      look_writes_add(ws, (uint32_t)o, w, 4);
       moved++;
     } else if (v == customPtr) {
       word(w, 0x08000000u + (uint32_t)(at + n) + 1);
-      add(ws, (uint32_t)o, w, 4);
+      look_writes_add(ws, (uint32_t)o, w, 4);
       moved++;
     }
   }
@@ -489,7 +482,7 @@ bool text_look_build(const struct text_scan *scan, int host, int style, const st
   if (host == style || host < 0 || style < 0 || host >= TEXT_STYLES || style >= TEXT_STYLES)
     return false;
   const uint8_t *rom = scan->rom;
-  struct writes ws = {0};
+  struct look_writes ws = {0};
   int boxes = scan->count[host][TEXT_BOX];
   const uint8_t *srcBox = art->part[TEXT_BOX], *srcPal = art->part[TEXT_BOX_PAL];
   if (boxes && srcBox && srcPal) {
@@ -502,7 +495,7 @@ bool text_look_build(const struct text_scan *scan, int host, int style, const st
       if (box && first + size <= scan->size) {
         cut(host, rom + first, size, srcBox, box);
         for (int i = 0; i < boxes; i++)
-          add(&ws, scan->hits[host][TEXT_BOX][i], box, (uint32_t)size);
+          look_writes_add(&ws, scan->hits[host][TEXT_BOX][i], box, (uint32_t)size);
       }
       free(box);
       // The box's palette: the copy nearest its tiles (Emerald keeps the same 32 bytes again elsewhere).
@@ -522,19 +515,19 @@ bool text_look_build(const struct text_scan *scan, int host, int style, const st
         uint8_t pal[32];
         memcpy(pal, rom + at, 32);
         memcpy(pal + 20, srcPal + 20, 12); // the frame's colours, entries 10-15
-        add(&ws, at, pal, 32);
+        look_writes_add(&ws, at, pal, 32);
       }
     }
   }
   const uint8_t *font = art->part[TEXT_FONT], *widths = art->part[TEXT_FONT_WIDTHS];
   if (font && widths && scan->count[host][TEXT_FONT] && scan->count[host][TEXT_FONT_WIDTHS]) {
     for (int i = 0; i < scan->count[host][TEXT_FONT]; i++)
-      add(&ws, scan->hits[host][TEXT_FONT][i], font, SIGS[style][TEXT_FONT].size);
+      look_writes_add(&ws, scan->hits[host][TEXT_FONT][i], font, SIGS[style][TEXT_FONT].size);
     for (int i = 0; i < scan->count[host][TEXT_FONT_WIDTHS]; i++)
-      add(&ws, scan->hits[host][TEXT_FONT_WIDTHS][i], widths, SIGS[style][TEXT_FONT_WIDTHS].size);
+      look_writes_add(&ws, scan->hits[host][TEXT_FONT_WIDTHS][i], widths, SIGS[style][TEXT_FONT_WIDTHS].size);
   }
-  bool ok = merge(rom, scan->size, &ws, out);
-  writes_free(&ws);
+  bool ok = look_merge(rom, scan->size, &ws, out);
+  look_writes_free(&ws);
   return ok;
 }
 

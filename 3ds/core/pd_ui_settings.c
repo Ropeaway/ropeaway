@@ -235,9 +235,25 @@ static void na_row(struct pd_canvas* c, int x, int* y, int w, const char* label,
 }
 
 #define WHY_FOLLOWER "NEEDS A GAME WITH FOLLOWING POKéMON TOO"
-// MAKEOVER's TEXT LOOK and FOLLOWER (IF NO SPRITE under it while it's on: N/A until sprites are kept).
+#define WHY_PLAYER_LOOK "NEEDS FIRERED, LEAFGREEN, RUBY, SAPPHIRE OR EMERALD TOO"
+#define WHY_RIVAL_LOOK "PICK A PLAYER LOOK FIRST"
+// MAKEOVER's PLAYER LOOK, RIVAL LOOK, TEXT LOOK and FOLLOWER (IF NO SPRITE under it while it's on: N/A until sprites are kept).
 static void makeover_rows(struct pd_ui* ui, struct pd_canvas* c, int x, int* y, int w, const struct pd_host_info* host) {
     const struct pd_settings* st = ui->settings;
+    // PLAYER LOOK: another game's hero for the player, a tap for the next (N/A until another game's heroes are kept);
+    // RIVAL LOOK under it in a game with a rival of the other gender.
+    if (host->hasPlayerLook) {
+        int py = *y;
+        int n = st->playerLook;
+        if (host->playerLookCount <= 0) na_row(c, x, y, w, "PLAYER LOOK", WHY_PLAYER_LOOK);
+        else setting(ui, c, x, y, w, SETTING_PLAYER_LOOK, "PLAYER LOOK",
+                     n > 0 && n <= host->playerLookCount && host->playerLookNames[n - 1] ? host->playerLookNames[n - 1] : "OFF");
+        if (host->newWide >> (PD_NEW_PLAYER_LOOK - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, x, py, "PLAYER LOOK");
+        if (host->hasRivalLook && host->playerLookCount > 0) {
+            if (n > 0 && n <= host->playerLookCount) setting(ui, c, x, y, w, SETTING_RIVAL_LOOK, "RIVAL LOOK", st->rivalLook ? "ON" : "OFF");
+            else na_row(c, x, y, w, "RIVAL LOOK", WHY_RIVAL_LOOK);
+        }
+    }
     // TEXT LOOK: another game's box and letters, a flip (one other look to have).
     if (host->hasTextLook) {
         int ty = *y;
@@ -1001,7 +1017,7 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     y += 4;
 
     // MAKEOVER: fresh looks for the game, at the top as in the app; only in a game one of them works in.
-    if (host->hasDayNight || host->hasFollower || host->hasTextLook) {
+    if (host->hasDayNight || host->hasFollower || host->hasTextLook || host->hasPlayerLook) {
         group(c, ix, &y, "MAKEOVER");
         makeover_rows(ui, c, ix, &y, iw, host);
         if (!host->hasDayNight) {
@@ -1372,7 +1388,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
 
     struct pd_settings* st = ui->settings;
     if (full) {
-        if (host->hasDayNight || host->hasFollower || host->hasTextLook) {
+        if (host->hasDayNight || host->hasFollower || host->hasTextLook || host->hasPlayerLook) {
             group(c, ix, &y, "MAKEOVER");
             makeover_rows(ui, c, ix, &y, iw, host);
             if (!host->hasDayNight) {

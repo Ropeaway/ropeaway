@@ -95,6 +95,7 @@
 #include "follower.h"
 #include "mon_art.h"
 #include "text_look.h"
+#include "player_look.h"
 #include "bps.h"
 #include "rom_patch.h"
 #include "bezel.h"
@@ -214,7 +215,7 @@ static bool wideSupported, wideReady;
 /* FOLLOWER's sprites: kept from the running ROM and the game list's other ROMs (once a file, in
  * DATA/rom-art/look/scanned.txt) on a thread of their own; each pass done adds one to followerScans. */
 static SDL_atomic_t followerScans;
-#define FOLLOWER_SCAN_VERSION 7 // 7: TEXT LOOK's boxes and letters too
+#define FOLLOWER_SCAN_VERSION 8 // 7: TEXT LOOK's boxes and letters too; 8: PLAYER LOOK's heroes
 struct follower_scan {
   char root[1024], running[1024];
   uint8_t *rom;
@@ -230,7 +231,21 @@ static bool follower_scan_done(const char *dataRoot) {
       return false;
     text_art_free(&art);
   }
+  for (int h = 0; h < LOOK_HEROES; h++) {
+    struct hero_art art;
+    if (!hero_art_load(dataRoot, h, &art))
+      return false;
+    hero_art_free(&art);
+  }
   return true;
+}
+/* PLAYER LOOK's heroes kept from ROM (every one whole in it, once each). */
+static int follower_scan_heroes(const char *root, const uint8_t *rom, size_t size) {
+  static struct player_scan ps;
+  player_look_scan(rom, size, &ps);
+  int n = hero_art_keep(root, &ps);
+  player_look_scan_free(&ps);
+  return n;
 }
 /* A game list ROM the app's MonArt sources carry codes of: FireRed / LeafGreen / Emerald / Ruby / Sapphire. */
 static bool follower_scan_code(const char *path) {
@@ -246,6 +261,8 @@ static bool follower_scan_code(const char *path) {
 static int follower_scan_run(void *arg) {
   struct follower_scan *x = arg;
   int kept = mon_art_keep(x->root, x->rom, x->size);
+  if (x->size > 0xB0 && follower_scan_heroes(x->root, x->rom, x->size))
+    fprintf(stderr, "player look: heroes kept from the running game\n");
   free(x->rom);
   if (!follower_scan_done(x->root)) {
     char seenPath[1100];
@@ -305,6 +322,8 @@ static int follower_scan_run(void *arg) {
           if (text_art_keep(x->root, &ts))
             fprintf(stderr, "text look: kept from %s\n", l.labels[i]);
         }
+        if (got > 0xB0 && follower_scan_heroes(x->root, b, got))
+          fprintf(stderr, "player look: heroes kept from %s\n", l.labels[i]);
         int n = mon_art_keep(x->root, b, got);
         if (n)
           fprintf(stderr, "follower: %d Pokemon kept from %s\n", n, l.labels[i]);
@@ -10154,6 +10173,34 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   host.hasTextLook = false;
   settings.textLook = false;
   TEXT_LOOK_TRY();
+  // PLAYER LOOK: in retail FireRed / LeafGreen / Emerald / Ruby / Sapphire, another game's hero once its graphics are
+  // kept (this ROM's own heroes are kept for the others). Offered once the game's gender is read; the pick is the
+  // game's own (rom-art/look/picks.txt "player").
+  static struct player_scan lookScan;
+  static struct hero_art lookKnown[LOOK_HEROES];
+  static struct player_patch lookPatch;
+  static char lookNames[LOOK_HEROES][32];
+  player_look_scan_free(&lookScan);
+  player_patch_free(&lookPatch);
+  for (int h = 0; h < LOOK_HEROES; h++)
+    hero_art_free(&lookKnown[h]);
+  int lookEngine = c->platform(c) == mPLATFORM_GBA && len > 0xB0 &&
+                           (game.guide == PD_GUIDE_FIRERED || game.guide == PD_GUIDE_LEAFGREEN ||
+                            game.guide == PD_GUIDE_EMERALD || game.guide == PD_GUIDE_RUBY ||
+                            game.guide == PD_GUIDE_SAPPHIRE)
+                       ? player_look_engine((const char *)romdata + 0xAC)
+                       : -1;
+  int lookOffer[LOOK_HEROES], lookFemale = -1, lookPick = -1, lookRefresh = 0, lookScansSeen = -1;
+  bool lookRival = settings.rivalLook, lookBuilt = false;
+  unsigned lookStateLoads = stateLoads;
+  host.hasPlayerLook = lookEngine >= 0;
+  host.hasRivalLook = lookEngine >= 0 && player_look_has_rival(lookEngine);
+  host.playerLookCount = 0;
+  settings.playerLook = 0;
+  if (lookEngine >= 0) {
+    player_look_scan(romdata, (size_t)len, &lookScan);
+    hero_art_keep(root, &lookScan);
+  }
   if (c->platform(c) == mPLATFORM_GBA)
     follower_scan_start(root, path, romdata, (size_t)len);
   if (host.hasFollower) {
@@ -10372,6 +10419,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       struct pd_settings fresh;
       if (pd_settings_load(&fresh, config)) {
         fresh.textLook = settings.textLook; // the game's own, not in settings.ini
+        fresh.playerLook = settings.playerLook;
         settings = fresh;
         if (wildSwitch)
           pk_field_wild(wildSwitch, settings.wildOff);
@@ -11525,6 +11573,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
             struct pd_settings global;
             pd_settings_load(&global, config);
             global.textLook = settings.textLook; // the game's own, not in settings.ini
+            global.playerLook = settings.playerLook;
             settings = global;
             settings.companionView = pd_layout_in_use(&layoutScopes, PD_LAYOUT_VIEW, NULL); // LAYOUT FOR's stays
             layout_overworld_in_use(&settings);
@@ -11821,6 +11870,90 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
           if (scans != followerScansSeen) {
             followerScansSeen = scans;
             TEXT_LOOK_TRY();
+          }
+        }
+        if (lookEngine >= 0) {
+          // PLAYER LOOK: the heroes kept (again once a scan kept more) and the game's gender give the heroes offered;
+          // a pick changed puts its blocks in (all, or none where the ROM isn't the one they were made for), then the
+          // palettes the game already loaded are swapped and the player's sprite set up again on the field.
+          int scans = SDL_AtomicGet(&followerScans);
+          int g = snap.valid ? snap.gender : -1;
+          if ((g == 0 || g == 1) && (g != lookFemale || scans != lookScansSeen)) {
+            lookScansSeen = scans;
+            lookFemale = g;
+            for (int h = 0; h < LOOK_HEROES; h++) {
+              hero_art_free(&lookKnown[h]);
+              hero_art_load(root, h, &lookKnown[h]);
+            }
+            int me = player_look_self(lookEngine, g == 1), n = 0;
+            for (int h = 0; h < LOOK_HEROES; h++) {
+              struct player_patch p = {0};
+              if (h != me && lookKnown[h].part[PART_OW_PAL] && player_look_build(&lookScan, me, h, lookKnown, false, &p) &&
+                  p.blocks.count > 0) {
+                const char *game_ = player_look_game(h);
+                snprintf(lookNames[n], sizeof lookNames[n], "%s (%s)", player_look_name(h),
+                         !strcmp(game_, "HNS") ? "HEART AND SOUL" : game_);
+                host.playerLookNames[n] = lookNames[n];
+                lookOffer[n++] = h;
+              }
+              player_patch_free(&p);
+            }
+            host.playerLookCount = n;
+            char pick_[32];
+            look_pick_get(root, textCrc, "player", pick_, sizeof pick_);
+            int want = player_look_by_key(pick_);
+            settings.playerLook = 0;
+            for (int i = 0; i < n; i++)
+              if (lookOffer[i] == want)
+                settings.playerLook = i + 1;
+            lookPick = -2; // put in afresh for this gender
+            fprintf(stderr, "player look: %d hero(es) offered\n", n);
+          }
+          if (settings.playerLook < 0 || settings.playerLook > host.playerLookCount)
+            settings.playerLook = 0;
+          int pick = settings.playerLook ? lookOffer[settings.playerLook - 1] : -1;
+          bool rival = settings.rivalLook;
+          if (lookFemale >= 0 && (pick != lookPick || (pick >= 0 && rival != lookRival)) && (pick >= 0 || lookBuilt)) {
+            int me = player_look_self(lookEngine, lookFemale == 1);
+            if (lookPatch.blocks.count)
+              text_look_put(c, romdata, (size_t)len, &lookPatch.blocks, false);
+            player_patch_free(&lookPatch);
+            bool ok = player_look_build(&lookScan, me, pick, lookKnown, rival, &lookPatch) &&
+                      text_look_put(c, romdata, (size_t)len, &lookPatch.blocks, true);
+            if (!ok && pick >= 0) {
+              fprintf(stderr, "player look: %s didn't fit this ROM, left as it is\n", player_look_key(pick));
+              player_patch_free(&lookPatch);
+              player_look_build(&lookScan, me, -1, lookKnown, false, &lookPatch);
+              pick = -1;
+              settings.playerLook = 0;
+            }
+            int swapped = 0;
+            for (int i = 0; i < lookPatch.palCount; i++)
+              swapped += pk_cheats_repalette(c, lookPatch.pals[i].from, lookPatch.pals[i].n, lookPatch.pals[i].to);
+            if (lookPick != -2 || pick >= 0)
+              look_pick_set(root, textCrc, "player", pick >= 0 ? player_look_key(pick) : "");
+            fprintf(stderr, "player look: %s%s (%d blocks, %d palette(s) swapped)\n", pick >= 0 ? player_look_key(pick) : "own",
+                    pick >= 0 && rival && host.hasRivalLook ? " with the rival" : "", lookPatch.blocks.count, swapped);
+            lookPick = pick;
+            lookRival = rival;
+            lookBuilt = true;
+            lookRefresh = 600;
+            lookStateLoads = stateLoads;
+          }
+          if (stateLoads != lookStateLoads) {
+            // A state may have loaded another look's palettes.
+            lookStateLoads = stateLoads;
+            for (int i = 0; lookBuilt && i < lookPatch.palCount; i++)
+              pk_cheats_repalette(c, lookPatch.pals[i].from, lookPatch.pals[i].n, lookPatch.pals[i].to);
+            if (lookBuilt)
+              lookRefresh = 600;
+          }
+          if (lookRefresh > 0 && wideSupported && !snap.inBattle && !(fieldFlags & PK_FIELD_BATTLE) &&
+              pk_wide_scene() == PK_WIDE_SCENE_FIELD) {
+            // The player's sprite set up again from its record, its palette slot the look's (a few tries while
+            // the field settles).
+            if (pk_look_refresh(c, lookPatch.hasPlayerPal ? lookPatch.playerPal : NULL) || --lookRefresh == 0)
+              lookRefresh = 0;
           }
         }
         if (host.hasTextLook && settings.textLook != textLookOn) {

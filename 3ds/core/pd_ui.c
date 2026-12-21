@@ -1059,6 +1059,13 @@ static void act(struct pd_ui* ui, int id) {
     } else if (id == HIT_SETTING + SETTING_FOLLOWER) {
         ui->settings->follower = !ui->settings->follower;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_PLAYER_LOOK) {
+        // The next hero; past the last, the game's own (the host wraps it by how many it offers).
+        ui->settings->playerLook++;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_RIVAL_LOOK) {
+        ui->settings->rivalLook = !ui->settings->rivalLook;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_TEXT_LOOK) {
         ui->settings->textLook = !ui->settings->textLook;
         ui->action = PD_ACTION_SETTINGS_CHANGED;

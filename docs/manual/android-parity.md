@@ -140,7 +140,7 @@ the fork's README.
 - 3DS games' `DEX`, `MAP`, `GUIDE` and `BATTLE` tabs, which aren't in the
   Android app either (see [Windows](windows.md#nintendo-3ds-games)).
 - The `BATTLE` tab in Boundless Black 2, which isn't in the Android app either.
-- The rest of the `MAKEOVER` group: `PLAYER LOOK` and `RIVAL LOOK`. `TEXT LOOK`, `FOLLOWER` and `DAY AND NIGHT` are in.
+- `PLAYER LOOK`'s Pokémon picks (walking as one of your party). The heroes and `RIVAL LOOK` are in.
 - `OVERLAY` frames and touch control skins.
 - Covers and videos from ScreenScraper, and crash reports.
 - The co-op partners and joined battles (the desktop has `LINK PLAY`).
