@@ -100,6 +100,7 @@ enum pd_new_feature {
     PD_NEW_HIDDEN_GAMES, // the desktop's SETTINGS > LIBRARY > HIDDEN GAMES: each hidden game with SHOW (linux/main.c)
     PD_NEW_UNLIT_SCREEN, // SETTINGS > FILTER's UNLIT SCREEN on the desktop: the GBA's own unlit look (linux/unlit.h)
     PD_NEW_CLICK_SOUND,  // SETTINGS > SOUND > CLICK SOUND on the desktop: the game's own click (linux/click_sound.h)
+    PD_NEW_BATTLE_BOXES, // BATTLE's FULL SCREEN CARDS in a GBA game: the panel in the game's text box (linux/battle_box.h)
     PD_NEW_COUNT
 };
 
