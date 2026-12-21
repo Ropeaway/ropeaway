@@ -26,7 +26,7 @@ Tap an item to open its description at the bottom of the screen, with the item's
 
 ![SODA SPRAY selected in the bag, its icon and description in a box along the bottom](shots/companion-bag-item.png "An item's description")
 
-Ruby and Sapphire have no item icons of their own, and neither have the hacks built on them. In those games the bag, the field shortcuts and the quick menu borrow the icons from an English, Spanish, German, French or Italian Emerald, or a FireRed or LeafGreen, in your game list, read from that ROM the first time you play. Without one of those in your list, items show only their counts.
+Ruby and Sapphire have no item icons of their own, and neither have the hacks built on them, nor Crown, which blanks them. In those games the bag, the field shortcuts and the quick menu borrow the icons from an English, Spanish, German, French or Italian Emerald, or a FireRed or LeafGreen, in your game list, read from that ROM the first time you play. An untouched Emerald, FireRed or LeafGreen is picked first, so a hack that changed the pictures doesn't lend its own. Without one of those in your list, items show only their counts.
 
 Descriptions are read from your own ROM, in your game's words and language. That means a hack's changed items describe themselves correctly. If an item has no text here, the game's description couldn't be found in that ROM. In Gold, Silver, Crystal, Crystal Legacy, Crystal Clear, Prism and Polished Crystal a TM shows the description of the move it teaches, as those games' own TM pocket does.
 

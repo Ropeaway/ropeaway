@@ -57,6 +57,48 @@ class ItemIconArtTest {
         assertTrue(ItemIconArt.compose(ByteArray(0x200)).isEmpty())
     }
 
+    @Test fun aTableWithAMissingIconGivesNothing() {
+        val rom = emerald()
+        put32(rom, (NATIVE_EMERALD_RETAIL.itemIconTable - 0x08000000L).toInt() + 200 * 8, 0L)   // item 200 points nowhere
+        assertTrue(ItemIconArt.compose(rom).isEmpty())
+    }
+
+    @Test fun retailCartsAreTriedFirst() {
+        val hack = java.io.File("Generation 3 Evolved.gba")   // listed first, 32 MiB, its table moved
+        val redrawn = java.io.File("Aesthetic Red.gba")
+        val ashGray = java.io.File("Ash Gray.gba")            // 16 MiB, not retail
+        val emerald = java.io.File("Emerald.gba")
+        val sizes = mapOf(hack to (32L shl 20), redrawn to (32L shl 20), ashGray to (16L shl 20), emerald to (16L shl 20))
+        val crcs = mapOf(ashGray to 0x63478921L, emerald to 0x1F1C08FBL)
+        assertEquals(listOf(emerald, ashGray, hack, redrawn),
+            ItemIconArt.donorOrder(listOf(hack, redrawn, ashGray, emerald), { sizes.getValue(it) }, { crcs[it] }))
+        assertTrue(ItemIconArt.isRetail("1f1c08fb"))
+        assertFalse(ItemIconArt.isRetail("63478921"))
+    }
+
+    @Test fun aBlankedTableBorrowsToo() {
+        val dir = java.nio.file.Files.createTempDirectory("item-icons").toFile()
+        try {
+            // Crown: FireRed's header, every item pointing at one 32-byte picture.
+            val table = (NATIVE_FIRERED_REV0.itemIconTable - 0x08000000L).toInt()
+            val rom = ByteArray(table + 400 * 8 + 0x100)
+            "BPRE".toByteArray().copyInto(rom, 0xAC)
+            val blankAt = table + 400 * 8
+            lz(ByteArray(32)).copyInto(rom, blankAt)
+            for (id in 0 until 400) { put32(rom, table + id * 8, 0x08000000L + blankAt); put32(rom, table + id * 8 + 4, 0x08000000L + blankAt) }
+            val crown = java.io.File(dir, "crown.gba").also { it.writeBytes(rom) }
+            assertTrue(ItemIconArt.blanked(crown))
+            assertTrue(ItemIconArt.needsBorrowed("BPRE", crown))
+            assertTrue(ItemIconArt.compose(rom).isEmpty())
+            // The fake Emerald points every item at one whole icon: not blanked.
+            val emerald = java.io.File(dir, "emerald.gba").also { it.writeBytes(emerald()) }
+            assertFalse(ItemIconArt.blanked(emerald))
+            assertFalse(ItemIconArt.needsBorrowed("BPEE", emerald))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun writesFilesOnceIntoTheArtFolder() {
         val dir = java.nio.file.Files.createTempDirectory("item-icons").toFile()
         try {

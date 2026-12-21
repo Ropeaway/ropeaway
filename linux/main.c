@@ -9730,33 +9730,47 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
 }
 // Ruby and Sapphire (Light Platinum too) have no bag icons of their own: borrow a retail Emerald's / FireRed's /
 // LeafGreen's from the game list, once a session (pd_item_icons_borrow). Plain .gba files only.
+// The retail carts' CRC32s (Emerald, FireRed 1.0 / 1.1, LeafGreen 1.0 / 1.1): the donors tried first, since a hack
+// that kept the header may have redrawn its icons (Aesthetic Red) or moved its table away (Gen 3 Evolved).
+static bool retail_icon_crc(uint32_t crc) {
+  static const uint32_t RETAIL[] = {0x1F1C08FBu, 0xDD88761Cu, 0x84EE4776u, 0xD69C96CCu, 0xDAFFECECu};
+  for (size_t i = 0; i < sizeof RETAIL / sizeof RETAIL[0]; i++)
+    if (crc == RETAIL[i])
+      return true;
+  return false;
+}
+
 static void borrow_item_icons(const char *root, const struct pd_game *g) {
   if (!pd_item_icons_need_borrow(g) || pd_item_icons_borrowed())
     return;
   struct rom_list l = {0};
   rom_list_load(&l, root, false);
-  for (int i = 0; i < l.count && !pd_item_icons_borrowed(); i++) {
-    size_t n = strlen(l.paths[i]);
-    if (n < 4 || strcasecmp(l.paths[i] + n - 4, ".gba"))
-      continue;
-    FILE *f = fopen(l.paths[i], "rb");
-    if (!f)
-      continue;
-    uint8_t head[0xC0];
-    if (fread(head, 1, sizeof head, f) == sizeof head) {
-      char code[5] = {0};
-      memcpy(code, head + 0xAC, 4);
-      if (pd_retail_item_icon_table(code, head[0xBC]) && fseek(f, 0, SEEK_END) == 0) {
-        long len = ftell(f);
-        uint8_t *rom = len > 0 && len <= 0x2000000 ? malloc((size_t)len) : NULL;
-        if (rom && fseek(f, 0, SEEK_SET) == 0 && fread(rom, 1, (size_t)len, f) == (size_t)len) {
-          int got = pd_item_icons_borrow(rom, (size_t)len);
-          fprintf(stderr, "item icons: %d from %s\n", got, l.labels[i]);
+  // Pass 0: retail carts only (16 MiB, a retail CRC); pass 1: any cart with the header whose whole table decodes.
+  for (int pass = 0; pass < 2 && !pd_item_icons_borrowed(); pass++) {
+    for (int i = 0; i < l.count && !pd_item_icons_borrowed(); i++) {
+      size_t n = strlen(l.paths[i]);
+      if (n < 4 || strcasecmp(l.paths[i] + n - 4, ".gba"))
+        continue;
+      FILE *f = fopen(l.paths[i], "rb");
+      if (!f)
+        continue;
+      uint8_t head[0xC0];
+      if (fread(head, 1, sizeof head, f) == sizeof head) {
+        char code[5] = {0};
+        memcpy(code, head + 0xAC, 4);
+        long len = pd_retail_item_icon_table(code, head[0xBC]) && fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+        if (len > 0 && len <= 0x2000000 && (pass || len == 0x1000000)) {
+          uint8_t *rom = malloc((size_t)len);
+          if (rom && fseek(f, 0, SEEK_SET) == 0 && fread(rom, 1, (size_t)len, f) == (size_t)len &&
+              (pass || retail_icon_crc(pd_crc32(rom, (size_t)len)))) {
+            int got = pd_item_icons_borrow(rom, (size_t)len);
+            fprintf(stderr, "item icons: %d from %s\n", got, l.labels[i]);
+          }
+          free(rom);
         }
-        free(rom);
       }
+      fclose(f);
     }
-    fclose(f);
   }
   rom_list_free(&l);
 }

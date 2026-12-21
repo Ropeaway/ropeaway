@@ -28,25 +28,58 @@ object ItemIconArt {
         ("BPGE" to 1) to NATIVE_LEAFGREEN_REV1.itemIconTable,
     )
 
-    /** Games with no item icons of their own: Ruby and Sapphire, any language (their hacks keep the code). */
-    fun needsBorrowed(gameCode: String?): Boolean = gameCode != null && (gameCode.startsWith("AXV") || gameCode.startsWith("AXP"))
+    /**
+     * The retail carts' CRC32s (Emerald, FireRed 1.0 / 1.1, LeafGreen 1.0 / 1.1): the donors tried first, since a hack that
+     * kept the header may have redrawn its icons (Aesthetic Red) or moved its table away (Gen 3 Evolved).
+     */
+    val RETAIL_CRCS: Set<Long> = setOf(0x1F1C08FBL, 0xDD88761CL, 0x84EE4776L, 0xD69C96CCL, 0xDAFFECECL)
+
+    /** A retail cart's size: 16 MiB. Only files this big are checked against [RETAIL_CRCS]. */
+    private const val RETAIL_SIZE = 16L shl 20
+
+    /**
+     * Games with no item icons of their own: Ruby and Sapphire, any language (their hacks keep the code), and a cart
+     * whose table sits at its retail address with every item pointing at one picture ([blanked]: Crown).
+     */
+    fun needsBorrowed(gameCode: String?, rom: File? = null): Boolean =
+        gameCode != null && (gameCode.startsWith("AXV") || gameCode.startsWith("AXP")) || (rom != null && blanked(rom))
+
+    /** Whether [rom]'s icon table, at its header's retail address, gives every item the same picture (Crown's blank one). */
+    fun blanked(rom: File): Boolean = runCatching {
+        java.io.RandomAccessFile(rom, "r").use { f ->
+            val head = ByteArray(0xC0).also { f.readFully(it) }
+            val table = tableOf(head) ?: return false
+            val at = table - 0x08000000L + 8
+            if (at + 16 * 8 > f.length()) return false
+            val b = ByteArray(16 * 8).also { f.seek(at); f.readFully(it) }
+            if (!(1 until 16).all { i -> (0 until 8).all { k -> b[i * 8 + k] == b[k] } }) return false
+            // ... and that picture is too small for an icon (Crown's LZ77 header says 32 bytes, not 3x3 tiles).
+            val pic = Gfx.u32(b, 0)
+            if (!Gfx.inRom(pic) || pic - 0x08000000L + 4 > f.length()) return true
+            val lz = ByteArray(4).also { f.seek(pic - 0x08000000L); f.readFully(it) }
+            lz[0].toInt() != 0x10 || ((lz[1].toInt() and 0xFF) or ((lz[2].toInt() and 0xFF) shl 8) or ((lz[3].toInt() and 0xFF) shl 16)) < 9 * 32
+        }
+    }.getOrDefault(false)
 
     /** Whether the icons are already on disk under [artDir]. */
     fun present(artDir: File): Boolean = File(artDir, "$DIR/4.png").isFile   // the Poke Ball
 
     /** The item icon table of [rom] (game code at 0xAC, revision at 0xBC), or null if it isn't a known retail one. */
     fun tableOf(rom: ByteArray): Long? {
-        if (rom.size < 0x100) return null
+        if (rom.size < 0xC0) return null
         val code = String(rom, 0xAC, 4, Charsets.US_ASCII)
         return TABLES[code to (rom[0xBC].toInt() and 0xFF)]
     }
 
-    /** Items 1..[SHARED_ITEMS]' icons in [rom] as 24x24 images, by path; empty if [rom] isn't one of [TABLES]. */
+    /**
+     * Items 1..[SHARED_ITEMS]' icons in [rom] as 24x24 images, by path; empty if [rom] isn't one of [TABLES], or if any
+     * of them doesn't decode: then this isn't the table it should be (a hack that kept the header), and none are taken.
+     */
     fun compose(rom: ByteArray): Map<String, RomArt.Image> {
         val table = tableOf(rom) ?: return emptyMap()
-        // Its first entry must decode, or this isn't the table it should be (a hack that kept the header).
-        if (decode(rom, table, 1) == null) return emptyMap()
-        return (1..SHARED_ITEMS).mapNotNull { id -> decode(rom, table, id)?.let { "$DIR/$id.png" to it } }.toMap()
+        val out = HashMap<String, RomArt.Image>()
+        for (id in 1..SHARED_ITEMS) out["$DIR/$id.png"] = decode(rom, table, id) ?: return emptyMap()
+        return out
     }
 
     /** Writes the icons [rom] can give that [artDir] lacks; returns how many it wrote. */
@@ -67,21 +100,42 @@ object ItemIconArt {
     @Volatile private var borrowing = false
 
     /**
-     * For a game that [needsBorrowed]: unless the icons are already there, takes them from the first ROM of [library] (listed on the worker thread)
-     * that [TABLES] knows ([header] gives a file's game code and revision, or null to skip it; [open] the file to read),
-     * in the background. [done] runs after icons landed, so the bag loads them again.
+     * The order [borrow] tries [candidates] (files whose header [TABLES] knows) in: retail carts first (16 MiB, a CRC32
+     * from [crc] in [RETAIL_CRCS]), then the other 16 MiB ones, then the rest. Most hacks keep a retail header, and one
+     * listed first (Gen 3 Evolved) used to end the search with nothing.
+     */
+    fun donorOrder(candidates: List<File>, size: (File) -> Long, crc: (File) -> Long?): List<File> {
+        val full = candidates.filter { size(it) == RETAIL_SIZE }
+        val retail = full.filter { crc(it) in RETAIL_CRCS }
+        return (retail + full + candidates).distinct()
+    }
+
+    /** Whether the ROM with this CRC32 (as hex, RomArt's key) is a retail cart whose icons may seed [DIR]. */
+    fun isRetail(crcHex: String): Boolean = crcHex.toLongOrNull(16) in RETAIL_CRCS
+
+    /**
+     * For a game that [needsBorrowed]: unless the icons are already there, takes them from a ROM of [library] (listed on
+     * the worker thread) that [TABLES] knows ([header] gives a file's game code and revision, or null to skip it; [open]
+     * the file to read; [crc] its CRC32), tried in [donorOrder] until one gives every icon, in the background. [done]
+     * runs after icons landed, so the bag loads them again.
      */
     fun borrow(
-        artDir: File, library: () -> List<File>, header: (File) -> Pair<String, Int>?, open: (File) -> File?, done: () -> Unit,
+        artDir: File, library: () -> List<File>, header: (File) -> Pair<String, Int>?, open: (File) -> File?,
+        crc: (File) -> Long?, done: () -> Unit,
     ) {
         if (present(artDir) || borrowing) return
         borrowing = true
         Thread({
             try {
-                val donor = library().firstOrNull { f -> header(f)?.let { it in TABLES } == true }
-                val rom = donor?.let(open)
-                val n = rom?.let { extractTo(it.readBytes(), artDir) } ?: 0
-                android.util.Log.i("pokedaisy", "ItemIconArt: $n item icons from ${donor?.name ?: "no Emerald / FireRed / LeafGreen in the library"}")
+                val candidates = library().filter { f -> header(f)?.let { it in TABLES } == true }
+                var n = 0
+                var donor: File? = null
+                for (f in donorOrder(candidates, { it.length() }, crc)) {
+                    val rom = open(f) ?: continue
+                    n = extractTo(rom.readBytes(), artDir)
+                    if (n > 0 || present(artDir)) { donor = f; break }
+                }
+                android.util.Log.i("pokedaisy", "ItemIconArt: $n item icons from ${donor?.name ?: "no Emerald / FireRed / LeafGreen of ${candidates.size} candidates"}")
                 if (n > 0) done()
             } catch (t: Throwable) {
                 android.util.Log.w("pokedaisy", "ItemIconArt: borrow failed", t)

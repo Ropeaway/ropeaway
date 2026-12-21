@@ -371,15 +371,31 @@ static uint32_t (*borrowed)[PD_ITEM_ICON * PD_ITEM_ICON];
 
 bool pd_item_icons_borrowed(void) { return borrowed != NULL; }
 
-bool pd_item_icons_need_borrow(const struct pd_game* g) {
-    return g && g->rom && g->romSize >= 0xB0 && (!memcmp(g->rom + 0xAC, "AXV", 3) || !memcmp(g->rom + 0xAC, "AXP", 3));
-}
-
 // A pointer into [rom] (a GBA address), with at least [need] bytes after it, or NULL.
 static const uint8_t* rom_ptr(const uint8_t* rom, size_t size, uint32_t addr, size_t need) {
     if (addr < 0x08000000u) return NULL;
     size_t at = addr - 0x08000000u;
     return at + need <= size ? rom + at : NULL;
+}
+
+bool pd_item_icons_blanked(const uint8_t* rom, size_t size) {
+    if (!rom || size < 0xC0) return false;
+    char code[5] = { 0 };
+    memcpy(code, rom + 0xAC, 4);
+    uint32_t table = pd_retail_item_icon_table(code, rom[0xBC]);
+    size_t at = table ? table - 0x08000000u + 8 : 0;
+    if (!table || at + 16 * 8 > size) return false;
+    // Crown points every item at one tiny blank picture: its own bag draws no icons either.
+    for (int i = 1; i < 16; i++)
+        if (memcmp(rom + at, rom + at + (size_t) i * 8, 8)) return false;
+    // ... and that picture is too small for an icon (Crown's LZ77 header says 32 bytes, not 3x3 tiles).
+    const uint8_t* pic = rom_ptr(rom, size, u32le(rom + at), 4);
+    return !pic || pic[0] != 0x10 || (size_t) (pic[1] | pic[2] << 8 | pic[3] << 16) < 9 * 32;
+}
+
+bool pd_item_icons_need_borrow(const struct pd_game* g) {
+    return g && g->rom && g->romSize >= 0xB0
+        && (!memcmp(g->rom + 0xAC, "AXV", 3) || !memcmp(g->rom + 0xAC, "AXP", 3) || pd_item_icons_blanked(g->rom, g->romSize));
 }
 
 int pd_item_icons_borrow(const uint8_t* rom, size_t size) {
@@ -409,7 +425,8 @@ int pd_item_icons_borrow(const uint8_t* rom, size_t size) {
 
 static bool decode_item(const struct pd_game* g, int item, uint32_t* out) {
     const struct pd_config* cfg = g->cfg;
-    if (item > 0 && item <= PD_BORROWED_ITEMS && borrowed && (!cfg || !cfg->itemIconTable) && pd_item_icons_need_borrow(g)) {
+    if (item > 0 && item <= PD_BORROWED_ITEMS && borrowed && pd_item_icons_need_borrow(g)
+        && (!cfg || !cfg->itemIconTable || pd_item_icons_blanked(g->rom, g->romSize))) {
         memcpy(out, borrowed[item - 1], sizeof borrowed[0]);
         return true;
     }

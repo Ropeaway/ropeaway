@@ -64,8 +64,9 @@ object RomArt {
                 val t0 = System.nanoTime()
                 val bytes = readChunked(rom)
                 val wrote = extractTo(bytes, dir)
-                // A retail Emerald / FireRed / LeafGreen also gives the bag icons Ruby and Sapphire lack (ItemIconArt).
-                val icons = if (ItemIconArt.present(dir)) 0 else ItemIconArt.extractTo(bytes, dir)
+                // A retail Emerald / FireRed / LeafGreen also gives the bag icons Ruby and Sapphire lack (ItemIconArt):
+                // a retail cart only, as a hack with the same header may have redrawn them.
+                val icons = if (ItemIconArt.present(dir) || !ItemIconArt.isRetail(romKey)) 0 else ItemIconArt.extractTo(bytes, dir)
                 marker.parentFile?.mkdirs()
                 marker.writeText(wrote.joinToString("\n"))
                 android.util.Log.i("pokedaisy", "RomArt: ${wrote.size} new files from ${rom.name} in ${(System.nanoTime() - t0) / 1_000_000} ms, $icons item icons")
