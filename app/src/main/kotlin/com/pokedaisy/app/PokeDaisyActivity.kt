@@ -3156,6 +3156,16 @@ class PokeDaisyActivity : Activity() {
         // FireRed / Emerald party-menu art and region maps come from the ROM
         // itself, once per ROM (see RomArt) - nothing of the game is bundled.
         if (gba) RomArt.prefetch(filesDir, crc, r) else if (gameBoy) com.pokedaisy.app.companion.data.Gen1Art.prefetch(filesDir, r)
+        // Ruby and Sapphire (Light Platinum too) have no bag icons of their own: borrow a retail Emerald's / FireRed's.
+        if (gba && com.pokedaisy.app.companion.data.ItemIconArt.needsBorrowed(RomIdentity.gameCode(r))) {
+            com.pokedaisy.app.companion.data.ItemIconArt.borrow(
+                RomArt.dir(filesDir), { RomFolder.libraryRoms(this, Prefs(this)) },
+                // Plain .gba files only: unpacking an archive here could push the running game's copy out of the cache.
+                header = { f -> if (!f.name.endsWith(".gba", ignoreCase = true)) null else RomIdentity.gameCode(f)?.let { c -> RomIdentity.revision(f)?.let { c to it } } },
+                open = { it },
+                done = { RomArt.announce(); com.pokedaisy.app.companion.data.DecompIconSource.iconsChanged() },
+            )
+        }
         // A DS cart's party icons, from its own file system (NdsArt).
         if (nds) com.pokedaisy.app.companion.data.NdsArt.prefetch(filesDir, r)
         // Mystery Dungeon's portraits and item text, from the player's own cart (PmdArt): Explorers by its header,

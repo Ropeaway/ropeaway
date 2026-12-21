@@ -1174,3 +1174,15 @@ bool pd_game_wild_pin_base(const struct pd_game* g) {
     else if (g->guide == PD_GUIDE_MONOMYTH || g->guide == PD_GUIDE_MONOMYTH_V1_1) base = g->cfg->wildHeaders == PD_CONFIG_MONOMYTH_V1_1.wildHeaders ? &PD_CONFIG_MONOMYTH_V1_1 : &PD_CONFIG_MONOMYTH;
     return base && g->cfg->wildHeaders == base->wildHeaders;
 }
+
+uint32_t pd_retail_item_icon_table(const char* code, int revision) {
+    static const struct { const char* code; int revision; const struct pd_config* cfg; } KNOWN[] = {
+        { "BPEE", 0, &PD_CONFIG_EMERALD }, { "BPES", 0, &PD_CONFIG_EMERALD_ES }, { "BPED", 0, &PD_CONFIG_EMERALD_DE },
+        { "BPEF", 0, &PD_CONFIG_EMERALD_FR }, { "BPEI", 0, &PD_CONFIG_EMERALD_IT },
+        { "BPRE", 0, &PD_CONFIG_FIRERED_REV0 }, { "BPRE", 1, &PD_CONFIG_FIRERED_REV1 },
+        { "BPGE", 0, &PD_CONFIG_LEAFGREEN_REV0 }, { "BPGE", 1, &PD_CONFIG_LEAFGREEN_REV1 },
+    };
+    for (size_t i = 0; code && i < sizeof KNOWN / sizeof KNOWN[0]; i++)
+        if (!strncmp(code, KNOWN[i].code, 4) && revision == KNOWN[i].revision) return KNOWN[i].cfg->itemIconTable;
+    return 0;
+}

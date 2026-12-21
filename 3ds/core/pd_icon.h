@@ -44,6 +44,14 @@ extern int pd_icon_mark_cap, pd_icon_mark_count;
 // An item's bag icon (24x24, from the ROM's item icon table) with its top-left at (x, y); faded = dimmed (45%).
 #define PD_ITEM_ICON 24
 bool pd_draw_item_icon(struct pd_canvas* c, const struct pd_game* g, int item, int x, int y, bool faded);
+// Ruby and Sapphire (and their hacks, such as Light Platinum) have no bag icons: items 1..PD_BORROWED_ITEMS, the same in
+// every Gen 3 game, are drawn from a retail Emerald / FireRed / LeafGreen [rom] the player has instead. Decodes them
+// once (the ROM can be freed after); returns how many, 0 if [rom] isn't one pd_retail_item_icon_table knows.
+#define PD_BORROWED_ITEMS 348
+int pd_item_icons_borrow(const uint8_t* rom, size_t size);
+bool pd_item_icons_borrowed(void);
+// Whether [g] is a game with no bag icons of its own (Ruby / Sapphire by game code, any language).
+bool pd_item_icons_need_borrow(const struct pd_game* g);
 // A plain Poke Ball, 20x20 (pd_ui_party.c), for a game without item icons.
 void pd_draw_party_ball(struct pd_canvas* c, int x, int y);
 

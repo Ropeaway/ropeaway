@@ -1,5 +1,6 @@
 #include "pd_icon.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "pd_gb.h"
@@ -363,8 +364,55 @@ struct item_icon {
 static struct item_icon itemCache[ITEM_CACHE];
 static int nextItem;
 
+static bool decode_item_tiles(const uint8_t* tiles, const uint8_t* pal, uint32_t* out);
+
+// pd_item_icons_borrow's icons, item 1 at index 0; NULL until a donor ROM gave them.
+static uint32_t (*borrowed)[PD_ITEM_ICON * PD_ITEM_ICON];
+
+bool pd_item_icons_borrowed(void) { return borrowed != NULL; }
+
+bool pd_item_icons_need_borrow(const struct pd_game* g) {
+    return g && g->rom && g->romSize >= 0xB0 && (!memcmp(g->rom + 0xAC, "AXV", 3) || !memcmp(g->rom + 0xAC, "AXP", 3));
+}
+
+// A pointer into [rom] (a GBA address), with at least [need] bytes after it, or NULL.
+static const uint8_t* rom_ptr(const uint8_t* rom, size_t size, uint32_t addr, size_t need) {
+    if (addr < 0x08000000u) return NULL;
+    size_t at = addr - 0x08000000u;
+    return at + need <= size ? rom + at : NULL;
+}
+
+int pd_item_icons_borrow(const uint8_t* rom, size_t size) {
+    if (borrowed || !rom || size < 0x100) return borrowed ? PD_BORROWED_ITEMS : 0;
+    char code[5] = { 0 };
+    memcpy(code, rom + 0xAC, 4);
+    uint32_t table = pd_retail_item_icon_table(code, rom[0xBC]);
+    if (!table) return 0;
+    uint32_t (*icons)[PD_ITEM_ICON * PD_ITEM_ICON] = calloc(PD_BORROWED_ITEMS, sizeof *icons);
+    if (!icons) return 0;
+    for (int item = 1; item <= PD_BORROWED_ITEMS; item++) {
+        const uint8_t* w = rom_ptr(rom, size, table + (uint32_t) item * 8u, 8);
+        const uint8_t* tilesLz = w ? rom_ptr(rom, size, u32le(w), 4) : NULL;
+        const uint8_t* palLz = w ? rom_ptr(rom, size, u32le(w + 4), 4) : NULL;
+        uint8_t tiles[9 * 32], pal[32];
+        if (!tilesLz || !palLz || tilesLz[0] != 0x10 || palLz[0] != 0x10
+            || pd_lz77(tilesLz, size - (size_t) (tilesLz - rom), tiles, sizeof(tiles)) < sizeof(tiles)
+            || pd_lz77(palLz, size - (size_t) (palLz - rom), pal, sizeof(pal)) < sizeof(pal)) {
+            free(icons); // not the table it should be (a hack that kept the header): borrow nothing
+            return 0;
+        }
+        decode_item_tiles(tiles, pal, icons[item - 1]);
+    }
+    borrowed = icons;
+    return PD_BORROWED_ITEMS;
+}
+
 static bool decode_item(const struct pd_game* g, int item, uint32_t* out) {
     const struct pd_config* cfg = g->cfg;
+    if (item > 0 && item <= PD_BORROWED_ITEMS && borrowed && (!cfg || !cfg->itemIconTable) && pd_item_icons_need_borrow(g)) {
+        memcpy(out, borrowed[item - 1], sizeof borrowed[0]);
+        return true;
+    }
     if (!cfg || !cfg->itemIconTable || item <= 0) return false;
     uint8_t w[8];
     int extra = item - cfg->extraItemFirst;
@@ -389,6 +437,10 @@ static bool decode_item(const struct pd_game* g, int item, uint32_t* out) {
         if (palLeft < sizeof(pal)) return false;
         memcpy(pal, palLz, sizeof(pal));
     }
+    return decode_item_tiles(tiles, pal, out);
+}
+
+static bool decode_item_tiles(const uint8_t* tiles, const uint8_t* pal, uint32_t* out) {
     uint32_t colours[16];
     for (int i = 0; i < 16; i++) colours[i] = bgr555((uint16_t) (pal[i * 2] | pal[i * 2 + 1] << 8));
     for (int t = 0; t < 9; t++) {

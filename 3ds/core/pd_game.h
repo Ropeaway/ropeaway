@@ -568,5 +568,8 @@ struct pd_pack_rom;
 const struct pd_config* pd_game_pack_config(const struct pd_pack* pack, const struct pd_pack_rom* r);
 // WILD PIN's retail slice (pd_wild_pin.c): retail English FireRed rev 1, LeafGreen rev 0 / 1, Emerald, Monomyth v1.0 / v1.1.
 bool pd_game_wild_pin_base(const struct pd_game* g);
+// The item icon table of a retail Emerald / FireRed / LeafGreen by its game code (4 letters) and revision, or 0. Ruby
+// and Sapphire have no bag icons, so their games borrow these (pd_item_icons_borrow).
+uint32_t pd_retail_item_icon_table(const char* code, int revision);
 
 #endif
