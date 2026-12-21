@@ -1133,6 +1133,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     setting(ui, c, ix, &y, iw, SETTING_HINTS, "BATTLE HINTS", on_off(!st->hideHints));
     setting(ui, c, ix, &y, iw, SETTING_BATTLE_VIEW, "BATTLE VIEW", st->battleViewInfo ? "INFO" : "BUTTONS");
     setting(ui, c, ix, &y, iw, SETTING_ONE_TAP, "ONE-TAP MOVES", on_off(st->oneTapMoves));
+    {
+        int by = y;
+        setting(ui, c, ix, &y, iw, SETTING_BATTLE_STYLE, "BATTLE STYLE", st->battleStyle == PD_BATTLE_STYLE_GEN5 ? "GEN 5" : "GEN 4");
+        if (host->newWide >> (PD_NEW_BATTLE_STYLE - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, by, "BATTLE STYLE");
+    }
     setting(ui, c, ix, &y, iw, SETTING_FOE_IVS, "FOE IVS", on_off(st->foeIvs));
     setting(ui, c, ix, &y, iw, SETTING_BATTLE_FOCUS, "BATTLE FOCUS", on_off(st->battleFocus));
     if (pd_spoil) {
@@ -1472,6 +1477,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         setting(ui, c, ix, &y, iw, SETTING_HINTS, "BATTLE HINTS", st->hideHints ? "OFF" : "ON");
         setting(ui, c, ix, &y, iw, SETTING_BATTLE_VIEW, "BATTLE VIEW", st->battleViewInfo ? "INFO" : "BUTTONS");
         setting(ui, c, ix, &y, iw, SETTING_ONE_TAP, "ONE-TAP MOVES", st->oneTapMoves ? "ON" : "OFF");
+        setting(ui, c, ix, &y, iw, SETTING_BATTLE_STYLE, "BATTLE STYLE", st->battleStyle == PD_BATTLE_STYLE_GEN5 ? "GEN 5" : "GEN 4");
         setting(ui, c, ix, &y, iw, SETTING_FOE_IVS, "FOE IVS", st->foeIvs ? "ON" : "OFF");
         setting(ui, c, ix, &y, iw, SETTING_BATTLE_FOCUS, "BATTLE FOCUS", st->battleFocus ? "ON" : "OFF");
         if (pd_spoil) setting(ui, c, ix, &y, iw, SETTING_SPOILERS, "SPOILERS", pd_spoil_hiding() ? "HIDE" : "SHOW");

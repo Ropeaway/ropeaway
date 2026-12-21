@@ -166,6 +166,9 @@ extern const char* const PD_QUICK_NAMES[PD_QUICK_ACTIONS];
 // Is [action] one the player keeps on the quick menu?
 static inline bool pd_quick_shown(int hidden, int action) { return !(hidden >> action & 1); }
 
+// BATTLE STYLE (the app's BattleStyle): GEN 4 the big coloured buttons, GEN 5 the fifth generation's touch screen.
+enum pd_battle_style { PD_BATTLE_STYLE_GEN4, PD_BATTLE_STYLE_GEN5, PD_BATTLE_STYLES };
+
 struct pd_settings {
     int screenMode; // enum pd_screen_mode
     int ffSpeed;    // FF SPEED in percent (a PD_FF_SPEEDS step: 150 = 1.5x), 0 = MAX
@@ -229,6 +232,7 @@ struct pd_settings {
     // The 3DS's (the companion's SETTINGS rows on hosts that show them):
     bool hideHints;  // BATTLE HINTS off
     bool oneTapMoves; // ONE-TAP MOVES: the moves on the action menu where FIGHT is
+    int battleStyle;  // BATTLE STYLE: the battle controls' look, enum pd_battle_style (pd_ui_battle_gen5.c)
     bool foeIvs;      // FOE IVS: battle INFO's STATS, the foe's IVs, EVs and nature beside yours
     bool battleInfo;  // BATTLE INFO (on): off, the BATTLE tab is the battle buttons only, with no ratings
     bool battleViewInfo; // BATTLE VIEW: INFO, the BATTLE tab opens on INFO rather than the buttons

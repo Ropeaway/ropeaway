@@ -85,6 +85,8 @@ In `GEN 5`, `FIGHT!` grows the band into a dark field with your four moves on it
 
 The first time you open Ropeaway after this update, it asks which look you want, with both side by side. Change it any time with `BATTLE STYLE` in the companion's SETTINGS (COMPANION group). `ONE-TAP MOVES` works with either look. Yellow keeps its own black and white text boxes whichever you pick.
 
+On Windows and Linux, `BATTLE STYLE` is in the same place, under `ONE-TAP MOVES`, and `GEN 5` draws the same screen in the companion's `BATTLE` tab: click or tap the plates, or move to them with the D-pad. The desktop doesn't ask on first start; the row carries a NEW tag instead. While the game's own bag or party screen is up, `GEN 5` shows the ball shut in the dark, with the arrow plate to go back.
+
 ## INFO: the whole matchup on one page
 
 Tap `INFO` for the battle at a glance. It's split down the middle, you on the left and the foe on the right:

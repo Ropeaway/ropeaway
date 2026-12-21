@@ -273,6 +273,7 @@ enum setting_row {
     SETTING_SIDE_MENU,     // hosts with hasSideMenu: MENU ON THE SIDE, flips in place
     SETTING_UNLIT,         // hasDisplayFilter: UNLIT SCREEN, under FILTER
     SETTING_CLICK_SOUND,   // hasClickSound: CLICK SOUND, under MUTE GAME
+    SETTING_BATTLE_STYLE,  // BATTLE STYLE: GEN 4 / GEN 5, under ONE-TAP MOVES
 };
 _Static_assert(SETTING_ASPECT_FOLLOW < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
@@ -375,6 +376,10 @@ bool ui_battle_info_on(const struct pd_ui* ui); // BATTLE INFO
 bool ui_battle_controls_usable(const struct pd_ui* ui, const struct pd_snapshot* s);
 void ui_battle_controls(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s);
 bool ui_battle_controls_act(struct pd_ui* ui, int id, const struct pd_snapshot* s);
+// BATTLE STYLE > GEN 5 (pd_ui_battle_gen5.c): whether it draws them for this game, and the controls in its look.
+bool ui_battle_gen5_on(const struct pd_ui* ui, const struct pd_game* g);
+void ui_battle_controls_gen5(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                             bool busy, bool info, bool hints, bool canSwitch);
 // The party's slot SUGGESTIONS would send in (not one already out), or -1; a bit per party slot on the field.
 int ui_recommended_switch(const struct pd_snapshot* s);
 int ui_out_slots(const struct pd_snapshot* s);

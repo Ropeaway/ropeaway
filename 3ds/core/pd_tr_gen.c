@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1037] = {
+const struct pd_tr_entry pd_tr_table[1042] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -112,6 +112,7 @@ const struct pd_tr_entry pd_tr_table[1037] = {
     { "BATTLE INFO", { "BATTLE INFO", "INFOS COMBAT", "KAMPFINFOS", "INFO LOTTA", "INFO COMBATE", "INFO BATALHA", "INFO BATALHA" } },
     { "BATTLE ITEMS", { "BATTLE ITEMS", "OBJETS COMBAT", "KAMPFITEMS", "STRUM. LOTTA", "OBJ. BATALLA", "ITENS BATALHA", "ITENS BATALHA" } },
     { "BATTLE SPEED", { "BATTLE SPEED", "VITESSE COMBAT", "KAMPFTEMPO", "VELOCITÀ LOTTA", "VEL. COMBATE", "VEL. BATALHA", "VEL. BATALHA" } },
+    { "BATTLE STYLE", { "BATTLE STYLE", "STYLE DE COMBAT", "KAMPFSTIL", "STILE LOTTA", "ESTILO DE COMBATE", "ESTILO DE BATALHA", "ESTILO DE BATALHA" } },
     { "BATTLE VIEW", { "BATTLE VIEW", "VUE COMBAT", "KAMPFANSICHT", "VISTA LOTTA", "VISTA COMBATE", "VISTA BATALHA", "VISTA BATALHA" } },
     { "BEFORE YOU READ", { "BEFORE YOU READ", "AVANT DE LIRE", "VOR DEM LESEN", "PRIMA DI LEGGERE", "ANTES DE LEER", "ANTES DE LER", "ANTES DE LER" } },
     { "BEFORE {0}", { "BEFORE {0}", "AVANT {0}", "VOR {0}", "PRIMA DI {0}", "ANTES DE {0}", "ANTES DE {0}", "ANTES DE {0}" } },
@@ -325,6 +326,8 @@ const struct pd_tr_entry pd_tr_table[1037] = {
     { "GAMEPLAY", { "GAMEPLAY", NULL, NULL, NULL, "JUGABILIDAD", "JOGABILIDADE", "JOGABILIDADE" } },
     { "GAMES", { "GAMES", "JEUX", "SPIELE", "GIOCHI", "JUEGOS", "JOGOS", "JOGOS" } },
     { "GBA", { "GBA", NULL, NULL, NULL, NULL, NULL, NULL } },
+    { "GEN 4", { "GEN 4", "GÉN. 4", "GEN. 4", "GEN. 4", "GEN. 4", "GER. 4", "GER. 4" } },
+    { "GEN 5", { "GEN 5", "GÉN. 5", "GEN. 5", "GEN. 5", "GEN. 5", "GER. 5", "GER. 5" } },
     { "GENDER", { "GENDER", "SEXE", "GESCHLECHT", "SESSO", "SEXO", "GÊNERO", "GÉNERO" } },
     { "GET", { "GET", "OBTENIR", "HOLEN", "OTTIENI", "OBTENER", "PEGAR", "OBTER" } },
     { "GET OFF", { "GET OFF", "DESCENDRE", "ABSTEIGEN", "SCENDI", "BAJAR", "DESCER", "DESCER" } },
@@ -656,7 +659,9 @@ const struct pd_tr_entry pd_tr_table[1037] = {
     { "PUT ON HOLD", { "PUT ON HOLD", "METTRE EN PAUSE", "PAUSIEREN", "METTI IN PAUSA", "PONER EN PAUSA", "PAUSAR", "PAUSAR" } },
     { "PUT THE CARDS BACK", { "PUT THE CARDS BACK", "REMETTRE LES CARTES", "KARTEN ZURÜCKSETZEN", "RIMETTI LE CARTE", "DEVOLVER LAS CARTAS", "DEVOLVER OS CARTÕES", "REPOR OS CARTÕES" } },
     { "PWR", { "PWR", "PUIS.", "STÄRKE", "POT.", "POT.", "POD.", "POD." } },
+    { "PWR %d", { "PWR %d", "PUI %d", "STK %d", "POT %d", "POT %d", "POD %d", "POD %d" } },
     { "PWR %s PP %d", { "PWR %s PP %d", "PUI %s PP %d", "STK %s AP %d", "POT %s PP %d", "POT %s PP %d", "POD %s PP %d", "POD %s PP %d" } },
+    { "PWR -", { "PWR -", "PUI -", "STK -", "POT -", "POT -", "POD -", "POD -" } },
     { "Party full: swap %s with which POKéMON?", { "Party full: swap %s with which POKéMON?", "Équipe pleine : échanger %s avec quel POKéMON ?", "Team voll: %s mit welchem POKéMON tauschen?", "Squadra piena: scambiare %s con quale POKéMON?", "Equipo lleno: ¿cambiar %s por qué POKéMON?", "Equipe cheia: trocar %s com qual POKéMON?", "Equipa cheia: trocar %s com qual POKéMON?" } },
     { "Pick a town you've been to and fly there: FLY on the MAP, or in the QUICK MENU.", { "Pick a town you've been to and fly there: FLY on the MAP, or in the QUICK MENU.", "Choisissez une ville déjà visitée et volez-y : VOL sur la CARTE ou dans le MENU RAPIDE.", "Wähle eine besuchte Stadt und flieg hin: FLIEGEN auf der KARTE oder im SCHNELLMENÜ.", "Scegli una città già visitata e volaci: VOLO sulla MAPPA o nel MENU RAPIDO.", "Elige una ciudad visitada y vuela allí: VUELO en el MAPA o en el MENÚ RÁPIDO.", "Escolha uma cidade visitada e voe até lá: VOAR no MAPA ou no MENU RÁPIDO.", "Escolha uma cidade visitada e voe até lá: VOAR no MAPA ou no MENU RÁPIDO." } },
     { "Press B.", { "Press B.", "Appuyez sur B.", "Drück B.", "Premi B.", "Pulsa B.", "Aperte B.", "Carrega em B." } },
@@ -1041,4 +1046,4 @@ const struct pd_tr_entry pd_tr_table[1037] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1037;
+const int pd_tr_table_count = 1042;
