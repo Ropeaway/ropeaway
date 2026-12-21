@@ -50,6 +50,8 @@ data class AchievementsState(
     val shinyOddsPaused: Boolean = false,
     /** A WILD PIN is on, or its battle is: paused the same way until it ends. */
     val wildPinPaused: Boolean = false,
+    /** LEVEL UP ALL raised the party or PC in this game: paused until another game opens. */
+    val levelUpPaused: Boolean = false,
 )
 
 data class Leaderboard(

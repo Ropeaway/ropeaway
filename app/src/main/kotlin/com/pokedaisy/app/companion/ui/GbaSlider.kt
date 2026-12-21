@@ -182,7 +182,11 @@ private fun DrawScope.drawLayeredBoxSized(
  * B / BACK or a tap outside closes it. [slider] is rebuilt by the caller on every change, so it shows the new value.
  */
 @Composable
-fun OptionSliderPopup(title: String, value: String, slider: SettingSlider, m: GbaTextMetrics, onDismiss: () -> Unit) {
+fun OptionSliderPopup(
+    title: String, value: String, slider: SettingSlider, m: GbaTextMetrics, onDismiss: () -> Unit,
+    /** DONE's tap, when it isn't the same as closing (LEVEL UP ALL's PICK A LEVEL goes on from it). */
+    onDone: () -> Unit = onDismiss,
+) {
     val u = m.u
     OptionOverlay(onDismiss, Modifier.widthIn(max = 560.dp)) {
         Column {
@@ -196,7 +200,7 @@ fun OptionSliderPopup(title: String, value: String, slider: SettingSlider, m: Gb
                         SliderStop(slider, m, Modifier.weight(1f))
                         OptionButton("+", m, onClick = { slider.set(slider.value + step) }, modifier = Modifier.size(m.rowHeight * 1.2f))
                     }
-                    OptionButton(tk("DONE"), m, onClick = onDismiss, emphasis = true, modifier = Modifier.fillMaxWidth().height(m.rowHeight * 1.3f))
+                    OptionButton(tk("DONE"), m, onClick = onDone, emphasis = true, modifier = Modifier.fillMaxWidth().height(m.rowHeight * 1.3f))
                 }
             }
         }

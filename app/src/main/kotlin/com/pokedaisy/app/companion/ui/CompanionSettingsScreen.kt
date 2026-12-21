@@ -116,6 +116,7 @@ fun CompanionSettingsScreen(
     val keyboard = settings?.hasKeyboard == true
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     var selector by remember { mutableStateOf<Selector?>(null) }
+    var levelUpStep by remember { mutableStateOf<LevelUpStep?>(null) }
     // TOUCH CONTROLS > SKINS: the imported skins (read on the way in) and their pick-list.
     val touchSkinUi = remember { TouchSkinUi() }
     val touchSkins = remember(settings, page) { if (page == Page.TOUCH) settings?.touchSkins.orEmpty() else emptyList() }
@@ -167,7 +168,8 @@ fun CompanionSettingsScreen(
                             labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_COMPANION),
                         ) {},
                     ) else null).orEmpty() + homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
-                        { c -> confirm = Confirm(c.title, c.message, c.confirmLabel, c.onConfirm).also { it.cancelLabel = c.cancelLabel; it.onCancel = c.onCancel } })
+                        { c -> confirm = Confirm(c.title, c.message, c.confirmLabel, c.onConfirm).also { it.cancelLabel = c.cancelLabel; it.onCancel = c.onCancel } },
+                        levelUp = { levelUpStep = it })
                     Page.TABS -> COMPANION_TABS.map { id ->
                         val shown = id in settings.companionTabs
                         // A tab this game doesn't have (DEX, GUIDE) keeps its setting for the games that do.
@@ -449,6 +451,7 @@ fun CompanionSettingsScreen(
                 badge = sel.badge, note = sel.note, detail = sel.detail,
             )
         }
+        levelUpStep?.let { step -> settings?.let { LevelUpAllFlow(it, step, m) { next -> levelUpStep = next } } }
         confirm?.let { c ->
             OptionConfirm(
                 c.title, c.message, c.confirmLabel, m,
@@ -845,6 +848,7 @@ private fun homeRows(
     navigate: (Page) -> Unit,
     select: (Selector) -> Unit,
     askLock: (CoopLockAsk) -> Unit = {},
+    levelUp: (LevelUpStep) -> Unit = {},
 ): List<SettingRow> {
     fun onOff(on: Boolean) = if (on) tk("ON") else tk("OFF")
     val rateLabels = FF_RATES.map(::rateLabel)
@@ -1010,6 +1014,15 @@ private fun homeRows(
             subtitle = if (s.quickHatchSupported) "Hatch an Egg on your next step" else NaReasons.QUICK_HATCH,
         ) {
             if (s.quickHatchSupported) { s.setQuickHatch(!s.quickHatch); changed() }
+        },
+        // The party and PC brought up to one level, in steps of pop-ups (LevelUpAllFlow.kt; LevelUpAll.kt writes the game).
+        SettingRow(
+            tk("LEVEL UP ALL"), if (s.levelUpAllSupported) null else tk("N/A"),
+            enabled = s.levelUpAllSupported, labelBadge = NewFeatures.badge(NewFeatures.LEVEL_UP_ALL),
+            subtitle = if (s.levelUpAllSupported) "Your party and PC up to one level" else NaReasons.LEVEL_UP_ALL,
+            opensPage = s.levelUpAllSupported,
+        ) {
+            if (s.levelUpAllSupported) startLevelUp(s, levelUp)
         },
         // A new wild foe made shiny at these odds before its battle draws it (ShinyOdds.kt; the versions it knows by hash).
         SettingRow(

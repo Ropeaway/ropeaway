@@ -2325,6 +2325,15 @@ fun main(args: Array<String>) {
                 }
             }
         }),
+        // LEVEL UP ALL's pop-ups (Monomyth), over a stand-in game: who, how high, and the last check.
+        Shot("level-up-who", 1920, 1200, 2f, { { PreviewGame { com.pokedaisy.app.companion.ui.LevelUpAllFlow(FakeSettings(), com.pokedaisy.app.companion.ui.LevelUpStep.Who(previewLevelUpOffer()), com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()) {} } } }),
+        Shot("level-up-target", 1920, 1200, 2f, { { PreviewGame { com.pokedaisy.app.companion.ui.LevelUpAllFlow(FakeSettings(), com.pokedaisy.app.companion.ui.LevelUpStep.Target(previewLevelUpOffer(), com.pokedaisy.app.companion.data.LevelUpScope.ALL), com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()) {} } } }),
+        Shot("level-up-confirm", 1920, 1200, 2f, {
+            {
+                val offer = previewLevelUpOffer()
+                PreviewGame { com.pokedaisy.app.companion.ui.LevelUpAllFlow(FakeSettings(), com.pokedaisy.app.companion.ui.LevelUpStep.Confirm(offer, offer.nextBoss!!, ask = true), com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()) {} }
+            }
+        }),
         Shot("ds-touch-window", tw, th, td, {
             {
                 androidx.compose.foundation.layout.Box(
@@ -3717,6 +3726,23 @@ fun PreviewGame(content: @Composable () -> Unit) {
     androidx.compose.foundation.layout.Box(
         androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF58A848)),
     ) { content() }
+}
+
+/** A made-up LEVEL UP ALL offer for the `level-up-*` shots: party at 24..34, the next boss's top level 41, eight below it
+ * (two of them evolving). Nothing in it reads a game. */
+private fun previewLevelUpOffer(): com.pokedaisy.app.companion.data.LevelUpOffer {
+    val rules = com.pokedaisy.app.companion.data.LevelUpRules(com.pokedaisy.app.companion.data.MONOMYTH_PARTY_MON, { null }, { null })
+    fun raise(i: Int, from: Int, to: Int, evolves: Boolean) = com.pokedaisy.app.companion.data.PlannedRaise(
+        com.pokedaisy.app.companion.data.RosterSlot(i.toLong(), i < 6, ByteArray(100)),
+        com.pokedaisy.app.companion.data.RaisePlan(from, to, if (evolves) 2 else 1, 1, stages = if (evolves) listOf(2) else emptyList()),
+        IntArray(4),
+    )
+    val toBoss = (0 until 8).map { raise(it, 24 + it, 41, it < 2) }
+    val toTop = (0 until 5).map { raise(it, 24 + it, 34, false) }
+    return com.pokedaisy.app.companion.data.LevelUpOffer(
+        rules, com.pokedaisy.app.companion.data.LevelUpChoice(34, toTop), com.pokedaisy.app.companion.data.LevelUpChoice(41, toBoss),
+        "Gym Leader Ayla", partyLowest = 24, pcLowest = 12,
+    )
 }
 
 /** PATCH A ROM's window in each state, over a made-up hack (no real patch or ROM). */

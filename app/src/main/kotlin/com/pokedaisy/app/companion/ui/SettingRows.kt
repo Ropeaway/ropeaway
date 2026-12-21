@@ -204,6 +204,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "RUMBLE" to "rumble vibration vibrate buzz shake controller gamepad pad motor force feedback haptic shiny battle",
     "INSTANT TEXT" to "instant text speed fast dialogue dialog words letters message box skip immediately faster",
     "SKIP ANIMATIONS" to "skip animations battle scene moves attacks faster off anims effects",
+    "LEVEL UP ALL" to "level up all raise levels party pc boxes grind exp experience monomyth next boss",
     "SLOW SPEED" to "slow speed slow motion slowmo toggle hold pace percent quarter half",
     "REUSABLE TMS" to "reusable tm tms technical machine machines reuse infinite unlimited keep tm single use consumed used up teach moves",
     "UNCAUGHT ALERT" to "uncaught alert not caught new missing pokedex dex complete completion catch catching wild encounter notify notice tell warn",

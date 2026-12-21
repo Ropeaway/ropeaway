@@ -81,6 +81,19 @@ It works on the field with no menu, text or battle open. An Egg higher in your p
 > [!NOTE]
 > `QUICK HATCH` works in Emerald and shows `N/A` in other games. Windows and Linux have it in the same place, for the same games.
 
+## Level up all
+
+`LEVEL UP ALL`, in the companion's `SETTINGS`, `GAMEPLAY` group, brings every Pokémon in your party and PC up to one level in Monomyth. Tap it on the field, with no battle, menu or text box open.
+
+First pick whose Pokémon go up: `PARTY AND PC`, `PARTY ONLY` or `PC ONLY`. Then pick how high: `HIGHEST` (your strongest Pokémon's level), `NEXT BOSS` (the strongest Pokémon on the next team you haven't beaten) or `PICK A LEVEL` (any level up to the higher of those two, and no higher than `LEVEL CAP` while it's on). Last, pick what happens to new moves: `SKIP THEM ALL` keeps every Pokémon's moves, and `ASK FOR EACH` asks about each new move a Pokémon with four moves could learn, with `DON'T LEARN IT` and `SKIP THE REST`. An empty move slot is filled without asking.
+
+A Pokémon that evolves by reaching a level evolves on the way up, without the animation, and one still using its species name takes the new one. Evolutions that need an item, a trade or friendship stay yours to do, and a held item that stops evolution still stops this one. Eggs, and Pokémon already at that level or above, don't change.
+
+The change is in your running game until you save, so **save in the game** to keep it. To undo it, restart the game before saving. Once you've used it, achievements pause until you open another game.
+
+> [!NOTE]
+> `LEVEL UP ALL` works in Monomyth 1.0, 1.1 and 1.2 and shows `N/A` in other games. Windows and Linux have it too, in Monomyth 1.0 and 1.1 (see [the Windows and Linux page](windows.md#level-up-all)).
+
 ## STATS: IVs, EVs and nature
 
 Tap `STATS` to swap the moves for the numbers behind them, including the ones the game never shows you:

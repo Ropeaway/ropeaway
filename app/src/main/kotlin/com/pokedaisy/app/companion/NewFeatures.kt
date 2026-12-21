@@ -403,6 +403,10 @@ object NewFeatures {
     /** SPEED OPTIONS > SLOW SPEED and the SLOW TOGGLE hotkey (the desktop's PD_NEW_SLOW_MOTION, "slowmotion"). */
     const val SLOW_MOTION = "slowmotion"
 
+    /** GAMEPLAY > LEVEL UP ALL: the party and PC up to one level, in Monomyth ([com.pokedaisy.app.companion.data.LevelUpOffer];
+     * the desktop's PD_NEW_LEVEL_UP, "levelupall"). */
+    const val LEVEL_UP_ALL = "levelupall"
+
     /** SETTINGS > FONT TYPE: CLEAN, the companion's words in an easier to read font (the desktop's PD_NEW_CLEAN_FONT,
      * "cleanfont"). */
     const val CLEAN_FONT = "cleanfont"
@@ -483,6 +487,7 @@ object NewFeatures {
         SIDE_MENU,
         SKIP_ANIMS,
         SLOW_MOTION,
+        LEVEL_UP_ALL,
         CLEAN_FONT,
         RUMBLE,
     )
