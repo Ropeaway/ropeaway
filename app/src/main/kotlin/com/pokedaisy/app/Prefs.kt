@@ -785,7 +785,8 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         set(v) = p.edit().putBoolean("expand_zoom_on_text", v).apply()
 
     /** EXPAND > MENU ON THE SIDE: zoomed out, a GBA game's START menu is drawn at the screen's right edge, bigger,
-     * instead of mid-screen (pk_wide_side_menu). On by default. */
+     * instead of mid-screen; with [expandZoomOnText] off, every box the game draws over the field (pk_wide_side_menu).
+     * On by default. */
     var expandSideMenu: Boolean
         get() = p.getBoolean("expand_side_menu", true)
         set(v) = p.edit().putBoolean("expand_side_menu", v).apply()

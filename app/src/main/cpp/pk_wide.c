@@ -1324,8 +1324,19 @@ static void mapSpan(const struct Snap* s, int mx, int my, int n, int enabled, ui
     }
 }
 
-static int sideX, sideY, sideW, sideH;   // MENU ON THE SIDE: the START menu's box in the frame (below)
-static bool sideFill;                    // ... being drawn over with the map: screen sprites inside it are its own
+#define SIDE_BOXES 6
+struct SideBox { int x, y, w, h; };      // a box on BG0, in frame pixels
+static struct SideBox sideBox[SIDE_BOXES];   // MENU ON THE SIDE: the boxes it moves (below)
+static int sideBoxes;
+static bool sideFill;                    // ... being drawn over with the map: screen sprites inside one are its own
+
+/** A sprite at (x, y), w x h on screen, lies wholly inside one of [sideBox]. */
+static bool inSideBox(int x, int y, int w, int h) {
+    for (int b = 0; b < sideBoxes; b++)
+        if (x >= sideBox[b].x && y >= sideBox[b].y && x + w <= sideBox[b].x + sideBox[b].w && y + h <= sideBox[b].y + sideBox[b].h)
+            return true;
+    return false;
+}
 
 struct Piece {
     int x, y, w, h, tile, prio, pal, mode;   // mode: OAM objMode (0 normal, 1 semi-transparent, 2 OBJ window)
@@ -1916,8 +1927,7 @@ static void drawObjects(const struct Snap* s, int cx, int cy, int x0, int y0, in
         if (p[i].x + bw <= x0 || p[i].x >= x1 || p[i].y + bh <= y0 || p[i].y >= y1) continue;
         // Wholly on the frame: nothing of it reaches the margins (Route 113's ash is dozens of these, a 3DS's whole frame).
         if (frameTaken && p[i].x >= 0 && p[i].y >= 0 && p[i].x + bw <= PK_WIDE_W && p[i].y + bh <= PK_WIDE_H) continue;
-        if (sideFill && !p[i].world && p[i].x >= sideX && p[i].y >= sideY && p[i].x + bw <= sideX + sideW &&
-            p[i].y + bh <= sideY + sideH) continue;   // the START menu's own cursor: it goes with the box
+        if (sideFill && !p[i].world && inSideBox(p[i].x, p[i].y, bw, bh)) continue;   // a menu's own cursor: it goes with the box
         int m = p[i].mat;   // an affine sprite's matrix: the frame's OAM affineParams from entry 4 * m
         int pa = (int16_t) oam[(4 * m) * 4 + 3], pb = (int16_t) oam[(4 * m + 1) * 4 + 3];
         int pc = (int16_t) oam[(4 * m + 2) * 4 + 3], pd = (int16_t) oam[(4 * m + 3) * 4 + 3];
@@ -3438,14 +3448,20 @@ static bool effectsUp(void) {
 // middle of the window: a small box floating over the map. MENU ON THE SIDE finds that box on BG0 (a block of window
 // tiles flush with the right edge, starting at the top, nothing beside it), fills its spot with the map under it and
 // draws it again at the window's edge, as big as whole pixels allow. The camera stays out while it's up (the box would
-// otherwise read as a text box: AUTO ZOOM IN).
+// otherwise read as a text box: AUTO ZOOM IN). With AUTO ZOOM IN off (PK_WIDE_SIDE_MENU_ALL) every box on BG0 over the
+// field goes the same way: the PC's or a shop's menu, YES / NO, the SAVE card, the text box (along the bottom).
 
 #define SIDE_ROOM 24   // GBA px of window past the frame's edge it needs (less: left where the game put it)
-static int sideMenuMode;            // PK_WIDE_SIDE_MENU_*
-static bool sideUp;                 // the last frame has the START menu box (sideX.., frame pixels)
-static int sideDrawn;               // its scale in the last window drawn (0 = left where it was)
+static int sideMenuMode;            // PK_WIDE_SIDE_MENU_RIGHT / LEFT, 0 off
+static bool sideAll;                // ... every box, not only the START menu (PK_WIDE_SIDE_MENU_ALL)
+static bool sideUp;                 // the last frame has boxes to move ([sideBox], frame pixels)
+static int sideDrawn;               // their scale in the last window drawn (0 = left where they were)
 
-void pk_wide_side_menu(int mode) { sideMenuMode = mode == PK_WIDE_SIDE_MENU_RIGHT || mode == PK_WIDE_SIDE_MENU_LEFT ? mode : 0; }
+void pk_wide_side_menu(int mode) {
+    int side = mode & 3;
+    sideMenuMode = side == PK_WIDE_SIDE_MENU_RIGHT || side == PK_WIDE_SIDE_MENU_LEFT ? side : 0;
+    sideAll = sideMenuMode && (mode & PK_WIDE_SIDE_MENU_ALL);
+}
 int pk_wide_side_menu_drawn(void) { return gbGame ? 0 : sideDrawn; }
 
 /** BG0 shows an opaque pixel at frame (x, y): its tile's pixel isn't colour 0 and the windows let BG0 through there. */
@@ -3492,13 +3508,128 @@ static bool sideMenuBox(void) {
         if (top > 0)
             for (int x = l; x <= r; x++)
                 if (t[top - 1][x]) return false;   // nothing on top of it
-        sideX = l * 8;
-        sideY = y0;
-        sideW = w * 8;
-        sideH = h;
+        sideBox[0] = (struct SideBox) { l * 8, y0, w * 8, h };
+        sideBoxes = 1;
         return true;
     }
     return false;
+}
+
+/** Whether 4bpp / 8bpp tile [t] of BG0's character block is blank (every pixel colour 0): Emerald leaves a closed
+ * window's tiles in the map, cleared. */
+static bool bg0TileBlank(uint16_t cnt, int t) {
+    const uint8_t* vram = (const uint8_t*) G->video.vram;
+    int bytes = (cnt & 0x80) ? 64 : 32;
+    uint32_t at = ((cnt >> 2) & 3) * 0x4000u + (uint32_t) t * (uint32_t) bytes;
+    if (at + (uint32_t) bytes > 0x10000) return true;
+    for (int i = 0; i < bytes; i++)
+        if (vram[at + i]) return false;
+    return true;
+}
+
+static uint8_t sideTiles[21][31];   // [sideAllBoxes]' BG0 tiles on screen: 0 blank, 1 not looked at yet, else its group
+static int sideFx, sideFy;           // ... BG0's scroll within a tile: screen pixel (x, y) is in tile ((x + fx) / 8, (y + fy) / 8)
+
+/** One box found by [sideAllBoxes]: group g's pixels inside (x0..x1, y0..y1), frame pixels, cut on the rows and columns
+ * BG0 shows nothing on (a YES / NO a few pixels over the text box), until each piece is one block. False: a piece that
+ * isn't a box. */
+static bool sideCut(int x0, int y0, int x1, int y1, int g, int depth) {
+    if (depth > 8) return false;
+    static bool rowAny[PK_WIDE_H], colAny[PK_WIDE_W];
+    int area = 0;
+    memset(rowAny + y0, 0, (size_t) (y1 - y0));
+    memset(colAny + x0, 0, (size_t) (x1 - x0));
+    for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++)
+            if (sideTiles[(y + sideFy) >> 3][(x + sideFx) >> 3] == g && bg0Shows(x, y)) { rowAny[y] = colAny[x] = true; area++; }
+    while (y0 < y1 && !rowAny[y0]) y0++;
+    while (y1 > y0 && !rowAny[y1 - 1]) y1--;
+    while (x0 < x1 && !colAny[x0]) x0++;
+    while (x1 > x0 && !colAny[x1 - 1]) x1--;
+    if (!area) return true;   // nothing here after all
+    for (int y = y0 + 1; y < y1 - 1; y++)
+        if (!rowAny[y]) {
+            int e = y;
+            while (e < y1 && !rowAny[e]) e++;
+            return sideCut(x0, y0, x1, y, g, depth + 1) && sideCut(x0, e, x1, y1, g, depth + 1);
+        }
+    for (int x = x0 + 1; x < x1 - 1; x++)
+        if (!colAny[x]) {
+            int e = x;
+            while (e < x1 && !colAny[e]) e++;
+            return sideCut(x0, y0, x, y1, g, depth + 1) && sideCut(e, y0, x1, y1, g, depth + 1);
+        }
+    int w = x1 - x0, h = y1 - y0;
+    if (w < 16 || h < 12) return w * h < 64;    // a scrap (an arrow left over): leave it, but no box
+    if (area * 10 < w * h * 7) return false;   // not a solid box: a picture, a shape
+    if (sideBoxes == SIDE_BOXES) return false;
+    sideBox[sideBoxes++] = (struct SideBox) { x0, y0, w, h };
+    return true;
+}
+
+/** Every box on BG0 over the field (menus, YES / NO, the text box, the SAVE screen's card, a place name sliding in...):
+ * its tiles that aren't blank, in groups that touch, each cut into blocks of opaque pixels. False (nothing moves): BG0
+ * big, no box, too many, something that isn't a box, a bar across the screen's top (Unbound's START menu) or boxes over
+ * three quarters of the screen. */
+static bool sideAllBoxes(void) {
+    uint16_t cnt = io(0x08);
+    sideBoxes = 0;
+    if (!(io(0) & 0x100) || (cnt >> 14)) return false;
+    const uint8_t* vram = (const uint8_t*) G->video.vram;
+    uint32_t scr = ((cnt >> 8) & 31) * 0x800u;
+    int hx = (io(0x10) & 0x1FF) >> 3, vy = (io(0x12) & 0x1FF) >> 3;
+    sideFx = io(0x10) & 7, sideFy = io(0x12) & 7;
+    int cols = sideFx ? 31 : 30, rows = sideFy ? 21 : 20;
+    uint8_t (*t)[31] = sideTiles;
+    memset(sideTiles, 0, sizeof(sideTiles));
+    static uint8_t seen[1024];   // the map's tile numbers already looked at: 1 blank, 2 not
+    memset(seen, 0, sizeof(seen));
+    int any = 0;
+    for (int ty = 0; ty < rows; ty++)
+        for (int tx = 0; tx < cols; tx++) {
+            int n = le16(vram + scr + 2 * (uint32_t) (((vy + ty) & 31) * 32 + ((hx + tx) & 31))) & 0x3FF;
+            if (n && !seen[n]) seen[n] = bg0TileBlank(cnt, n) ? 1 : 2;
+            t[ty][tx] = n && seen[n] == 2;
+            any += t[ty][tx];
+        }
+    if (!any || any > 450) return false;
+    // Groups of touching tiles, each cut into boxes.
+    static uint8_t q[21 * 31][2];
+    int g = 1;
+    for (int ty = 0; ty < rows; ty++)
+        for (int tx = 0; tx < cols; tx++) {
+            if (t[ty][tx] != 1) continue;
+            if (g == 255) { sideBoxes = 0; return false; }
+            g++;
+            int l = tx, r = tx, top = ty, bot = ty, n = 0, head = 0;
+            t[ty][tx] = (uint8_t) g;
+            q[n][0] = (uint8_t) tx, q[n][1] = (uint8_t) ty, n++;
+            while (head < n) {
+                int x = q[head][0], y = q[head][1];
+                head++;
+                if (x < l) l = x;
+                if (x > r) r = x;
+                if (y < top) top = y;
+                if (y > bot) bot = y;
+                static const int d[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+                for (int k = 0; k < 4; k++) {
+                    int nx = x + d[k][0], ny = y + d[k][1];
+                    if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || t[ny][nx] != 1) continue;
+                    t[ny][nx] = (uint8_t) g;
+                    q[n][0] = (uint8_t) nx, q[n][1] = (uint8_t) ny, n++;
+                }
+            }
+            int x0 = l * 8 - sideFx, y0 = top * 8 - sideFy, x1 = (r + 1) * 8 - sideFx, y1 = (bot + 1) * 8 - sideFy;
+            if (!sideCut(x0 < 0 ? 0 : x0, y0 < 0 ? 0 : y0, x1 > PK_WIDE_W ? PK_WIDE_W : x1, y1 > PK_WIDE_H ? PK_WIDE_H : y1, g, 0)) { sideBoxes = 0; return false; }
+        }
+    int area = 0;
+    for (int b = 0; b < sideBoxes; b++) {
+        const struct SideBox* x = &sideBox[b];
+        if (x->y == 0 && x->x == 0 && x->x + x->w == PK_WIDE_W) { sideBoxes = 0; return false; }
+        area += x->w * x->h;
+    }
+    if (!sideBoxes || area * 4 > PK_WIDE_W * PK_WIDE_H * 3) { sideBoxes = 0; return false; }
+    return true;
 }
 
 // --- transitions -------------------------------------------------------------------------------------
@@ -3905,47 +4036,132 @@ struct FullView {
     uint32_t alpha;
 };
 
-/** MENU ON THE SIDE: the START menu's spot in the window gets the map under it (the rebuild of those frame pixels, sprites
- * and all), and the box goes again at the window's chosen edge, centred top to bottom, scaled by whole pixels to at most
- * nine tenths of its height. Only the box's own pixels move (BG0 opaque, and the cursor sprite over them): a frame's
- * rounded corners show the map there. */
+/** MENU ON THE SIDE: each box's spot in the window gets the map under it (the rebuild of those frame pixels, sprites and
+ * all), and the box goes again at the window's edge, scaled by whole pixels, the same scale for all of them. The START
+ * menu alone (not [sideAll]) goes to the chosen edge, centred top to bottom, at most nine tenths of the height. With
+ * [sideAll], a wide box (the text box) goes along the bottom (or the top, if the game drew it in the top half), the
+ * others to the edge of the side the game drew them on, at the height they had (scaled to the window), stacked when
+ * they'd meet and kept off the wide box. Only a box's own pixels move (BG0 opaque, and the cursor sprite over them): a
+ * frame's rounded corners show the map there. */
 static uint32_t sideBuf[PK_WIDE_H * PK_WIDE_W];
+
+struct SidePlace { int dx, dy; };
+
+/** Where each box goes at scale k in window v (pad from the edges); false if they don't all fit. */
+static bool sidePlace(struct PkWideView v, int k, int pad, struct SidePlace* at) {
+    if (!sideAll) {
+        const struct SideBox* b = &sideBox[0];
+        int dw = b->w * k, dh = b->h * k;
+        if (dw + pad > v.w || dh > v.h) return false;
+        at[0].dx = sideMenuMode == PK_WIDE_SIDE_MENU_RIGHT ? v.w - pad - dw : pad;
+        at[0].dy = (v.h - dh) / 2;
+        return true;
+    }
+    int wideTop = v.h, wideBot = 0;   // the band the wide boxes take, top to bottom
+    int wl = v.w, wr = 0;
+    for (int i = 0; i < sideBoxes; i++) {
+        const struct SideBox* b = &sideBox[i];
+        int dw = b->w * k, dh = b->h * k;
+        if (b->w < 160) continue;
+        if (dw + 2 * pad > v.w || dh + 2 * pad > v.h) return false;
+        at[i].dx = (v.w - dw) / 2;
+        at[i].dy = b->y + b->h / 2 < PK_WIDE_H / 2 ? pad : v.h - pad - dh;
+        if (at[i].dy < wideTop) wideTop = at[i].dy;
+        if (at[i].dy + dh > wideBot) wideBot = at[i].dy + dh;
+        if (at[i].dx < wl) wl = at[i].dx;
+        if (at[i].dx + dw > wr) wr = at[i].dx + dw;
+    }
+    for (int side = 0; side < 2; side++) {
+        int order[SIDE_BOXES], n = 0;
+        for (int i = 0; i < sideBoxes; i++)
+            if (sideBox[i].w < 160 && (sideBox[i].x + sideBox[i].w / 2 >= PK_WIDE_W / 2) == side) order[n++] = i;
+        for (int a = 1; a < n; a++)   // top to bottom, as the game had them
+            for (int b = a; b > 0 && sideBox[order[b]].y < sideBox[order[b - 1]].y; b--) {
+                int t = order[b];
+                order[b] = order[b - 1];
+                order[b - 1] = t;
+            }
+        int lo = pad, hi = v.h - pad, prev = lo;
+        for (int j = 0; j < n; j++) {
+            const struct SideBox* b = &sideBox[order[j]];
+            int dw = b->w * k, dh = b->h * k, dx = side ? v.w - pad - dw : pad;
+            if (dw + 2 * pad > v.w / 2 + v.w / 4) return false;
+            int top = lo, bottom = hi;   // kept off a wide box it would overlap
+            if (wideBot > wideTop && dx < wr && dx + dw > wl) {
+                if (wideTop > v.h / 2) bottom = wideTop - pad / 2;
+                else top = wideBot + pad / 2;
+            }
+            int want = (b->y + b->h / 2) * v.h / PK_WIDE_H - dh / 2;
+            if (want < prev) want = prev;
+            if (want < top) want = top;
+            if (want + dh > bottom) want = bottom - dh;
+            if (want < top || want < prev) return false;
+            at[order[j]].dx = dx;
+            at[order[j]].dy = want;
+            prev = want + dh + pad / 2;
+        }
+    }
+    return true;
+}
 
 static void sideMenuDraw(const struct FullView* f) {
     struct PkWideView v = f->v;
-    bool right = sideMenuMode == PK_WIDE_SIDE_MENU_RIGHT;
-    int room = right ? v.x + v.w - PK_WIDE_W : -v.x;
-    if (room < SIDE_ROOM) return;
-    int k = (v.h * 9 / 10) / sideH;
-    if (k > 4) k = 4;
+    if (!sideBoxes) return;
+    if (sideAll) {
+        if (v.w - PK_WIDE_W < 2 * SIDE_ROOM) return;
+    } else {
+        int room = sideMenuMode == PK_WIDE_SIDE_MENU_RIGHT ? v.x + v.w - PK_WIDE_W : -v.x;
+        if (room < SIDE_ROOM) return;
+    }
+    int pad = v.w / 40 > 4 ? v.w / 40 : 4;
+    // The biggest whole scale every box allows (a wide one: 4/5 of the width, 7/20 of the height; others 9/10 of the
+    // height and, with every box moving, 2/5 of the width), down from 4 until they all fit.
+    int k = 4;
+    for (int i = 0; i < sideBoxes; i++) {
+        const struct SideBox* b = &sideBox[i];
+        bool wide = sideAll && b->w >= 160;
+        int kw = wide ? (v.w * 4 / 5) / b->w : sideAll ? (v.w * 2 / 5) / b->w : 4;
+        int kh = wide ? (v.h * 7 / 20) / b->h : (v.h * 9 / 10) / b->h;
+        if (kw < k) k = kw;
+        if (kh < k) k = kh;
+    }
     if (k < 1) k = 1;
-    int dw = sideW * k, dh = sideH * k, pad = v.w / 40 > 4 ? v.w / 40 : 4;
-    if (dw + pad > v.w || dh > v.h) return;
-    int dx = right ? v.w - pad - dw : pad, dy = (v.h - dh) / 2;
-    // Where the game drew it: the map again.
-    sideFill = true;
-    drawRegion(&snaps[f->bestSnap], f->bestCx, f->bestCy, f->bestH, f->bestV, sideX, sideY, sideX + sideW, sideY + sideH,
-               false, sideBuf, sideW, f->alpha);
-    sideFill = false;
-    // Which of the box's pixels are its own (BG0 opaque there: windows can strip the frame's layer tags).
-    static uint8_t own[PK_WIDE_H][PK_WIDE_W];
-    for (int j = 0; j < sideH; j++)
-        for (int i = 0; i < sideW; i++) own[j][i] = bg0Shows(sideX + i, sideY + j);
-    for (int j = 0; j < sideH; j++) {
-        int oy = sideY + j - v.y;
-        if (oy < 0 || oy >= v.h) continue;
-        for (int i = 0; i < sideW; i++) {
-            int ox = sideX + i - v.x;
-            if (ox >= 0 && ox < v.w) f->out[oy * v.w + ox] = sideBuf[j * sideW + i];
+    struct SidePlace at[SIDE_BOXES];
+    while (k >= 1 && !sidePlace(v, k, pad, at)) k--;
+    if (k < 1) return;
+    // Where the game drew them: the map again.
+    for (int i = 0; i < sideBoxes; i++) {
+        const struct SideBox* b = &sideBox[i];
+        sideFill = true;
+        drawRegion(&snaps[f->bestSnap], f->bestCx, f->bestCy, f->bestH, f->bestV, b->x, b->y, b->x + b->w, b->y + b->h,
+                   false, sideBuf, b->w, f->alpha);
+        sideFill = false;
+        for (int j = 0; j < b->h; j++) {
+            int oy = b->y + j - v.y;
+            if (oy < 0 || oy >= v.h) continue;
+            for (int x = 0; x < b->w; x++) {
+                int ox = b->x + x - v.x;
+                if (ox >= 0 && ox < v.w) f->out[oy * v.w + ox] = sideBuf[j * b->w + x];
+            }
         }
     }
-    // The box at the edge.
-    for (int j = 0; j < dh; j++) {
-        const uint32_t* src = f->frame + (sideY + j / k) * PK_WIDE_W + sideX;
-        uint32_t* row = f->out + (dy + j) * v.w + dx;
-        const uint8_t* mine = own[j / k];
-        for (int i = 0; i < dw; i++)
-            if (mine[i / k]) row[i] = src[i / k];
+    // The boxes at the edges. Which of a box's pixels are its own: BG0 opaque there (windows can strip the frame's
+    // layer tags).
+    static uint8_t own[PK_WIDE_H][PK_WIDE_W];
+    for (int i = 0; i < sideBoxes; i++) {
+        const struct SideBox* b = &sideBox[i];
+        for (int j = 0; j < b->h; j++)
+            for (int x = 0; x < b->w; x++) own[j][x] = bg0Shows(b->x + x, b->y + j);
+        int dw = b->w * k, dh = b->h * k;
+        for (int j = 0; j < dh; j++) {
+            int oy = at[i].dy + j;
+            if (oy < 0 || oy >= v.h) continue;
+            const uint32_t* src = f->frame + (b->y + j / k) * PK_WIDE_W + b->x;
+            uint32_t* row = f->out + oy * v.w + at[i].dx;
+            const uint8_t* mine = own[j / k];
+            for (int x = 0; x < dw; x++)
+                if (at[i].dx + x >= 0 && at[i].dx + x < v.w && mine[x / k]) row[x] = src[x / k];
+        }
     }
     sideDrawn = k;
 }
@@ -4171,7 +4387,7 @@ static int viewInner(struct mCore* core, const uint32_t* frame, uint32_t* out, s
     // SoulGold's item description over its message box, a trainer's mugshot sliding in (GitHub #100) - and its
     // pixels carry no layer tags there (it keeps the window registers on), so the dim darkened the windows too.
     bool overlay = valid && mapPreviews && !transition && overlayUp();
-    sideUp = sideMenuMode && valid && !transition && !overlay && sideMenuBox();
+    sideUp = sideMenuMode && valid && !transition && !overlay && (sideAll ? sideAllBoxes() : sideMenuBox());
     lastClose = !valid || transition || overlay || (!sideUp && locked && (textUp() || effectsUp()));
     // Between two maps (a door, a connection building) the screen is black for a few frames with no map to check:
     // the camera holds through it (it used to pull in to 1x and zoom back out on the other side).
