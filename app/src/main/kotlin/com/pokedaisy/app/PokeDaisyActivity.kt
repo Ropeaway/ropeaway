@@ -1483,7 +1483,7 @@ class PokeDaisyActivity : Activity() {
     }
 
     /** What the QUICK MENU's tiles do here ([quickMenu]). */
-    private val quickActions = object : com.pokedaisy.app.companion.ui.QuickActions {
+    private val quickActions: com.pokedaisy.app.companion.ui.QuickActions = object : com.pokedaisy.app.companion.ui.QuickActions {
         override fun offered(action: com.pokedaisy.app.companion.QuickAction) = when (action) {
             com.pokedaisy.app.companion.QuickAction.PC -> itemUse.canPc()
             com.pokedaisy.app.companion.QuickAction.FLY -> flyAction.canFly()
@@ -2806,7 +2806,7 @@ class PokeDaisyActivity : Activity() {
         override fun setHomeCards(cards: List<String>) { Prefs(this@PokeDaisyActivity).homeCards = cards }
         override val homeShortcuts get() = Prefs(this@PokeDaisyActivity).homeShortcuts
         override fun setHomeShortcuts(places: List<String>) { Prefs(this@PokeDaisyActivity).homeShortcuts = places }
-        override val quickActions get() = this@PokeDaisyActivity.quickActions
+        override val quickActions: Any? get() = this@PokeDaisyActivity.quickActions
         override fun guideNoticeAccepted(game: String) = Prefs(this@PokeDaisyActivity).guideNoticeAccepted(game)
         override fun acceptGuideNotice(game: String) = Prefs(this@PokeDaisyActivity).acceptGuideNotice(game)
         override val coopEnabled get() = coopOn
