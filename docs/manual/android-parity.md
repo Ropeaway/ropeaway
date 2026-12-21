@@ -39,7 +39,10 @@ the fork's README.
 - **Battles**: the `BATTLE` tab's buttons press the game's own menus, and
   [`BATTLE BUTTONS`](battle.md#on-one-screen-battle-buttons) put `FIGHT`,
   `POKéMON` and `RUN` over the game on your turn.
-- **Sound**: `GAME VOLUME` and `MUTE GAME`.
+- **Achievements**: the achievements tab (`CHEEVOS` on the desktop) in Game
+  Boy, GBA and DS games (see [Windows](windows.md#retroachievements)).
+- **Sound**: `GAME VOLUME`, `MUTE GAME` and `CLICK SOUND`.
+- **Library**: `HIDDEN GAMES`, in `SETTINGS` > `LIBRARY` on the desktop.
 - **Look**: `THEME`, `DARK MODE` and `VIEW` (`RETRO` or `MODERN`; see
   [Windows](windows.md#view)).
 - **DS resolution**: `DS RESOLUTION`, a DS game's 3D drawn at `2x` to `8x`
@@ -84,7 +87,8 @@ the fork's README.
 - **Controls**: any controller, several at once, a keyboard and the mouse.
   `BUTTON LAYOUT` and `HOTKEYS` take the place of the touch controls, and the
   back paddles and extra buttons can each get a job.
-- **Shaders**: `SHARP`, `xBRZ`, the `HANDHELD` colours (Android's `GBA COLORS`)
+- **Shaders**: `UNLIT SCREEN` as on Android, and for Android's `SMOOTHING`
+  the desktop's `SHARP`, `xBRZ` and the `PRESET` shaders (xBR, ScaleFX); the `HANDHELD` colours (Android's `GBA COLORS`)
   and `OLED`, `FILTER` (`LCD`, `LCD PAPER`, `SCANLINES`, `CRT`, plus the
   desktop's `SUBPIXEL`) with `GRID`, `BRIGHTNESS`,
   and black backgrounds made for OLED screens.
@@ -137,17 +141,12 @@ the fork's README.
 
 ## Not in the desktop version yet
 
-- The `ACHIEVEMENTS` tab in DS games. DS games earn achievements, and a Game
-  Boy or Game Boy Advance game's companion has the tab and the leaderboards (see
-  [Windows](windows.md#retroachievements)).
 - 3DS games' `DEX`, `MAP`, `GUIDE` and `BATTLE` tabs, which aren't in the
   Android app either (see [Windows](windows.md#nintendo-3ds-games)).
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `OVERLAY` frames and touch control skins.
 - `BATTLE STYLE`, the look of the battle buttons.
-- `SHADERS`' `SMOOTHING` and `UNLIT SCREEN`.
-- `CLICK SOUND`, `HIDDEN GAMES`, covers and videos from ScreenScraper, and
-  crash reports.
+- Covers and videos from ScreenScraper, and crash reports.
 - The co-op partners and joined battles (the desktop has `LINK PLAY`).
 - `COLLECTION`'s `GRID` and `CARDS` views and `PAL PARK`.
 - Japanese and Korean menus (their letters aren't in the
