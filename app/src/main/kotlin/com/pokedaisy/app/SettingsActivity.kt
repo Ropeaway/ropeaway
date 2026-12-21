@@ -1979,6 +1979,17 @@ class SettingsActivity : ComponentActivity() {
                     revision++
                 }
             },
+            // The companion's letters: the pixel font, or CLEAN (Atkinson Hyperlegible), easier to read (the desktop's
+            // MY LOOK > FONT TYPE).
+            SettingRow(
+                tk("FONT TYPE"), if (prefs.companionFontClean) tk("CLEAN") else tk("PIXEL"),
+                subtitle = "The companion's letters: PIXEL, or CLEAN to read more easily",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.CLEAN_FONT),
+            ) {
+                prefs.companionFontClean = !prefs.companionFontClean
+                com.pokedaisy.app.companion.ui.theme.CompanionFont.clean = prefs.companionFontClean
+                revision++
+            },
             // The game's frames per second and the app's CPU share, in the game's corner.
             SettingRow(tk("FPS / CPU"), onOff(prefs.showPerformance), subtitle = "Speed and CPU use in the game's corner") {
                 prefs.showPerformance = !prefs.showPerformance

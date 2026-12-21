@@ -396,6 +396,10 @@ object NewFeatures {
      * the desktop's PD_NEW_SIDE_MENU, "sidemenu"). */
     const val SIDE_MENU = "sidemenu"
 
+    /** SETTINGS > FONT TYPE: CLEAN, the companion's words in an easier to read font (the desktop's PD_NEW_CLEAN_FONT,
+     * "cleanfont"). */
+    const val CLEAN_FONT = "cleanfont"
+
     val ALL = listOf(
         DAMAGE_RANGES, HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, REPEL_ASK, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -467,6 +471,7 @@ object NewFeatures {
         REPORT_BUG,
         BY_CONSOLE,
         SIDE_MENU,
+        CLEAN_FONT,
     )
 
     private const val DAYS = 7

@@ -516,8 +516,9 @@ fun companion(
 }
 
 /** The HUD's party summary open over a busy stand-in map (trees in rows, a path), in [look]. */
-fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook): () -> (@Composable () -> Unit) = {
+fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook, clean: Boolean = false): () -> (@Composable () -> Unit) = {
     previewCapture = com.pokedaisy.app.companion.KeyCapture()
+    com.pokedaisy.app.companion.ui.theme.CompanionFont.clean = clean // FONT TYPE
     val sv = snapshot()
     val content: @Composable () -> Unit = {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -2541,6 +2542,10 @@ fun main(args: Array<String>) {
         Shot("rope-page-quick-menu", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("QUICK_MENU") } }),
         Shot("rope-page-hud-2560x1600", 2560, 1600, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("FIELD_HUD") } }),
         // The PARTY summary over the game (the HUD's slot tapped), on a busy stand-in map: the GLASS looks' text has to read over it.
+        // FONT TYPE's CLEAN first: each hudSummary sets it, so the ones after are back on PIXEL.
+        Shot("hud-summary-clean-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, clean = true)),
+        Shot("hud-summary-clean-white-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.WHITE_GLASS, clean = true)),
+        Shot("hud-summary-clean-1920x1200", 1920, 1200, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, clean = true)),
         Shot("hud-summary-glass-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS)),
         Shot("hud-summary-white-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.WHITE_GLASS)),
         Shot("hud-summary-glass-1920x1200", 1920, 1200, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS)),

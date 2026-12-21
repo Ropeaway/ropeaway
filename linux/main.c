@@ -14493,7 +14493,7 @@ static void my_look_screen(void) {
     ROW(LOOK_ROW_ADD, "ADD A THEME");
     ROW(0, PD_MENU_GROUP "MY FONTS");
     const struct my_font *worn = my_fonts_find(st.font);
-    ROW(LOOK_ROW_FONT_TYPE, "FONT TYPE\t%s", worn ? worn->name : "PIXEL");
+    ROW(LOOK_ROW_FONT_TYPE, "%sFONT TYPE\t%s", menu_new(PD_NEW_CLEAN_FONT) ? PD_MENU_NEW : "", worn ? worn->name : "PIXEL");
     for (int i = 0; i < my_fonts_count(); i++) {
       const struct my_font *f = my_fonts_at(i);
       if (f == worn)
@@ -14605,9 +14605,12 @@ static void my_look_screen(void) {
     }
     if (id == LOOK_ROW_FONT_TYPE) {
       // PIXEL (the app's own), then the fonts added.
-      const char *names[MY_FONTS_MAX + 1];
+      const char *names[MY_FONTS_MAX + 2];
       int count = 0, now = 0;
       names[count++] = "PIXEL";
+      names[count++] = "CLEAN"; // MY_FONT_CLEAN: the program's own, easier to read
+      if (!strcmp(st.font, MY_FONT_CLEAN))
+        now = 1;
       for (int i = 0; i < my_fonts_count(); i++) {
         if (worn == my_fonts_at(i))
           now = count;
@@ -14615,7 +14618,7 @@ static void my_look_screen(void) {
       }
       int at = menu_pick_hint("FONT TYPE", "Your own: ADD A FONT (TTF or OTF)", names, count, now);
       if (at >= 0)
-        my_font_use(&st, ini, at == 0 ? "" : my_fonts_at(at - 1)->file);
+        my_font_use(&st, ini, at == 0 ? "" : at == 1 ? MY_FONT_CLEAN : my_fonts_at(at - 2)->file);
       continue;
     }
     if (id >= LOOK_ROW_FONT) {

@@ -211,7 +211,7 @@ drawn in that look, like `SETTINGS`, with `Y` (see before) named at the foot:
 1. **`VIEW`**: `RETRO` or `MODERN`.
 2. **`THEME`**: `THE LOOK'S` (the companion wears the `APP THEME`'s colours) or a theme of your own.
 3. **`DARK MODE`**: `OFF`, `ON`, or `AUTO` to follow your computer.
-4. **`FONT TYPE`**: `PIXEL` or a font you added, and `ADD A FONT`.
+4. **`FONT TYPE`**: `PIXEL`, `CLEAN` (easier to read), or a font you added, and `ADD A FONT`.
 5. **`UI SIZE`**: `SMALL`, `MEDIUM` or `LARGE` (`UI SIZE ON TV` while
    docked).
 6. **`APP BACKGROUND`**: `DEFAULT`, your picture, or `ADD A PICTURE` to pick
@@ -385,7 +385,7 @@ The `MY FONTS` group puts the app's words in a font of your own:
   10 MB) from your computer, checks it, keeps a copy in `DATA\look\fonts` and
   puts it on. You can drop a font file on the window too. A font with the same
   file name as one you added replaces it.
-- **`FONT TYPE`** picks the font: `PIXEL` (the app's own) or one you added.
+- **`FONT TYPE`** picks the font: `PIXEL` (the app's own), `CLEAN` (a font made to be easy to read, built in) or one you added.
 - Each font you added has a row (`WORN` on the one that's on), with `WEAR IT`
   and `REMOVE FONT`. Removing the font that's on puts `PIXEL` back.
 

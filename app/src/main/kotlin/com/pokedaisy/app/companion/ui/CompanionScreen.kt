@@ -147,6 +147,7 @@ fun CompanionScreen(
     // Compose can't observe - without the key a freshly launched game kept the
     // previous game's backdrop until something else happened to recompose.
     val gameFont = rememberGameFont(snapshot.game)
+    val cleanFont = com.pokedaisy.app.companion.ui.theme.cleanCompanionFont()
     // The tab picked stays picked through the key below: the game being detected
     // (null -> its kind, a few seconds into a launch) once reset it to PARTY under a
     // player who had already opened SETTINGS. Tracked by label, not index: the BATTLE
@@ -180,9 +181,15 @@ fun CompanionScreen(
     CompositionLocalProvider(
         LocalHgssBag provides remember { HgssBagState() },
         LocalCompanionBack provides back, LocalCompanionKeys provides keys, LocalClickSound provides clickSound, LocalGameSilent provides gameSilent,
-        LocalGameFont provides gameFont,
-        LocalGameTextScale provides if (gameFont != null) gameTextScale(snapshot.game) else 1f,
-        LocalGameFontWidth provides if (gameFont != null) gameFontWidth(snapshot.game) else 1f,
+        // FONT TYPE's CLEAN: its letters over the pixel ones and over a game's own font.
+        LocalGameFont provides (cleanFont ?: gameFont),
+        LocalGameTextScale provides when {
+            cleanFont != null -> com.pokedaisy.app.companion.ui.theme.CompanionFont.CLEAN_SCALE
+            gameFont != null -> gameTextScale(snapshot.game)
+            else -> 1f
+        },
+        LocalGameFontWidth provides if (cleanFont == null && gameFont != null) gameFontWidth(snapshot.game) else 1f,
+        com.pokedaisy.app.companion.ui.theme.LocalCleanText provides (cleanFont != null),
     ) { AppTheme { key(snapshot.game) {
         val game = snapshot.game
         // Until the first real data arrives (the ROM takes a few seconds to
