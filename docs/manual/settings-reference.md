@@ -81,6 +81,7 @@ The `SPEED OPTIONS` page:
 | `DARK MODE` | **`OFF`**, `ON`, `AUTO` | Dark windows on both screens. `AUTO` follows the device. | [Screen](screen.md) |
 | `SHELF LOOK` | **`COVERS`**, `CARTRIDGES` | How Home's shelves show your games: box art, or each game as its console's cartridge on a plank. | [Screen](screen.md#shelf-look) |
 | `MENU SCALE` | `90%`, **`100%`**, `110%` to `150%` | How big the home screen, menus and settings are drawn. Pick a bigger number if the text feels small. | [Screen](screen.md#menu-scale) |
+| `FONT TYPE` | **`PIXEL`**, `CLEAN` | The companion's letters. `CLEAN` is a smooth font that's easier to read. | [Screen](screen.md#font-type) |
 | `FPS / CPU` | `ON`, **`OFF`** | Frames per second and the app's CPU use in the game's corner. Tap it for more. | [Screen](screen.md) |
 
 The `DISPLAY OPTIONS` page:

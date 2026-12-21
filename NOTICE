@@ -168,7 +168,7 @@ The app shows every license below in full under Settings > LICENSES.
   (linux/windows/SDL2-zlib.txt, copied into the package's licenses folder).
 - Pixel Operator font (app/src/main/assets/fonts), by Jayvee Enaguas,
   CC0 1.0 (public domain dedication).
-- Atkinson Hyperlegible (app/src/main/assets/fonts, website/public/fonts: the manual's
+- Atkinson Hyperlegible (app/src/main/assets/fonts, linux/fonts/atkinson-Regular.ttf: FONT TYPE's CLEAN, website/public/fonts: the manual's
   reading text), Copyright 2020 Braille Institute of America, Inc., SIL Open Font
   License 1.1 (app/src/main/assets/fonts/LICENSE-AtkinsonHyperlegible.txt).
 - PixelMplus10 (app/src/main/assets/fonts/PixelMplusJP.ttf; website/public/fonts/PixelMplusJP-site.ttf:

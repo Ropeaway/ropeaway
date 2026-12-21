@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -781,9 +782,11 @@ private fun MoveRow(mv: MoveView?, m: GbaTextMetrics, small: GbaTextMetrics, mod
                 if (forget) { Spacer(Modifier.width(u * 4)); ForgetTag() }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TypeBadge(mv.type, fontSize = small.fontSize, tagPixel = m.fontPixel)
-                MoveKindIcon(mv, m)
-                Spacer(Modifier.weight(1f))
+                // The type and kind take what power and PP leave (FONT TYPE's CLEAN is wider): cut, never the numbers.
+                Row(Modifier.weight(1f).clipToBounds(), verticalAlignment = Alignment.CenterVertically) {
+                    TypeBadge(mv.type, fontSize = small.fontSize, tagPixel = m.fontPixel)
+                    MoveKindIcon(mv, m)
+                }
                 Stat(tr("PWR"), powerLabel(mv.power), small)
                 Spacer(Modifier.width(u * 6))
                 PpStat(mv, small)

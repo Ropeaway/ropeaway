@@ -1448,7 +1448,18 @@ private fun HudSummaryPanel(
             // window's height.
             val h = minOf(maxHeight, OVERLAY_MAX_HEIGHT_DP.dp)
             Box(Modifier.width(minOf(maxWidth, h * 1.15f)).height(h).then(window)) {
-                CompositionLocalProvider(LocalOptionLook provides look) {
+                // FONT TYPE's CLEAN, as in the companion (CompanionScreen); PIXEL leaves the HUD's own letters.
+                val clean = com.pokedaisy.app.companion.ui.theme.cleanCompanionFont()
+                CompositionLocalProvider(
+                    LocalOptionLook provides look,
+                    com.pokedaisy.app.companion.ui.theme.LocalGameFont provides (clean ?: com.pokedaisy.app.companion.ui.theme.LocalGameFont.current),
+                    com.pokedaisy.app.companion.ui.theme.LocalGameTextScale provides
+                        if (clean != null) com.pokedaisy.app.companion.ui.theme.CompanionFont.CLEAN_SCALE
+                        else com.pokedaisy.app.companion.ui.theme.LocalGameTextScale.current,
+                    com.pokedaisy.app.companion.ui.theme.LocalGameFontWidth provides
+                        if (clean != null) 1f else com.pokedaisy.app.companion.ui.theme.LocalGameFontWidth.current,
+                    com.pokedaisy.app.companion.ui.theme.LocalCleanText provides (clean != null),
+                ) {
                     MonDetailScreen(
                         snapshot.party, index.coerceIn(0, (snapshot.party.size - 1).coerceAtLeast(0)),
                         onIndexChange = onIndex, onBack = onClose, learn = learn, itemUse = itemUse,

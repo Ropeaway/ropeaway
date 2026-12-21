@@ -32,6 +32,7 @@ class PokeDaisyApp : Application() {
         com.pokedaisy.app.companion.NewFeatures.init(Prefs(this))
         val prefs = Prefs(this)
         com.pokedaisy.app.companion.ui.look.RopeScale.set(prefs.menuScale) // MENU SCALE, before any screen is drawn
+        com.pokedaisy.app.companion.ui.theme.CompanionFont.clean = prefs.companionFontClean // FONT TYPE
         prefs.appOpenCount = (prefs.appOpenCount + 1).coerceAtMost(1000)
         CrashReports.apply(prefs.crashReportsEnabled)
         // SOUND > GAME VOLUME / MUTE GAME: every player of the game's sound reads it from here.

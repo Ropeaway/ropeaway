@@ -147,21 +147,28 @@ static void test_fonts(void) {
   pd_settings_defaults(&st);
   struct customize_choice c[CUSTOMIZE_CHOICES];
   int now = -1;
-  // None added: PIXEL, then ADD A FONT.
-  assert(customize_choices(CUSTOMIZE_FONT, &st, false, 0, c, &now) == 2 && now == 0);
-  assert(c[1].value == CUSTOMIZE_ADD);
+  // None added: PIXEL, CLEAN (the program's own), then ADD A FONT.
+  assert(customize_choices(CUSTOMIZE_FONT, &st, false, 0, c, &now) == 3 && now == 0);
+  assert(c[2].value == CUSTOMIZE_ADD);
+  customize_choose(CUSTOMIZE_FONT, &st, false, c[1].value);
+  assert(!strcmp(st.font, MY_FONT_CLEAN));
+  assert(customize_choices(CUSTOMIZE_FONT, &st, false, 0, c, &now) == 3 && now == 1);
+  assert(my_fonts_wear(root, st.font) && !strcmp(my_fonts_worn(), MY_FONT_CLEAN));
+  assert(!strcmp(my_fonts_find(st.font)->name, "CLEAN"));
+  customize_choose(CUSTOMIZE_FONT, &st, false, c[0].value);
+  assert(!*st.font);
   char file[64], err[96];
   assert(my_fonts_add(root, FONTS_DIR "/AtkinsonHyperlegible-Regular.ttf", file, sizeof file, err, sizeof err));
-  assert(customize_choices(CUSTOMIZE_FONT, &st, false, 0, c, &now) == 3 && now == 0);
-  customize_choose(CUSTOMIZE_FONT, &st, false, c[1].value);
+  assert(customize_choices(CUSTOMIZE_FONT, &st, false, 0, c, &now) == 4 && now == 0);
+  customize_choose(CUSTOMIZE_FONT, &st, false, c[2].value);
   assert(!strcmp(st.font, file));
-  assert(customize_choices(CUSTOMIZE_FONT, &st, false, 0, c, &now) == 3 && now == 1);
+  assert(customize_choices(CUSTOMIZE_FONT, &st, false, 0, c, &now) == 4 && now == 2);
   customize_choose(CUSTOMIZE_FONT, &st, false, c[0].value);
   assert(!*st.font);
   // ALL SET names the font by its name.
   struct customize_look a, b;
   customize_take(&a, &st);
-  customize_choose(CUSTOMIZE_FONT, &st, false, c[1].value);
+  customize_choose(CUSTOMIZE_FONT, &st, false, c[2].value);
   customize_take(&b, &st);
   char rows[CUSTOMIZE_STEPS][CUSTOMIZE_ROW];
   assert(customize_changes(&a, &b, false, rows, CUSTOMIZE_STEPS) == 1);

@@ -31,6 +31,10 @@ int my_font_glyphs(const unsigned char *bytes, size_t size, struct pd_glyph *out
 /* "my-font_2.ttf" -> "MY FONT 2". */
 void my_font_name(const char *file, char *out, size_t size);
 
+/* FONT TYPE's CLEAN: the program's own Atkinson Hyperlegible, easier to read than the pixel letters. Kept in settings as
+ * this file name; my_fonts_find and my_fonts_wear know it like a font added. */
+#define MY_FONT_CLEAN "*clean"
+
 /* The fonts kept (read from the folder again), by name. */
 int my_fonts_load(const char *root);
 int my_fonts_count(void);

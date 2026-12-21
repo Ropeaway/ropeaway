@@ -94,6 +94,7 @@ enum pd_new_feature {
     PD_NEW_REPORT_BUG,  // the desktop's SETTINGS > APP > REPORT A BUG and SETUP DOCTOR's Report a bug (linux/bug_report.h)
     PD_NEW_SHELF_LOOK,  // SETTINGS > SCREEN > SHELF LOOK: HOME's shelves as cartridges on a shelf (linux/home_screen.h)
     PD_NEW_BY_CONSOLE,  // SETTINGS > BY CONSOLE: a page per console (layout, DS and 3DS RESOLUTION) (linux/main.c)
+    PD_NEW_CLEAN_FONT,  // MY LOOK > FONT TYPE's CLEAN: the program's own easier to read letters (linux/my_fonts.h)
     PD_NEW_COUNT
 };
 

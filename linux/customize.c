@@ -118,6 +118,9 @@ int customize_choices(int step, const struct pd_settings *st, bool docked, unsig
     break;
   case CUSTOMIZE_FONT: {
     n = add(out, n, -1, "PIXEL\tTHE APP'S OWN");
+    if (!strcmp(st->font, MY_FONT_CLEAN))
+      at = n;
+    n = add(out, n, -2, "CLEAN\tEASIER TO READ");
     const struct my_font *worn = my_fonts_find(st->font);
     for (int i = 0; i < my_fonts_count(); i++) {
       if (my_fonts_at(i) == worn)
@@ -188,7 +191,7 @@ void customize_choose(int step, struct pd_settings *st, bool docked, int value) 
     break;
   case CUSTOMIZE_FONT: {
     const struct my_font *f = value >= 0 ? my_fonts_at(value) : NULL;
-    snprintf(st->font, sizeof st->font, "%s", f ? f->file : "");
+    snprintf(st->font, sizeof st->font, "%s", value == -2 ? MY_FONT_CLEAN : f ? f->file : "");
     break;
   }
   case CUSTOMIZE_SIZE:

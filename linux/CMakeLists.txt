@@ -83,6 +83,13 @@ foreach(pd_font fredoka-Regular fredoka-SemiBold pixelify-Regular pixelify-SemiB
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/fonts/${pd_font}.ttf)
 endforeach()
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/ui_fonts.h.new "${pd_ui_fonts_h}")
+# FONT TYPE's CLEAN (my_fonts.c): Atkinson Hyperlegible, fonts/OFL-AtkinsonHyperlegible.txt.
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/fonts/atkinson-Regular.ttf pd_clean_hex HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," pd_clean_hex "${pd_clean_hex}")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/clean_font.h.new
+  "/* Made by CMakeLists.txt from fonts/atkinson-Regular.ttf. */\nstatic const unsigned char CLEAN_FONT_TTF[] = {${pd_clean_hex}};\n")
+configure_file(${CMAKE_CURRENT_BINARY_DIR}/clean_font.h.new ${CMAKE_CURRENT_BINARY_DIR}/clean_font.h COPYONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/fonts/atkinson-Regular.ttf)
 configure_file(${CMAKE_CURRENT_BINARY_DIR}/ui_fonts.h.new ${CMAKE_CURRENT_BINARY_DIR}/ui_fonts.h COPYONLY)
 add_library(pd_linux_common STATIC play_order.c rom_patch.c ips.c ups.c vcdiff.c vcdiff_secondary.c my_look.c my_themes.c my_fonts.c customize.c collection.c challenges.c datapack.c discord_rpc.c rom_archive.c shortcut.c launch_args.c steam.c remap.c hotkeys.c pc_game.c pc_wings.c bps.c save_import.c ff_music.c shiny_odds.c host_io.c pocket_os.c wild.c fly.c flash.c field_items.c ../3ds/host/pd_items.c gb_field.c hud.c quick_menu.c view_layout.c updater.c http.c boxart.c cover_gen.c cover_xbrz.cpp save_edit.c game_grid.c game_grid_themed.c app_theme.c companion_skin.c game_support.c game_works.c rom_list.c game_name.c library_view.c library_arrange.c ra.c screen_filter.c game_look.c link_play.c presets.c legality.c stat_tools.c docked_screen.c shader.cpp slang.cpp ../third_party/xbrz/xbrz.cpp ${PD_CORE} ../3ds/desktop/pd_png.c ../app/src/main/cpp/pk_savevf.c ../app/src/main/cpp/pk_gb_field.c battle_scene.c recap.c prompts.c save_slots.c launch_splash.c ui_kit.c battle_cards.c home_screen.c game_sheet.c settings_view.c layout_view.c keyboard_view.c game_info.c fulldex.c native3ds.c native3ds_bridge.c setup_doctor.c bug_report.c patch_naming.c safety_net.c save_sync.c autosave.c autosave_card.c play_status.c power_profile.c retail_engine.c qr.c second_screen.c second_screen_json.c
   ../app/src/main/cpp/pk_call.c ../app/src/main/cpp/pk_host.c ../app/src/main/cpp/pk_wide.c ../app/src/main/cpp/pk_wide_gb.c
