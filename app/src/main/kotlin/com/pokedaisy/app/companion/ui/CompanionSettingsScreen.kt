@@ -72,7 +72,7 @@ internal val Page.parent: Page get() = if (this == Page.SHADERS) Page.DISPLAY el
  * activity takes them and asks for them over the game).
  *
  * TAB BAR picks which tabs sit on the tab bar (the rest open from the MORE
- * tab) and reports each change through [onTabsChanged]. CLOSE GAME / RESTART GAME end the scrolling list. Only the tabs this
+ * tab) and reports each change through [onTabsChanged]. CLOSE GAME / RESTART GAME are pinned under the scrolling list. Only the tabs this
  * game has ([availableTabs], ids) count towards the bar's [MAX_BAR_TABS].
  * The options come in titled groups (fast-forward, controls, companion, screen).
  */
@@ -348,15 +348,15 @@ fun CompanionSettingsScreen(
                             // Cheat names are the player's own, often long: more room before ON / OFF.
                             // HOTKEYS: room for two columns of buttons after the name.
                             labelWeight = when (page) { Page.TWEAKS -> 0.8f; Page.CHEATS -> 0.75f; Page.HOTKEYS -> 0.4f; else -> 0.58f }, reveal = reveal, onRevealed = { ui.revealRow = null },
-                            onFocused = ::moveCursor, groupTabs = page == Page.HOME) {
-                            // Actions, not settings: the list's last line, out of the way of the options.
-                            if (page == Page.HOME && settings != null) {
-                                // A summary-window line sets them apart from the last group.
-                                Separator(m, Modifier.fillMaxWidth().padding(start = m.u * 4, end = m.u * 4, top = m.u * 8))
+                            onFocused = ::moveCursor, groupTabs = page == Page.HOME,
+                            // Actions, not settings: pinned under the list, out of the way of the options and never a scroll away.
+                            pinned = if (page == Page.HOME && settings != null) { {
+                                // A summary-window line sets them apart from the rows above.
+                                Separator(m, Modifier.fillMaxWidth().padding(start = m.u * 4, end = m.u * 4, top = m.u * 2))
                                 // Room around them, so they don't read as one more row of the list.
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(m.u * 8),
-                                    modifier = Modifier.padding(start = m.u * 10, end = m.u * 10, top = m.u * 10, bottom = if (settings.canCloseCompanion) m.u * 8 else m.u * 10),
+                                    modifier = Modifier.padding(start = m.u * 10, end = m.u * 10, top = m.u * 6, bottom = if (settings.canCloseCompanion) m.u * 4 else m.u * 6),
                                 ) {
                                     OptionButton(tk("CLOSE GAME"), m, modifier = Modifier.weight(1f), onClick = {
                                         confirm = Confirm(
@@ -381,12 +381,12 @@ fun CompanionSettingsScreen(
                                     val closed = settings.companionClosed
                                     OptionButton(
                                         tk(if (closed) "OPEN COMPANION" else "CLOSE COMPANION"), m,
-                                        modifier = Modifier.fillMaxWidth().padding(start = m.u * 10, end = m.u * 10, bottom = m.u * 10),
+                                        modifier = Modifier.fillMaxWidth().padding(start = m.u * 10, end = m.u * 10, bottom = m.u * 6),
                                         onClick = if (closed) settings::openCompanion else settings::closeCompanion,
                                     )
                                 }
-                            }
-                        }
+                            } } else null,
+                        )
                     } else {
                         OptionRows(
                             rows.mapIndexed { i, row -> Triple(row.label, row.value) { moveCursor(i); row.onClick() } },

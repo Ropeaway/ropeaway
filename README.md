@@ -550,6 +550,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Second screen | `SECOND SCREEN` on the desktop: `PARTY`, `BAG`, `GUIDE` and the battle card on a phone or tablet's browser on the same network (a QR code to open it), in Game Boy, GBA and DS games, read only, no account |
 | Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
 | Games | A [game support](#game-support) table comparing Windows, Linux and Android, with what Android needs for each kind of game |
+| Pinned game buttons | The companion's `SETTINGS` keeps `CLOSE GAME` and `RESTART GAME` pinned at the foot of the window on both apps, always in view, instead of at the end of the scrolling list |
 
 Every change, one line each (a pull request that changes what the fork adds updates this list):
 

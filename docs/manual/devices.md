@@ -47,7 +47,7 @@ While you're docked:
 
 ### CLOSE COMPANION
 
-Want the companion's screen for something else while you play, like a video or a chat app? At the very bottom of the companion's `SETTINGS`, under `CLOSE GAME` and `RESTART GAME`, tap `CLOSE COMPANION`. The game keeps running and the companion's screen is free for other apps. Press `BACK` on the game to bring the companion back.
+Want the companion's screen for something else while you play, like a video or a chat app? At the foot of the companion's `SETTINGS`, under `CLOSE GAME` and `RESTART GAME` (always in view, no scrolling), tap `CLOSE COMPANION`. The game keeps running and the companion's screen is free for other apps. Press `BACK` on the game to bring the companion back.
 
 With `SWAP SCREENS` on, the companion has the main screen, so that's the one you get back: the game stays on its screen, and you can keep playing it there, touch included, while you use another app on the main one. Your buttons go to whichever screen you touched last, so tap the game before you press a button for it.
 
