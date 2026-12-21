@@ -1,7 +1,7 @@
 name: Android release cache
 
 # Warms the caches the Release workflow reads: a tag's run can only read main's caches, so main builds the
-# release APK (unsigned, no secrets) once a week or by hand, saving the emulator cores' ccache and Gradle's cache.
+# release APK (unsigned, no secrets) once a week or by hand (a successful release run also saves them), saving the emulator cores' ccache and Gradle's cache.
 on:
   workflow_dispatch:
   schedule:
@@ -61,4 +61,13 @@ jobs:
           restore-keys: ccache-android-release-
 
       - name: Release APK (unsigned)
-        run: ./gradlew :app:assembleRelease --stacktrace -Ppokedaisy.n3ds=true && ccache --show-stats
+        # The same two stages as release.yml (the Kotlin compiler and release lint never hold memory at once).
+        run: |
+          sudo fallocate -l 6G /extra-swap && sudo chmod 600 /extra-swap && sudo mkswap /extra-swap >/dev/null && sudo swapon /extra-swap || true
+          export GRADLE_OPTS="-Xmx1g"
+          ./gradlew :app:compileReleaseKotlin --stacktrace -Ppokedaisy.n3ds=true
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+          ./gradlew :app:assembleRelease --stacktrace -Ppokedaisy.n3ds=true \
+            -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g"
+          ccache --show-stats || true
