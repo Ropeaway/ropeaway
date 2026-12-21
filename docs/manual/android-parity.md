@@ -36,7 +36,8 @@ the fork's README.
   `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `SKIP ANIMATIONS`, `SLOW SPEED`, `RUMBLE`, `WILD PIN`, `UNCAUGHT ALERT`, `SHINY ODDS`, `NUZLOCKE` (with its tab), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
-- **Battles**: the `BATTLE` tab's buttons press the game's own menus, and
+- **Battles**: the `BATTLE` tab's buttons press the game's own menus, in either
+  `BATTLE STYLE` (`GEN 4` or `GEN 5`), and
   [`BATTLE BUTTONS`](battle.md#on-one-screen-battle-buttons) put `FIGHT`,
   `POKéMON` and `RUN` over the game on your turn.
 - **Achievements**: the achievements tab (`CHEEVOS` on the desktop) in Game
@@ -145,7 +146,6 @@ the fork's README.
   Android app either (see [Windows](windows.md#nintendo-3ds-games)).
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `OVERLAY` frames and touch control skins.
-- `BATTLE STYLE`, the look of the battle buttons.
 - Covers and videos from ScreenScraper, and crash reports.
 - The co-op partners and joined battles (the desktop has `LINK PLAY`).
 - `COLLECTION`'s `GRID` and `CARDS` views and `PAL PARK`.
