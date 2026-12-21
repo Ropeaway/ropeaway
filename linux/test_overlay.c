@@ -146,8 +146,9 @@ int main(void) {
   CHECK(near(gb.w, 500) && fabsf(gb.h - 333) < 1.5f);
 
   // The store: import a PNG and a .cfg (its picture beside it), list, label, remove; refuse a missing picture.
-  char root[] = "/tmp/overlay-test-XXXXXX";
-  CHECK(mkdtemp(root) != NULL);
+  char root[600];
+  snprintf(root, sizeof root, "%s/overlay-test-XXXXXX", pocket_temp_root());
+  CHECK(pocket_mkdtemp(root) != NULL);
   char src[700], png[760], cfgPath[760], why[200], id[96];
   snprintf(src, sizeof src, "%s/src", root);
   pocket_mkdir(src);
