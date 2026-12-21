@@ -1398,6 +1398,13 @@ private fun homeRows(
         // The on-screen buttons: when they show, layouts, size, extras, EDIT LAYOUT - its own page, with a preview.
         SettingRow(tk("TOUCH CONTROLS"), s.touchStyle.show.label, labelBadge = touchControlsBadge(), opensPage = true, subtitle = "The on-screen buttons: layout, look, skins") { navigate(Page.TOUCH) },
         groupTitle(tk("APP")),
+        // THIS GAME ONLY: the running game's own settings from here on (GameOnly), as on the desktop.
+        s.thisGameOnly?.let { on ->
+            SettingRow(
+                tk("THIS GAME ONLY"), onOff(on), subtitle = "This game keeps its own settings",
+                labelBadge = NewFeatures.badge(NewFeatures.THIS_GAME_ONLY),
+            ) { s.setThisGameOnly(!on); changed() }
+        },
         // A card now and then about a feature the player hasn't found (FeatureTips).
         tipsRow(s.tips) { s.setTips(it); changed() },
     ) + powerProfileRows(

@@ -2601,6 +2601,8 @@ class PokeDaisyActivity : Activity() {
         }
         override val tips get() = Prefs(this@PokeDaisyActivity).tips
         override val recapOnStart get() = Prefs(this@PokeDaisyActivity).recapOnStart
+        override val thisGameOnly: Boolean? get() = if (GameOnly.gameId != null) GameOnly.isOn() else null
+        override fun setThisGameOnly(on: Boolean) = GameOnly.set(this@PokeDaisyActivity, on)
         override fun setRecapOnStart(on: Boolean) {
             Prefs(this@PokeDaisyActivity).recapOnStart = on
             if (!on) { recapPending = false; com.pokedaisy.app.companion.Recap.dismiss() }
@@ -3152,6 +3154,8 @@ class PokeDaisyActivity : Activity() {
         // cart read here froze the window past Android's 5 s. Keyed by the file played, an archive's by the archive.
         val crc = "%08x".format(RomCrcs.of(this, romFile, r))
         romKey = crc
+        // THIS GAME ONLY: this game's own settings, when it has them, from here on (GameOnly).
+        GameOnly.begin(this, crc)
         states = SaveStates(getExternalFilesDir(null) ?: filesDir, crc)
         val ffMusicCache = FfMusicCache(getExternalFilesDir(null) ?: filesDir, crc, gameBoy = RomIdentity.isGameBoy(r))
         // STEADY FF music: songs rendered on their own from this ROM, in the
@@ -4230,6 +4234,7 @@ class PokeDaisyActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing) GameOnly.end()
         if (::touchControls.isInitialized) touchControls.releaseInputWindows()
         stopListeningForFold()
         samplerThread.shutdown()
