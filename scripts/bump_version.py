@@ -93,6 +93,8 @@ def main():
     v = next_version() if sys.argv[1] == '--next' else sys.argv[1]
     if not re.fullmatch(r'\d+\.\d+\.\d+(\.\d+)?(-[0-9A-Za-z.]+)?', v):
         sys.exit(f'{v} is not x.y.z')
+    if any(int(x) > 99 for x in v.split('-')[0].split('.')):
+        sys.exit(f'{v}: each part is at most 99 (the Android version code), so roll over to the next minor')
     (ROOT / 'VERSION').write_text(v + '\n')
     wrote = whats_new(v.split('-')[0])
     print(f'VERSION = {v}' + ('; WHAT\'S NEW draft written: read and trim it' if wrote else '; WHAT\'S NEW already has it'))
