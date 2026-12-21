@@ -177,11 +177,12 @@ class PokeDaisyActivity : Activity() {
     private fun shinyOddsPref(): Int = Prefs(this).shinyOdds
 
     /** MENU ON THE SIDE for the zoom renderer: off, the START menu at the right edge, or (AUTO ZOOM IN off, so a text
-     * box keeps the view out) every box the game draws over the field: pk_wide.h's PK_WIDE_SIDE_MENU_*. */
+     * box keeps the view out) every box the game draws over the field, whatever MENU ON THE SIDE says: pk_wide.h's
+     * PK_WIDE_SIDE_MENU_*. */
     private fun sideMenuMode(p: Prefs): Int = when {
-        !p.expandSideMenu -> 0
-        p.expandZoomOnText -> 1
-        else -> 1 or 4
+        !p.expandZoomOnText -> 1 or 4
+        p.expandSideMenu -> 1
+        else -> 0
     }
         .takeIf { it in com.pokedaisy.app.companion.data.ShinyOdds.choices(BuildConfig.DEBUG) }
         ?: com.pokedaisy.app.companion.data.ShinyOdds.NORMAL
