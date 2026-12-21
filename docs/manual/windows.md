@@ -741,6 +741,11 @@ state from the DS pause menu keeps your progress the same way. Achievements
 pause while any DS cheat is on, and pick up again once they're all off. The
 `ACCOUNT` row wears a green `NEW` for a week after you update.
 
+The DS companion has the `CHEEVOS` tab too, under `MORE` (or on the bar from
+`TAB BAR`), with the same list, `FILTER` and `LEADERBOARDS` as a Game Boy
+Advance game's. Up and down scroll the list, left and right move between its
+buttons, A presses one and B steps back.
+
 ## Saves
 
 Your in-game saves go to `DATA\saves`, named after the game's file

@@ -533,13 +533,15 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
         ui_more_page(ui, c, g);
     } else if (ui->tab == PD_TAB_BATTLE && ui->battleSource) {
         ui_battle_tab(ui, c, g, s);
+    } else if (ui->tab == PD_TAB_ACHIEVEMENTS && ui->achievements) {
+        // The server's, so a game the companion doesn't know has them too; a backend with its own tab content (the
+        // desktop's DS companion) shows this one as it is.
+        ui_achievements_tab(ui, c);
     } else if (ui->content) {
         // A backend's own tab content (libretro's DS companion) inside the shared frame and bar.
         ui->content(ui->contentCtx, ui, c);
     } else if (ui->tab == PD_TAB_SETTINGS) {
         ui_settings_tab(ui, c, g, s, host);
-    } else if (ui->tab == PD_TAB_ACHIEVEMENTS && ui->achievements) {
-        ui_achievements_tab(ui, c); // the server's, so a game the companion doesn't know has them too
     } else if (ui_pmd_game(ui, g) && ui->tab == PD_TAB_STATES) {
         ui_states_tab(ui, c, host);
     } else if (ui_pmd_game(ui, g)) {

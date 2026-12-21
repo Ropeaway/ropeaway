@@ -5835,6 +5835,7 @@ extern int pd_ds_ff_speed;
 extern bool pd_ds_cheats;
 extern char pd_ds_preset[200];
 extern bool pd_ds_resolution_new;
+extern bool pd_ds_cheevos_new;
 extern const char *(*pd_ds_power)(int *, int *, bool *);
 extern void (*pd_ds_cheats_saved)(bool);
 extern bool pd_ds_second_screen, pd_ds_second_screen_new;
@@ -9340,6 +9341,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       pd_ds_resolution_new = (dsNew >> PD_NEW_DS_RESOLUTION) & 1; // its NEW tag
       pd_ds_second_screen_new = (dsNew >> PD_NEW_SECOND_SCREEN_DS) & 1;
       pd_ds_autosave_new = (dsNew >> PD_NEW_AUTOSAVE) & 1;
+      pd_ds_cheevos_new = menu_new(PD_NEW_DS_CHEEVOS); // CHEEVOS' tile under MORE
     }
     pd_look_picture = NULL; // MY LOOK: DS games keep their own look for now
     // SYNC FOLDER: the synced save asked about before the game opens, this one sent after it closes.

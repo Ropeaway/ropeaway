@@ -8,6 +8,7 @@ extern "C" {
 #include "pd_settings.h"
 }
 struct pd_pmd_state;
+struct pd_achievements;
 struct DsCompanionUi {
   enum Row { Layout, Battles, Hud, CompanionButton, ScreenButton, PenSpeed, QuickStyle, Reset, BattleStrip, HudMinimal, HudBalls, HudRepel, HudMap, DarkMode, AutoRun, TabBar, MoreTabs, HudButton, Rows };
   pd_settings settings{};
@@ -55,6 +56,9 @@ struct DsCompanionUi {
   // Mystery Dungeon: Explorers (the desktop's DS companion): the host's read stands in for the Pokémon tabs, TEAM,
   // DUNGEON, ITEMS and JOBS drawn as for Red Rescue Team (pd_ui_pmd.c). nullptr: not that game.
   void set_pmd(const pd_pmd_state* state,const char* title);
+  // RetroAchievements (the desktop): the host's view of the set (ra_sync), which adds the CHEEVOS tab; nullptr: none.
+  void set_achievements(pd_achievements* achievements);
+  bool achievementsNew=false; // CHEEVOS' tile under MORE wears NEW
   bool save();
   void update_battle();
   void draw(pd_canvas*,const DsCompanion&,bool,const DsMapArt&,const std::vector<std::vector<uint32_t>>&);
@@ -76,6 +80,7 @@ private:
   DsGame game=DsGame::Platinum;
   const std::vector<int>* dex_order() const;
   void defaults();
+  void add_achievements();
   // BAG USE: the item open (0: none), its party list's row, the move list's slot and row, APPLY TO ALL's question.
   int bagShown=0,useItem=0,useRow=0,useMoveSlot=-1,useMoveRow=0,useAsk=-1;
   DsHealTargets useTargets;

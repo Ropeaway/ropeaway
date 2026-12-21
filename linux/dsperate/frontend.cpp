@@ -59,6 +59,7 @@ extern "C" {
 #include "../hud.h"
 #include "../docked.h"
 #include "../ra.h"
+#include "pd_achievements.h"
 #include "../ui_kit.h"
 #include "../autosave.h"
 #include "../autosave_card.h"
@@ -735,7 +736,7 @@ struct DsSecondScreen {
   ~DsSecondScreen(){second_screen_stop();}
 };
 }
-extern "C" { bool pd_ds_resolution_new=false; }  // DS RESOLUTION's row carries the NEW tag (pd_new.h)
+extern "C" { bool pd_ds_resolution_new=false; bool pd_ds_cheevos_new=false; }  // DS RESOLUTION's row carries the NEW tag (pd_new.h)
 // POWER PROFILE (linux/power_profile.h): the host's profile in use, asked each frame: its FF LIMIT (percent, 0 none),
 // DS RESOLUTION LIMIT (0 none) and SIMPLE shaders; it hands back AUTO's switch to show ("POWER: ON BATTERY"), else null.
 extern "C" { const char* (*pd_ds_power)(int* ffLimit,int* dsLimit,bool* simple)=nullptr; }
@@ -871,6 +872,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
                              pmdGame==PD_PMD_TIME?"Pokémon Mystery Dungeon: Explorers of Time":"Pokémon Mystery Dungeon: Explorers of Darkness");
   }
   if(shellGame!=DsGame::Unsupported)shell->dexArt=ds_dex_art(bytes,shellGame);
+  // CHEEVOS: the set as RetroAchievements has it (ra_sync, every quarter second while the tab is open), as GBA's.
+  static pd_achievements raTab;raTab=pd_achievements{};Uint32 raSyncedAt=0;
+  shell->set_achievements(&raTab);shell->achievementsNew=pd_ds_cheevos_new;
   DsCompanion shellSnap,lastGood;bool shellOpen=false;
   // The console's language (ds_language.h): a one-language cart's own, a European cart the menus'.
   const int firmwareLanguage=ds_firmware_language(code,pd_tr_language());
@@ -1907,6 +1911,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         if(cheats.count)cheatView.push_back({cheatRemoving?"DONE":"REMOVE",""});
         shell->hostRows=cheatView.data();shell->hostRowCount=int(cheatView.size());shell->hostInfo=noteRows;shell->hostSelected=cheatSel;
         shell->hostTitle="CHEATS";
+      }
+      if(shell->frame.tab==PD_TAB_ACHIEVEMENTS && (SDL_GetTicks()-raSyncedAt>=250 || raTab.wantBoard || raTab.wantRetry || !raSyncedAt)){
+        ra_sync(&raTab);raSyncedAt=SDL_GetTicks()|1;
       }
       shell->draw(&canvas,shellSnap,shellGame!=DsGame::Unsupported,shellMap,shellIcons);
       if(!cheatPage && !layoutPick && setting==DS_SECOND_SCREEN_ROW && shell->frame.tab==PD_TAB_SETTINGS &&
