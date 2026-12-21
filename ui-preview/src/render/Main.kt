@@ -490,6 +490,8 @@ fun companion(
     expand: Boolean = false,
     /** SETTINGS opened on this row, as after SWAP SCREENS. */
     settingsRow: String? = null,
+    /** SETTINGS opened on this page (Page's name). */
+    settingsPage: String? = null,
     /** SETTINGS > BATTLE STYLE. */
     style: com.pokedaisy.app.companion.BattleStyle = com.pokedaisy.app.companion.BattleStyle.GEN4,
     /** SETTINGS > TAB BAR's pick (null: the default five). */
@@ -509,7 +511,7 @@ fun companion(
     val content: @Composable () -> Unit = {
         CompanionScreen(
             sv, FakeSlots(), FakeSettings(hints, initialTabs = barTabs, oneTap = oneTap, expandOffer = expandOffer, expand = expand, battleFocus = battleFocus, coop = coop, coopPairList = coopPairList, lock = lock, style = style), FakeBattleInput(busy), initialTab = tab,
-            initialMonIndex = mon, initialCardBack = cardBack, back = back, initialSettingsRow = settingsRow, itemUse = if (items) PreviewItemUse(sv.party, bagFull) else null,
+            initialMonIndex = mon, initialCardBack = cardBack, back = back, initialSettingsRow = settingsRow, initialSettingsPage = settingsPage, itemUse = if (items) PreviewItemUse(sv.party, bagFull) else null,
         )
     }
     content
@@ -2371,6 +2373,10 @@ fun main(args: Array<String>) {
             onNodeWithText("Bakery Run").performClick(); waitForIdle()
         },
         Shot("missions-more-1920x1200", 1920, 1200, 2f, companion("MORE", snap = { com.pokedaisy.app.companion.data.InventedMissions.snapshot(snapshot()) })),
+        // HOME on Android: the cards and shortcuts, its SETTINGS page.
+        Shot("home-1920x1200", 1920, 1200, 2f, companion("HOME")),
+        Shot("home-1080x1240", 1080, 1240, 2f, companion("HOME")),
+        Shot("home-settings-1920x1200", 1920, 1200, 2f, companion("SETTINGS", settingsPage = "HOME_TAB")),
         Shot("level-up-who", 1920, 1200, 2f, { { PreviewGame { com.pokedaisy.app.companion.ui.LevelUpAllFlow(FakeSettings(), com.pokedaisy.app.companion.ui.LevelUpStep.Who(previewLevelUpOffer()), com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()) {} } } }),
         Shot("level-up-target", 1920, 1200, 2f, { { PreviewGame { com.pokedaisy.app.companion.ui.LevelUpAllFlow(FakeSettings(), com.pokedaisy.app.companion.ui.LevelUpStep.Target(previewLevelUpOffer(), com.pokedaisy.app.companion.data.LevelUpScope.ALL), com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()) {} } } }),
         Shot("level-up-confirm", 1920, 1200, 2f, {

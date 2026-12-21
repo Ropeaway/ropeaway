@@ -197,6 +197,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "TEXT LOOK" to "text look text box textbox dialogue dialog box message box window frame font letters typeface firered emerald",
     "RIVAL LOOK" to "rival look rival costume outfit skin sprite appearance dress up brendan may other hero opponent",
     "PLAYER LOOK" to "player look hero heroine character protagonist trainer costume outfit skin sprite appearance swap play as another game red leaf brendan may",
+    "HOME TAB" to "home cards shortcuts dashboard start page party map trainer",
     "MISSIONS" to "missions quests quest log mission log side quests story objectives tasks",
     "NUZLOCKE" to "nuzlocke challenge hardcore run tracker encounter first catch per route area death dead faint permadeath graveyard dupes clause",
     "HUNT" to "shiny hunt counter encounters resets soft reset masuda odds chain phase",

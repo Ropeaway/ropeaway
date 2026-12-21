@@ -1250,6 +1250,18 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
             ?: com.pokedaisy.app.companion.DEFAULT_COMPANION_TABS
         set(v) = p.edit().putString("companion_tabs", v.joinToString(",")).apply()
 
+    /** HOME TAB's cards, in order ([com.pokedaisy.app.companion.HomeTab]); every game shares them. */
+    var homeCards: List<String>
+        get() = p.getString("home_cards", null)?.split(",")?.filter { it.isNotBlank() }
+            ?: com.pokedaisy.app.companion.HomeTab.DEFAULT_CARDS
+        set(v) = p.edit().putString("home_cards", v.joinToString(",")).apply()
+
+    /** HOME TAB's shortcuts, place by place ("" = an empty place). */
+    var homeShortcuts: List<String>
+        get() = p.getString("home_shortcuts", null)?.split(",")
+            ?: com.pokedaisy.app.companion.HomeTab.DEFAULT_SHORTCUTS
+        set(v) = p.edit().putString("home_shortcuts", v.joinToString(",")).apply()
+
     /** Games whose GUIDE notice ("written with AI help, may be wrong") was accepted. */
     fun guideNoticeAccepted(game: String): Boolean = game in guideNoticeGames()
     fun acceptGuideNotice(game: String) =

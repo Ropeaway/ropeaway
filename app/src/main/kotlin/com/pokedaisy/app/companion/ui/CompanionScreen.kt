@@ -786,6 +786,21 @@ fun CompanionScreen(
                             )
                         } else if (tab == "HUNT") {
                             HuntScreen(snapshot, slots, restart = settings?.let { s -> { s.restartGame() } })
+                        } else if (tab == com.pokedaisy.app.companion.HomeTab.ID) {
+                            // HOME: the cards and shortcuts SETTINGS > HOME TAB picks; a shortcut to a tab opens it.
+                            val home = com.pokedaisy.app.companion.HomeTab
+                            val quick = settings?.quickActions as? QuickActions
+                            HomeScreen(
+                                snapshot, home.cards(settings?.homeCards ?: home.DEFAULT_CARDS),
+                                home.shortcuts(settings?.homeShortcuts ?: home.DEFAULT_SHORTCUTS,
+                                    available.filter { it != "NUZLOCKE" || com.pokedaisy.app.companion.Nuzlocke.on }) { quick?.offered(it) == true },
+                                card, gameName = settings?.gameName.orEmpty(),
+                                onOpenMon = { i -> openTab("PARTY"); detailIndex = i },
+                                onOpenTab = openTab,
+                                trainerTab = listOf("CARD", "DEX").firstOrNull { it in available },
+                                actions = quick,
+                                onEdit = settings?.let { { settingsUi.page = Page.HOME_TAB; openTab("SETTINGS") } },
+                            )
                         } else if (tab == "MISSIONS") {
                             MissionsScreen(snapshot.missions)
                         } else if (tab == "NUZLOCKE") {
@@ -1041,6 +1056,7 @@ private fun AutoMark() {
 internal fun companionTabLabel(id: String): String = when (id) {
     "ACHIEVEMENTS" -> tr("CHEEVOS")
     "PARTY" -> if (activeGame.isPmd) tr("TEAM") else tr("PARTY")
+    "HOME" -> tr("HOME")
     "DUNGEON" -> tr("DUNGEON")
     "JOBS" -> tr("JOBS")
     "DEX" -> tr("DEX")

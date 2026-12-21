@@ -1312,7 +1312,7 @@ private fun HudButton(
  * the name alone.
  */
 @Composable
-private fun HudMiniMap(
+internal fun HudMiniMap(
     snapshot: SnapshotView, mapW: Int, mapH: Int, m: GbaTextMetrics, modifier: Modifier = Modifier, nameLines: Int = 1,
     onClick: () -> Unit,
 ) {
