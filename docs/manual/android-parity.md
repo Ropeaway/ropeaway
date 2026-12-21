@@ -33,7 +33,7 @@ the fork's README.
 - **Speed**: `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `FF MODE`, and `SCENE SPEEDS`
   in Game Boy and GBA games.
 - **Gameplay**: `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`,
-  `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `SKIP ANIMATIONS`, `SLOW SPEED`, `RUMBLE`, `WILD PIN`, `UNCAUGHT ALERT`, `SHINY ODDS`, `NUZLOCKE` (with its tab), the
+  `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `THIS GAME ONLY` (settings per game), `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `SKIP ANIMATIONS`, `SLOW SPEED`, `RUMBLE`, `WILD PIN`, `UNCAUGHT ALERT`, `SHINY ODDS`, `NUZLOCKE` (with its tab), the
   [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), the
   [mission log](missions.md) (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
@@ -130,8 +130,7 @@ the fork's README.
   `UNDO ALL` (see [Windows](windows.md#customize)).
 - **Looks**: RetroArch shader presets, `SUBPIXEL` and `OLED` colours.
 - **Games**: `NATIVE 3DS`.
-- **More**: `THIS GAME ONLY` (settings per game),
-  ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
+- **More**: ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
   and the quick menu's `ACTIONS`
   page (on Android the actions are listed on the `QUICK MENU` page itself),
   and `SECOND SCREEN` (the companion's panels on a phone's browser, see
