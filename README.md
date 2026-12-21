@@ -560,6 +560,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Follower and Pokémon looks by name | Android's `FOLLOWER` and `PLAYER LOOK` Pokémon pick the creature by its name in the game, not the hack's own dex number, so hacks that number their dex their own way (Light Platinum, Glazed, Amethyst, Too Many Types 2) or put other creatures in old slots (Let's Go, Elysium, Odyssey, Ceruleum) show the right one. When the lead has no sprite, `IF NO SPRITE` under `FOLLOWER` has the highest-level Pokémon that has one walk instead (the default) or nobody |
 | Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
 | Games | A [game support](#game-support) table comparing Windows, Linux and Android, with what Android needs for each kind of game |
+| Pinned game buttons | The companion's `SETTINGS` keeps `CLOSE GAME` and `RESTART GAME` pinned at the foot of the window on both apps, always in view, instead of at the end of the scrolling list |
 
 Every change, one line each (a pull request that changes what the fork adds updates this list):
 

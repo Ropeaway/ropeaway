@@ -231,7 +231,8 @@ fun featuredGroupTitle(label: String, tagline: String) = SettingRow(label, null,
 /**
  * A settings list in groups, shared by both screens' SETTINGS: group titles (red, like
  * the bag's pocket names) over [OptionLine] rows, one column at the normal text size
- * (big touch targets), scrolling when it outgrows the window, then [footer]. [onClick]
+ * (big touch targets), scrolling when it outgrows the window, then [footer]; [pinned] sits under the scrolling
+ * part, always in view (SETTINGS' CLOSE GAME / RESTART GAME). [onClick]
  * gets the row's index in [rows]; [cursor] is the white row (-1: none). [scroll] is hoisted
  * by a list that sub-pages / pick-lists replace, so coming back keeps its place.
  */
@@ -255,6 +256,7 @@ fun GroupedRows(
      * to that group. For a long list (SETTINGS' home pages); it's still one list. */
     groupTabs: Boolean = false,
     footer: @Composable () -> Unit = {},
+    pinned: (@Composable () -> Unit)? = null,
 ) {
     val groups = if (groupTabs) rows.indices.filter { rows[it].header } else emptyList()
     // Inside [RailedWindow] the list draws the window itself, so the group tabs can stay out of it.
@@ -263,12 +265,12 @@ fun GroupedRows(
         if (railed) OptionListWindow(m, Modifier.fillMaxSize(), content = content) else content()
     }
     if (groups.size < MIN_GROUP_TABS) {
-        Card { GroupedRowsList(rows, m, cursor, onClick, scroll, labelWeight, reveal, onRevealed, firstRowFocus, onFocused, null, footer) }
+        Card { GroupedRowsList(rows, m, cursor, onClick, scroll, labelWeight, reveal, onRevealed, firstRowFocus, onFocused, null, footer, pinned) }
         return
     }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth < GROUP_TABS_MIN_WIDTH || maxWidth < maxHeight) {
-            Card { GroupedRowsList(rows, m, cursor, onClick, scroll, labelWeight, reveal, onRevealed, firstRowFocus, onFocused, null, footer) }
+            Card { GroupedRowsList(rows, m, cursor, onClick, scroll, labelWeight, reveal, onRevealed, firstRowFocus, onFocused, null, footer, pinned) }
             return@BoxWithConstraints
         }
         // Each group title's top in the list (content pixels), as laid out.
@@ -287,7 +289,7 @@ fun GroupedRows(
         androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
             GroupTabs(rows, groups, tops, scroll, follow, m, outside = railed, height = railHeight)
             androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxSize()) {
-                Card { GroupedRowsList(rows, m, cursor, onClick, scroll, labelWeight, reveal, onRevealed, firstRowFocus, focused, tops, footer) }
+                Card { GroupedRowsList(rows, m, cursor, onClick, scroll, labelWeight, reveal, onRevealed, firstRowFocus, focused, tops, footer, pinned) }
             }
         }
     }
@@ -453,6 +455,7 @@ private fun GroupedRowsList(
     /** Each group title's top in the list, for [GroupTabs]. */
     tops: MutableMap<Int, Int>?,
     footer: @Composable () -> Unit,
+    pinned: (@Composable () -> Unit)?,
 ) {
     val firstRow = rows.indexOfFirst { !it.header }
     // A game font is set larger to match Pixel Operator's letters (Gen 1's 7px capitals): its line is taller for the same
@@ -462,33 +465,36 @@ private fun GroupedRowsList(
     val rowHeight = m.rowHeight * 1.2f / gameScale
     val subtitleLine = if (gameScale == 1f) m.lineHeight else subtitleMetrics(m).lineHeight + m.u * 2
     fun heightOf(row: SettingRow) = if (row.subtitle != null) rowHeight + subtitleLine else rowHeight + m.u * ONE_LINE_ROW_EXTRA
-    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-        rows.forEachIndexed { i, row ->
-            if (row.header && row.featured) {
-                val track = if (tops == null) Modifier else Modifier.onGloballyPositioned { tops[i] = it.positionInParent().y.toInt() }
-                FeaturedTitle(row, m, top = if (i == 0) 1 else 6, modifier = track)
-            } else if (row.header) {
-                val track = if (tops == null) Modifier else Modifier.onGloballyPositioned { tops[i] = it.positionInParent().y.toInt() }
-                GroupTitleLine(row.label, m, first = i == 0, modifier = track, columns = row.columns, labelWeight = row.labelWeight ?: labelWeight)
-            } else {
-                OptionLine(
-                    row.label, row.value, selected = i == cursor, m,
-                    modifier = (if (i == reveal) Modifier.revealOnce(onRevealed) else Modifier)
-                        .then(if (i == firstRow && firstRowFocus != null) Modifier.focusRequester(firstRowFocus) else Modifier)
-                        // The companion's window: the D-pad starts on the cursor row.
-                        .focusStart(i == cursor),
-                    // A one-line row's letters sit low in their line (room above the capitals, none under): a little more
-                    // under them, so the space below matches the space above.
-                    height = heightOf(row),
-                    bottomPadding = if (row.subtitle != null) 0.dp else m.u * ONE_LINE_ROW_EXTRA,
-                    divider = rows.getOrNull(i + 1)?.header == false, labelBadge = row.labelBadge, labelIcon = row.labelIcon,
-                    valueBadge = row.badge, enabled = row.enabled, subtitle = row.subtitle, labelWeight = row.labelWeight ?: labelWeight,
-                    chevron = row.opensPage, slider = row.slider, columns = row.columns, warn = row.warn,
-                    onFocus = onFocused?.let { f -> { f(i) } },
-                ) { onClick(i) }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)) {
+            rows.forEachIndexed { i, row ->
+                if (row.header && row.featured) {
+                    val track = if (tops == null) Modifier else Modifier.onGloballyPositioned { tops[i] = it.positionInParent().y.toInt() }
+                    FeaturedTitle(row, m, top = if (i == 0) 1 else 6, modifier = track)
+                } else if (row.header) {
+                    val track = if (tops == null) Modifier else Modifier.onGloballyPositioned { tops[i] = it.positionInParent().y.toInt() }
+                    GroupTitleLine(row.label, m, first = i == 0, modifier = track, columns = row.columns, labelWeight = row.labelWeight ?: labelWeight)
+                } else {
+                    OptionLine(
+                        row.label, row.value, selected = i == cursor, m,
+                        modifier = (if (i == reveal) Modifier.revealOnce(onRevealed) else Modifier)
+                            .then(if (i == firstRow && firstRowFocus != null) Modifier.focusRequester(firstRowFocus) else Modifier)
+                            // The companion's window: the D-pad starts on the cursor row.
+                            .focusStart(i == cursor),
+                        // A one-line row's letters sit low in their line (room above the capitals, none under): a little more
+                        // under them, so the space below matches the space above.
+                        height = heightOf(row),
+                        bottomPadding = if (row.subtitle != null) 0.dp else m.u * ONE_LINE_ROW_EXTRA,
+                        divider = rows.getOrNull(i + 1)?.header == false, labelBadge = row.labelBadge, labelIcon = row.labelIcon,
+                        valueBadge = row.badge, enabled = row.enabled, subtitle = row.subtitle, labelWeight = row.labelWeight ?: labelWeight,
+                        chevron = row.opensPage, slider = row.slider, columns = row.columns, warn = row.warn,
+                        onFocus = onFocused?.let { f -> { f(i) } },
+                    ) { onClick(i) }
+                }
             }
+            footer()
         }
-        footer()
+        pinned?.invoke()
     }
 }
 

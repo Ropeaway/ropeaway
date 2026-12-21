@@ -199,7 +199,7 @@ This only changes Ropeaway's words (buttons, labels, hints). Pokémon, move and 
 
 ## Closing and restarting
 
-At the very end of SETTINGS, under a line, are two buttons:
+Two buttons sit under a line at the foot of SETTINGS. They stay there while you scroll, so you never have to hunt for them:
 
 - `CLOSE GAME` returns to your library. With `RESUME GAMES` on (top-screen Settings, the default), the game picks up where you left it next time. With it off, anything since your last in-game save is lost, and the confirmation says so.
 - `RESTART GAME` reboots the game and reads its save file again from storage. Anything you haven't saved in the game is lost. It's the fix when a save you copied in doesn't show up.

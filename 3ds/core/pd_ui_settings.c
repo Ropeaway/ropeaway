@@ -1201,19 +1201,19 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         }
     }
 
-    y += 3;
-    pd_fill(c, ix, y, iw, 1, PD_DIVIDER);
-    y += 5;
-    int bw = (iw - 6) / 2;
-    if (y >= listTop && y + 22 <= listBottom) {
-        ui_button(ui, c, ix, y, bw, 22, "CLOSE GAME", HIT_SETTING + SETTING_LEAVE);
-        ui_button(ui, c, ix + bw + 6, y, bw, 22, "RESTART GAME", HIT_SETTING + SETTING_RESTART);
-    } else if (!host->frontendOwnsPlayback) {
-        pd_title_box(c, ix, y, bw, 22, PD_TITLE_FILL);
-        pd_title_box(c, ix + bw + 6, y, bw, 22, PD_TITLE_FILL);
-    }
-    y += 26;
+    // CLOSE GAME / RESTART GAME are pinned under the list (game_buttons), not its last line.
     *yp = y;
+}
+
+// The pinned foot's height: a line, then CLOSE GAME / RESTART GAME, always in view under the scrolling list.
+#define GAME_BUTTONS_H 31
+
+// CLOSE GAME / RESTART GAME in the foot [ui_settings_tab] keeps under the list, so they never need a scroll to find.
+static void game_buttons(struct pd_ui* ui, struct pd_canvas* c, int ix, int iw, int top) {
+    pd_fill(c, ix, top + 2, iw, 1, PD_DIVIDER);
+    int bw = (iw - 6) / 2, by = top + 7;
+    ui_button(ui, c, ix, by, bw, 22, "CLOSE GAME", HIT_SETTING + SETTING_LEAVE);
+    ui_button(ui, c, ix + bw + 6, by, bw, 22, "RESTART GAME", HIT_SETTING + SETTING_RESTART);
 }
 
 void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
@@ -1277,11 +1277,14 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     const int infoCount = ui->optionSource ? ui->optionSource->infoCount : 0;
     const int separator = infoCount ? 4 : 0;
     const int totalOptions = ui->optionSource ? ui->optionSource->count * ROW_H + separator : lastTotal;
-    bool hasBar = totalOptions > lh - 2 * lf;
+    // SETTINGS' own page (not a sub-page or a pick-list): CLOSE GAME / RESTART GAME pinned in a foot under the rows.
+    const bool pinned = full && !ui->optionSource && (!host->androidMenus || ui->settingsPage == PAGE_HOME);
+    bool hasBar = totalOptions > lh - 2 * lf - (pinned ? GAME_BUTTONS_H : 0);
     int ix = x + lf + 4, iw = w - 2 * (lf + 4) - (hasBar ? SCROLL_BAR_W + 2 : 0);
     // The rows scroll where they don't all fit (a drag, or the D-pad past the last one shown).
     listTop = LIST_Y + lf;
     listBottom = LIST_Y + lh - lf;
+    if (pinned) listBottom -= GAME_BUTTONS_H;
     ui->settingsNavHeight = listBottom - listTop;
     ui_add_scroll_hit(ui, x, listTop, w, listBottom - listTop, HIT_SETTINGS_LIST);
     if (ui->optionSource) {
@@ -1476,19 +1479,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     snprintf(buf, sizeof(buf), pd_tr("%d TABS"), ui_bar_count(ui));
     setting(ui, c, ix, &y, iw, SETTING_TAB_BAR, "TAB BAR", buf);
     if (full) {
-        y += 3;
-        pd_fill(c, ix, y, iw, 1, PD_DIVIDER);
-        y += 5;
-        // CLOSE GAME / RESTART GAME, under a line.
-        int bw = (iw - 6) / 2;
-        if (y >= listTop && y + 22 <= listBottom) {
-            ui_button(ui, c, ix, y, bw, 22, "CLOSE GAME", HIT_SETTING + SETTING_LEAVE);
-            ui_button(ui, c, ix + bw + 6, y, bw, 22, "RESTART GAME", HIT_SETTING + SETTING_RESTART);
-        } else if (!host || !host->frontendOwnsPlayback) {
-            pd_title_box(c, ix, y, bw, 22, PD_TITLE_FILL);
-            pd_title_box(c, ix + bw + 6, y, bw, 22, PD_TITLE_FILL);
-        }
-        y += 26;
+        // CLOSE GAME / RESTART GAME: pinned under the list (game_buttons).
     } else if (!host || !host->frontendOwnsPlayback) {
         setting(ui, c, ix, &y, iw, SETTING_SAVE_STATE, "SAVE STATE", NULL);
         if (host && host->hasState) {
@@ -1501,6 +1492,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     }
 done:
     pd_unclip(c);
+    if (pinned) game_buttons(ui, c, ix, iw, listBottom);
     int total = y + ui->settingsScroll - listTop, view = listBottom - listTop;
     lastTotal = total;
     ui->settingsScroll = ui_clamp_scroll(ui->settingsScroll, total, view);
