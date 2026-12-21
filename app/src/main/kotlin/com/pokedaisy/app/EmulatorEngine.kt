@@ -179,6 +179,17 @@ class EmulatorEngine(
 
     @Volatile private var shinyTarget: com.pokedaisy.app.companion.data.ShinyOdds.Target? = null
 
+    /** SKIP ANIMATIONS ([com.pokedaisy.app.companion.data.BattleScene]): the game's own BATTLE SCENE kept OFF while it's on,
+     * looked at twice a second; turned off, the scene this run switched off goes back ON (one the player set OFF in the
+     * game's OPTIONS stays theirs). [battleScene]: where the game keeps it, null = a game it doesn't know. */
+    @Volatile var skipBattleAnims = false
+    @Volatile var battleScene: com.pokedaisy.app.companion.data.BattleScene.Target? = null
+    private var sceneTick = 0
+    private var sceneSkipped = false
+
+    /** SPEED OPTIONS > SLOW SPEED: SLOWMO HOLD's, SLOW TOGGLE's and the QUICK MENU's SLOW pace (0.75, 0.5 or 0.25). */
+    @Volatile var slowSpeed = 0.5f
+
     fun setShinyTarget(target: com.pokedaisy.app.companion.data.ShinyOdds.Target?) {
         if (target == shinyTarget) return
         shinyTarget = target
@@ -677,7 +688,7 @@ class EmulatorEngine(
     /** The speed the player asked for (FF, slow-mo, the speed steps); Float.POSITIVE_INFINITY = "run uncapped". */
     private fun requestedSpeed(): Float = when {
         ffHeld || ffToggled -> if (ffMaxSpeed > 0f) ffMaxSpeed else Float.POSITIVE_INFINITY
-        slowmoHeld || slowmoToggled -> 0.5f
+        slowmoHeld || slowmoToggled -> slowSpeed
         else -> sceneSpeed()
     }
 
@@ -1486,6 +1497,21 @@ class EmulatorEngine(
                     nds -> MgbaCore.pkFieldState(false, wildKeep)
                     gba && fieldGame != WideScreen.OFF -> MgbaCore.pkFieldState(runIndoors, wildKeep)
                     else -> 0
+                }
+                // SKIP ANIMATIONS: the game's BATTLE SCENE kept OFF while it's on, put back when it's turned off.
+                if (gba && ++sceneTick >= 30) {
+                    sceneTick = 0
+                    battleScene?.let { t ->
+                        runCatching {
+                            val off = com.pokedaisy.app.companion.data.BattleScene.isOff(t, InProcessReader::readCoreMemory)
+                            if (off == false && skipBattleAnims &&
+                                com.pokedaisy.app.companion.data.BattleScene.set(t, true, InProcessReader::readCoreMemory, MgbaCore::pkWriteBytes))
+                                sceneSkipped = true
+                            else if (off == true && !skipBattleAnims && sceneSkipped &&
+                                com.pokedaisy.app.companion.data.BattleScene.set(t, false, InProcessReader::readCoreMemory, MgbaCore::pkWriteBytes))
+                                sceneSkipped = false
+                        }.onFailure { Log.w("pokedaisy", "skip animations failed", it) }
+                    } ?: run { sceneSkipped = false }
                 }
                 // SHINY ODDS: a new wild foe, between the frame it's made and the battle drawing it.
                 if (gba && shinyOdds < com.pokedaisy.app.companion.data.ShinyOdds.NORMAL) shinyRoller?.let { r ->

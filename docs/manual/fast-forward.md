@@ -86,9 +86,18 @@ It changes the game while it runs, never your ROM file or your save, and you can
 > [!NOTE]
 > `INSTANT TEXT` works in FireRed, LeafGreen, Emerald, Ruby and Sapphire and in many hacks built on their code. Where it can't work the row shows `N/A`. On Windows and Linux it's in the same place and works in the same games.
 
+## Skip animations
+
+Turn on `SKIP ANIMATIONS` in the companion's `SETTINGS`, `GAMEPLAY` group, and the game's own `BATTLE SCENE` option is kept `OFF` for you, so moves land without their animations and battles go by quicker. Turn it off and the battle scene comes back on; if you set `BATTLE SCENE` to `OFF` yourself in the game's `OPTION` menu, it stays yours.
+
+> [!NOTE]
+> `SKIP ANIMATIONS` works in FireRed, LeafGreen, Emerald, Ruby and Sapphire. A hack may keep its options somewhere else, so the row shows `N/A` there. On Windows and Linux it's in the same place.
+
 ## Slow motion
 
-Hold the `SLOWMO HOLD` hotkey and the game runs at half speed until you let go, with the sound muted. It's handy for a tricky moment, like timing a button press or watching an animation you'd otherwise miss. On a keyboard it's the minus key; it has no controller button by default, so give it one under `HOTKEYS` if you want it.
+Hold the `SLOWMO HOLD` hotkey and the game runs in slow motion until you let go, with the sound muted. It's handy for a tricky moment, like timing a button press or watching an animation you'd otherwise miss. On a keyboard it's the minus key; it has no controller button by default, so give it one under `HOTKEYS` if you want it. `SLOW TOGGLE` (no button to start with) and the quick menu's `SLOW` turn slow motion on until you press them again.
+
+How slow is `SLOW SPEED`, in `SPEED OPTIONS` under `SLOW MOTION`: `0.75x`, `0.5x` (the default) or `0.25x`. On Windows and Linux it's in the same place.
 
 For a slow pace that lasts, use `GAME SPEED` at `0.5×` or `0.25×` instead.
 

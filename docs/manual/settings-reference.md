@@ -37,6 +37,7 @@ The `SPEED OPTIONS` page:
 | --- | --- | --- | --- |
 | `FF MODE` | **`SMART`**, `NORMAL` | `SMART` drops to normal speed in menus, on the region map and while a battle waits for your command, and keeps the rest of a battle fast. `NORMAL` is fast everywhere. | [Fast-forward](fast-forward.md) |
 | `FF MUSIC` | **`STEADY`**, `SPED-UP`, `OFF` | What you hear while fast-forwarding: the song at its normal tempo, the game's audio sped up, or silence. | [Fast-forward](fast-forward.md) |
+| `SLOW SPEED` | `0.75x`, **`0.5x`**, `0.25x` | How slow `SLOWMO HOLD`, `SLOW TOGGLE` and the quick menu's `SLOW` play. | [Fast-forward](fast-forward.md#slow-motion) |
 
 ### Sound
 
@@ -208,6 +209,7 @@ At the top of SETTINGS, in a blue frame, in the games where any of it works.
 | `WILD ENCOUNTERS` | **`ON`**, `OFF` | Wild Pokémon jumping out in grass, caves and water, or none. `N/A` in a game where it can't work. | [Controls](controls.md) |
 | `INSTANT TEXT` | `ON`, **`OFF`** | Words in a text box appear at once, and nothing else speeds up. `N/A` where it can't work. | [Fast-forward](fast-forward.md#instant-text) |
 | `REUSABLE TMS` | `ON`, **`OFF`** | A TM stays in your bag after it teaches a move, like an HM. `ON` and greyed out where the game already keeps its TMs, `N/A` where it can't work. | [Bag](bag.md) |
+| `SKIP ANIMATIONS` | `ON`, **`OFF`** | Keeps the game's own `BATTLE SCENE` option `OFF`, so moves land without their animations. Turn it off and the battle scene comes back on. FireRed, LeafGreen, Emerald, Ruby and Sapphire only; `N/A` elsewhere. | [Fast-forward](fast-forward.md#skip-animations) |
 | `TRADE EVOS` | `ON`, **`OFF`** | A Pokémon that evolves by trading can evolve from its summary's `EVOLVE` button, through the game's own evolution. `N/A` where it can't work. | [Party](party.md#trade-evolutions) |
 | `WILD PIN` | **`ON`**, `OFF` | A `PIN` on the wild rows of GUIDE > HERE and the HUD's `WILD` (grass and caves, surfing, rock smash and the rods): your next wild Pokémon met that way there is the one you pinned. `OFF` hides every `PIN`. `N/A` where it can't work. | [Guide](guide.md#pin-your-next-wild-encounter) |
 | `UNCAUGHT ALERT` | `ON`, **`OFF`** | When a wild Pokémon you haven't caught yet shows up, a line on the game screen names it, once a battle, never in a trainer's battle. The game isn't stopped. `N/A` where the Pokédex isn't read. | [Guide](guide.md#uncaught-alert) |

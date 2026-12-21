@@ -396,6 +396,13 @@ object NewFeatures {
      * the desktop's PD_NEW_SIDE_MENU, "sidemenu"). */
     const val SIDE_MENU = "sidemenu"
 
+    /** GAMEPLAY > SKIP ANIMATIONS: the game's BATTLE SCENE kept OFF ([com.pokedaisy.app.companion.data.BattleScene]; the
+     * desktop's PD_NEW_SKIP_ANIMS, "skipanims"). */
+    const val SKIP_ANIMS = "skipanims"
+
+    /** SPEED OPTIONS > SLOW SPEED and the SLOW TOGGLE hotkey (the desktop's PD_NEW_SLOW_MOTION, "slowmotion"). */
+    const val SLOW_MOTION = "slowmotion"
+
     val ALL = listOf(
         DAMAGE_RANGES, HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, REPEL_ASK, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -467,6 +474,8 @@ object NewFeatures {
         REPORT_BUG,
         BY_CONSOLE,
         SIDE_MENU,
+        SKIP_ANIMS,
+        SLOW_MOTION,
     )
 
     private const val DAYS = 7

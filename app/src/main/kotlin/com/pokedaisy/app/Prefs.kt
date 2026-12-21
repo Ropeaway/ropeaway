@@ -203,6 +203,16 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getBoolean("reusable_tms", false)
         set(v) = p.edit().putBoolean("reusable_tms", v).apply()
 
+    /** SKIP ANIMATIONS: the game's own BATTLE SCENE kept OFF, so moves don't play their animations (BattleScene.kt). */
+    var skipBattleAnims: Boolean
+        get() = p.getBoolean("skip_battle_anims", false)
+        set(v) = p.edit().putBoolean("skip_battle_anims", v).apply()
+
+    /** SPEED OPTIONS > SLOW SPEED: the pace of SLOWMO HOLD, SLOW TOGGLE and the QUICK MENU's SLOW (0.75, 0.5 or 0.25). */
+    var slowSpeed: Float
+        get() = p.getFloat("slow_speed", 0.5f).takeIf { it in com.pokedaisy.app.companion.SLOW_SPEEDS } ?: 0.5f
+        set(v) = p.edit().putFloat("slow_speed", v).apply()
+
     /** INSTANT TEXT: a text box's words appear at once (InstantText.kt). */
     var instantText: Boolean
         get() = p.getBoolean("instant_text", false)

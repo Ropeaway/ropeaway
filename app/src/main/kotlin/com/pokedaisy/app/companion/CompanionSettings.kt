@@ -75,6 +75,16 @@ interface CompanionSettings {
     fun setInstantText(on: Boolean) {}
     val instantTextSupported: Boolean get() = false
 
+    /** SKIP ANIMATIONS - see [com.pokedaisy.app.Prefs.skipBattleAnims]; [skipBattleAnimsSupported]: a retail Gen 3 cart,
+     * whose BATTLE SCENE option is known ([com.pokedaisy.app.companion.data.BattleScene]). */
+    val skipBattleAnims: Boolean get() = false
+    fun setSkipBattleAnims(on: Boolean) {}
+    val skipBattleAnimsSupported: Boolean get() = false
+
+    /** SPEED OPTIONS > SLOW SPEED - see [com.pokedaisy.app.Prefs.slowSpeed]. */
+    val slowSpeed: Float get() = 0.5f
+    fun setSlowSpeed(v: Float) {}
+
     /** QUICK HATCH - see [com.pokedaisy.app.Prefs.quickHatch]; [quickHatchSupported]: this game's daycare step counter is
      * known ([com.pokedaisy.app.companion.data.quickHatchCounterOff]) and its party calls are there. */
     val quickHatch: Boolean get() = false
@@ -782,3 +792,6 @@ enum class BattleStyle(val id: Int, val label: String) {
 
 /** An EXPAND zoom step as the HUD and SETTINGS > ZOOM show it: how much more of the map it shows ("1x", "1.4x"). */
 fun zoomLabel(factor: Float): String = "%.1fx".format(java.util.Locale.ROOT, factor).replace(".0x", "x")
+
+/** SPEED OPTIONS > SLOW SPEED's choices, fastest first (the desktop's PD_SLOW_SPEEDS: 75%, 50% the default, 25%). */
+val SLOW_SPEEDS = listOf(0.75f, 0.5f, 0.25f)
