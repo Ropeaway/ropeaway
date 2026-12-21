@@ -334,7 +334,7 @@ fun docsShots(all: List<Shot>, bw: Int, bh: Int, bd: Float, tw: Int, th: Int, td
         Shot("companion-settings-tweaks", bw, bh, bd, docsCompanion("SETTINGS")) {
             onNodeWithText("TWEAKS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
-        Shot("companion-settings-bottom", bw, bh, bd, docsCompanion("SETTINGS")) { onNodeWithText("CLOSE COMPANION").performScrollTo() },
+        Shot("companion-settings-bottom", bw, bh, bd, docsCompanion("SETTINGS")) { onNodeWithText("HELP").performScrollTo() },
         Shot("status-bar", tw, th, td, {
             {
                 Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
