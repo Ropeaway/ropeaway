@@ -150,8 +150,7 @@ the fork's README.
 - `COLLECTION`'s `GRID` and `CARDS` views and `PAL PARK`.
 - Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
-- `DS RESOLUTION` together with `EXPAND` (the wider view is drawn at
-  `ORIGINAL`), and `SHADER` and `COLORS` on the sharper picture.
+- `SHADER` and `COLORS` on the sharper `DS RESOLUTION` picture.
 - The item descriptions in Red Rescue Team's `ITEMS`.
 
 If something you use on Android matters to you on a PC, ask for it on the
