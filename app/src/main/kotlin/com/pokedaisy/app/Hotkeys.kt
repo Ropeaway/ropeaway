@@ -51,7 +51,9 @@ class Hotkeys private constructor(
         HIDE_CARDS(tk("HIDE CARDS")),
         // The next layout, as the desktop's: DS LAYOUT in a DS game on one screen, COMPANION VIEW on one screen, SWAP
         // SCREENS on two. R3 by default.
-        DISPLAY_LAYOUT(tk("DISPLAY LAYOUT"));
+        DISPLAY_LAYOUT(tk("DISPLAY LAYOUT")),
+        // No default keys: slow motion on until pressed again, at SLOW SPEED (the QUICK MENU's SLOW, the desktop's).
+        SLOW_TOGGLE(tk("SLOW TOGGLE"));
 
         /** A DS game's own ([TOUCH_SCREEN], [DS_LAYOUT]): it fires only where it does something ([dsActive]), and there
          * it takes its keys from the other hotkeys on them - L2 / R2, SPEED CYCLE's and FF HOLD's in every other game. */
@@ -69,6 +71,7 @@ class Hotkeys private constructor(
             FF_FASTER, FF_SLOWER, ZOOM_TOGGLE, ZOOM_IN, ZOOM_OUT -> NewFeatures.badge(NewFeatures.HOTKEY_COMBOS)
             HIDE_CARDS -> NewFeatures.badge(NewFeatures.COMPANION_FULL_SCREEN)
             DISPLAY_LAYOUT -> NewFeatures.badge(NewFeatures.DEFAULT_HOTKEYS)
+            SLOW_TOGGLE -> NewFeatures.badge(NewFeatures.SLOW_MOTION)
             else -> null
         }
         val label get() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
@@ -285,7 +288,7 @@ class Hotkeys private constructor(
         /** HOTKEYS' groups in the looks, in the desktop's order (linux/main.c HOTKEY_GROUPS); the desktop's own jobs
          * (full screen, screenshot, game menu...) aren't here, the app's own (EXIT GAME, CLOSE APP...) are. */
         val GROUPS: List<Pair<String, List<Action>>> = listOf(
-            "SPEED" to listOf(Action.FF_TOGGLE, Action.FF_HOLD, Action.FF_FASTER, Action.FF_SLOWER, Action.SPEED_CYCLE, Action.SLOWMO_HOLD, Action.REWIND_HOLD),
+            "SPEED" to listOf(Action.FF_TOGGLE, Action.FF_HOLD, Action.FF_FASTER, Action.FF_SLOWER, Action.SPEED_CYCLE, Action.SLOWMO_HOLD, Action.SLOW_TOGGLE, Action.REWIND_HOLD),
             "ZOOM" to listOf(Action.ZOOM_TOGGLE, Action.ZOOM_IN, Action.ZOOM_OUT, Action.ZOOM),
             "SCREEN" to listOf(Action.HIDE_CARDS, Action.DISPLAY_LAYOUT, Action.TOUCH_SCREEN, Action.DS_LAYOUT),
             "MENUS" to listOf(Action.QUICK_MENU, Action.COMPANION),

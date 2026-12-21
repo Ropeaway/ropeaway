@@ -10,6 +10,7 @@ object NaReasons {
     const val WILD = "This game's wild switch isn't found"
     const val FIELD = "Your steps aren't read in this game"
     const val TEXT = "Its text code isn't found in the ROM"
+    const val SKIP_ANIMS = "Only FireRed, LeafGreen, Emerald, Ruby and Sapphire"
     const val TMS = "Its TM code isn't found in the ROM"
     const val TRADE_EVOS = "Only FireRed, LeafGreen and Emerald"
     const val QUICK_HATCH = "Only Emerald"

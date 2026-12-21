@@ -963,6 +963,14 @@ private fun homeRows(
         ) {
             if (s.reusableTmsSupported) { s.setReusableTms(!s.reusableTms); changed() }
         },
+        // The game's own BATTLE SCENE kept OFF, so moves skip their animations (BattleScene.kt): retail Gen 3 carts only.
+        SettingRow(
+            tk("SKIP ANIMATIONS"), if (s.skipBattleAnimsSupported) onOff(s.skipBattleAnims) else tk("N/A"),
+            enabled = s.skipBattleAnimsSupported, labelBadge = NewFeatures.badge(NewFeatures.SKIP_ANIMS),
+            subtitle = if (s.skipBattleAnimsSupported) "Battles without move animations" else NaReasons.SKIP_ANIMS,
+        ) {
+            if (s.skipBattleAnimsSupported) { s.setSkipBattleAnims(!s.skipBattleAnims); changed() }
+        },
         // A Pokémon that evolves by trading evolves from its summary, through the game's own evolution (TradeEvolution.kt).
         SettingRow(
             tk("TRADE EVOS"), if (s.tradeEvolutionsSupported) onOff(s.tradeEvolutions) else tk("N/A"),
@@ -1433,7 +1441,20 @@ private fun speedRows(s: CompanionSettings, changed: () -> Unit, select: (Select
             val modes = FfMusicMode.entries
             select(Selector(tk("FF MUSIC"), modes.map { it.label }, s.ffMusicMode.label) { l -> s.setFfMusicMode(modes.first { it.label == l }); changed() })
         },
+        groupTitle(tk("SLOW MOTION")),
+        // SLOWMO HOLD's, SLOW TOGGLE's and the QUICK MENU's SLOW pace: 0.75x, 0.5x or 0.25x (the desktop's SLOW SPEED).
+        slowSpeedLabel(s.slowSpeed).let { now ->
+            SettingRow(tk("SLOW SPEED"), now, subtitle = "How slow SLOW and SLOWMO HOLD play",
+                labelBadge = NewFeatures.badge(NewFeatures.SLOW_MOTION)) {
+                val labels = com.pokedaisy.app.companion.SLOW_SPEEDS.map(::slowSpeedLabel)
+                select(Selector(tk("SLOW SPEED"), labels, now) { l ->
+                    s.setSlowSpeed(com.pokedaisy.app.companion.SLOW_SPEEDS[labels.indexOf(l)]); changed()
+                })
+            }
+        },
     )
+
+private fun slowSpeedLabel(v: Float) = "${v.toString().removeSuffix(".0")}x"
 
 /** DISPLAY OPTIONS: what's around the game (the status bar, the shaders, an overlay) and an upright phone's companion. */
 private fun displayRows(s: CompanionSettings, changed: () -> Unit, navigate: (Page) -> Unit, select: (Selector) -> Unit): List<SettingRow> =

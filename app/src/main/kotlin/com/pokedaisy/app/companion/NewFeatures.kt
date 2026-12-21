@@ -396,6 +396,13 @@ object NewFeatures {
      * the desktop's PD_NEW_SIDE_MENU, "sidemenu"). */
     const val SIDE_MENU = "sidemenu"
 
+    /** GAMEPLAY > SKIP ANIMATIONS: the game's BATTLE SCENE kept OFF ([com.pokedaisy.app.companion.data.BattleScene]; the
+     * desktop's PD_NEW_SKIP_ANIMS, "skipanims"). */
+    const val SKIP_ANIMS = "skipanims"
+
+    /** SPEED OPTIONS > SLOW SPEED and the SLOW TOGGLE hotkey (the desktop's PD_NEW_SLOW_MOTION, "slowmotion"). */
+    const val SLOW_MOTION = "slowmotion"
+
     /** SETTINGS > FONT TYPE: CLEAN, the companion's words in an easier to read font (the desktop's PD_NEW_CLEAN_FONT,
      * "cleanfont"). */
     const val CLEAN_FONT = "cleanfont"
@@ -471,6 +478,8 @@ object NewFeatures {
         REPORT_BUG,
         BY_CONSOLE,
         SIDE_MENU,
+        SKIP_ANIMS,
+        SLOW_MOTION,
         CLEAN_FONT,
     )
 

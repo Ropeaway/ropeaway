@@ -168,6 +168,8 @@ class PokeDaisyActivity : Activity() {
     /** SHINY ODDS: the detected game's foe party and player ID ([com.pokedaisy.app.companion.data.ShinyOdds]), null = a
      * game it doesn't know (the row shows N/A). Set once the game is detected. */
     @Volatile private var shinyTarget: com.pokedaisy.app.companion.data.ShinyOdds.Target? = null
+    /** SKIP ANIMATIONS: where the game keeps its BATTLE SCENE option (a retail Gen 3 cart), or null (the row says N/A). */
+    @Volatile private var battleScene: com.pokedaisy.app.companion.data.BattleScene.Target? = null
 
     /** SHINY ODDS as saved, if this build offers it (a debug build's 1 in 4 / 1 in 1 are NORMAL in a release build). */
     private fun shinyOddsPref(): Int = Prefs(this).shinyOdds
@@ -2181,6 +2183,17 @@ class PokeDaisyActivity : Activity() {
             if (::engine.isInitialized) engine.setInstantText(textPatch, on)
         }
         override val instantTextSupported get() = textPatch != null
+        override val skipBattleAnims get() = Prefs(this@PokeDaisyActivity).skipBattleAnims
+        override fun setSkipBattleAnims(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).skipBattleAnims = on
+            if (::engine.isInitialized) engine.skipBattleAnims = on
+        }
+        override val skipBattleAnimsSupported get() = battleScene != null
+        override val slowSpeed get() = Prefs(this@PokeDaisyActivity).slowSpeed
+        override fun setSlowSpeed(v: Float) {
+            Prefs(this@PokeDaisyActivity).slowSpeed = v
+            if (::engine.isInitialized) engine.slowSpeed = v
+        }
         override val dsResolution get() = if (romIsNds) Prefs(this@PokeDaisyActivity).dsResolution else null
         override val dsResolutionHeld get() = if (romIsNds) dsScaleNow() else null
         override val dsGpuAvailable get() = GlCaps.gles32(this@PokeDaisyActivity) && MgbaCore.pkNdsGpuSupported() != 0
@@ -3135,6 +3148,8 @@ class PokeDaisyActivity : Activity() {
         if (::engine.isInitialized) engine.setInstantText(null, false)
         shinyTarget = null
         if (::engine.isInitialized) engine.setShinyTarget(null)
+        battleScene = null
+        if (::engine.isInitialized) engine.battleScene = null
         syncShinyAchievements()
         gbFieldCache = null
         if (::engine.isInitialized) engine.gbField = null
@@ -3328,6 +3343,13 @@ class PokeDaisyActivity : Activity() {
                 if (snap.connected) FfMenuWatch.notePosition(snap.x, snap.y, snap.mapGroup, snap.mapNum, snap.inBattle)
                 if (snap.connected) battleSwitchAddrs = switchAddrsFor(snap.game)
                 // SHINY ODDS: the foe party of a game it knows (retail FireRed / Emerald), handed to the engine.
+                // SKIP ANIMATIONS: where a retail Gen 3 cart keeps its options, handed to the engine.
+                if (snap.connected) telemetry.knownBattleScene().let { t ->
+                    if (t != battleScene) {
+                        battleScene = t
+                        engine.battleScene = t
+                    }
+                }
                 if (snap.connected) telemetry.knownShinyTarget().let { t ->
                     if (t != shinyTarget) {
                         shinyTarget = t
@@ -3554,6 +3576,9 @@ class PokeDaisyActivity : Activity() {
         e.setInstantText(textPatch, p.instantText)
         e.setShinyTarget(shinyTarget)
         e.shinyOdds = shinyOddsPref()
+        e.battleScene = battleScene
+        e.skipBattleAnims = p.skipBattleAnims
+        e.slowSpeed = p.slowSpeed
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -6537,6 +6562,7 @@ class PokeDaisyActivity : Activity() {
             Hotkeys.Action.FF_TOGGLE -> if (e.pressed) engine.toggleFastForward()
             Hotkeys.Action.SPEED_CYCLE -> if (e.pressed) engine.cycleSpeed()
             Hotkeys.Action.SLOWMO_HOLD -> engine.setSlowmoHeld(e.pressed)
+            Hotkeys.Action.SLOW_TOGGLE -> if (e.pressed) engine.toggleSlowmo()
             Hotkeys.Action.REWIND_HOLD -> if (romIsNds) {
                 // The rewind ring is mGBA's: the hotkey would do nothing at all and look broken.
                 if (e.pressed) showHud(com.pokedaisy.app.companion.i18n.tr("Rewind doesn't work in DS games"))
