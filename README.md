@@ -1565,6 +1565,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   code (found by pk3DS's pattern), so only Pokemon made from then on change; the game's files never do.
 - **SHINY ODDS fixed on the desktop**: Windows and Linux read the player's ID a word off (mGBA's 32-bit read rounds
   down to a 4-byte boundary), so no foe ever matched it and raised odds did nothing. It reads the ID byte by byte now.
+- **SHINY ODDS in the newer Amethyst build** (v1.4.3b, both apps), at its own 1 in 4096 check, after the same headless
+  check.
 - **SHINY ODDS in more hacks**: Light Platinum and the newer Orange Islands build, on both apps, each through the same
   headless check (most of Light Platinum's own creatures have no shiny colours of their own, so a shiny one there looks
   normal in battle and only the companion's SHINY mark tells).
