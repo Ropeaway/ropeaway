@@ -109,18 +109,38 @@ object GameTitles {
         // pret/pokered's roms.sha1 (Blue: the build stands in for the cart).
         "ea9bcae617fdf159b045185467ae58b2e4a48b9a" to "Pokémon Red",
         "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2" to "Pokémon Blue",
+        // Germany, France, Italy, Spain (the desktop's names, 3ds/core/pd_game.c).
+        "87d523fe1a0c548db7c5477b451ddec1eb083c06" to "Pokémon Rote Edition",
+        "20e72dc6f41493eee1fdd0cef54214e6c3389688" to "Pokémon Blaue Edition",
+        "47a7622fa30e6402a3891fe65b3a930bf9bd7aec" to "Pokémon Version Rouge",
+        "47faa910d0e073c600665bf9c83b6bd17babdf8a" to "Pokémon Version Bleue",
+        "65b97cf8f2f1cff711a6d08c6c894c8ce65ce522" to "Pokémon Versione Rossa",
+        "f69ed1a1332f04c24c7db899a09019bb045fa8b3" to "Pokémon Versione Blu",
+        "fc17c5b904d551b1b908054ccd1c493f755f832a" to "Pokémon Edición Roja",
+        "7715e7b133e8634df48918b9138374110212a108" to "Pokémon Edición Azul",
         // Game Boy Color (pret/pokecrystal's roms.sha1): rev 0, rev 1, Australia.
         "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133" to "Pokémon Crystal",
         "f2f52230b536214ef7c9924f483392993e226cfb" to "Pokémon Crystal",
         "a0fc810f1d4e124434f7be2c989ab5b5892ddf36" to "Pokémon Crystal",
         // Germany.
         "accb584293ba056152f1fd908439b019017ff2fe" to "Pokémon Kristall",
+        // France, Italy, Spain.
+        "c055992b16b7399c687647725cdd1f4f13a2f75c" to "Pokémon Version Cristal",
+        "6cee05e5b95beeae74b8365ad18ec4a07a8c4af8" to "Pokémon Versione Cristallo",
+        "889a06fc0bb863666865aa69def0adf97945ac2a" to "Pokémon Edición Cristal",
         // pret/pokegold's roms.sha1.
         "d8b8a3600a465308c9953dfa04f0081c05bdcb94" to "Pokémon Gold",
         "49b163f7e57702bc939d642a18f591de55d92dae" to "Pokémon Silver",
         // Germany.
         "9254195d461ea942eaaa08cc4b83de3cf82aea0d" to "Pokémon Goldene Edition",
         "8ecc58d621faaedf2a934bd2583d527220df7bb9" to "Pokémon Silberne Edition",
+        // France, Italy, Spain.
+        "c147c0d8c2b71b7628a7233436f5c052b5b17081" to "Pokémon Version Or",
+        "a4a7e8079b7a53e4d9ef43382bbb1090b9d45d1a" to "Pokémon Version Argent",
+        "032608fe8947b627584a4a0eccc7bf9ad3588426" to "Pokémon Versione Oro",
+        "c9eca9d0a837beb9137bb7d779e469c54e9f8d77" to "Pokémon Versione Argento",
+        "162ea54c6a3cff374642e6dd842f9bffac847e7b" to "Pokémon Edición Oro",
+        "05bd978ab2cb104b0aff3f696896e30885203a18" to "Pokémon Edición Plata",
     )
 
     /** Hacks (and the Game Boy ones): the library's HACK tag. */
@@ -333,7 +353,7 @@ object GameTitles {
     /** Color games with a dual-mode header (0x80) that the companion knows. Yellow says the same but is a GB game. */
     private val COLOR_DUAL: Set<String>
         get() = TelemetrySampler.POLISHED_CRYSTAL_SHA1S + TelemetrySampler.GOLD_SHA1 + TelemetrySampler.SILVER_SHA1 +
-            TelemetrySampler.GOLD_DE_SHA1 + TelemetrySampler.SILVER_DE_SHA1
+            TelemetrySampler.GOLD_DE_SHA1 + TelemetrySampler.SILVER_DE_SHA1 + TelemetrySampler.GOLD_SILVER_EU_SHA1S
 
     /** [rom]'s [RomCategory] (reads its header; [sha1] when [identify] hashed it). A Pokémon cart hashed but known as
      * neither retail nor a hack is a hack too (an unsupported one); a cart nobody hashes is its platform's. */

@@ -1543,6 +1543,8 @@ fun main(args: Array<String>) {
     activeGame = game
     // -PgameText=EMERALD_LEGACY: Emerald Legacy runs as EMERALD under its own text key (its names, config, fixture).
     System.getProperty("gameText").orEmpty().takeIf { it.isNotBlank() }?.let { com.pokedaisy.app.companion.data.romGameCode = it }
+    // -ProomLanguage=F: the cart's language (a European Game Boy cart reads its own names and font).
+    System.getProperty("romLanguage").orEmpty().takeIf { it.isNotBlank() }?.let { com.pokedaisy.app.companion.data.romLanguage = it[0] }
     // -Plang=FR: the app's text in another language (saved like the LANGUAGE setting, which the activities re-apply).
     System.getProperty("lang").orEmpty().takeIf { it.isNotBlank() }?.let { code ->
         runCatching { com.pokedaisy.app.Prefs(android.content.Context()).appLanguage = code }

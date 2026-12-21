@@ -117,7 +117,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 
 | Kind of game | Windows / Linux | Android |
 | --- | --- | --- |
-| Main series, Game Boy and Color (Red to Crystal) | ✅ Red, Blue, Yellow, Crystal; ◐ Gold, Silver and the French, Italian, Spanish carts | ✅ / ◐ English and German carts; ▶ the rest |
+| Main series, Game Boy and Color (Red to Crystal) | ✅ Red, Blue, Yellow, Crystal; ◐ Gold, Silver and the French, Italian, Spanish carts | ✅ / ◐ English, German, French, Italian and Spanish carts; ▶ the Game Boy hacks |
 | Main series, Game Boy Advance (Ruby to Emerald) | ✅ English carts; ◐ other languages (no GUIDE on Japanese carts) | ✅ |
 | Main series, DS (Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2) | ✅ every language (Japanese and Korean names blank) | ✅ / ◐ |
 | Diamond and Pearl (DS) | ◐ party, bag, dex, battle, guide, map, trainer, place | ◐ party, bag, dex, battle, guide, map, trainer, place |
@@ -137,13 +137,13 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Red / Blue | USA/Europe | ✅ FULL | ✅ | Not yet |
 | Yellow | USA/Europe | ✅ FULL | ✅ | Not yet |
 | Yellow | DE / FR / IT / ES | ✅ FULL | ✅ | Not yet |
-| Red / Blue | DE / FR / IT / ES | ◐ PARTLY: no DEX pages | ▶ play only | Not yet |
+| Red / Blue | DE / FR / IT / ES | ◐ PARTLY: no DEX pages | ◐ PARTLY: no trainer card, no PC boxes | Not yet |
 | Gold / Silver | USA/Europe | ✅ FULL | ✅ | Not yet |
 | Gold / Silver | DE (Goldene / Silberne Edition) | ◐ PARTLY: no GUIDE | ◐ | Not yet |
 | Crystal | USA, USA/Europe rev 1, AU | ✅ FULL | ✅ | Not yet |
 | Crystal | DE (Kristall) | ✅ FULL | ✅ | Not yet |
-| Gold / Silver | FR / IT / ES | ◐ PARTLY: no GUIDE, no DEX pages | ▶ play only | Not yet |
-| Crystal | FR / IT / ES | ◐ PARTLY: no DEX pages | ▶ play only | Not yet |
+| Gold / Silver | FR / IT / ES | ◐ PARTLY: no GUIDE, no DEX pages | ◐ PARTLY: no GUIDE, no trainer card, no PC boxes | Not yet |
+| Crystal | FR / IT / ES | ◐ PARTLY: no DEX pages | ◐ PARTLY: no trainer card, no PC boxes | Not yet |
 
 #### Game Boy Advance
 
@@ -384,7 +384,7 @@ game exists yet, so treat the wings' tags as expected, not proven.
   in the game list). Their DEX, MAP, GUIDE and BATTLE tabs aren't there yet.
 - **Japanese and Korean DS carts** play, but names you gave (yours and your creatures') show blank in the companion.
 - **GUIDE** is thin (wild creatures and the next boss only) on many GBA hacks; their rows say so.
-- **The Android app** doesn't have the DS hacks or the language carts yet; they play there without the companion.
+- **The Android app** doesn't read the Game Boy hacks (Gen II Graphics, Brown, translated Green) yet; they play there without the companion.
 
 ## What Android needs
 
@@ -541,6 +541,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | SHINY HUNT on Android | The companion gets the `HUNT` tab (under `MORE` until a hunt is going) and the `HUD`'s hunt count, as on Windows and Linux: `ENCOUNTERS`, `RESETS`, `EGGS` or `BY HAND`, with odds, play time, phases and earlier hunts per game. A shiny met ends the hunt, stops fast forward, and `LOAD STATE`, `SOFT RESET` and `RESTART GAME` wait a moment so a slip can't lose it. |
 | MISSIONS on Android | The companion gets the `MISSIONS` tab (`QUESTS` in Odyssey), as on Windows and Linux: the game's own mission log or quest menu in Unbound, Lazarus, Super Mariomon and Odyssey, read from your save, its words from your ROM, with a filter and each mission's checklist or count. |
 | HOME on Android | The companion gets the `HOME` tab, as on Windows and Linux, and opens on it: a status bar, your party, the map, your trainer numbers and a row of shortcuts on one page, with SETTINGS > `HOME TAB` to pick its cards and shortcuts. |
+| Game Boy language carts on Android | Red and Blue in German, French, Italian and Spanish, and Gold, Silver and Crystal in French, Italian and Spanish get the companion on Android too: party, bag, dex and battle, with names in the cart's own language. They used to play only. |
 | Hidden games page on the desktop | `SETTINGS` > `LIBRARY` > `HIDDEN GAMES` on Windows and Linux lists every game and folder hidden with `HIDE` / `HIDE FOLDER`, each with `SHOW`, and `SHOW ALL`, as Android's page does; the row counts them (`hidden_games_screen`) |
 | DS wings' clock and plant pots on Android | Android's DS `WINGS` facts now show `CLOCK` (the game's time of day) and, in HeartGold and SoulSilver once you carry the plant pots, `POT 1` to `POT 4` with the berry, its stage, the time left and `DRY`, as the Windows and Linux wings do. |
 | Unlit screen on the desktop | `UNLIT SCREEN` (off at first) under `FILTER` on Windows and Linux, as on Android: the first GBA's unlit screen, white as its grey green backing and dark pixels casting a soft shadow down and right. A mask made from each frame and multiplied over the game (`linux/unlit.c`), under any `FILTER`, for GB and GBA games |

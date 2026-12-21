@@ -927,6 +927,14 @@ class TelemetrySampler {
         when {
             GAME_BOY_SUPPORT && hash == RED_SHA1 -> { kind = GameKind.RED; gen1Cfg = GEN1_RED }
             GAME_BOY_SUPPORT && hash == BLUE_SHA1 -> { kind = GameKind.BLUE; gen1Cfg = GEN1_BLUE }
+            GAME_BOY_SUPPORT && hash == RED_DE_SHA1 -> { kind = GameKind.RED; gen1Cfg = GEN1_RED_DE }
+            GAME_BOY_SUPPORT && hash == BLUE_DE_SHA1 -> { kind = GameKind.BLUE; gen1Cfg = GEN1_BLUE_DE }
+            GAME_BOY_SUPPORT && hash == RED_FR_SHA1 -> { kind = GameKind.RED; gen1Cfg = GEN1_RED_FR }
+            GAME_BOY_SUPPORT && hash == BLUE_FR_SHA1 -> { kind = GameKind.BLUE; gen1Cfg = GEN1_BLUE_FR }
+            GAME_BOY_SUPPORT && hash == RED_IT_SHA1 -> { kind = GameKind.RED; gen1Cfg = GEN1_RED_IT }
+            GAME_BOY_SUPPORT && hash == BLUE_IT_SHA1 -> { kind = GameKind.BLUE; gen1Cfg = GEN1_BLUE_IT }
+            GAME_BOY_SUPPORT && hash == RED_ES_SHA1 -> { kind = GameKind.RED; gen1Cfg = GEN1_RED_ES }
+            GAME_BOY_SUPPORT && hash == BLUE_ES_SHA1 -> { kind = GameKind.BLUE; gen1Cfg = GEN1_BLUE_ES }
             GAME_BOY_SUPPORT && hash == PURE_RED_V2_7_6_SHA1 -> { kind = GameKind.PURE_RED; gen1Cfg = GEN1_PURE_RED }
             GAME_BOY_SUPPORT && hash == PURE_BLUE_V2_7_6_SHA1 -> { kind = GameKind.PURE_BLUE; gen1Cfg = GEN1_PURE_BLUE }
             GAME_BOY_SUPPORT && hash == YELLOW_LEGACY_V1_0_10_SHA1 -> { kind = GameKind.YELLOW_LEGACY; gen1Cfg = GEN1_YELLOW_LEGACY }
@@ -938,6 +946,11 @@ class TelemetrySampler {
             GAME_BOY_SUPPORT && hash == SILVER_SHA1 -> { kind = GameKind.SILVER; gen2Cfg = GEN2_SILVER }
             GAME_BOY_SUPPORT && hash == GOLD_DE_SHA1 -> { kind = GameKind.GOLD; gen2Cfg = GEN2_GOLD_DE }
             GAME_BOY_SUPPORT && hash == SILVER_DE_SHA1 -> { kind = GameKind.SILVER; gen2Cfg = GEN2_SILVER_DE }
+            GAME_BOY_SUPPORT && gen2EuropeConfigFor(hash) != null -> {
+                val cfg = gen2EuropeConfigFor(hash)!!
+                kind = when (cfg.gameCode?.take(3)) { "BYT" -> GameKind.CRYSTAL; "AAU" -> GameKind.GOLD; else -> GameKind.SILVER }
+                gen2Cfg = cfg
+            }
             GAME_BOY_SUPPORT && crystalClearConfigFor(hash) != null -> { kind = GameKind.CRYSTAL_CLEAR; gen2Cfg = crystalClearConfigFor(hash) }
             GAME_BOY_SUPPORT && hash == PRISM_V0_95_254_SHA1 -> { kind = GameKind.PRISM; gen2Cfg = GEN2_PRISM }
             GAME_BOY_SUPPORT && hash in POLISHED_CRYSTAL_SHA1S ->
@@ -1301,6 +1314,17 @@ class TelemetrySampler {
         // Pokémon Red and Blue (USA, Europe): pret/pokered builds both byte for byte.
         const val RED_SHA1 = "ea9bcae617fdf159b045185467ae58b2e4a48b9a"
         const val BLUE_SHA1 = "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2"
+        // Pokémon Rote / Blaue Edition (Germany) (SGB Enhanced): English Red's code translated (GEN1_RED_DE). Plain `shasum`s.
+        const val RED_DE_SHA1 = "87d523fe1a0c548db7c5477b451ddec1eb083c06"
+        const val BLUE_DE_SHA1 = "20e72dc6f41493eee1fdd0cef54214e6c3389688"
+        // Version Rouge / Bleue (France), Versione Rossa / Blu (Italy), Edicion Roja / Azul (Spain) (SGB Enhanced): English Red's
+        // code with the European Yellows' text, German Red's RAM (GEN1_RED_FR ...). Plain `shasum`s.
+        const val RED_FR_SHA1 = "47a7622fa30e6402a3891fe65b3a930bf9bd7aec"
+        const val BLUE_FR_SHA1 = "47faa910d0e073c600665bf9c83b6bd17babdf8a"
+        const val RED_IT_SHA1 = "65b97cf8f2f1cff711a6d08c6c894c8ce65ce522"
+        const val BLUE_IT_SHA1 = "f69ed1a1332f04c24c7db899a09019bb045fa8b3"
+        const val RED_ES_SHA1 = "fc17c5b904d551b1b908054ccd1c493f755f832a"
+        const val BLUE_ES_SHA1 = "7715e7b133e8634df48918b9138374110212a108"
 
         // PureRed / PureBlue v2.7.6 (Vortyne/pureRGB): its source at tag v2.7.6 builds both byte for byte.
         const val PURE_RED_V2_7_6_SHA1 = "2e94d09c1e16a57eb079404c030f26fdeeac949d"
@@ -1334,6 +1358,31 @@ class TelemetrySampler {
         // Pokémon Goldene / Silberne Edition (Germany): English Gold / Silver's code translated (GEN2_GOLD_DE / GEN2_SILVER_DE).
         const val GOLD_DE_SHA1 = "9254195d461ea942eaaa08cc4b83de3cf82aea0d"
         const val SILVER_DE_SHA1 = "8ecc58d621faaedf2a934bd2583d527220df7bb9"
+        // French / Italian / Spanish Crystal, Gold and Silver: English's code translated, English's RAM, their own ROM tables.
+        const val CRYSTAL_FR_SHA1 = "c055992b16b7399c687647725cdd1f4f13a2f75c"
+        const val CRYSTAL_IT_SHA1 = "6cee05e5b95beeae74b8365ad18ec4a07a8c4af8"
+        const val CRYSTAL_ES_SHA1 = "889a06fc0bb863666865aa69def0adf97945ac2a"
+        const val GOLD_FR_SHA1 = "c147c0d8c2b71b7628a7233436f5c052b5b17081"
+        const val SILVER_FR_SHA1 = "a4a7e8079b7a53e4d9ef43382bbb1090b9d45d1a"
+        const val GOLD_IT_SHA1 = "032608fe8947b627584a4a0eccc7bf9ad3588426"
+        const val SILVER_IT_SHA1 = "c9eca9d0a837beb9137bb7d779e469c54e9f8d77"
+        const val GOLD_ES_SHA1 = "162ea54c6a3cff374642e6dd842f9bffac847e7b"
+        const val SILVER_ES_SHA1 = "05bd978ab2cb104b0aff3f696896e30885203a18"
+        val GOLD_SILVER_EU_SHA1S = setOf(GOLD_FR_SHA1, SILVER_FR_SHA1, GOLD_IT_SHA1, SILVER_IT_SHA1, GOLD_ES_SHA1, SILVER_ES_SHA1)
+        val GEN2_EUROPE_SHA1S = setOf(CRYSTAL_FR_SHA1, CRYSTAL_IT_SHA1, CRYSTAL_ES_SHA1) + GOLD_SILVER_EU_SHA1S
+        /** A French / Italian / Spanish Crystal, Gold or Silver by its SHA-1. */
+        fun gen2EuropeConfigFor(sha1: String?): Gen2Config? = when (sha1) {
+            CRYSTAL_FR_SHA1 -> GEN2_CRYSTAL_FR
+            CRYSTAL_IT_SHA1 -> GEN2_CRYSTAL_IT
+            CRYSTAL_ES_SHA1 -> GEN2_CRYSTAL_ES
+            GOLD_FR_SHA1 -> GEN2_GOLD_FR
+            SILVER_FR_SHA1 -> GEN2_SILVER_FR
+            GOLD_IT_SHA1 -> GEN2_GOLD_IT
+            SILVER_IT_SHA1 -> GEN2_SILVER_IT
+            GOLD_ES_SHA1 -> GEN2_GOLD_ES
+            SILVER_ES_SHA1 -> GEN2_SILVER_ES
+            else -> null
+        }
 
         // Pokémon Crystal Clear (ShockSlayer's open-world Crystal hack): v2.5.11 and v2.6.0, each a Standard Colors
         // build and a Color Filter one (the same code and tables, other palettes): one RAM, a version's ROM tables.
@@ -1385,8 +1434,9 @@ class TelemetrySampler {
         )
 
         /** The Game Boy / Color carts the companion reads ([CompanionSupport] checks imports against it). */
-        val SUPPORTED_GB_SHA1S = setOf(YELLOW_SHA1, YELLOW_DE_SHA1, YELLOW_FR_SHA1, YELLOW_IT_SHA1, YELLOW_ES_SHA1, RED_SHA1, BLUE_SHA1) +
-            CRYSTAL_SHA1S + CRYSTAL_DE_SHA1 + CRYSTAL_CLEAR_SHA1S + PRISM_V0_95_254_SHA1 + GOLD_SHA1 + SILVER_SHA1 + GOLD_DE_SHA1 + SILVER_DE_SHA1 + POLISHED_CRYSTAL_SHA1S +
+        val SUPPORTED_GB_SHA1S = setOf(YELLOW_SHA1, YELLOW_DE_SHA1, YELLOW_FR_SHA1, YELLOW_IT_SHA1, YELLOW_ES_SHA1, RED_SHA1, BLUE_SHA1,
+            RED_DE_SHA1, BLUE_DE_SHA1, RED_FR_SHA1, BLUE_FR_SHA1, RED_IT_SHA1, BLUE_IT_SHA1, RED_ES_SHA1, BLUE_ES_SHA1) +
+            CRYSTAL_SHA1S + CRYSTAL_DE_SHA1 + CRYSTAL_CLEAR_SHA1S + PRISM_V0_95_254_SHA1 + GOLD_SHA1 + SILVER_SHA1 + GOLD_DE_SHA1 + SILVER_DE_SHA1 + GEN2_EUROPE_SHA1S + POLISHED_CRYSTAL_SHA1S +
             PURE_RED_V2_7_6_SHA1 + PURE_BLUE_V2_7_6_SHA1 + YELLOW_LEGACY_V1_0_10_SHA1 + CRYSTAL_LEGACY_V1_3_1_SHA1
 
         /**
