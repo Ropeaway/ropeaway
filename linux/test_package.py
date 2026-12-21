@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory(prefix='pd-linux-package-') as d:
     with zipfile.ZipFile(Path(d)/(pm+'.zip')) as z:
         names=z.namelist()
         azahar=[n for n in names if n.startswith(pm+'/pokedaisy/licenses/azahar/')]
-        assert len(names)-len(azahar)==15+extra,names
+        assert len(names)-len(azahar)==17+extra,names
         assert pm+'/pokedaisy/CREDITS.md' in names
         assert bool(azahar)==n3ds,azahar
         assert z.getinfo(pm+'/PokeDaisy.sh').external_attr>>16 & 0o111
