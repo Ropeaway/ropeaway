@@ -175,6 +175,14 @@ class PokeDaisyActivity : Activity() {
 
     /** SHINY ODDS as saved, if this build offers it (a debug build's 1 in 4 / 1 in 1 are NORMAL in a release build). */
     private fun shinyOddsPref(): Int = Prefs(this).shinyOdds
+
+    /** MENU ON THE SIDE for the zoom renderer: off, the START menu at the right edge, or (AUTO ZOOM IN off, so a text
+     * box keeps the view out) every box the game draws over the field: pk_wide.h's PK_WIDE_SIDE_MENU_*. */
+    private fun sideMenuMode(p: Prefs): Int = when {
+        !p.expandSideMenu -> 0
+        p.expandZoomOnText -> 1
+        else -> 1 or 4
+    }
         .takeIf { it in com.pokedaisy.app.companion.data.ShinyOdds.choices(BuildConfig.DEBUG) }
         ?: com.pokedaisy.app.companion.data.ShinyOdds.NORMAL
 
@@ -2569,11 +2577,12 @@ class PokeDaisyActivity : Activity() {
         override fun setExpandZoomOnText(on: Boolean) {
             Prefs(this@PokeDaisyActivity).expandZoomOnText = on
             view.camera.zoomOnText = on
+            MgbaCore.pkWideSideMenu(sideMenuMode(Prefs(this@PokeDaisyActivity)))
         }
         override val expandSideMenu get() = Prefs(this@PokeDaisyActivity).expandSideMenu
         override fun setExpandSideMenu(on: Boolean) {
             Prefs(this@PokeDaisyActivity).expandSideMenu = on
-            MgbaCore.pkWideSideMenu(if (on) 1 else 0)
+            MgbaCore.pkWideSideMenu(sideMenuMode(Prefs(this@PokeDaisyActivity)))
         }
         override val sideMenuShown get() = wideInUse && !romIsGameBoy && !romIsNds
         override val expandOffer get() = expandOfferUp.value
@@ -3334,7 +3343,7 @@ class PokeDaisyActivity : Activity() {
                 it.zoomOnText = Prefs(this@PokeDaisyActivity).expandZoomOnText
                 it.lookAround = Prefs(this@PokeDaisyActivity).lookAround
             }
-            MgbaCore.pkWideSideMenu(if (Prefs(this@PokeDaisyActivity).expandSideMenu) 1 else 0)
+            MgbaCore.pkWideSideMenu(sideMenuMode(Prefs(this@PokeDaisyActivity)))
             // WILD PIN: out by itself (its wild battle, a ROM that didn't match, a new core): the PINs follow.
             onWildPinEnded = { p -> runOnUiThread { if (com.pokedaisy.app.companion.WildPins.pinned === p) com.pokedaisy.app.companion.WildPins.setPinned(null) } }
             onWideOff = { runOnUiThread { showHud(com.pokedaisy.app.companion.i18n.tr("EXPAND hit a problem and is off for this game")) } }

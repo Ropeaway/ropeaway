@@ -1147,7 +1147,7 @@ private fun homeRows(
             .takeIf { s.wideInUse },
         // EXPAND only, GBA games: zoomed out, the game's START menu at the screen's edge, bigger.
         SettingRow(
-            tk("MENU ON THE SIDE"), onOff(s.expandSideMenu), subtitle = "Zoomed out, the START menu sits at the edge",
+            tk("MENU ON THE SIDE"), onOff(s.expandSideMenu), subtitle = "Zoomed out, the game's menus sit at the edges",
             labelBadge = NewFeatures.badge(NewFeatures.SIDE_MENU),
         ) { s.setExpandSideMenu(!s.expandSideMenu); changed() }
             .takeIf { s.sideMenuShown },

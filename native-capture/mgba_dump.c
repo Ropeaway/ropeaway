@@ -45,7 +45,7 @@
 //                        (0, 0); up to 800x800): ZOOM and the look-around, e.g. -200 -100 640 360
 //   widefuzz N SEED    - N frames of random windows and random bytes / pointers written over the RAM
 //                        WIDE reads: it must never crash (an ASan build reports any bad read)
-//   sidemenu 0|1|2     - MENU ON THE SIDE: the START menu drawn at the window's right (1) / left (2) edge, 0 off
+//   sidemenu 0|1|2|5   - MENU ON THE SIDE: the START menu drawn at the window's right (1) / left (2) edge, every box (5), 0 off
 //   wideinfo [lines]   - print the last frame's mode, score, torn and close (ZOOM steps in) flags
 //   wideshot FILE      - write the last wide frame (the window) as a PPM
 //   widecentre FILE    - write the last rebuild of the middle 240x160 (widecheck on) as a PPM
@@ -1793,7 +1793,7 @@ int main(int argc, char** argv) {
             if (v.h > PK_WIDE_MAX_VIEW_H) v.h = PK_WIDE_MAX_VIEW_H;
             if (v.w > 0 && v.h > 0) wideView = v;
         } else if (!strcmp(cmd, "sidemenu")) {
-            // sidemenu 0|1|2: MENU ON THE SIDE off / right / left (pk_wide_side_menu)
+            // sidemenu 0|1|2|5: MENU ON THE SIDE off / right / left / every box (pk_wide_side_menu)
             sscanf(line, "%*s %d", &n);
             pk_wide_side_menu(n);
         } else if (!strcmp(cmd, "wideskip")) {

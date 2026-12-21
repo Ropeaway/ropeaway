@@ -1841,7 +1841,7 @@ class SettingsActivity : ComponentActivity() {
             }.takeIf { aspectNow() == com.pokedaisy.app.companion.GameAspect.WIDE },
             // EXPAND only, GBA games: zoomed out, the game's START menu at the screen's edge, bigger.
             SettingRow(
-                tk("MENU ON THE SIDE"), onOff(prefs.expandSideMenu), subtitle = "Zoomed out, the START menu sits at the edge",
+                tk("MENU ON THE SIDE"), onOff(prefs.expandSideMenu), subtitle = "Zoomed out, the game's menus sit at the edges",
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SIDE_MENU),
             ) {
                 prefs.expandSideMenu = !prefs.expandSideMenu

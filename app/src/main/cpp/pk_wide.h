@@ -215,10 +215,12 @@ int pk_wide_scene(void);
 
 /** MENU ON THE SIDE: zoomed out, the game's START menu box (drawn at its own screen's right edge, so mid-window) is
  * drawn again at the window's right or left edge, scaled up by whole pixels, the map put back where it was; while it's
- * up the field doesn't count as a text box (ZOOM stays out). OFF leaves it where the game drew it. Any thread. */
-enum { PK_WIDE_SIDE_MENU_OFF, PK_WIDE_SIDE_MENU_RIGHT, PK_WIDE_SIDE_MENU_LEFT };
+ * up the field doesn't count as a text box (ZOOM stays out). OFF leaves it where the game drew it. RIGHT | ALL moves
+ * every box the game draws over the field (menus, YES / NO, the text box, the SAVE card...) to the window's edges, the
+ * same way: for AUTO ZOOM IN off, since a text box then no longer pulls the camera in. Any thread. */
+enum { PK_WIDE_SIDE_MENU_OFF, PK_WIDE_SIDE_MENU_RIGHT, PK_WIDE_SIDE_MENU_LEFT, PK_WIDE_SIDE_MENU_ALL = 4 };
 void pk_wide_side_menu(int mode);
-/** The scale the START menu was last drawn at on the side (0 = it wasn't: no menu, OFF, or no room past the frame). */
+/** The scale the boxes were last drawn at on the side (0 = they weren't: no box, OFF, or no room past the frame). */
 int pk_wide_side_menu_drawn(void);
 
 /** DAY AND NIGHT: tints the map's BG palettes (0-12) and the sprites' by r / g / b (256 = as is) from the next frame
