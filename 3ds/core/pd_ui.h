@@ -217,6 +217,7 @@ struct pd_settings {
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)
     int filter;      // ... FILTER: enum pd_filter (the app's SHADERS > FILTER, and the desktop's SUBPIXEL mask)
+    bool unlitScreen; // ... UNLIT SCREEN (off): the GBA's own unlit screen, a grey-green backing and soft shadows (unlit.h)
     int grid;        // ... GRID: LCD and LCD PAPER's lines, 0 SOFT / 1 MEDIUM / 2 STRONG
     bool quickGrid;  // hosts with hasQuickMenu: false = RING, true = GRID
     bool quickHold;  // hosts with hasQuickWheel: OPEN is HOLD (shown while the button is held, the aimed tile runs as

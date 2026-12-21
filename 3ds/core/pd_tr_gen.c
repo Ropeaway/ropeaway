@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1035] = {
+const struct pd_tr_entry pd_tr_table[1036] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -954,6 +954,7 @@ const struct pd_tr_entry pd_tr_table[1035] = {
     { "UNDO SAVE", { "UNDO SAVE", "ANNULER SAUV.", "SICHERN RÜCKG.", "ANNULLA SALV.", "DESHACER GUARD.", "DESFAZER SALVAR", "DESFAZER GUARDAR" } },
     { "UNKNOWN", { "UNKNOWN", "INCONNU", "UNBEKANNT", "IGNOTO", "DESCONOCIDO", "DESCONHECIDO", "DESCONHECIDO" } },
     { "UNKNOWN ITEM", { "UNKNOWN ITEM", "OBJET INCONNU", "UNBEKANNTES ITEM", "STRUMENTO IGNOTO", "OBJETO DESCONOCIDO", "ITEM DESCONHECIDO", "ITEM DESCONHECIDO" } },
+    { "UNLIT SCREEN", { "UNLIT SCREEN", "SANS LUMIÈRE", "UNBELEUCHTET", "SENZA LUCE", "SIN LUZ", "SEM LUZ", "SEM LUZ" } },
     { "UNLOCKED", { "UNLOCKED", "DÉBLOQUÉS", "FREIGESCHALTET", "SBLOCCATI", "DESBLOQUEADOS", "DESBLOQUEADAS", "DESBLOQUEADAS" } },
     { "UNLOCKED ONLY", { "UNLOCKED ONLY", "DÉBLOQUÉS", "NUR FREIGESCHALTETE", "SOLO SBLOCCATI", "SOLO DESBLOQUEADOS", "SÓ DESBLOQUEADAS", "SÓ DESBLOQUEADAS" } },
     { "UNPIN", { "UNPIN", "RETIRER", "LÖSEN", "TOGLI", "QUITAR", "SOLTAR", "SOLTAR" } },
@@ -1039,4 +1040,4 @@ const struct pd_tr_entry pd_tr_table[1035] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1035;
+const int pd_tr_table_count = 1036;

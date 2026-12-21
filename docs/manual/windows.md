@@ -2308,6 +2308,10 @@ These rows in the companion's `SETTINGS` change how the game looks:
   drawn at least two or three times its size to show.
 - **`GRID`**: how strong the lines of `LCD` and `LCD PAPER` are: `SOFT`,
   `MEDIUM` (the default) or `STRONG`. It only shows under those two.
+- **`UNLIT SCREEN`**: the first GBA's screen, which had no light behind it.
+  White shows the screen's dull grey green backing instead of glowing, and dark
+  pixels cast a soft shadow down and to the right, as on Android. `OFF` is the
+  default. Any `FILTER` draws over it. Game Boy and GBA games only.
 - **`LOOK`**: `USUAL` (the default) gives every game the same look. Pick
   `THIS GAME` while a game runs and its `SHADER`, `COLORS`, `FILTER`, `GRID` and
   `BRIGHTNESS` become its own: change them and only this game changes, so a

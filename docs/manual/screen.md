@@ -156,6 +156,8 @@ The GBA's own screen was darker and less saturated than a modern one, and the ga
 
 The first GBA had no light behind its screen. Light from the room went in through the screen and bounced off a dull grey green backing, so white parts of the picture showed that backing instead of glowing, and dark pixels cast a faint shadow onto it, down and to the right. `UNLIT SCREEN` draws the game that way. It's softer on the eyes than bright white, and it pairs well with `GBA COLORS` and the `LCD` filter. Off by default.
 
+On Windows and Linux, `UNLIT SCREEN` is under `FILTER` in the companion's `SETTINGS` and in `SETTINGS` > `DISPLAY OPTIONS`, for Game Boy and GBA games. Any `FILTER` draws over it, and it works under every `SHADER`, a preset too.
+
 ### On the companion too
 
 `ON COMPANION` (on by default) puts the same `FILTER` and `GBA COLORS` (not `UNLIT SCREEN`) over the companion screen and the status bar, so both screens match. The grid is sized to the game's pixels, so the lines line up with the top screen's. This needs Android 13 or newer; on older devices the companion keeps its plain look. A DS game's touch screen is part of the game, so it gets `FILTER` and `GBA COLORS` either way (Android 13 and newer).

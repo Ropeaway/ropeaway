@@ -870,6 +870,9 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             setting(ui, c, ix, &y, iw, SETTING_FILTER, "FILTER", pd_filter_names[st->filter]);
             if (st->filter == PD_FILTER_LCD || st->filter == PD_FILTER_LCD_PAPER)
                 setting(ui, c, ix, &y, iw, SETTING_GRID, "GRID", pd_grid_names[st->grid]);
+            int uy = y;
+            setting(ui, c, ix, &y, iw, SETTING_UNLIT, "UNLIT SCREEN", st->unlitScreen ? "ON" : "OFF");
+            if (host->newWide >> (PD_NEW_UNLIT_SCREEN - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, uy, "UNLIT SCREEN");
         }
         if (host->hasGameLook) {
             int ry = y;
