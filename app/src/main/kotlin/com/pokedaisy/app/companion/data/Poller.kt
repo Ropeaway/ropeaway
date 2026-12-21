@@ -994,6 +994,15 @@ class TelemetrySampler {
             ?.let { ShinyOdds.targetFor(it, fireRedFamily = fireRedEngine, plaintext = romSha1 in ShinyOdds.PLAINTEXT_SHA1S,
                 national = romSha1 in ShinyOdds.NATIONAL_SHA1S) }
 
+    /** SHINY ODDS in retail Gold, Silver and Crystal ([Gen2ShinyOdds]): their foe and base data, or null. */
+    val knownGen2ShinyTarget: Gen2ShinyOdds.Target?
+        get() {
+            val cfg = gen2Cfg
+            val rom = Gen1Dex.rom
+            gen2ShinyFor?.let { (c, r, t) -> if (c === cfg && r === rom) return t }
+            return Gen2ShinyOdds.targetFor(cfg, rom).also { gen2ShinyFor = Triple(cfg, rom, it) }
+        }
+    private var gen2ShinyFor: Triple<Gen2Config?, ByteArray?, Gen2ShinyOdds.Target?>? = null
     /** SHINY ODDS in a DS game ([ShinyOdds.DsTarget]): Platinum's, HeartGold / SoulSilver's and Black / White's engines,
      * their sequels and their hacks (Diamond / Pearl run as PLATINUM). */
     val knownDsShinyTarget: ShinyOdds.DsTarget?
