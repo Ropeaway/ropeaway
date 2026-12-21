@@ -34,7 +34,8 @@ the fork's README.
   in Game Boy and GBA games.
 - **Gameplay**: `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`,
   `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `SKIP ANIMATIONS`, `SLOW SPEED`, `RUMBLE`, `WILD PIN`, `UNCAUGHT ALERT`, `SHINY ODDS`, `NUZLOCKE` (with its tab), the
-  [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), playing
+  [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), the
+  [mission log](missions.md) (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
 - **Battles**: the `BATTLE` tab's buttons press the game's own menus, in either
@@ -119,8 +120,7 @@ the fork's README.
 
 ## Only on the desktop
 
-- **Companion tabs**: `HOME` (with `HOME TAB`), the [mission log](missions.md)
-  (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), and
+- **Companion tabs**: `HOME` (with `HOME TAB`), and
   `HALL OF FAME`, `JOURNEY` and `WEEKLY CHALLENGES`.
 - **My look**: your own pictures for `APP BACKGROUND`, `COMPANION BACKGROUND`
   and the `SIDE BARS` beside the game, your own themes (`CREATE A THEME`,
