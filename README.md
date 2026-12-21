@@ -1516,6 +1516,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   game's text box and letters, from your own copy of it (the game you start, or one in the game list), written into
   the running ROM in memory (`linux/text_look.c`, the app's `TextLook.kt`; `DATA/rom-art/look/text/`). Each game keeps
   its own pick (`rom-art/look/picks.txt`). The row shows once the other game's look is kept.
+- **CRASH REPORTS on the desktop**: `SETTINGS` > `APP` > `CRASH REPORTS` (off until turned on). A crash writes
+  `DATA/crash.txt` (version, system, the crash and where, as module + offset, the game, the last steps) from a
+  crash handler (`linux/crash_report.c`); nothing is sent. The next start offers `Copy and open a bug page`, and
+  `REPORT A BUG` adds the last crash.
 - **PLAYER LOOK on the desktop**: `MAKEOVER` gets the app's `PLAYER LOOK` and `RIVAL LOOK` in FireRed, LeafGreen,
   Emerald, Ruby and Sapphire: play as another game's hero, its sprites, trainer pictures and map head taken from your
   own copy of that game (the game you start, or one in the game list) and written into the running ROM in memory

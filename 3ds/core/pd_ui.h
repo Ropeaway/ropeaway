@@ -336,6 +336,7 @@ struct pd_settings {
     int menuScale;     // MENU SCALE: the home screen, menus and settings in the app's look, in percent (PD_MENU_SCALES)
     int tvSafe;        // ... TV SAFE AREA while DOCKED: 0 OFF, 1 SMALL (3% in from each edge), 2 LARGE (5%)
     int discord;       // ... DISCORD STATUS (linux/discord_rpc.h): 0 OFF, 1 GAME, 2 DETAILS
+    bool crashReports; // CRASH REPORTS (off): a crash leaves a report to send at the next start (the desktop)
     bool challenges;   // ... and WEEKLY CHALLENGES (pd_challenge.h): this week's file downloaded, the WEEKLY tab
     bool dataPacks;    // ... and DATA PACKS (linux/datapack.h): signed game data downloaded for hacks the app lacks
     int safetyNet;     // ... and SAFETY NET (linux/safety_net.h): -1 not chosen (ON, OFF in a NUZLOCKE game), 0 OFF, 1 ON
