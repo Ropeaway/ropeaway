@@ -6,6 +6,11 @@
 #include <string.h>
 
 #include "ui_kit.h"
+#include "settings_view.h"
+#include "../3ds/core/pd_battle_calc.h"
+#include "../3ds/core/pd_snapshot.h"
+#include "../3ds/core/pd_tables.h"
+#include "../3ds/core/pd_ui.h"
 
 /* The panel's own colours: the same on every look, so the kinds' tints read the same everywhere (both apps). */
 #define BOX_FILL 0x15120f
@@ -87,6 +92,8 @@ static uint32_t mix(uint32_t a, uint32_t b, float f) { // f of a, the rest b
   return out;
 }
 
+static void battle_box_layout(const struct battle_box_info *in, struct battle_box_place *out);
+
 void battle_box_place(struct view_rect core, const struct battle_box_info *in, struct battle_box_place *out) {
   memset(out, 0, sizeof *out);
   float at = in->gb ? GB_TEXT_BOX_TOP : TEXT_BOX_TOP;
@@ -104,6 +111,11 @@ void battle_box_place(struct view_rect core, const struct battle_box_info *in, s
     out->tx = (float)core.x + (float)core.w * 0.06f;
     out->ty = (float)core.y + (float)core.h * (in->gb ? 0.25f : 0.305f); // under the foe's HP box
   }
+  battle_box_layout(in, out);
+}
+
+/* The buttons inside the panel OUT already has (x, y, w, h, em). */
+static void battle_box_layout(const struct battle_box_info *in, struct battle_box_place *out) {
   if (in->menu == BATTLE_BOX_NONE || !in->card.foe[0])
     return;
   out->panel = true;
@@ -139,6 +151,16 @@ void battle_box_place(struct view_rect core, const struct battle_box_info *in, s
     out->bw[BATTLE_BOX_BACK] = back;
     out->bh[BATTLE_BOX_BACK] = ih;
   }
+}
+
+void battle_box_place_rect(struct view_rect panel, const struct battle_box_info *in, struct battle_box_place *out) {
+  memset(out, 0, sizeof *out);
+  out->x = (float)panel.x;
+  out->y = (float)panel.y;
+  out->w = (float)panel.w;
+  out->h = (float)panel.h;
+  out->em = out->h / 6.4f;
+  battle_box_layout(in, out);
 }
 
 int battle_box_hit(const struct battle_box_place *p, float x, float y) {
@@ -263,13 +285,53 @@ void battle_box_draw(struct ukit *u, const struct uk_look *l, const struct battl
     float ly = lineY + big * 1.2f;
     float ww = *word ? uk_text(u, face, true, small, px, ly, wc, word, pw * 0.6f) : 0;
     char right[48];
+    bool ranged = (in->cursor == k || in->cursor < 0) && m->range[0]; // no cursor (a DS game's touch): every box
     if (m->maxPp > 0)
-      snprintf(right, sizeof right, "%s%sPP %d/%d", in->cursor == k && m->range[0] ? m->range : "",
-               in->cursor == k && m->range[0] ? "  " : "", m->pp, m->maxPp);
+      snprintf(right, sizeof right, "%s%sPP %d/%d", ranged ? m->range : "", ranged ? "  " : "", m->pp, m->maxPp);
     else
-      snprintf(right, sizeof right, "PP %d", m->pp);
+      snprintf(right, sizeof right, "%s%sPP %d", ranged ? m->range : "", ranged ? "  " : "", m->pp);
     float rw = uk_text_width(u, face, false, small, right);
     if (rw < pw - ww - em * 0.4f)
       uk_text(u, face, false, small, px + pw - rw, ly, 0x3a3a36, right, 0);
+  }
+}
+
+void battle_box_fill_source(const struct pd_snapshot *s, const struct pd_battle_source *src, enum battle_box_menu menu,
+                            struct battle_box_info *out) {
+  memset(out, 0, sizeof *out);
+  out->cursor = -1; // the DS games are touched: no cursor to follow
+  battle_cards_fill_source(s, src, &out->card);
+  out->menu = out->card.foe[0] ? menu : BATTLE_BOX_NONE;
+  const struct pd_battle_mon *foe = &s->battlers[PD_POS_OPPONENT_LEFT], *mine = &s->battlers[PD_POS_PLAYER_LEFT];
+  if (!src || !out->card.foe[0] || mine->species <= 0)
+    return;
+  int t1 = PD_TYPE_NONE, t2 = PD_TYPE_NONE;
+  src->speciesTypes(src->ctx, foe->species, &t1, &t2);
+  if (t1 == PD_TYPE_NONE && foe->type1 != PD_TYPE_NONE)
+    t1 = foe->type1, t2 = foe->type2;
+  if (t2 == t1)
+    t2 = PD_TYPE_NONE;
+  // The game's four move buttons stand in its own order, an empty slot keeping its place (the touch screen's).
+  for (int i = 0; i < PD_NUM_MOVES && i < BATTLE_CARD_MOVES; i++) {
+    int id = mine->moves[i];
+    if (!id)
+      break;
+    struct battle_box_move *m = &out->mv[out->moves++];
+    const char *name = src->move(src->ctx, id);
+    snprintf(m->name, sizeof m->name, "%s", name && *name ? name : "?");
+    settings_view_case(m->name, true);
+    int t = src->moveType(src->ctx, id), power = src->movePower ? src->movePower(src->ctx, id) : 1;
+    const char *kn = t >= 0 && t != PD_TYPE_NONE ? pd_type_name(NULL, t) : NULL;
+    if (kn && *kn && strcmp(kn, "???")) {
+      snprintf(m->kind, sizeof m->kind, "%s", kn);
+      settings_view_case(m->kind, true);
+    }
+    int pct = t < 0 || t == PD_TYPE_NONE || power == 0 ? -1 : pd_type_multiplier_pct(NULL, t, t1, t2);
+    m->pct = pct;
+    m->pp = mine->pp[i];
+    int lo, hi;
+    if (pct >= 0 && src->moveKind && src->gen >= 4 &&
+        pd_damage_calc_gen(src->gen, mine, foe, power, t, src->moveKind(src->ctx, id), pct, &lo, &hi))
+      pd_damage_text(lo, hi, foe->hp, foe->maxHp, m->range, sizeof m->range);
   }
 }
