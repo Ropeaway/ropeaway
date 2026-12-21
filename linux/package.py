@@ -45,6 +45,8 @@ licenses=dest/'licenses';licenses.mkdir()
 for path,license_name in [('LICENSE','mGBA-MPL-2.0.txt'),('src/third-party/blip_buf/license.txt','blip_buf-LGPL-2.1.txt'),('src/third-party/inih/LICENSE.txt','inih-BSD.txt')]:
     shutil.copy2(repo/'third_party/mgba'/path,licenses/license_name)
 (licenses/'PixelOperator.txt').write_text('Pixel Operator by Jayvee Enaguas. CC0. See NOTICE.\n')
+shutil.copy2(repo/'app/src/main/assets/fonts/LICENSE-PixelMplus.txt',licenses/'PixelMplus-M+.txt')  # the Japanese menus (pd_font_gen.c)
+shutil.copy2(repo/'app/src/main/assets/fonts/LICENSE-Galmuri.txt',licenses/'Galmuri-OFL-1.1.txt')  # the Korean menus
 (licenses/'xBRZ.txt').write_text("xBRZ by Zenju. GNU GPL 3.0 with the author's linking exception: see LICENSE and NOTICE.\n")
 shutil.copy2(repo/'third_party/rcheevos/LICENSE',licenses/'rcheevos-MIT.txt')  # RetroAchievements (ra.c)
 shutil.copy2(repo/'linux/slang/THIRD_PARTY.txt',licenses/'librashader-crates.txt')  # SHADER > PRESET (slang.cpp)

@@ -1,5 +1,5 @@
-// The app's menu lines (PokeDaisy 1.7.0's companion/i18n/Tr*.kt, without Japanese and Korean until their glyphs are
-// in the fonts), in the form gen_tr.py reads: the source of the menus' translations. Taken from each upstream release
+// The app's menu lines (PokeDaisy 1.7.0's companion/i18n/Tr*.kt, without Japanese and Korean: gen_tr.py takes those
+// from the app's own tables in this repo), in the form gen_tr.py reads: the source of the menus' translations. Taken from each upstream release
 // ported (.upstream-version); the fork's own lines go in tr_3ds.txt.
 
 // --- TrCloudSync.kt ---

@@ -25,6 +25,23 @@ SCALE = 10
 # French, Italian, Spanish names and titles: Pokémon Blattgrüne Edition read "Blattgr?ne" before).
 EXTRA = "é×·" + "ÀÁÂÄÇÈÉÊËÌÍÎÏÑÒÓÔÖÙÚÛÜßàáâäçèêëìíîïñòóôöùúûüŒœ¡¿‘’“”…" + "ãõÃÕ°"  # Portuguese (the menus' translations, gen_tr.py), Italian 1°
 CHARS = [chr(c) for c in range(32, 127)] + list(EXTRA)
+# Japanese and Korean (the menus' translations, gen_tr.py: it names any letter missing here): drawn from the app's
+# PixelMplusJP (kana, kanji, CJK marks) and GalmuriKO (Hangul), both on Pixel Operator's pixel grid, into
+# pd_font_cjk (sorted, looked up by halves). Only the letters the translations use, to keep the table small.
+CJK = (
+    "、。あいうえおかがきぎくぐけげこごさざしじすずせぜそぞただちっつづてでとどなにぬねのはばぱひびぴふぶぷへべほぼぽまみむめ"
+    "もゃやゅゆょよらりるれろわをんァアィイウェエォオカガキクグケゲコゴサシジスズセゼソゾタダチッツテデトドナニネバパヒビピフ"
+    "ブプベペホボポマミムメモャュョラリルレロワンー式形日本残語가각간갈감값강같개거건걷걸검것게겠겨격견결겹겼경계고골곳공과관"
+    "괜교구국굴귀규그근글금기긴길김까깨꺼께꾸꿀뀌끄끌끝끼나낚난날낡남났낮내냥너널넓넘녁노놓누뉴느는늘능니닌다단닫달답당대더던"
+    "데도독돈돌동돼되된됨두둘둡뒤드득든들등디따때땐떠떻떼뛰뜨라락란람래랭량러레려력렬렸로록롬롯뢰료룹류률르른를름리릭린릴림립"
+    "링마막만많망매맵머먼멀멈메면명모목몬못묘무문묻물미밀바박밖반받발밝밤방배백버번벌법베벨변별보복본볼봐부분불브비빙빠빨빼사"
+    "삭상새색생샷서선설성세섹셀셋션셰소속쇼수순술숨숲스슬시식신실싯싶싸쓰쓸씩아악안않알았앞앱야약양어언업없었에엔여역연열영예"
+    "오올옮옵와완왔외왼요용우운울움웃워원위유율으은을음응의이인일읽임입있잊자작잠잡장재저적전절점접정제젤져조종좋주준줄줌중줘"
+    "즈즉즐지직진짐집째쪽착찮참창찾채챌처천체초최추축출취층치칙친침카칸캔컴켓켜코퀘퀵크클키킹타탁탈탐택탭터테텍토톤통투트특튼"
+    "틀티틱팀팁팅파판패퍼페편포폴표풀프플피핀필하한할함합항해핵했행향험혀현형호홈화확환활회획횟효후희흰히힌？"
+)
+JP_TTF = os.path.join(ROOT, "app/src/main/assets/fonts/PixelMplusJP.ttf")
+KO_TTF = os.path.join(ROOT, "app/src/main/assets/fonts/GalmuriKO.ttf")
 
 # Pixel Operator has no gender symbols; these are drawn here, on the font's
 # cap rows (4-12), for the party's gender marks and Nidoran's names.
@@ -72,6 +89,22 @@ PIXEL_GLYPHS = {
 CAP_TOP = 4
 
 
+def raster(font, ch):
+    advance = round(font.getlength(ch) / SCALE)
+    im = Image.new("L", (16 * SCALE, SIZE * SCALE), 0)
+    ImageDraw.Draw(im).text((0, 0), ch, font=font, fill=255)
+    rows = [0] * SIZE
+    for y in range(SIZE):
+        for x in range(16):
+            if im.getpixel((x * SCALE + SCALE // 2, y * SCALE + SCALE // 2)) > 127:
+                rows[y] |= 1 << x
+    return advance, rows
+
+
+def is_hangul(ch):
+    return 0xAC00 <= ord(ch) <= 0xD7A3 or 0x3130 <= ord(ch) <= 0x318F or 0x1100 <= ord(ch) <= 0x11FF
+
+
 def main():
     font = ImageFont.truetype(TTF, SIZE * SCALE)
     ascent, descent = font.getmetrics()
@@ -102,6 +135,15 @@ def main():
         out.append(f"    {{ 0x{ord(ch):04X}, {advance}, {{ {', '.join(f'0x{r:04X}' for r in rows)} }} }}, // {ch} (drawn)")
     out.append("};")
     out.append(f"const int pd_font_glyph_count = {len(CHARS) + len(PIXEL_GLYPHS)};")
+    jp, ko = ImageFont.truetype(JP_TTF, SIZE * SCALE), ImageFont.truetype(KO_TTF, SIZE * SCALE)
+    cjk = sorted(set(CJK))
+    out.append(f"const struct pd_glyph pd_font_cjk[{len(cjk)}] = {{")
+    for ch in cjk:
+        advance, rows = raster(ko if is_hangul(ch) else jp, ch)
+        assert any(rows), f"{ch!r}: not in its font"
+        out.append(f"    {{ 0x{ord(ch):04X}, {advance}, {{ {', '.join(f'0x{r:04X}' for r in rows)} }} }}, // {ch}")
+    out.append("};")
+    out.append(f"const int pd_font_cjk_count = {len(cjk)};")
     out.append("")
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("\n".join(out))

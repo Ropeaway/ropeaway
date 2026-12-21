@@ -15,6 +15,9 @@ struct pd_glyph {
 
 extern const struct pd_glyph pd_font_glyphs[];
 extern const int pd_font_glyph_count;
+// The menus' Japanese and Korean letters (PixelMplusJP, GalmuriKO on the same grid), sorted by codepoint.
+extern const struct pd_glyph pd_font_cjk[];
+extern const int pd_font_cjk_count;
 
 // Optional caller-owned overrides. Missing glyphs use Pixel Operator, then '?'.
 // Keep the array alive until reset. NULL or count <= 0 restores the default.

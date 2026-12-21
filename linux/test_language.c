@@ -3,11 +3,13 @@
 // what AUTO picks (the game's language, else the system's), that nothing leaves English until a host turns LANGUAGE on,
 // and the setting's trip through the settings file.
 #include "pd_settings.h"
+#include "pd_font.h"
 #include "pd_tr.h"
 #include "pd_ui.h"
 #include "dsperate/ds_language.h"
 
 #include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -46,6 +48,28 @@ int main(void) {
     assert(pd_tr_language() == PD_LANG_BR);
     pd_tr_apply(PD_LANG_AUTO, 'S');
     assert(pd_tr_language() == PD_LANG_ES);
+
+    // Japanese and Korean: a Japanese or Korean cart picks its language, and every letter of theirs has a glyph.
+    pd_tr_set_system(PD_LANG_EN);
+    pd_tr_apply(PD_LANG_AUTO, 'J');
+    assert(pd_tr_language() == PD_LANG_JA);
+    pd_tr_apply(PD_LANG_AUTO, 'K');
+    assert(pd_tr_language() == PD_LANG_KO);
+    assert(strcmp(pd_tr_in(PD_LANG_JA, "CLOSE GAME"), "CLOSE GAME") && strcmp(pd_tr_in(PD_LANG_KO, "CLOSE GAME"), "CLOSE GAME"));
+    for (int lang = PD_LANG_JA; lang <= PD_LANG_KO; lang++) {
+        for (int i = 0; i < pd_tr_table_count; i++) {
+            const char* t = pd_tr_table[i].text[lang];
+            for (const unsigned char* p = (const unsigned char*)(t ? t : ""); *p;) {
+                uint32_t cp = *p++;
+                int more = cp >= 0xF0 ? 3 : cp >= 0xE0 ? 2 : cp >= 0xC0 ? 1 : 0;
+                cp &= more == 3 ? 0x07 : more == 2 ? 0x0F : more == 1 ? 0x1F : 0x7F;
+                while (more-- > 0 && *p) cp = cp << 6 | (*p++ & 0x3F);
+                assert(cp == '?' || pd_font_glyph(cp) != pd_font_glyph('?'));
+            }
+        }
+    }
+    assert(!strcmp(pd_lang_name(PD_LANG_JA), "日本語") && !strcmp(pd_lang_code(PD_LANG_KO), "KO"));
+    pd_tr_apply(PD_LANG_EN, 0);
 
     // Text the table hasn't got comes back as it is, and {0} takes its argument.
     const char* odd = "NOT A MENU WORD";

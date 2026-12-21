@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "app_theme.h"
+#include "pd_font.h" // the menus' Japanese and Korean letters (pd_font_cjk), which the looks' fonts lack
 // Its own static copy of stb_truetype, as my_fonts.c has (only the built-in fonts go through this one).
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-function"
@@ -97,7 +98,9 @@ struct ukit {
   bool ok[UK_FACES][2];
   struct atlas at[ATLASES];
   unsigned clock;
+  SDL_Texture *cjk; // pd_font_cjk's letters, 16 px cells CJK_COLS a row, made at first use
 };
+#define CJK_COLS 32
 
 static const unsigned char *font_bytes(int face, int bold) {
   switch (face) {
@@ -144,6 +147,8 @@ void uk_close(struct ukit *u) {
   for (int i = 0; i < ATLASES; i++)
     if (u->at[i].tex)
       SDL_DestroyTexture(u->at[i].tex);
+  if (u->cjk)
+    SDL_DestroyTexture(u->cjk);
   free(u);
 }
 
@@ -158,6 +163,47 @@ static int glyph_index(int cp) {
     if (EXTRA[i] == cp)
       return 95 + 96 + i;
   return -1;
+}
+
+/* A Japanese or Korean letter of the menus' translations: its place in pd_font_cjk, -1 none. The looks' fonts have no
+ * such letters, so these are drawn from the pixel font's own, scaled to the text's size (a 16 px cell at size 16). */
+static int cjk_index(int cp) {
+  if (cp < 0x3000)
+    return -1;
+  int lo = 0, hi = pd_font_cjk_count - 1;
+  while (lo <= hi) {
+    int mid = (lo + hi) / 2;
+    if ((int)pd_font_cjk[mid].codepoint == cp)
+      return mid;
+    if ((int)pd_font_cjk[mid].codepoint < cp)
+      lo = mid + 1;
+    else
+      hi = mid - 1;
+  }
+  return -1;
+}
+static SDL_Texture *cjk_texture(struct ukit *u) {
+  if (u->cjk || pd_font_cjk_count <= 0)
+    return u->cjk;
+  int w = CJK_COLS * 16, h = (pd_font_cjk_count + CJK_COLS - 1) / CJK_COLS * PD_FONT_HEIGHT;
+  uint32_t *px = calloc((size_t)w * h, 4);
+  if (!px)
+    return NULL;
+  for (int i = 0; i < pd_font_cjk_count; i++) {
+    int ox = i % CJK_COLS * 16, oy = i / CJK_COLS * PD_FONT_HEIGHT;
+    for (int row = 0; row < PD_FONT_HEIGHT; row++)
+      for (int col = 0; col < 16; col++)
+        if (pd_font_cjk[i].rows[row] >> col & 1)
+          px[(oy + row) * w + ox + col] = 0xFFFFFFFFu;
+  }
+  u->cjk = SDL_CreateTexture(u->r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
+  if (u->cjk) {
+    SDL_UpdateTexture(u->cjk, NULL, px, w * 4);
+    SDL_SetTextureBlendMode(u->cjk, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureScaleMode(u->cjk, SDL_ScaleModeNearest);
+  }
+  free(px);
+  return u->cjk;
 }
 
 static struct atlas *atlas_for(struct ukit *u, int face, bool bold, float pxf) {
@@ -262,7 +308,12 @@ static int utf8_next(const char **s) {
 
 static float advance(struct atlas *a, int cp, float k) {
   int g = glyph_index(cp);
-  return g < 0 ? 0 : a->ch[g].xadvance * k;
+  if (g < 0) {
+    int j = cjk_index(cp);
+    // A whole number of screen pixels a font pixel where it can be: the letters stay crisp.
+    return j < 0 ? 0 : pd_font_cjk[j].advance * fmaxf(1, roundf(a->px * k / PD_FONT_HEIGHT));
+  }
+  return a->ch[g].xadvance * k;
 }
 
 static float measure(struct atlas *a, float k, const char *s, const char *end) {
@@ -291,8 +342,21 @@ static void run_flush(struct ukit *u, struct atlas *a, struct run *q) {
 
 static void glyph(struct ukit *u, struct atlas *a, struct run *q, float k, float *pen, float base, SDL_Color c, int cp) {
   int g = glyph_index(cp);
-  if (g < 0)
+  if (g < 0) {
+    int j = cjk_index(cp);
+    SDL_Texture *t = j < 0 ? NULL : cjk_texture(u);
+    if (!t)
+      return;
+    run_flush(u, a, q); // the letters before it first, from the atlas
+    float sc = fmaxf(1, roundf(a->px * k / PD_FONT_HEIGHT));
+    SDL_Rect src = {j % CJK_COLS * 16, j / CJK_COLS * PD_FONT_HEIGHT, 16, PD_FONT_HEIGHT};
+    SDL_FRect at = {roundf(*pen), roundf(base - 13 * sc), 16 * sc, PD_FONT_HEIGHT * sc}; // the cell's baseline: row 13
+    SDL_SetTextureColorMod(t, c.r, c.g, c.b);
+    SDL_SetTextureAlphaMod(t, c.a);
+    SDL_RenderCopyF(u->r, t, &src, &at);
+    *pen += pd_font_cjk[j].advance * sc;
     return;
+  }
   bool pixel = a->face == UK_FACE_PIXELIFY;
   stbtt_packedchar *pc = &a->ch[g];
   float x0 = *pen + pc->xoff * k, y0 = base + pc->yoff * k, x1 = *pen + pc->xoff2 * k, y1 = base + pc->yoff2 * k;
