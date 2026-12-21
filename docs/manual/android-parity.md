@@ -126,7 +126,8 @@ the fork's README.
   own fonts (`ADD A FONT`; see [Windows](windows.md#my-fonts)). Your own
   `APP BACKGROUND`, `COMPANION BACKGROUND` and themes (`CREATE A THEME`,
   `ADD A THEME`) are on both.
-- **Looks**: RetroArch shader presets, `SUBPIXEL` and `OLED` colours.
+- **Looks**: RetroArch shader presets and `SUBPIXEL` colours. The other
+  colour modes (`OLED`, `HANDHELD`, `BACKLIT`, `VBA`) are on both.
 - **Games**: `NATIVE 3DS`.
 - **More**: ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
   and the quick menu's `ACTIONS`
