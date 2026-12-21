@@ -129,8 +129,7 @@ the fork's README.
   each choice shown as you move to it, with `SEE BEFORE`, `ALL SET` and
   `UNDO ALL` (see [Windows](windows.md#customize)).
 - **Looks**: RetroArch shader presets, `SUBPIXEL` and `OLED` colours.
-- **Games**: the `BATTLE` tab in Boundless Black 2, Moon Black 2's own
-  evolutions read from the cart, and `NATIVE 3DS`.
+- **Games**: `NATIVE 3DS`.
 - **More**: `THIS GAME ONLY` (settings per game),
   ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
   and the quick menu's `ACTIONS`
@@ -142,6 +141,7 @@ the fork's README.
 
 - 3DS games' `DEX`, `MAP`, `GUIDE` and `BATTLE` tabs, which aren't in the
   Android app either (see [Windows](windows.md#nintendo-3ds-games)).
+- The `BATTLE` tab in Boundless Black 2, which isn't in the Android app either.
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `OVERLAY` frames and touch control skins.
 - Covers and videos from ScreenScraper, and crash reports.
