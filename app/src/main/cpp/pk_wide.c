@@ -224,6 +224,7 @@ struct Snap {
     int width, height;             // the map itself
     uint32_t border, primary, secondary;
     uint32_t data;                 // the map's own cells (ROM)
+    int mapType;                   // MapHeader.mapType (1 town, 2 city, 3 route, 6 sea route...)
     int split;                     // metatiles in the primary tileset (the engine's, or the hack's for this layout)
     int bw, bh;
     struct Conn conn[MAX_CONNS];
@@ -525,6 +526,7 @@ static void take(struct Snap* s) {
     s->height = s32(layout + 4);
     s->border = r32(layout + 8);
     s->data = r32(layout + 0xC);
+    s->mapType = (int) r8(hdr + 0x17);
     s->primary = r32(layout + 0x10);
     s->secondary = r32(layout + 0x14);
     bool emeraldLayout = C[PK_WIDE_LAYOUT_VERSIONED] && r8(layout + 0x18) == 0;
@@ -727,47 +729,85 @@ static int borderAt(const struct Snap* s, uint32_t border, int bw, int bh, int x
     return (int) (r16(border + 2 * (uint32_t) (xp + yp * bw)) & mask);
 }
 
-/** A border the map's own edge hardly shows is a stand-in nobody was meant to see: Mauville City's is the sea (0x170),
- * though trees ring it, so zoomed out its corners past Route 117 and Route 111 showed water. Off the real screen such
- * a map's border is rebuilt from its edge instead: for each cell of the border's block, the metatile its edge holds
- * most at that place in the block (FireRed's 2x2 trees stay whole). Worked out once per map and kept. */
+/** A border the map's own edge looks nothing like is a stand-in nobody was meant to see: Mauville City's is the sea
+ * (0x170) though trees ring it, so zoomed out the corners between its neighbours showed water. Only there - an
+ * outdoor map's corner with a connected map on both sides, where the game itself never looks - such a border gives
+ * way to the edge's own metatile. "Looks nothing like": under one edge cell in ten is near any border metatile's
+ * colour (by look, not id: One Island's sea border meets other sea metatiles at its edge). The fill: the edge's
+ * commonest metatile if every cell of the border's block has it (Emerald's one-metatile trees), else each block cell's
+ * own, only if each holds half its cells (FireRed's 2x2 trees; Cerulean City's mixed edge keeps its border). Worked
+ * out once per map, from the ROM's tiles and palettes (no fade or flash in VRAM changes the answer). */
 #define FILL_CELLS 16
 struct EdgeFill {
-    uint32_t data, border;
-    int bw, bh;
+    uint32_t data, border, primary, secondary;
     bool stand;                    // the border is a stand-in: draw `fill` instead
     uint16_t fill[FILL_CELLS];
 };
-static struct EdgeFill edgeFills[8];
-static int edgeNext;
+static struct EdgeFill edgeFill;
 
-/** Where VMap / map cell offset `d` (from the map's (0, 0)) falls in its border's block, as borderAt reads it. */
+/** Where map cell offset `d` (from the map's (0, 0)) falls in its border's block, as borderAt reads it. */
 static int borderCell(int d, int n, bool sized) {
     if (!sized) return (d + MAP_OFFSET + 1) & 1;
     return (d % n + n) % n;
 }
 
-static const struct EdgeFill* edgeFill(uint32_t data, int w, int h, uint32_t border, int bw, int bh) {
-    for (int i = 0; i < 8; i++)
-        if (edgeFills[i].data == data && edgeFills[i].border == border && edgeFills[i].bw == bw && edgeFills[i].bh == bh) return &edgeFills[i];
-    struct EdgeFill* f = &edgeFills[edgeNext];
-    edgeNext = (edgeNext + 1) & 7;
+static uint8_t edgeTiles[1024 * 32];   // the current map's tiles, from the ROM (edgeFill only)
+
+/** A metatile's mean colour (5-bit r, g, b), each pixel its front-most opaque one, from edgeTiles and the ROM's palettes. */
+static void metatileColour(const struct Snap* s, int mid, int rgb[3]) {
+    int np = C[PK_WIDE_PRIMARY_PALS];
+    long sum[3] = { 0, 0, 0 };
+    const uint16_t* e3[3];
+    for (int b = 0; b < 3; b++) e3[b] = metatile(s, mid, b + 1);
+    for (int y = 0; y < 16; y++)
+        for (int x = 0; x < 16; x++) {
+            int q = (y >> 3) * 2 + (x >> 3);
+            uint32_t c = r16(r32(s->primary + 8));   // backdrop: the primary's colour 0
+            for (int b = 0; b < 3; b++) {
+                uint16_t e = e3[b][q];
+                int px = x & 7, py = y & 7;
+                if (e & 0x400) px = 7 - px;
+                if (e & 0x800) py = 7 - py;
+                uint8_t v = edgeTiles[(e & 0x3FF) * 32 + py * 4 + px / 2];
+                int ci = px & 1 ? v >> 4 : v & 15, pal = e >> 12;
+                if (!ci) continue;
+                c = r16(r32((pal < np ? s->primary : s->secondary) + 8) + 32 * (uint32_t) pal + 2 * (uint32_t) ci);
+                break;
+            }
+            sum[0] += c & 31;
+            sum[1] += (c >> 5) & 31;
+            sum[2] += (c >> 10) & 31;
+        }
+    for (int i = 0; i < 3; i++) rgb[i] = (int) (sum[i] / 256);
+}
+
+static const struct EdgeFill* edgeFillFor(const struct Snap* s) {
+    struct EdgeFill* f = &edgeFill;
+    if (f->data == s->data && f->border == s->border && f->primary == s->primary && f->secondary == s->secondary) return f;
     memset(f, 0, sizeof(*f));
-    f->data = data;
-    f->border = border;
-    f->bw = bw;
-    f->bh = bh;
+    f->data = s->data;
+    f->border = s->border;
+    f->primary = s->primary;
+    f->secondary = s->secondary;
+    if (C[PK_WIDE_PRIMARY_OVERRIDE]) return f;   // hacks' own tileset splits: left as the game has them
     bool sized = C[PK_WIDE_BORDER_SIZED] != 0;
-    int cw = sized ? bw : 2, ch = sized ? bh : 2;
+    int w = s->width, h = s->height, cw = sized ? s->bw : 2, ch = sized ? s->bh : 2;
     uint32_t mask = (uint32_t) C[PK_WIDE_METATILE_MASK];
-    const uint8_t* cells = w > 0 && h > 0 && w * h <= 0x10000 ? mem(data, (uint32_t) (w * h * 2)) : NULL;
-    const uint8_t* bp = cells && cw * ch <= FILL_CELLS ? mem(border, (uint32_t) (cw * ch * 2)) : NULL;
+    const uint8_t* cells = mem(s->data, (uint32_t) (w * h * 2));
+    const uint8_t* bp = cells && cw * ch <= FILL_CELLS ? mem(s->border, (uint32_t) (cw * ch * 2)) : NULL;
     if (!bp) return f;
+    memset(edgeTiles, 0, sizeof(edgeTiles));
+    loadTiles(s->primary, edgeTiles, 0);
+    loadTiles(s->secondary, edgeTiles, C[PK_WIDE_PRIMARY_METATILES]);
+    int border[FILL_CELLS][3];
+    for (int b = 0; b < cw * ch; b++) metatileColour(s, (int) (le16(bp + 2 * b) & mask), border[b]);
     // Each block cell's candidates on the edge, by count (an edge rarely mixes more than a handful of metatiles).
     enum { CANDS = 24 };
     uint16_t val[FILL_CELLS][CANDS];
-    int cnt[FILL_CELLS][CANDS], nval[FILL_CELLS] = { 0 };
-    int edge = 0, onBorder = 0;
+    int cnt[FILL_CELLS][CANDS], nval[FILL_CELLS] = { 0 }, total[FILL_CELLS] = { 0 };
+    uint16_t seen[64];
+    bool seenNear[64];
+    int nseen = 0, edge = 0, near = 0;
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
             if (y != 0 && y != h - 1 && x != 0 && x != w - 1) { x = w - 2; continue; }
@@ -775,10 +815,22 @@ static const struct EdgeFill* edgeFill(uint32_t data, int w, int h, uint32_t bor
             if (v == mask) continue;
             v &= mask;
             edge++;
-            for (int b = 0; b < cw * ch; b++)
-                if ((le16(bp + 2 * b) & mask) == v) { onBorder++; break; }
-            int c = borderCell(x, cw, sized) + borderCell(y, ch, sized) * cw, k = 0;
-            while (k < nval[c] && val[c][k] != v) k++;
+            int k = 0;
+            while (k < nseen && seen[k] != v) k++;
+            if (k == nseen && nseen < 64) {
+                int rgb[3];
+                metatileColour(s, (int) v, rgb);
+                seenNear[k] = false;
+                for (int b = 0; b < cw * ch && !seenNear[k]; b++) {
+                    int dr = rgb[0] - border[b][0], dg = rgb[1] - border[b][1], db = rgb[2] - border[b][2];
+                    seenNear[k] = dr * dr + dg * dg + db * db < 25;
+                }
+                seen[nseen++] = (uint16_t) v;
+            }
+            if (k < nseen && seenNear[k]) near++;
+            int c = borderCell(x, cw, sized) + borderCell(y, ch, sized) * cw;
+            total[c]++;
+            for (k = 0; k < nval[c] && val[c][k] != v; k++) {}
             if (k == nval[c]) {
                 if (k == CANDS) continue;
                 val[c][k] = (uint16_t) v;
@@ -787,26 +839,23 @@ static const struct EdgeFill* edgeFill(uint32_t data, int w, int h, uint32_t bor
             }
             cnt[c][k]++;
         }
-    // A stand-in: under one edge cell in ten is the border's.
-    if (edge < 8 || onBorder * 10 >= edge) return f;
+    if (edge < 8 || near * 10 >= edge) return f;
     for (int c = 0; c < cw * ch; c++)
         if (!nval[c]) return f;
-    // The edge's commonest metatile, if every block cell has it, fills the whole block (Emerald's one-metatile trees:
-    // a cell's own winner could be a stray patch of grass); else each cell takes its own (FireRed's 2x2 trees).
     int topCount = 0;
     uint16_t top = 0;
     for (int c = 0; c < cw * ch; c++)
         for (int k = 0; k < nval[c]; k++) {
-            int total = 0;
+            int sum = 0;
             bool everywhere = true;
             for (int o = 0; o < cw * ch; o++) {
                 int m = 0;
                 while (m < nval[o] && val[o][m] != val[c][k]) m++;
-                if (m < nval[o]) total += cnt[o][m];
+                if (m < nval[o]) sum += cnt[o][m];
                 else everywhere = false;
             }
-            if (total > topCount) {
-                topCount = total;
+            if (sum > topCount) {
+                topCount = sum;
                 top = everywhere ? val[c][k] : 0xFFFF;
             }
         }
@@ -814,19 +863,32 @@ static const struct EdgeFill* edgeFill(uint32_t data, int w, int h, uint32_t bor
         int best = 0;
         for (int k = 1; k < nval[c]; k++)
             if (cnt[c][k] > cnt[c][best]) best = k;
+        if (top == 0xFFFF && cnt[c][best] * 2 < total[c]) return f;
         f->fill[c] = top != 0xFFFF ? top : val[c][best];
     }
     f->stand = true;
     return f;
 }
 
-/** borderAt off the real screen: a stand-in border (edgeFill) gives way to the map's own edge. */
-static int sceneryBorderAt(const struct Snap* s, uint32_t data, int w, int h, uint32_t border, int bw, int bh, int x, int y, int ox, int oy) {
-    const struct EdgeFill* f = edgeFill(data, w, h, border, bw, bh);
-    if (!f->stand) return borderAt(s, border, bw, bh, x, y, ox, oy);
+/** Off the real screen, a cell no map holds: in an outdoor map's corner between two connected maps, the edge's own
+ * metatile in place of a stand-in border (edgeFillFor); -1 anywhere else (the border as it is). */
+static int cornerFill(const struct Snap* s, int x, int y) {
+    if (s->mapType != 1 && s->mapType != 2 && s->mapType != 3 && s->mapType != 6) return -1;   // town, city, route, sea route
+    int lx = x - MAP_OFFSET, ly = y - MAP_OFFSET;
+    int hs = lx < 0 ? 3 : lx >= s->width ? 4 : 0, vs = ly < 0 ? 2 : ly >= s->height ? 1 : 0;
+    if (!hs || !vs) return -1;
+    bool hn = false, vn = false;
+    for (int i = 0; i < s->nconn; i++) {
+        if (s->conn[i].degree != 1) continue;
+        hn |= s->conn[i].dir == hs;
+        vn |= s->conn[i].dir == vs;
+    }
+    if (!hn || !vn) return -1;
+    const struct EdgeFill* f = edgeFillFor(s);
+    if (!f->stand) return -1;
     bool sized = C[PK_WIDE_BORDER_SIZED] != 0;
-    int cw = sized ? bw : 2;
-    return f->fill[borderCell(x - ox, cw, sized) + borderCell(y - oy, sized ? bh : 2, sized) * cw];
+    int cw = sized ? s->bw : 2;
+    return f->fill[borderCell(lx, cw, sized) + borderCell(ly, sized ? s->bh : 2, sized) * cw];
 }
 
 static int blockIn(const struct Snap* s, int x, int y, int* conn, bool real) {
@@ -862,7 +924,7 @@ static int blockIn(const struct Snap* s, int x, int y, int* conn, bool real) {
                 int along = want <= 2 ? x - k->ox : y - k->oy, span = want <= 2 ? k->w : k->h;
                 if (along < 0 || along >= span) continue;
                 *conn = i;
-                return sceneryBorderAt(s, k->data, k->w, k->h, k->border, k->bw, k->bh, x, y, k->ox, k->oy);
+                return borderAt(s, k->border, k->bw, k->bh, x, y, k->ox, k->oy);
             }
         }
     }
@@ -870,7 +932,10 @@ static int blockIn(const struct Snap* s, int x, int y, int* conn, bool real) {
     // map's own metatile 0x3FF (Unbound's treetop corners, 0x33FF) is drawn, not the border (its water, past the edges).
     if (b != mask) return (int) (b & mask);
     *conn = -1;
-    if (!real) return sceneryBorderAt(s, s->data, s->width, s->height, s->border, s->bw, s->bh, x, y, MAP_OFFSET, MAP_OFFSET);
+    if (!real) {
+        int fill = cornerFill(s, x, y);
+        if (fill >= 0) return fill;
+    }
     return borderAt(s, s->border, s->bw, s->bh, x, y, MAP_OFFSET, MAP_OFFSET);
 }
 
