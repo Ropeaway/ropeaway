@@ -605,6 +605,9 @@ class LibraryActivity : ComponentActivity() {
             com.pokedaisy.app.companion.ui.LibraryTool("TRADE", "TRADE SAVES", "Move Pokémon between your games' saves", nf.badge(nf.SAVE_TRADE)) {
                 startActivity(Intent(this, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_TRADE, true))
             },
+            com.pokedaisy.app.companion.ui.LibraryTool("COLLECTION", "COLLECTION", "Every Pokémon in all your saves, in one list", nf.badge(nf.COLLECTION)) {
+                startActivity(Intent(this, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_COLLECTION, true))
+            },
             com.pokedaisy.app.companion.ui.LibraryTool("FANGAME", "FAN GAMES", "Play RPG Maker fan games (beta)", nf.badge(nf.FAN_GAMES) ?: nf.badge(nf.FANGAME_OLDER)
                 ?: nf.badge(nf.FANGAME_ERRORS) ?: nf.badge(nf.FANGAME_LIST_REFRESH)) {
                 FanGames.open(this)

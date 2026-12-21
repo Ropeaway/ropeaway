@@ -550,6 +550,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | JOURNEY on Android | The companion gets the `JOURNEY` tab (under `MORE`), as on Windows and Linux: a timeline the save writes as you play, a line for each badge, `GUIDE` boss, new catch, shiny that joins the party, `NUZLOCKE` partner that falls and becoming champion, newest first, with chips that keep one kind. It uses the desktop's file format. |
 | WEEKLY CHALLENGES on Android | The companion gets the `WEEKLY` tab (under `MORE`), as on Windows and Linux: the same weekly file, downloaded at most every six hours, each challenge with its rules, `START`, a bar, `DONE` or why it ended early with `TRY AGAIN`, counted from `JOURNEY`'s lines. `SETTINGS` > `APP` > `WEEKLY CHALLENGES` turns the tab and the download off. |
 | COLORS on Android | `SHADERS` > `GBA COLORS` becomes `COLORS`, with the desktop's choices: `ORIGINAL`, `HANDHELD` (what `GBA COLORS` on was, kept), `OLED`, `BACKLIT` and `VBA`, the same colour maths as on Windows. RetroArch `PRESET` shaders and the old `SUBPIXEL` mask stay desktop only. |
+| COLLECTION on Android | `TOOLS` > `COLLECTION`, as on the desktop: every party and PC Pokémon in the saves the save editor reads, in one list with `SEARCH`, a game pick, `SHINY ONLY` and `SORT`; `OPEN` opens that save in the editor on the Pokémon picked. Read only. |
 | Hidden games page on the desktop | `SETTINGS` > `LIBRARY` > `HIDDEN GAMES` on Windows and Linux lists every game and folder hidden with `HIDE` / `HIDE FOLDER`, each with `SHOW`, and `SHOW ALL`, as Android's page does; the row counts them (`hidden_games_screen`) |
 | DS wings' clock and plant pots on Android | Android's DS `WINGS` facts now show `CLOCK` (the game's time of day) and, in HeartGold and SoulSilver once you carry the plant pots, `POT 1` to `POT 4` with the berry, its stage, the time left and `DRY`, as the Windows and Linux wings do. |
 | Unlit screen on the desktop | `UNLIT SCREEN` (off at first) under `FILTER` on Windows and Linux, as on Android: the first GBA's unlit screen, white as its grey green backing and dark pixels casting a soft shadow down and right. A mask made from each frame and multiplied over the game (`linux/unlit.c`), under any `FILTER`, for GB and GBA games |
@@ -2142,7 +2143,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   straight into the signed-in player's `shortcuts.vdf` (read and written back whole; a backup first; nothing while
   Steam runs), each starting the game, tagged `PokeDaisy`, with the tall box art as the capsule and its icon, and with
   a SteamGridDB key the hero, logo and wide grid fetched in the background. The player's own Steam art stays.
-- **COLLECTION on the desktop host** (not in the Android app): `SETTINGS` > `LIBRARY` > `COLLECTION` reads every save the save
+- **COLLECTION on the desktop host** (on Android too, under `TOOLS`): `SETTINGS` > `LIBRARY` > `COLLECTION` reads every save the save
   editor can (GBA, and HeartGold / SoulSilver / Platinum with the DS build) and lists each party and box Pokémon in one
   list, with `SEARCH` (a name or a species), `GAME`, `SHINY ONLY` and `SORT` (`BY NUMBER` / `BY LEVEL` / `BY GAME`); the
   line under the list names its game and box. Picking one opens its save in the editor on it, or TRADE SAVES with its

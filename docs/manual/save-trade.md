@@ -50,6 +50,16 @@ On Windows and Linux, pick `TRADE SAVES` in a GBA game's options in the game lis
 
 The games' own trade rules apply. FireRed and LeafGreen only trade with Ruby, Sapphire and Emerald after the island part of their story, and a game without its National Pokédex yet only takes Pokémon from its own regional one. A Pokémon that evolves when traded evolves when it arrives, as it would with a cable. If you'd rather trade inside the games themselves, see [Link play](link-play.md).
 
+## Collection
+
+`COLLECTION` lists every Pokémon in all your saves at once: each game's party and every PC box, from the GBA and DS saves the save editor can open. On Android tap `TOOLS` in the library, then `COLLECTION`. On Windows and Linux pick `SETTINGS` > `LIBRARY` > `COLLECTION`.
+
+The title counts the Pokémon and how many different kinds you have. Each row shows its number, its name (and its kind, when you gave it a nickname), its level and a `SHINY` tag. Type in `SEARCH` to find one by its name or its kind, pick a game in `ALL GAMES` to see one save alone, turn on `SHINY ONLY`, and step `SORT` through `BY NUMBER`, `BY LEVEL` and `BY GAME`.
+
+Pick a Pokémon and the line under the list says which game it's in and where (`PARTY` or `BOX 3`, say). `OPEN` opens that save in the save editor, straight on that Pokémon, and `BACK` from there brings you back to the list. `COLLECTION` itself only reads: it never changes a save.
+
+![COLLECTION on Android: a list of creatures with their numbers, levels and SHINY tags, and SEARCH, ALL GAMES, SHINY ONLY and BY NUMBER above it](shots/collection-android.png "Collection")
+
 ## Your saves stay safe
 
 Each save is backed up before it's changed (see [Backups and RESTORE BACKUP](saves.md#backups-and-restore-backup)), and the change is only written if the file is still exactly what Ropeaway read. The game then starts from the new save rather than resuming, so an old resume can't put the old save back. A save state you made before the change still holds the old save, so don't load one afterwards.
