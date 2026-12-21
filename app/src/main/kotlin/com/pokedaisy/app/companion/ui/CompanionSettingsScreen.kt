@@ -900,6 +900,14 @@ private fun homeRows(
                 subtitle = if (s.followerReady) null else "Needs a game with following Pokémon too",
             ) { if (s.followerReady) { s.setFollower(!s.follower); changed() } }
         } else null,
+        // Who follows when the lead has no sprite (a later generation's, a hack's own creature).
+        if (s.followerSupported && s.followerReady && s.follower) {
+            SettingRow(
+                tk("IF NO SPRITE"), if (s.followerHighest) tk("HIGHEST LEVEL") else tk("NONE"),
+                labelBadge = NewFeatures.badge(NewFeatures.FOLLOWER_FALLBACK),
+                subtitle = "When your first Pokémon has no sprite",
+            ) { s.setFollowerHighest(!s.followerHighest); changed() }
+        } else null,
         // The overworld by the device's clock (DayNight.kt): every GBA game but those with their own.
         if (s.dayNightSupported) {
             SettingRow(tk("DAY AND NIGHT"), onOff(s.dayNight), labelBadge = NewFeatures.badge(NewFeatures.DAY_NIGHT)) {

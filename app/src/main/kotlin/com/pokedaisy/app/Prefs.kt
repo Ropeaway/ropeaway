@@ -259,6 +259,12 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getBoolean("follower", false)
         set(v) = p.edit().putBoolean("follower", v).apply()
 
+    /** FOLLOWER's IF NO SPRITE: true (the default), the highest-level party Pokémon that has a sprite walks behind the
+     * player when the lead has none; false, nobody does. */
+    var followerHighest: Boolean
+        get() = p.getBoolean("follower_highest", true)
+        set(v) = p.edit().putBoolean("follower_highest", v).apply()
+
     /** DAY AND NIGHT: the overworld tinted by the device's clock (every GBA game; off to start with). */
     var dayNight: Boolean
         get() = p.getBoolean("day_night", false)

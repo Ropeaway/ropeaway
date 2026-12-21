@@ -140,7 +140,7 @@ With `FOLLOWER` on, the first Pokémon in your party walks a step behind you on 
 
 Its sprite comes from a game whose Pokémon follow you (Heart and Soul, R.O.W.E., Recharged Yellow or Emerald Seaglass), like the Pokémon you can wear with `PLAYER LOOK`, so the row shows `N/A` until one of those has been played here or is in your library. It's off to start with, and games whose Pokémon already follow you don't have it.
 
-The Pokémon that walks behind you is the one your game names, even in a hack that numbers its dex its own way, like Light Platinum or Glazed. A creature that only that hack has, or one from a later generation, has no sprite here, so then nothing walks behind you.
+The Pokémon that walks behind you is the one your game names, even in a hack that numbers its dex its own way, like Light Platinum or Glazed. A creature that only that hack has, or one from a later generation, has no sprite here, so then nothing walks behind you. That's what `IF NO SPRITE` under `FOLLOWER` is for: `HIGHEST LEVEL` (the default) has your highest-level Pokémon that has a sprite walk with you instead, and `NONE` leaves the path empty.
 
 ### DAY AND NIGHT
 

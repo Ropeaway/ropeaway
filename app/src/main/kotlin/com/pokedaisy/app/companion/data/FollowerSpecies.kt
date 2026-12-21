@@ -51,4 +51,15 @@ object FollowerSpecies {
             short.length >= 4 && long.length - short.length <= 4 && (long.startsWith(short) || long.endsWith(short))
         }
     }
+
+    /**
+     * Who walks behind the player: [party]'s lead (the first, as its real dex number and level; eggs left out) when [hasSprite],
+     * else, with [highest] (IF NO SPRITE's HIGHEST LEVEL), the highest-level one that has a sprite (the first of a tie),
+     * else nobody.
+     */
+    fun pick(party: List<Pair<Int?, Int>>, highest: Boolean, hasSprite: (Int) -> Boolean): Int? {
+        party.firstOrNull()?.first?.takeIf(hasSprite)?.let { return it }
+        if (!highest) return null
+        return party.filter { (n, _) -> n != null && hasSprite(n) }.maxByOrNull { it.second }?.first
+    }
 }
