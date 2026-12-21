@@ -1645,6 +1645,11 @@ object WhatsNew {
                     "DS wings: time of day and Berry Pots show in the wings on Android.",
                     "Modern Emerald: its DEX tab is on Android.",
                     "Level up all: Monomyth has it on Android.",
+                    "Click sound: Windows can click as you move through menus.",
+                    "Battle style: the fifth generation's battle screen for the companion on Windows, as on Android.",
+                    "Evolved: Generation 3 Evolved 1.1.7 plays with its party, bag, battle, DEX and GUIDE.",
+                    "Follower: IF NO SPRITE lets the next Pokemon with a sprite walk on Android.",
+                    "Close game: CLOSE GAME and RESTART GAME stay under the SETTINGS list on Windows.",
                 ),
             ),
             Section(
