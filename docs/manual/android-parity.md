@@ -33,7 +33,7 @@ the fork's README.
 - **Speed**: `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `FF MODE`, and `SCENE SPEEDS`
   in Game Boy and GBA games.
 - **Gameplay**: `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`,
-  `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `WILD PIN`, `UNCAUGHT ALERT`, `SHINY ODDS`, `NUZLOCKE` (with its tab), playing
+  `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `SKIP ANIMATIONS`, `SLOW SPEED`, `RUMBLE`, `WILD PIN`, `UNCAUGHT ALERT`, `SHINY ODDS`, `NUZLOCKE` (with its tab), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
 - **Battles**: the `BATTLE` tab's buttons press the game's own menus, and
@@ -43,6 +43,8 @@ the fork's README.
   Boy, GBA and DS games (see [Windows](windows.md#retroachievements)).
 - **Sound**: `GAME VOLUME`, `MUTE GAME` and `CLICK SOUND`.
 - **Library**: `HIDDEN GAMES`, in `SETTINGS` > `LIBRARY` on the desktop.
+- **DS wings**: the time of day and Berry Pots in HeartGold and SoulSilver, and
+  the `DEX` tab in Modern Emerald.
 - **Look**: `THEME`, `DARK MODE` and `VIEW` (`RETRO` or `MODERN`; see
   [Windows](windows.md#view)).
 - **DS resolution**: `DS RESOLUTION`, a DS game's 3D drawn at `2x` to `8x`
@@ -119,8 +121,6 @@ the fork's README.
   counter (its `HUNT` tab and the `HUD`'s count), the [mission log](missions.md)
   (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), and
   `HALL OF FAME`, `JOURNEY` and `WEEKLY CHALLENGES`.
-- **Gameplay**: `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `SKIP ANIMATIONS` and
-  `SLOW SPEED`.
 - **My look**: your own pictures for `APP BACKGROUND`, `COMPANION BACKGROUND`
   and the `SIDE BARS` beside the game, your own themes (`CREATE A THEME`,
   `ADD A THEME`; see [Windows](windows.md#my-themes)) and your own fonts
@@ -132,9 +132,9 @@ the fork's README.
 - **Games**: the companion in more DS ROM hacks, in French, Italian, Spanish
   and other language carts, the Explorers games' whole Mystery Dungeon
   companion, and `NATIVE 3DS`.
-- **More**: `RUMBLE`, `THIS GAME ONLY` (settings per game),
+- **More**: `THIS GAME ONLY` (settings per game),
   ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
-  the DS time of day and Berry Pots in the DS wings, the `DEX` tab in Modern Emerald, and the quick menu's `ACTIONS`
+  and the quick menu's `ACTIONS`
   page (on Android the actions are listed on the `QUICK MENU` page itself),
   and `SECOND SCREEN` (the companion's panels on a phone's browser, see
   [Second screen](windows.md#second-screen-the-companion-on-your-phone)).
