@@ -331,6 +331,10 @@ On the desktop app, a button or stick direction that's already on as a controlle
 > [!NOTE]
 > External controllers haven't been tested widely yet. If one doesn't behave, please report it with the controller's name.
 
+## Rumble
+
+Turn on `RUMBLE` in `SETTINGS`, `CONTROLS` (off at first) and your controller buzzes briefly when a battle starts, and longer and harder when the foe is a shiny one. Turning it on gives you a short buzz, so you know it works. A controller without a motor stays still. On a handheld whose own controls have no motor of their own, the device's motor buzzes instead. On Windows and Linux it's in the same place; there a Game Boy cartridge with a rumble motor shakes the controller too.
+
 ## Analog L2 and R2
 
 Some handhelds and controllers (Retroid's, for example) send their L2 and R2 triggers as analog values rather than button presses. Ropeaway treats a trigger pulled past half way as a press of L2 or R2. That means the triggers follow your settings like any other button: by default R2 is `FF TOGGLE` and L2 is `ZOOM TOGGLE`, they stop when `HOTKEYS` is off, and you can bind them to anything, including GBA buttons. Hotkeys get first go at them, then the game.

@@ -960,4 +960,7 @@ internal val trSettings: Map<String, Tr> = mapOf(
     "SLOW SPEED" to Tr(ja = "スローの はやさ", fr = "VITESSE LENTE", de = "LANGSAM-TEMPO", it = "VELOCITÀ LENTA", es = "VELOCIDAD LENTA", br = "VELOCIDADE LENTA", pt = "VELOCIDADE LENTA", ko = "슬로 속도"),
     "How slow SLOW and SLOWMO HOLD play" to Tr(ja = "スローの ときの はやさ", fr = "La vitesse de SLOW et SLOWMO HOLD", de = "Wie langsam SLOW und SLOWMO HOLD laufen", it = "Quanto vanno lenti SLOW e SLOWMO HOLD", es = "Lo lento que van SLOW y SLOWMO HOLD", br = "Quão lento rodam SLOW e SLOWMO HOLD", pt = "Quão lento correm SLOW e SLOWMO HOLD", ko = "SLOW와 SLOWMO HOLD의 속도"),
     "SLOW TOGGLE" to Tr(ja = "スロー きりかえ", fr = "RALENTI ON/OFF", de = "ZEITLUPE AN/AUS", it = "LENTO ON/OFF", es = "LENTO SÍ/NO", br = "LENTO LIGA/DESLIGA", pt = "LENTO LIGA/DESLIGA", ko = "슬로 전환"),
+    // SETTINGS > CONTROLS > RUMBLE (Rumble.kt), the desktop's row.
+    "RUMBLE" to Tr(ja = "しんどう", fr = "VIBRATION", de = "VIBRATION", it = "VIBRAZIONE", es = "VIBRACIÓN", br = "VIBRAÇÃO", pt = "VIBRAÇÃO", ko = "진동"),
+    "Your controller buzzes when a battle starts" to Tr(ja = "バトルが はじまると コントローラーが ふるえる", fr = "Votre manette vibre quand un combat commence", de = "Dein Controller vibriert, wenn ein Kampf beginnt", it = "Il controller vibra quando inizia una lotta", es = "Tu mando vibra al empezar un combate", br = "Seu controle vibra quando uma batalha começa", pt = "O comando vibra quando começa uma batalha", ko = "배틀이 시작되면 컨트롤러가 진동"),
 )

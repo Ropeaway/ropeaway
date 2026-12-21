@@ -203,6 +203,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getBoolean("reusable_tms", false)
         set(v) = p.edit().putBoolean("reusable_tms", v).apply()
 
+    /** CONTROLS > RUMBLE (off at first): the controllers buzz as a battle starts, harder for a shiny foe (Rumble.kt). */
+    var rumble: Boolean
+        get() = p.getBoolean("rumble", false)
+        set(v) = p.edit().putBoolean("rumble", v).apply()
+
     /** SKIP ANIMATIONS: the game's own BATTLE SCENE kept OFF, so moves don't play their animations (BattleScene.kt). */
     var skipBattleAnims: Boolean
         get() = p.getBoolean("skip_battle_anims", false)
