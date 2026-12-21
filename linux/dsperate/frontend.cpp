@@ -1602,7 +1602,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       const bool raised=gen && odds<PK_NDS_SHINY_NORMAL;
       if(raised!=shinyRaised){shinyRaised=raised;raPause();}
       if(raised){
-        const PkNdsShinyGame g{gen,snap.trainerId,snap.partyAddr,8,2047};
+        const PkNdsShinyGame g{gen,snap.trainerId,snap.partyAddr,0,2047};
         // The core's main RAM is the emulator's own, writable (mainRam() is const for the readers).
         if(pk_nds_shiny_tick(&shinyRoll,const_cast<uint8_t*>(nds->mainRam()),uint32_t(nds->mainRamSize()-1),&g,odds,inBattle))
           std::fprintf(stderr,"shiny odds: foe made shiny (1 in %d)\n",odds);

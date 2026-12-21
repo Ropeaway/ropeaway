@@ -104,6 +104,27 @@ void pk_nds_shiny_init(PkNdsShiny* s, uint64_t seed) {
     s->rng = seed ? seed : 0x9E3779B97F4A7C15ull;
 }
 
+namespace {
+const uint8_t RULE_SIG[] = {0x58, 0x40, 0x12, 0x0C, 0x48, 0x40, 0x50, 0x40, 0x00, 0x28, 0x01, 0xD2, 0x01, 0x20};
+const uint32_t RULE_SEARCH = 0x200000;   // the ARM9 binary sits in main RAM's first 2 MB in every game
+bool ruleHere(const uint8_t* p) {
+    for (size_t i = 0; i < sizeof RULE_SIG; i++)
+        if (i != 8 && p[i] != RULE_SIG[i]) return false;
+    return p[8] != 0;
+}
+}  // namespace
+
+int pk_nds_shiny_rule(const uint8_t* ram, uint32_t mask, uint32_t* at) {
+    if (!ram) return 0;
+    const uint32_t end = (mask + 1 < RULE_SEARCH ? mask + 1 : RULE_SEARCH) - (uint32_t) sizeof RULE_SIG;
+    for (uint32_t i = 0; i <= end; i += 2) {   // Thumb code: halfword aligned
+        if (ram[i] != 0x58 || !ruleHere(ram + i)) continue;
+        if (at) *at = i;
+        return ram[i + 8];
+    }
+    return 0;
+}
+
 double pk_nds_shiny_chance(int odds, int shinyBelow) {
     if (odds >= PK_NDS_SHINY_NORMAL || odds <= 0) return 0;
     const double base = (shinyBelow < 8 ? 8 : shinyBelow) / 65536.0, c = (1.0 / odds - base) / (1.0 - base);
@@ -145,8 +166,22 @@ bool pk_nds_shiny_repersonalize(uint8_t* rec, int gen, uint32_t pid) {
 
 int pk_nds_shiny_tick(PkNdsShiny* s, uint8_t* ram, uint32_t mask, const PkNdsShinyGame* g, int odds, bool inBattle) {
     if (!ram || !g || (g->gen != 4 && g->gen != 5) || !g->otId) return 0;
-    const double chance = pk_nds_shiny_chance(odds, g->shinyBelow);
-    if (chance <= 0 || s->frame++ % SCAN_EVERY) return 0;
+    if (odds >= PK_NDS_SHINY_NORMAL || odds <= 0 || s->frame++ % SCAN_EVERY) return 0;
+    // The shiny rule: given, or the game's own compare (kept while its bytes still read the same; searched again
+    // every 64 scans while not found, as after a reset the code may not be loaded yet).
+    int below = g->shinyBelow;
+    if (below <= 0) {
+        if (s->ruleAt && !(s->ruleAt + sizeof RULE_SIG <= mask + 1 && ruleHere(ram + s->ruleAt)
+                           && ram[s->ruleAt + 8] == s->rule)) s->ruleAt = 0;
+        if (!s->ruleAt && s->ruleTry++ % 64 == 0) {
+            uint32_t at = 0;
+            const int rule = pk_nds_shiny_rule(ram, mask, &at);
+            if (rule) { s->ruleAt = at; s->rule = rule; s->ruleTry = 0; }
+        }
+        below = s->ruleAt ? s->rule : 8;
+    }
+    const double chance = pk_nds_shiny_chance(odds, below);
+    if (chance <= 0) return 0;
     const uint32_t ramSize = mask + 1, size = (uint32_t) recordSize(g->gen);
     const int maxSpecies = g->maxSpecies > 0 ? g->maxSpecies : g->gen == 5 ? 649 : 493;
     // The player's own party: the save's, and its personalities (the battle's copy of it carries the same).
@@ -220,7 +255,7 @@ int pk_nds_shiny_tick(PkNdsShiny* s, uint8_t* ram, uint32_t mask, const PkNdsShi
         }
         s->waitAddr[w] = 0;
         s->seen[s->seenNext++ % 32] = pid;
-        if (isShiny(pid, g->otId, g->shinyBelow < 8 ? 8 : g->shinyBelow) || unit(&s->rng) >= chance) continue;
+        if (isShiny(pid, g->otId, below < 8 ? 8 : below) || unit(&s->rng) >= chance) continue;
         uint32_t shiny;
         if (!pk_nds_shiny_personality(pid, g->otId, found[f].species, g->gen, &s->rng, &shiny)) continue;
         if (!pk_nds_shiny_repersonalize(rec, g->gen, shiny)) continue;

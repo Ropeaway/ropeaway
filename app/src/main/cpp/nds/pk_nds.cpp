@@ -612,7 +612,7 @@ int pk_nds_shiny(int odds, int gen, uint32_t otId, uint32_t partyAddr)
         pk_nds_shiny_init(&ds->shiny, (uint64_t) time(nullptr) ^ ((uint64_t) (uintptr_t) ds << 16));
         ds->shinyInit = true;
     }
-    const PkNdsShinyGame g {gen, otId, partyAddr, 8, 2047};
+    const PkNdsShinyGame g {gen, otId, partyAddr, 0, 2047};
     return pk_nds_shiny_tick(&ds->shiny, ds->nds->MainRAM, ds->nds->MainRAMMask, &g, odds,
                              (ds->fieldBits & PK_NDS_FIELD_BATTLE) != 0);
 }

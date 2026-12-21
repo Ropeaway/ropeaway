@@ -26,7 +26,8 @@ typedef struct PkNdsShinyGame {
     int gen;              // 4 or 5 (Gen 5: 220-byte records, the ability in bit 16)
     uint32_t otId;        // the player's TID | SID << 16 (TrainerInfo's / MyStatus's)
     uint32_t partyAddr;   // the save's own Party (the player's six: never touched)
-    int shinyBelow;       // the game's shiny rule: (TID ^ SID ^ PID halves) < this (8 in retail)
+    int shinyBelow;       // the game's shiny rule: (TID ^ SID ^ PID halves) < this (8 in retail); 0 = read it from
+                          // the game's code (pk_nds_shiny_rule), 8 if it isn't found
     int maxSpecies;       // the last species a record may hold (493 / 649; a hack's more)
 } PkNdsShinyGame;
 
@@ -37,12 +38,20 @@ typedef struct PkNdsShiny {
     int seenNext;
     uint32_t waitAddr[2], waitPid[2];   // new foes seen once (a double's two): decided on when one reads the same a scan later
     uint8_t wait[2][236];
+    uint32_t ruleAt;      // where the game's shiny compare was found (0: not yet), and its value
+    int rule;
+    uint32_t ruleTry;     // scans since the last failed search for it
 } PkNdsShiny;
 
 void pk_nds_shiny_init(PkNdsShiny* s, uint64_t seed);
 // One frame (the search runs every 4th): [ram] is main RAM ([mask] + 1 bytes, 0x02000000 on), [odds] 1 in this many,
 // [inBattle] the field read's battle bit (nothing changes in a battle). Returns the foes made shiny.
 int pk_nds_shiny_tick(PkNdsShiny* s, uint8_t* ram, uint32_t mask, const PkNdsShinyGame* g, int odds, bool inBattle);
+
+// The game's own shiny threshold, read from its code in main RAM: the Thumb compare after the ID/PID xor
+// (58 40 12 0c 48 40 50 40 ?? 28 01 d2 01 20), the same in every Gen 4 and Gen 5 game; retail has 8, some hacks 128.
+// Returns the value (and its RAM offset in [at] when given), or 0 if the code isn't there.
+int pk_nds_shiny_rule(const uint8_t* ram, uint32_t mask, uint32_t* at);
 
 // The parts, for the tests. The chance a foe not shiny by itself is made shiny (0 when the game's odds are as good).
 double pk_nds_shiny_chance(int odds, int shinyBelow);

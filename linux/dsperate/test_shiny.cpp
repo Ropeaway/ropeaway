@@ -146,6 +146,34 @@ void game(int gen) {
     PkNdsShiny s5;
     pk_nds_shiny_init(&s5, 5);
     for (int f = 0; f < 40; f++) assert(pk_nds_shiny_tick(&s5, ram5.data(), MASK, &g, PK_NDS_SHINY_NORMAL, false) == 0);
+
+    // The rule read from the game's code: a hack's compare against 128 (1 in 512).
+    std::vector<uint8_t> ram7(RAM, 0);
+    const uint8_t code[] = {0x00, 0x0C, 0x09, 0x0C, 0x58, 0x40, 0x12, 0x0C, 0x48, 0x40, 0x50, 0x40, 0x80, 0x28,
+                            0x01, 0xD2, 0x01, 0x20, 0x00, 0xE0};
+    uint32_t at = 0;
+    assert(pk_nds_shiny_rule(ram7.data(), MASK, &at) == 0);
+    memcpy(&ram7[0x75E4C], code, sizeof code);
+    assert(pk_nds_shiny_rule(ram7.data(), MASK, &at) == 128 && at == 0x75E50);
+    party(ram7, savePartyAt, {record(gen, 0x11112222u, 1, ot)}, gen);
+    // Already shiny by the hack's rule (xor 64): left as it is. Not shiny (xor large): made shiny.
+    party(ram7, foeAt, {record(gen, 0x48480000u, 396, ot)}, gen);
+    party(ram7, 0x2B0000, {record(gen, pid, 396, ot)}, gen);
+    PkNdsShinyGame read = g;
+    read.shinyBelow = 0;
+    PkNdsShiny s7;
+    pk_nds_shiny_init(&s7, 13);
+    int made = 0;
+    for (int f = 0; f < 40; f++) made += pk_nds_shiny_tick(&s7, ram7.data(), MASK, &read, 1, false);
+    assert(made == 1 && le32(&ram7[foeAt + 8]) == 0x48480000u && shiny(le32(&ram7[0x2B0000 + 8]), ot));
+    // 1 in 1024 is worse than the hack's own: nothing changes.
+    std::vector<uint8_t> ram8(RAM, 0);
+    memcpy(&ram8[0x75E4C], code, sizeof code);
+    party(ram8, savePartyAt, {record(gen, 0x11112222u, 1, ot)}, gen);
+    party(ram8, foeAt, {record(gen, pid, 396, ot)}, gen);
+    PkNdsShiny s8;
+    pk_nds_shiny_init(&s8, 17);
+    for (int f = 0; f < 400; f++) assert(pk_nds_shiny_tick(&s8, ram8.data(), MASK, &read, 1024, false) == 0);
 }
 
 }  // namespace
