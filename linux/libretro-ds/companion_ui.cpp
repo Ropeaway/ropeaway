@@ -30,6 +30,7 @@ extern "C" {
 #include "pd_style.h"
 #include "pd_tables.h"
 #include "pd_tr.h"
+#include "pd_new.h"
 }
 namespace {
 constexpr int dsTabs=(1<<PD_TAB_PARTY)|(1<<PD_TAB_BAG)|(1<<PD_TAB_MAP)|(1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX);
@@ -100,7 +101,7 @@ void DsCompanionUi::init(const std::string& directory,int legacyLayout,bool lega
   if(hud_id()<0)settings.hudBtn=PD_BTN_NONE;
   // HOME's bit means the core's default bar (a DS file never saves it): every DS tab, as before HOME.
   if (settings.tabBar & (1<<PD_TAB_HOME)) settings.tabBar=dsTabs;
-  settings.tabBar &= dsTabs;
+  settings.tabBar &= dsTabs|(1<<PD_TAB_ACHIEVEMENTS); // CHEEVOS too: the desktop's RetroAchievements (set_achievements)
   if (!settings.tabBar) settings.tabBar=dsTabs;
   pd_ui_init(&frame,&settings);pd_ui_init(&options,&settings);
   frame.availableTabs=dsTabs;
@@ -179,6 +180,19 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
     frame.availableTabs=1<<PD_TAB_PARTY;
     frame.tab=PD_TAB_SETTINGS;
   }
+  add_achievements();
+}
+void DsCompanionUi::set_achievements(pd_achievements* a){
+  frame.achievements=a;
+  if(!a){
+    frame.availableTabs&=~(1u<<PD_TAB_ACHIEVEMENTS);
+    if(frame.tab==PD_TAB_ACHIEVEMENTS)frame.tab=PD_TAB_PARTY;
+  }
+  add_achievements();
+}
+// CHEEVOS sits under MORE (or on the bar from TAB BAR) in every game the host has RetroAchievements for, as on GBA.
+void DsCompanionUi::add_achievements(){
+  if(frame.achievements && frame.availableTabs)frame.availableTabs|=1u<<PD_TAB_ACHIEVEMENTS;
 }
 void DsCompanionUi::set_pmd(const pd_pmd_state* state,const char* title){
   pmd=state;frame.pmd=state;
@@ -186,6 +200,7 @@ void DsCompanionUi::set_pmd(const pd_pmd_state* state,const char* title){
   presentation.kind=PD_GAME_PMD;presentation.title=title;
   frame.availableTabs=(1<<PD_TAB_PARTY)|(1<<PD_TAB_MAP)|(1<<PD_TAB_BAG)|(1<<PD_TAB_MISSIONS);
   frame.tab=PD_TAB_PARTY;
+  add_achievements();
 }
 unsigned DsCompanionUi::companion_id()const{return buttonIds[companionButton];}
 int DsCompanionUi::screen_id()const{return screenButton<4?int(buttonIds[screenButton]):-1;}
@@ -379,9 +394,10 @@ void DsCompanionUi::draw(pd_canvas* c,const DsCompanion& s,bool match,const DsMa
     ds_unova(game)?5:4,
   };
   frame.battleSource=&battleSource;
-  frame.keyFocus=frame.tab==PD_TAB_BATTLE;
+  frame.keyFocus=frame.tab==PD_TAB_BATTLE || (frame.tab==PD_TAB_ACHIEVEMENTS && frame.achievements);
   if(frame.tab==PD_TAB_BAG && itemUse.targets && match && s.valid)refresh_benefits();
   pd_host_info host{};host.frontendOwnsPlayback=true;
+  if(achievementsNew && frame.achievements)host.newTags=1ull<<PD_NEW_ACHIEVEMENTS;
   frame.keepBackdrop=true;
   ds_companion_backdrop(c,this->game,frame.tab,pocket);
   pd_ui_tab_menu_focus(&frame,choice);
@@ -475,6 +491,24 @@ bool DsCompanionUi::control(unsigned pressed){
       }else if(setting==Battles || setting==Hud || setting==QuickStyle || (setting>=BattleStrip && setting<HudButton))apply(setting,!value(setting));
       else{picker=setting;choice=value(setting);}
     }return false;
+  }
+  if(frame.overlay==PD_OVERLAY_ACH_FILTER){
+    // CHEEVOS' FILTER list: the D-pad moves the pick (the list marks it), A or B closes it.
+    frame.achFilter=std::clamp(frame.achFilter+dy,0,2);
+    if(dy)frame.achScroll=0;
+    if(hit(RETRO_DEVICE_ID_JOYPAD_A) || hit(RETRO_DEVICE_ID_JOYPAD_B))frame.overlay=PD_OVERLAY_NONE;
+    return false;
+  }
+  if(frame.tab==PD_TAB_ACHIEVEMENTS && frame.achievements){
+    // CHEEVOS (the desktop's RetroAchievements): up and down scroll the list, left and right move the cursor over its
+    // buttons (FILTER, LEADERBOARDS, a board, BACK, TRY AGAIN), A presses it, B steps back a page or closes.
+    int* at=frame.achPage?&frame.achBoardScroll:&frame.achScroll;
+    *at=std::max(0,*at+dy*39);
+    frame.keyFocus=true;
+    if(dx)pd_ui_focus_move(&frame,dx<0?2:3);
+    if(hit(RETRO_DEVICE_ID_JOYPAD_A))pd_ui_focus_press(&frame);
+    if(hit(RETRO_DEVICE_ID_JOYPAD_B))return !pd_ui_back(&frame);
+    return false;
   }
   if(pmd){
     // Mystery Dungeon's tabs are lists: the D-pad scrolls (three lines a press), B closes.
