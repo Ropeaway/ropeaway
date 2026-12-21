@@ -23,6 +23,8 @@
 #include "pd_menu.h"
 #include "pd_layout_pick.h"
 #include "battle_cards.h"
+#include "battle_box.h"
+#include "../3ds/core/pd_battle_calc.h"
 #include "view_layout.h"
 #include "auto_layout.h"
 #include "challenges.h"
@@ -1207,6 +1209,12 @@ static bool owDragFingerOn;
  * (dragged to another place when let go far enough away, else a tap on the button it was held on) and what the main
  * loop does with it: a card put in a place (pd_bt_put_card), FIGHT / BAG / PARTY / RUN or a move pressed. */
 static struct battle_cards_slots cardsAt;
+/* BATTLE BOXES (a GBA game's FULL SCREEN CARDS, battle_box.h): where present_cards_game put the panel, what it said;
+ * a press on one of its buttons waits in boxTap for the frame's input step. */
+static struct battle_box_place boxAt;
+static struct battle_box_info boxInfoAt;
+static bool boxAtOn;
+static int boxTap = -1;
 static struct battle_card_info cardsInfoAt;
 static bool cardsAtOn;
 static int cardDrag = -1, cardDragButton, cardDrop = -1, cardDropSlot, cardTap = -1, cardTapButton;
@@ -1914,6 +1922,14 @@ static void events(void) {
     if (second_event(&e)) // the SECOND SCREEN window's own (taps for the companion)
       continue;
     int cardHeld = -1, cardButton = -1;
+    {
+      float bx, by;
+      int hit = boxAtOn && click_point(&e, &bx, &by) ? battle_box_hit(&boxAt, bx, by) : -1;
+      if (hit >= 0) { // BATTLE BOXES: a press on the panel works the game's battle menu
+        boxTap = hit;
+        continue;
+      }
+    }
     if (cardsAtOn && click_point(&e, &cardDragX0, &cardDragY0))
       cardHeld = battle_cards_hit(&cardsAt, &cardsInfoAt, cardDragX0, cardDragY0, &cardButton);
     if (cardHeld >= 0) { // FULL SCREEN CARDS: a card held, to drag or to press
@@ -4886,6 +4902,55 @@ static void second_screen_feed(const struct pd_game *g, const struct pd_snapshot
       snprintf(secondNote, sizeof secondNote, v == 1 ? "1 SCREEN WATCHING" : "%d SCREENS WATCHING", v);
   }
 }
+/* BATTLE BOXES are a GBA game's (a Game Boy's and a DS game's keep their cards for now). */
+static bool battle_box_game(const struct pd_game *g) {
+  struct mCore *core = battleIn.ctx; // the running core (pd_binput_init's)
+  return g && g->cfg && core && core->platform(core) == mPLATFORM_GBA;
+}
+/* BATTLE BOXES' facts: the cards' (CARD), what the game waits on and where its cursor is, each move's kind, PP and
+ * damage range. */
+static void battle_box_fill(const struct pd_game *g, const struct pd_snapshot *s, const struct battle_card_info *card,
+                            struct battle_box_info *out) {
+  memset(out, 0, sizeof *out);
+  out->card = *card;
+  out->cursor = -1;
+  const struct pd_battle_mon *foe = &s->battlers[PD_POS_OPPONENT_LEFT], *mine = &s->battlers[PD_POS_PLAYER_LEFT];
+  bool driven = pd_binput_available(&battleIn);
+  enum pd_battle_state st = driven ? pd_binput_state(&battleIn) : s->battleState;
+  out->menu = st == PD_BATTLE_ACTION ? BATTLE_BOX_ACTIONS : st == PD_BATTLE_MOVE ? BATTLE_BOX_MOVES : BATTLE_BOX_NONE;
+  if (driven && pd_binput_busy(&battleIn))
+    out->menu = BATTLE_BOX_NONE; // a pick is running: the panel comes back when the game asks again
+  uint32_t at = out->menu == BATTLE_BOX_ACTIONS ? g->cfg->actionCursor : out->menu == BATTLE_BOX_MOVES ? g->cfg->moveCursor : 0;
+  uint8_t cur = 0xff;
+  if (at && battleIn.ctx && read_memory(battleIn.ctx, at + (uint32_t)battleIn.battler, &cur, 1) && cur <= 3)
+    out->cursor = cur;
+  for (int i = 0; i < PD_NUM_MOVES && mine->species > 0 && out->moves < BATTLE_CARD_MOVES; i++) {
+    int mv = mine->moves[i];
+    if (!mv)
+      continue;
+    struct battle_box_move *m = &out->mv[out->moves++];
+    pd_move_name(g, mv, m->name, sizeof m->name);
+    name_case(m->name);
+    int t = pd_move_type(g, mv);
+    const char *kn = t >= 0 ? pd_type_name(g, t) : NULL;
+    if (kn && *kn) {
+      snprintf(m->kind, sizeof m->kind, "%s", kn);
+      name_case(m->kind);
+    }
+    m->pct = pd_move_power(g, mv) > 0 && t >= 0
+                 ? pd_type_multiplier_pct(g, t, foe->type1, foe->type2 != foe->type1 ? foe->type2 : -1)
+                 : -1;
+    m->pp = mine->pp[i];
+    int base = pd_move_base_pp(g, mv);
+    m->maxPp = base > 0 ? (base > m->pp ? base : m->pp) : 0;
+    int lo, hi;
+    if (foe->species > 0 && pd_damage_range(g, mv, mine, foe, &lo, &hi))
+      pd_damage_text(lo, hi, foe->hp, foe->maxHp, m->range, sizeof m->range);
+  }
+  // The game's cursor counts the move slots as the game has them; with an empty slot before a move ours shift.
+  if (out->menu == BATTLE_BOX_MOVES && out->cursor >= out->moves)
+    out->cursor = -1;
+}
 /* FULL SCREEN CARDS over the game: CARDS their places, COMMANDS whether the battle menu can be pressed from them. */
 static void present_cards_game(const struct pd_game *g, const struct pd_snapshot *s, int appTheme, bool dark,
                                unsigned gw, unsigned gh, int cards, bool commands) {
@@ -4910,6 +4975,21 @@ static void present_cards_game(const struct pd_game *g, const struct pd_snapshot
     if (!SDL_IntersectRect(&lastGameRect, &(SDL_Rect){0, 0, ow, oh}, &on))
       on = (SDL_Rect){0, 0, ow, oh};
     (void)on;
+    if (battle_box_game(g)) { // a GBA game: BATTLE BOXES in the game's own text box instead of the four cards
+      cardsAtOn = false;
+      boxAtOn = false;
+      if (!cardsOff) { // HIDE CARDS: a clean screen
+        battle_box_fill(g, s, &info, &boxInfoAt);
+        battle_box_place(battle_box_core((struct view_rect){lastGameRect.x, lastGameRect.y, lastGameRect.w,
+                                                            lastGameRect.h}),
+                         &boxInfoAt, &boxAt);
+        boxAtOn = boxAt.panel && commands;
+        battle_box_draw(homeKit, &look, &boxAt, &boxInfoAt);
+      }
+      safety_toast_draw();
+      timed_present();
+      return;
+    }
     // FULL SCREEN CARDS: the four cards in their places, the one held following the pointer once it's dragged.
     battle_cards_slots(ow, oh, cards, &info, &cardsAt);
     cardsInfoAt = info;
@@ -10306,6 +10386,17 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       notice(pd_bt_slot_name(cardDropSlot));
       cardDrop = -1;
     }
+    if (boxTap >= 0) {
+      if (ui.battleInput && !companion && !menuOpen) {
+        if (boxInfoAt.menu == BATTLE_BOX_ACTIONS && boxTap < 4 && !(boxTap == PD_ACT_RUN && boxInfoAt.card.trainer))
+          pd_binput_action(&battleIn, (enum pd_battle_action)boxTap);
+        else if (boxInfoAt.menu == BATTLE_BOX_MOVES && boxTap == BATTLE_BOX_BACK)
+          pd_binput_back(&battleIn);
+        else if (boxInfoAt.menu == BATTLE_BOX_MOVES && boxTap < boxInfoAt.moves)
+          pd_binput_move(&battleIn, boxTap);
+      }
+      boxTap = -1;
+    }
     if (cardTap >= 0) {
       if (ui.battleInput && !companion && !menuOpen) {
         if (cardTap == PD_BTC_COMMANDS && !(cardTapButton == PD_ACT_RUN && cardsInfoAt.trainer))
@@ -12233,7 +12324,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
           repelAsk = (struct repel_ask){0};
       }
       if (!(viewShown.cards && snap.valid && !snap.isDouble)) {
-        cardsAtOn = false; // no cards to press or drag
+        cardsAtOn = boxAtOn = false; // no cards to press or drag
         cardDrag = -1;
       }
       if (viewShown.cards && snap.valid && !snap.isDouble) {
@@ -15840,7 +15931,7 @@ static int settings_page_in(bool *foldersChanged) {
             on += lowDetails >> d & 1;
           ROW(ROW_OW_DETAILS, "DETAILS\t%d ON" PD_MENU_PAGE, on);
         }
-        ROW(ROW_BATTLE, "%sBATTLE\t%s", menu_new(PD_NEW_BATTLE) ? PD_MENU_NEW : "", lbtName);
+        ROW(ROW_BATTLE, "%sBATTLE\t%s", menu_new(PD_NEW_BATTLE) || menu_new(PD_NEW_BATTLE_BOXES) ? PD_MENU_NEW : "", lbtName);
         if (layoutFor || lbtFrom != PD_LEVEL_GLOBAL) {
           char btfrom[40];
           ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lbtFrom, btfrom, sizeof btfrom));
