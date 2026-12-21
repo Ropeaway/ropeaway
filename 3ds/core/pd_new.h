@@ -102,6 +102,7 @@ enum pd_new_feature {
     PD_NEW_CLICK_SOUND,  // SETTINGS > SOUND > CLICK SOUND on the desktop: the game's own click (linux/click_sound.h)
     PD_NEW_BATTLE_STYLE, // SETTINGS > COMPANION > BATTLE STYLE on the desktop: GEN 5's battle screen (pd_ui_battle_gen5.c)
     PD_NEW_BATTLE_BOXES, // BATTLE's FULL SCREEN CARDS in a GBA game: the panel in the game's text box (linux/battle_box.h)
+    PD_NEW_PLAYER_LOOK, // a FireRed / LeafGreen / Emerald / Ruby / Sapphire game's MAKEOVER > PLAYER LOOK on the desktop (player_look.h)
     PD_NEW_TEXT_LOOK,   // a FireRed / LeafGreen / Emerald game's SETTINGS > MAKEOVER > TEXT LOOK on the desktop (text_look.h)
     PD_NEW_FOLLOWER,    // a GBA game's SETTINGS > MAKEOVER > FOLLOWER on the desktop (linux/follower.h)
     PD_NEW_WING_CARDS,  // OVERWORLD DETAILS' QUICK SET and its new cards: NEXT LEADER, WEAK TO, DEX (pd_overworld.c)

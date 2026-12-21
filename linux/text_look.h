@@ -60,6 +60,18 @@ bool text_look_build(const struct text_scan *scan, int host, int style, const st
                      struct look_patch *out);
 void look_patch_free(struct look_patch *p);
 
+/* Writes into a ROM, gathered then merged (look_merge) into blocks that don't overlap: a later write wins. */
+struct look_writes {
+  struct {
+    uint32_t at, size;
+    uint8_t *data;
+  } * w;
+  int n, cap;
+};
+void look_writes_add(struct look_writes *ws, uint32_t at, const uint8_t *data, uint32_t size);
+void look_writes_free(struct look_writes *ws);
+bool look_merge(const uint8_t *rom, size_t size, const struct look_writes *ws, struct look_patch *out);
+
 /* The per-game pick (DATA/rom-art/look/picks.txt, a line "<crc> <key> <value>" each): VALUE ("" when none). */
 void look_pick_get(const char *root, uint32_t crc, const char *key, char *value, size_t size);
 bool look_pick_set(const char *root, uint32_t crc, const char *key, const char *value);
