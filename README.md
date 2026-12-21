@@ -568,6 +568,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
 | Games | A [game support](#game-support) table comparing Windows, Linux and Android, with what Android needs for each kind of game |
 | Pinned game buttons | The companion's `SETTINGS` keeps `CLOSE GAME` and `RESTART GAME` pinned at the foot of the window on both apps, always in view, instead of at the end of the scrolling list |
+| HUD panels beside the player (Android) | With the `DOCK` layout, the HUD's `WILD` and `BAG` panels open at the left edge above the bar, not in the middle, so a `WILD` list left up with `KEEP OPEN` never covers your character while you walk. |
 
 Every change, one line each (a pull request that changes what the fork adds updates this list):
 

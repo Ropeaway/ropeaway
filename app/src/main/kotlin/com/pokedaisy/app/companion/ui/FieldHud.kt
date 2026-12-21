@@ -1593,7 +1593,9 @@ private const val SUMMARY_PAD_SIDES = 6
 private fun panelPlace(dock: Boolean, top: Boolean, u: Dp, inset: PaddingValues): Pair<Alignment, Modifier> = when {
     // The compact HUD's buttons sit bottom left: the panel opens over them there.
     FieldHudFit.tight -> Alignment.BottomStart to Modifier.padding(inset).padding(u * 6)
-    dock -> Alignment.BottomCenter to Modifier.padding(inset).padding(start = u * 6, end = u * 6, top = u * 6, bottom = u * 60)
+    // DOCK: against the left edge, above the bar. Never the middle: the game keeps the player there, and a kept WILD
+    // would sit on them while they walk.
+    dock -> Alignment.BottomStart to Modifier.padding(inset).padding(start = u * 6, end = u * 6, top = u * 6, bottom = u * 60)
     top -> Alignment.TopEnd to Modifier.padding(inset).padding(u * 6)
     else -> Alignment.BottomEnd to Modifier.padding(inset).padding(u * 6)
 }

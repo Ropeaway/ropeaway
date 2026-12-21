@@ -518,7 +518,7 @@ fun companion(
 }
 
 /** The HUD's party summary open over a busy stand-in map (trees in rows, a path), in [look]. */
-fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook, clean: Boolean = false, panel: com.pokedaisy.app.companion.ui.FieldHudPanel? = com.pokedaisy.app.companion.ui.FieldHudPanel.SUMMARY): () -> (@Composable () -> Unit) = {
+fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook, clean: Boolean = false, panel: com.pokedaisy.app.companion.ui.FieldHudPanel? = com.pokedaisy.app.companion.ui.FieldHudPanel.SUMMARY, layout: com.pokedaisy.app.companion.FieldHudLayout = com.pokedaisy.app.companion.FieldHudLayout.CORNERS): () -> (@Composable () -> Unit) = {
     previewCapture = com.pokedaisy.app.companion.KeyCapture()
     com.pokedaisy.app.companion.ui.theme.CompanionFont.clean = clean // FONT TYPE
     val sv = snapshot()
@@ -541,7 +541,7 @@ fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook, clean: Boolean = 
                     androidx.compose.ui.geometry.Size(size.width * 0.18f, size.height * 0.9f))
             }
             com.pokedaisy.app.companion.ui.FieldHud(
-                sv, shown = true, style = com.pokedaisy.app.companion.FieldHudStyle(look = look),
+                sv, shown = true, style = com.pokedaisy.app.companion.FieldHudStyle(layout = layout, look = look),
                 initialPanel = panel,
             )
         }
@@ -2631,6 +2631,9 @@ fun main(args: Array<String>) {
         Shot("hud-summary-clean-white-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.WHITE_GLASS, clean = true)),
         Shot("hud-summary-clean-1920x1200", 1920, 1200, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, clean = true)),
         Shot("hud-summary-glass-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS)),
+        // DOCK's WILD at the left edge above the bar, clear of the player in the middle.
+        Shot("hud-wild-dock-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, panel = com.pokedaisy.app.companion.ui.FieldHudPanel.WILD, layout = com.pokedaisy.app.companion.FieldHudLayout.DOCK)),
+        Shot("hud-wild-dock-1920x1200", 1920, 1200, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, panel = com.pokedaisy.app.companion.ui.FieldHudPanel.WILD, layout = com.pokedaisy.app.companion.FieldHudLayout.DOCK)),
         Shot("hud-summary-white-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.WHITE_GLASS)),
         Shot("hud-summary-glass-1920x1200", 1920, 1200, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS)),
         Shot("rope-page-confirm", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("OVERLAYS"); previewRemoveAllOverlays() } }),
