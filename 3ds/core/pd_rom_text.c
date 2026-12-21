@@ -59,6 +59,11 @@ const struct pd_rom_text_desc pd_rom_text_gen3_evolved_v1_1_3 = {
     .kind = PD_ROM_TEXT_EXPANSION, .speciesBase = 0x0881AF68, .speciesCount = 1576, .movesBase = 0x087F76CC, .moveStride = 0x48,
     .moveCount = 857, .itemsBase = 0x087C0C90, .itemCount = 901, .sectionsBase = 0x08D3FF0C,
 };
+// Generation 3 Evolved v1.1.7: v1.1.3's tables, moved (its GF header; gRegionMapEntries' "Littleroot Town" first).
+const struct pd_rom_text_desc pd_rom_text_gen3_evolved_v1_1_7 = {
+    .kind = PD_ROM_TEXT_EXPANSION, .speciesBase = 0x088216F0, .speciesCount = 1576, .movesBase = 0x087FDD04, .moveStride = 0x48,
+    .moveCount = 857, .itemsBase = 0x087C72CC, .itemCount = 901, .sectionsBase = 0x08D4EAFC,
+};
 // Tourmaline (an agbcc Emerald rebuild, species in National order to 1316): Mercury's fixed-width names (11 / 13 / 14
 // bytes) with its own tables: base stats 36 bytes (types +6 / +7, gender +0x10), battle moves 24 bytes (power +2, type
 // +4), items 52 bytes (the name first, its id at +0x0E), Emerald's gRegionMapEntries and its own type names (FAIRY 18).

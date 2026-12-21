@@ -626,6 +626,7 @@ static const struct {
     {"8879916a227b4ddc5bdc415ef3217cbf67d9e055", &pd_rom_text_tourmaline},
     {"8d864746d3769b1f16308ada6294903184841de5", &pd_rom_text_mu_magma},
     {"a023a48a52035131064aa0d60b61970976b9dada", &pd_rom_text_gen3_evolved_v1_1_3},
+    {"3ea196b323a062dc61d9ae6880110299b20596c0", &pd_rom_text_gen3_evolved_v1_1_7},
     {"32deb6855a9893d10a0bf8136c113de738b4c83a", &pd_rom_text_phoenix_red},
 };
 
@@ -853,6 +854,9 @@ static const struct known_rom KNOWN_ROMS[] = {
     // v1.1.3: rebuilt on expansion 1.16.3, its RAM and tables moved (gamedata/gen3/hacks/gen3_evolved.toml), names from the cart.
     {"a023a48a52035131064aa0d60b61970976b9dada", &PD_CONFIG_GEN3_EVOLVED_V1_1_3, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
      PD_GUIDE_GEN3_EVOLVED_V1_1_3},
+    // v1.1.7: v1.1.3's engine rebuilt, its RAM and tables moved again (gamedata/gen3/hacks/gen3_evolved.toml).
+    {"3ea196b323a062dc61d9ae6880110299b20596c0", &PD_CONFIG_GEN3_EVOLVED_V1_1_7, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
+     PD_GUIDE_GEN3_EVOLVED_V1_1_7},
     {"18624b59e398eb1406d236150bfac2c685e84c45", &PD_CONFIG_HNS_LEGENDS, PD_GAME_EMERALD, "Pokémon Heart and Soul Legends",
      PD_GUIDE_NONE},
     {"6dae8b08bc7b50f294a6e5823bf7d01f636e3354", &PD_CONFIG_HNS_LEGENDS_M8_1B, PD_GAME_EMERALD, "Pokémon Heart and Soul Legends",

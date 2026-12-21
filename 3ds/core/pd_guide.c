@@ -75,6 +75,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_TOURMALINE: return &pd_guide_tourmaline;
     case PD_GUIDE_MU_MAGMA: return &pd_guide_mu_magma;
     case PD_GUIDE_GEN3_EVOLVED_V1_1_3: return &pd_guide_gen3_evolved_v1_1_3;
+    case PD_GUIDE_GEN3_EVOLVED_V1_1_7: return &pd_guide_gen3_evolved_v1_1_7;
     case PD_GUIDE_CERULEUM_ALT: return &pd_guide_ceruleum_alt;
     case PD_GUIDE_INVESTIGATIONS: return &pd_guide_investigations;
     case PD_GUIDE_LIGHT_PLATINUM: return &pd_guide_light_platinum;
@@ -147,6 +148,7 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_TOURMALINE: *count = pd_areas_tourmaline_count; return pd_areas_tourmaline;
     case PD_GUIDE_MU_MAGMA: *count = pd_areas_mu_magma_count; return pd_areas_mu_magma;
     case PD_GUIDE_GEN3_EVOLVED_V1_1_3: *count = pd_areas_gen3_evolved_v1_1_3_count; return pd_areas_gen3_evolved_v1_1_3;
+    case PD_GUIDE_GEN3_EVOLVED_V1_1_7: *count = pd_areas_gen3_evolved_v1_1_7_count; return pd_areas_gen3_evolved_v1_1_7;
     case PD_GUIDE_CERULEUM_ALT: *count = pd_areas_ceruleum_alt_count; return pd_areas_ceruleum_alt;
     case PD_GUIDE_INVESTIGATIONS: *count = pd_areas_investigations_count; return pd_areas_investigations;
     case PD_GUIDE_LIGHT_PLATINUM: *count = pd_areas_light_platinum_count; return pd_areas_light_platinum;

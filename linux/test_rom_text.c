@@ -174,6 +174,28 @@ static void gen3_evolved_v1_1_3(void) {
   assert(!strcmp(cfg->text->items[28], "Fizz Tonic"));
 }
 
+// Generation 3 Evolved v1.1.7: v1.1.3's layout at its own addresses.
+static void gen3_evolved_v1_1_7(void) {
+  const struct pd_rom_text_desc *d = &pd_rom_text_gen3_evolved_v1_1_7;
+  memset(rom, 0, ROM_SIZE);
+  text(d->speciesBase + 4 * 0x108 + 0x2C, "Emberkit");
+  text(0x09F00000u, "Peck");
+  put32(d->movesBase + 64 * 0x48, 0x09F00000u);
+  put16(d->movesBase + 64 * 0x48 + 0x0A, 3 | 35 << 7);
+  text(0x09F00040u, "Fizz Tonic");
+  put32(d->itemsBase + 28 * 0x30 + 0x14, 0x09F00040u);
+  struct pd_config base;
+  memset(&base, 0, sizeof base);
+  struct pd_game g = game("3ea196b323a062dc61d9ae6880110299b20596c0");
+  const struct pd_config *cfg = pd_rom_text_config(&g, &base, d);
+  assert(cfg != &base && cfg->text);
+  g.cfg = cfg;
+  char buf[64];
+  assert(!strcmp(pd_species_name(&g, 4, buf, sizeof buf), "Emberkit"));
+  assert(!strcmp(pd_move_name(&g, 64, buf, sizeof buf), "Peck") && pd_move_power(&g, 64) == 35);
+  assert(!strcmp(cfg->text->items[28], "Fizz Tonic"));
+}
+
 // Tourmaline: Mercury's fixed-width names with its own strides, Emerald's gRegionMapEntries and the cart's type names.
 static void tourmaline(void) {
   const struct pd_rom_text_desc *d = &pd_rom_text_tourmaline;
@@ -234,6 +256,7 @@ int main(void) {
   tourmaline();
   mu_magma();
   gen3_evolved_v1_1_3();
+  gen3_evolved_v1_1_7();
   free(rom);
   puts("rom-text: ok");
   return 0;

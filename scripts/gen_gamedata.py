@@ -1575,7 +1575,8 @@ def app_sha1s():
     """The SHA-1s the app's own Kotlin names (its Poller constants, GameTitles...): builds it detects without this table."""
     found = set()
     for path in glob.glob(os.path.join(ROOT, "app/src/main/kotlin/**/*.kt"), recursive=True):
-        if same_path(path, ANDROID_HACKS_OUT):
+        # GameInfoGen.kt only names a build's version for the library (gamedata/info/builds.toml): it detects nothing.
+        if same_path(path, ANDROID_HACKS_OUT) or os.path.basename(path) == "GameInfoGen.kt":
             continue
         found.update(re.findall(r'"([0-9a-f]{40})"', open(path, encoding="utf-8").read()))
     return found

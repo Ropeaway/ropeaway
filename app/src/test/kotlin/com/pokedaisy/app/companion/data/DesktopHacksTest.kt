@@ -55,7 +55,7 @@ class DesktopHacksTest {
     @Test fun cartNameBuildsCarryWhereTheirNamesAre() {
         // Tourmaline, Crestfall...: no names of their own in the app, the cart's read at detect (RomText).
         val cartBuilds = DESKTOP_HACK_ROMS.values.filter { it.romText != null }
-        assertEquals(11, cartBuilds.size)
+        assertEquals(13, cartBuilds.size)
         for (rom in cartBuilds) assertNull(rom.key, rom.text)
         val tourmaline = desktopHackRom("8879916a227b4ddc5bdc415ef3217cbf67d9e055")!!
         assertFalse(tourmaline.romText!!.expansion)
