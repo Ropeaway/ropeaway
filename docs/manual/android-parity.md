@@ -107,7 +107,9 @@ the fork's README.
   backup first, with the same pages on both: `TRAINER`, `ADD ANY ITEM`, a Pokemon's
   sections with `PRESETS`, `PASTE SET`, `QUICK SET`, `LEGALITY` and `BALL`, `MAKE AN EGG`,
   `COPY IT`, `MAKE THE OTHER STARTERS` and the `CHANGES` list before saving. It opens the 3DS games' saves too (X to Ultra Moon), on both. Moving Pokemon between the party and the boxes and trading
-  between two saves (TRADE SAVES) work too, in the GBA games.
+  between two saves (TRADE SAVES) work too, in the GBA games. `COLLECTION` lists
+  every Pokemon in all your saves (`SETTINGS` > `LIBRARY` on the desktop, see
+  [Windows](windows.md#collection); `TOOLS` on Android).
 - **Updates**: the program updates itself from this version's releases.
 - **Crash reports**: `CRASH REPORTS`. On the desktop nothing is sent by itself:
   the next start offers the report for a bug page.
@@ -128,8 +130,6 @@ the fork's README.
 - **Looks**: RetroArch shader presets and `SUBPIXEL` colours. The other
   colour modes (`OLED`, `HANDHELD`, `BACKLIT`, `VBA`) are on both.
 - **Games**: `NATIVE 3DS`.
-- **Collection**: `COLLECTION`, every Pokemon in all your saves in one list,
-  in `SETTINGS` > `LIBRARY` (see [Windows](windows.md#collection)).
 - **More**: ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
   and the quick menu's `ACTIONS`
   page (on Android the actions are listed on the `QUICK MENU` page itself),
