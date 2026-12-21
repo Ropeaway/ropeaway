@@ -3059,6 +3059,8 @@ class PokeDaisyActivity : Activity() {
                 pane, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() },
                 details = details, onMove = ::moveWingDetail,
                 battleDetails = bt, onBattleMove = ::moveBattleDetail,
+                // A GBA game's battle menu works from the wings' MOVES (battle boxes), as on the desktop.
+                battleInput = if (!romIsGameBoy && !romIsNds) battleInput else null,
             )
         }.also { it.onHud = { allowed -> hudUnderWings.value = !allowed } }
         sidePanel = SidePanel(root, view, touchControls, Prefs(this), panelBack, panelKeys, playClick, under = fieldHud, onWindow = ::onCompanionWindow, onSide = { syncWings() }, companion = {

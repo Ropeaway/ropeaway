@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -290,4 +291,70 @@ private fun Txt(text: String, size: Dp, font: FontFamily, color: Color, bold: Bo
         style = TextStyle(color = color, fontFamily = font, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, fontSize = sp, lineHeight = sp * 1.15f),
         maxLines = 1, overflow = TextOverflow.Ellipsis,
     )
+}
+
+/**
+ * BATTLE WINGS' MOVES as battle boxes, the desktop's pd_ui_bt_wing: each move a box washed with its kind (a plain kind
+ * white) with the newer games' word in capitals. With [battleInput] (a GBA game whose menu can be pressed): while the
+ * game asks what to do, FIGHT / BAG / POKéMON / RUN instead; while it asks for a move, a tap on a box picks it. The
+ * game's cursor is ringed in the theme's accent, so a controller steers the game as usual.
+ */
+@Composable
+fun WingBattleBoxes(
+    info: BattleBoxInfo,
+    battleInput: BattleInput?,
+    text: @Composable (String, Color, Modifier) -> Unit,
+    ink: Color, muted: Color, strong: Color, fill: Color, ring: Color,
+    onAction: (Int) -> Unit, onMove: (Int) -> Unit,
+) {
+    val cursor = rememberGameCursor(battleInput)
+    val gap = 4.dp
+    val shape = RoundedCornerShape(3.dp)
+    if (battleInput != null && info.menu == BoxMenu.ACTIONS) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            for (row in 0..1) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                for (col in 0..1) {
+                    val i = row * 2 + col
+                    val off = i == 3 && info.card.trainer
+                    val top = if (off) Color(0xFF8C8C94) else ACT_TOP[i]
+                    val low = if (off) Color(0xFF6C6C74) else ACT_LOW[i]
+                    Box(
+                        Modifier.weight(1f).height(40.dp)
+                            .then(if (cursor == i) Modifier.border(2.dp, ring, shape) else Modifier)
+                            .padding(if (cursor == i) 3.dp else 0.dp)
+                            .clip(shape).background(Brush.verticalGradient(0f to top, 0.5f to top, 0.5f to low, 1f to low))
+                            .then(if (off) Modifier else Modifier.clickable { onAction(i) }),
+                        contentAlignment = Alignment.Center,
+                    ) { text(ACT_NAME[i], Color.White, Modifier) }
+                }
+            }
+        }
+        return
+    }
+    val picking = battleInput != null && info.menu == BoxMenu.MOVES
+    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+        info.moves.forEachIndexed { i, mv ->
+            val kind = if (mv.kind.equals("normal", true)) Color(0xFFF4F2EA) else battleBoxKindColor(mv.kind) ?: Color(0xFFF4F2EA)
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                    .then(if (picking && cursor == i) Modifier.border(2.dp, ring, shape).padding(3.dp) else Modifier)
+                    .clip(shape).background(lerp(fill, kind, 0.28f))
+                    .then(if (picking) Modifier.clickable { onMove(i) } else Modifier),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(3.dp).fillMaxHeight().background(kind))
+                Column(Modifier.weight(1f).padding(horizontal = 5.dp, vertical = 3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        text(mv.name, ink, Modifier.weight(1f))
+                        text("PP ${mv.pp}", muted, Modifier)
+                    }
+                    val word = battleBoxWord(mv.pct).uppercase()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        text(word, if (mv.pct >= 200) strong else if (mv.pct in 0..99) muted else ink, Modifier.weight(1f))
+                        if (mv.range.isNotEmpty()) text(mv.range, strong, Modifier)
+                    }
+                }
+            }
+        }
+    }
 }
