@@ -239,6 +239,8 @@ data class SnapshotView(
     val pmd: PmdState? = null,
     /** A Repel's steps left where the reader has them itself (a DS game, [Telemetry.repelSteps]); null = see [progress]. */
     val repelSteps: Int? = null,
+    /** HeartGold / SoulSilver's Berry Pots with each berry's name (null: empty), once the BERRY POTS are in the bag. */
+    val berryPots: List<Pair<String?, BerryPot>>? = null,
     /** [Telemetry.regionMapTile]: the player's region-map tile where the reader has it (a DS game's Town Map block). */
     val regionMapTile: Pair<Int, Int>? = null,
     /** [Telemetry.townsVisited]: the first-arrival flags that colour a DS Town Map's towns; null = not read. */
@@ -575,6 +577,7 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
         progress = t.progress,
         pmd = t.pmd,
         repelSteps = t.repelSteps,
+        berryPots = t.berryPots?.map { p -> (if (p.item != 0) itemName(p.item).removeSuffix(" BERRY").removeSuffix(" Berry") else null) to p },
         regionMapTile = t.regionMapTile,
         townsVisited = t.townsVisited,
         guideTables = t.guideTables,
