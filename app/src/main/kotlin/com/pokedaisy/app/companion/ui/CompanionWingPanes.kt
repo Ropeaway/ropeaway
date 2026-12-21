@@ -1,6 +1,20 @@
 package com.pokedaisy.app.companion.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import com.pokedaisy.app.companion.data.POCKET_BATTLE_ITEMS
+import com.pokedaisy.app.companion.data.POCKET_BERRIES
+import com.pokedaisy.app.companion.data.POCKET_KEY_ITEMS
+import com.pokedaisy.app.companion.data.POCKET_MEDICINE
+import com.pokedaisy.app.companion.data.POCKET_POKE_BALLS
+import com.pokedaisy.app.companion.data.POCKET_TM_HM
+import com.pokedaisy.app.companion.data.activePocketOrder
+import com.pokedaisy.app.companion.data.spriteAsset
+import com.pokedaisy.app.companion.data.typeIdOf
+import com.pokedaisy.app.companion.data.typeMatchups
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -49,6 +63,12 @@ enum class WingPane { LEFT, RIGHT, TOP, BOTTOM }
 /** A wing's least width in dp at its own density: narrower wings draw the pixel font smaller, never under 1x. */
 private const val WING_MIN_DP = 132f
 
+/**
+ * OVERWORLD's WINGS draw finer still: about twenty letters a line, so a full name, its level, both types and the HP
+ * numbers fit (a 320 px wing on a 2560 x 1600 tablet drew the pixel font at 3x and cut names at ten letters).
+ */
+private const val OW_WING_MIN_DP = 176f
+
 /** A strip's least height in dp at its own density. */
 private const val STRIP_MIN_DP = 22f
 
@@ -73,8 +93,9 @@ fun CompanionWingPane(
         val strip = pane == WingPane.TOP || pane == WingPane.BOTTOM
         // UI SIZE ON TV while docked (companion.Docked), as far as the wing has room.
         val ui = com.pokedaisy.app.companion.Docked.uiScale
+        val ow = details != null && !(battleDetails != null && snapshot.inBattle)
         val d = if (strip) minOf(outer.density * ui, constraints.maxHeight / STRIP_MIN_DP)
-        else minOf(outer.density * ui, constraints.maxWidth / WING_MIN_DP)
+        else minOf(outer.density * ui, constraints.maxWidth / if (ow) OW_WING_MIN_DP else WING_MIN_DP)
         val game = snapshot.game
         if (game != null && !strip) GameBackdrop(game)
         CompositionLocalProvider(LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale)) {
@@ -110,40 +131,35 @@ private fun Modifier.dragAcross(key: Any, toward: Float, onMove: () -> Unit): Mo
 
 /**
  * OVERWORLD's WINGS: one wing's details, as the desktop's pd_ui_ow_wing stacks them: the party in its share of the
- * height, the minimap in what's left, the rest a line each. Dragging a detail toward the game (to [other], the other
- * wing) moves it there and keeps it there.
+ * height, the minimap in what's left, the rest a card each under them. Dragging a detail toward the game (to [other],
+ * the other wing) moves it there and keeps it there.
  */
 @Composable
 private fun OwWing(details: List<OwDetail>, snapshot: SnapshotView, other: OwSide, onOpen: () -> Unit, onMove: (OwDetail, OwSide) -> Unit) {
     val m = rememberGbaTextMetrics(1f)
     val u = m.u
     val toward = if (other == OwSide.RIGHT) 1f else -1f
-    val facts = details.filter { it != OwDetail.PARTY && it != OwDetail.MINIMAP }.mapNotNull { d -> owFact(d, snapshot)?.let { d to it } }
-    Column(Modifier.fillMaxSize()) {
+    val cards = details.filter { it != OwDetail.PARTY && it != OwDetail.MINIMAP }
+    val map = OwDetail.MINIMAP in details
+    Column(Modifier.fillMaxSize().padding(u * 4), verticalArrangement = Arrangement.spacedBy(u * 3)) {
         if (OwDetail.PARTY in details) {
-            Box(Modifier.fillMaxWidth().weight(OwDetail.PARTY.weight.toFloat()).dragAcross(OwDetail.PARTY, toward) { onMove(OwDetail.PARTY, other) }) {
-                WingParty(snapshot.party, onOpen)
+            // The party takes the room its rows need (no gaps between them); the map, or the space at the foot, the rest.
+            Box(Modifier.fillMaxWidth().dragAcross(OwDetail.PARTY, toward) { onMove(OwDetail.PARTY, other) }) {
+                WingPartyCard(snapshot.party, m, onOpen)
             }
         }
-        if (OwDetail.MINIMAP in details) {
-            Box(Modifier.fillMaxWidth().weight(OwDetail.MINIMAP.weight.toFloat()).dragAcross(OwDetail.MINIMAP, toward) { onMove(OwDetail.MINIMAP, other) }) {
-                WingMap(snapshot)
+        if (map) {
+            Box(Modifier.fillMaxWidth().weight(1f).dragAcross(OwDetail.MINIMAP, toward) { onMove(OwDetail.MINIMAP, other) }) {
+                WingMap(snapshot, padded = false)
             }
         }
-        if (facts.isNotEmpty()) {
-            Column(Modifier.fillMaxWidth().padding(u * 4).soundClickable(onClick = onOpen), verticalArrangement = Arrangement.spacedBy(u * 2)) {
-                facts.forEach { (d, value) ->
-                    OptionListWindow(m, Modifier.fillMaxWidth().dragAcross(d, toward) { onMove(d, other) }) {
-                        Row(Modifier.padding(u * 4), verticalAlignment = Alignment.CenterVertically) {
-                            GbaText(tr(d.label), OptionColors.muted, OptionColors.mutedShadow, m)
-                            Spacer(Modifier.width(u * 4))
-                            GbaText(value, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f), maxLines = 3)
-                        }
-                    }
-                }
+        for (d in cards) {
+            val body = owCard(d, snapshot, m) ?: continue
+            OptionListWindow(m, Modifier.fillMaxWidth().dragAcross(d, toward) { onMove(d, other) }.soundClickable(onClick = onOpen)) {
+                Column(Modifier.padding(u * 4), verticalArrangement = Arrangement.spacedBy(u * 2)) { body() }
             }
         }
-        if (OwDetail.PARTY !in details && OwDetail.MINIMAP !in details) Spacer(Modifier.weight(1f))
+        if (!map) Spacer(Modifier.weight(1f))
     }
 }
 
@@ -274,25 +290,171 @@ private fun btBody(
     }
 }
 
-/** A detail's line in the wing (null: nothing to say now, so it's left out): the steps left, the kinds here, the bag's
- * items, the PC's count, the money, the badges and time played. */
+/** A card's heading: its name, and a word or count at its right. */
 @Composable
-private fun owFact(d: OwDetail, snapshot: SnapshotView): String? {
+private fun CardHead(label: String, right: String?, m: GbaTextMetrics) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        GbaText(tr(label), OptionColors.value, OptionColors.valueShadow, m, Modifier.weight(1f))
+        if (right != null) GbaText(right, OptionColors.muted, OptionColors.mutedShadow, m)
+    }
+}
+
+/** A detail's one-line card: its name and its value. */
+private fun factCard(label: String, value: String, m: GbaTextMetrics): @Composable () -> Unit = {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        GbaText(tr(label), OptionColors.muted, OptionColors.mutedShadow, m)
+        Spacer(Modifier.width(m.u * 4))
+        GbaText(value, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f), maxLines = 3)
+    }
+}
+
+/** The bag's pockets as the WINGS card counts them, in the bag's order, short names. */
+private fun pocketShort(pocket: Int) = when (pocket) {
+    POCKET_POKE_BALLS -> tk("BALLS")
+    POCKET_TM_HM -> tk("TMs")
+    POCKET_BERRIES -> tk("BERRIES")
+    POCKET_KEY_ITEMS -> tk("KEY")
+    POCKET_MEDICINE -> tk("MEDS")
+    POCKET_BATTLE_ITEMS -> tk("BATTLE")
+    else -> tk("ITEMS")
+}
+
+/**
+ * A detail's card in the wing (null: nothing to say now, so it's left out): the steps left, the creatures here as
+ * pictures (the ones you have faded, a dot on the rest), the bag by pocket, the PC's count, the money, the badges and
+ * time played, the next leader with their team's top level, what your party is weak to, the dex.
+ */
+@Composable
+private fun owCard(d: OwDetail, snapshot: SnapshotView, m: GbaTextMetrics): (@Composable () -> Unit)? {
+    val u = m.u
     val card = snapshot.trainerCard
     return when (d) {
-        OwDetail.REPEL -> snapshot.repelSteps?.takeIf { it > 0 }?.let { tr("{0} steps", it) }
+        OwDetail.REPEL -> snapshot.repelSteps?.takeIf { it > 0 }?.let { factCard("REPEL STEPS", tr("{0} steps", it), m) }
         OwDetail.WILD -> {
             val live = snapshot.guideTables
             val set = live?.wildSetOf(snapshot.mapGroup, snapshot.mapNum, snapshot.progress) ?: 0
             val enc = live?.let { GuideRomSource.cachedEncounters(it, snapshot.mapGroup, snapshot.mapNum, set) }
-            hudWild(enc, snapshot.pokedex).map { it.species }.distinct().size.takeIf { it > 0 }?.toString()
+            val wild = hudWild(enc, snapshot.pokedex).distinctBy { it.species }
+            if (wild.isEmpty()) null else {
+                {
+                    CardHead("WILD HERE", tr("{0} of {1} caught", wild.count { it.caught }, wild.size), m)
+                    WildIcons(wild, m)
+                }
+            }
         }
-        OwDetail.BAG -> snapshot.items.size.takeIf { it > 0 }?.toString()
-        OwDetail.PC -> snapshot.pcBoxes?.boxes?.sumOf { it.count }?.let { "$it ${tr("STORED")}" }
-        OwDetail.MONEY -> (snapshot.money ?: card?.money)?.let { "$it" }
-        OwDetail.CARD -> card?.let { "${Integer.bitCount(it.badges)} ${tr("BADGES")}  ${it.hours}:${it.minutes.toString().padStart(2, '0')}" }
+        OwDetail.BAG -> snapshot.items.takeIf { it.isNotEmpty() }?.let { items ->
+            val pockets = items.groupBy { it.pocket }.entries.sortedBy { activePocketOrder.indexOf(it.key).let { i -> if (i < 0) 99 else i } }.take(4)
+            ({
+                CardHead("BAG", tr("{0} items", items.size), m)
+                // Two pockets a line, so each short name shows whole.
+                pockets.chunked(2).forEach { line ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+                        line.forEach { (pocket, list) ->
+                            Row(Modifier.weight(1f).background(OptionColors.muted.copy(alpha = 0.18f)).padding(horizontal = u * 2, vertical = u * 2), verticalAlignment = Alignment.CenterVertically) {
+                                GbaText(tr(pocketShort(pocket)), OptionColors.muted, OptionColors.mutedShadow, m, Modifier.weight(1f))
+                                GbaText("${list.size}", OptionColors.label, OptionColors.labelShadow, m)
+                            }
+                        }
+                        if (line.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            })
+        }
+        OwDetail.PC -> snapshot.pcBoxes?.boxes?.sumOf { it.count }?.let { factCard("PC BOX", "$it ${tr("STORED")}", m) }
+        OwDetail.MONEY -> (snapshot.money ?: card?.money)?.let { factCard("MONEY", "$it", m) }
+        OwDetail.CARD -> card?.let { factCard("TRAINER CARD", "${Integer.bitCount(it.badges)} ${tr("BADGES")}  ${it.hours}:${it.minutes.toString().padStart(2, '0')}", m) }
+        OwDetail.LEADER -> {
+            val boss = rememberNextBoss(snapshot)
+            if (boss == null && card == null) null else {
+                {
+                    CardHead("NEXT LEADER", boss?.second?.takeIf { it > 0 }?.let { tr("Lv{0}", it) }, m)
+                    if (boss != null) GbaText(boss.first, OptionColors.label, OptionColors.labelShadow, m, maxLines = 2)
+                    if (card != null) BadgeDots(card.badges, m)
+                }
+            }
+        }
+        OwDetail.WEAK -> {
+            val weak = partyWeakTo(snapshot.party)
+            if (weak.isEmpty()) null else {
+                {
+                    CardHead("WEAK TO", null, m)
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(u * 3), verticalArrangement = Arrangement.spacedBy(u * 2),
+                    ) {
+                        weak.forEach { (type, n) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TypeBadge(type, tagPixel = m.fontPixel * 0.75f)
+                                Spacer(Modifier.width(u))
+                                GbaText("$n", OptionColors.muted, OptionColors.mutedShadow, m)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        OwDetail.DEX -> snapshot.pokedex?.let { dex ->
+            val total = (if (dex.national) dex.tables.nationalCount else dex.tables.regionalCount).coerceAtLeast(1)
+            ({
+                CardHead("CAUGHT / SEEN", "${dex.caught.size} / ${dex.seen.size}", m)
+                Box(Modifier.fillMaxWidth().height(u * 4).background(OptionColors.muted.copy(alpha = 0.25f))) {
+                    Box(Modifier.fillMaxWidth(dex.seen.size.toFloat() / total).height(u * 4).background(Color(0xFF4C6A8C)))
+                    Box(Modifier.fillMaxWidth(dex.caught.size.toFloat() / total).height(u * 4).background(Color(0xFF5FD08A)))
+                }
+            })
+        }
         else -> null
     }
+}
+
+/** WILD HERE's creatures as pictures, most common first: the ones you have caught faded, a red dot on the rest. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun WildIcons(wild: List<HudWild>, m: GbaTextMetrics) {
+    val u = m.u
+    val icon = hudIconSize(m)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(u * 2), verticalArrangement = Arrangement.spacedBy(u * 2)) {
+        wild.forEach { w ->
+            Box(Modifier.size(icon)) {
+                if (w.seen) HudSpecies(spriteAsset("pokemon", w.species), icon, Modifier.alpha(if (w.caught) 0.45f else 1f))
+                else GbaText("?", OptionColors.muted, OptionColors.mutedShadow, m, Modifier.align(Alignment.Center))
+                if (!w.caught) Box(Modifier.align(Alignment.TopEnd).size(u * 3).background(Color(0xFFFF5B5B), androidx.compose.foundation.shape.CircleShape))
+            }
+        }
+    }
+}
+
+/** Eight badge places, the ones you have lit. */
+@Composable
+private fun BadgeDots(badges: Int, m: GbaTextMetrics) {
+    val u = m.u
+    Row(horizontalArrangement = Arrangement.spacedBy(u * 2), verticalAlignment = Alignment.CenterVertically) {
+        for (i in 0 until 8) {
+            val on = badges shr i and 1 != 0
+            Box(
+                Modifier.size(u * 5).background(if (on) Color(0xFFE9B83A) else OptionColors.muted.copy(alpha = 0.3f), androidx.compose.foundation.shape.CircleShape),
+            )
+        }
+        Spacer(Modifier.width(u * 2))
+        GbaText("${Integer.bitCount(badges and 0xFF)}/8", OptionColors.muted, OptionColors.mutedShadow, m)
+    }
+}
+
+/**
+ * The types that hit most of the party hard (the desktop's party_weak): each type and how many members it's
+ * super effective on, most first, those hitting two or more (one, with a party under three), at most six.
+ */
+internal fun partyWeakTo(party: List<MonView>): List<Pair<String, Int>> {
+    val members = party.filter { !it.isEgg && it.types.isNotEmpty() }
+    if (members.isEmpty()) return emptyList()
+    val need = if (members.size >= 3) 2 else 1
+    val counts = LinkedHashMap<String, Int>()
+    for (mon in members) {
+        val t1 = typeIdOf(mon.types[0])
+        val t2 = mon.types.getOrNull(1)?.let(::typeIdOf) ?: t1
+        typeMatchups(t1, t2).weaknesses.forEach { counts[it.type] = (counts[it.type] ?: 0) + 1 }
+    }
+    return counts.entries.filter { it.value >= need }.sortedByDescending { it.value }.take(6).map { it.key to it.value }
 }
 
 /**
@@ -357,23 +519,53 @@ private fun WingFacts(snapshot: SnapshotView, onOpen: () -> Unit) {
 @Composable
 private fun WingParty(party: List<MonView>, onOpen: () -> Unit) {
     val m = rememberGbaTextMetrics(1f)
+    Box(Modifier.fillMaxSize().padding(m.u * 4)) { WingPartyCard(party, m, onOpen) }
+}
+
+/**
+ * The party as the wings show it: a row a member, its icon, its whole name and level, its types, then its HP bar with
+ * the numbers; the rows share the card's height, so a short party has no gap under it.
+ */
+@Composable
+private fun WingPartyCard(party: List<MonView>, m: GbaTextMetrics, onOpen: () -> Unit) {
     val u = m.u
-    Column(Modifier.fillMaxSize().padding(u * 4), verticalArrangement = Arrangement.spacedBy(u * 3)) {
-        OptionTitleWindow(tk("PARTY"), m)
-        OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
-            Column(Modifier.padding(u * 4).soundClickable(onClick = onOpen), verticalArrangement = Arrangement.spacedBy(u * 3)) {
-                party.forEach { mon ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        HudMonIcon(mon, hudIconSize(m), u)
-                        Column(Modifier.padding(start = u * 3).weight(1f), verticalArrangement = Arrangement.spacedBy(u)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                GbaText(mon.name, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f))
-                                if (!mon.isEgg && mon.level > 0) GbaText("${mon.level}", OptionColors.muted, OptionColors.mutedShadow, m)
-                            }
-                            if (!mon.isEgg) HudHpBar(mon.hp, mon.maxHp, Modifier.fillMaxWidth().height(u * 5))
-                        }
-                    }
+    OptionListWindow(m, Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(u * 4).soundClickable(onClick = onOpen)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                GbaText(tr("PARTY"), OptionColors.value, OptionColors.valueShadow, m, Modifier.weight(1f))
+                GbaText("${party.size}/6", OptionColors.muted, OptionColors.mutedShadow, m)
+            }
+            if (party.isEmpty()) {
+                GbaText(tr("NO PARTY YET"), OptionColors.muted, OptionColors.mutedShadow, m, Modifier.padding(top = u * 3))
+                return@Column
+            }
+            Column(Modifier.fillMaxWidth().padding(top = u * 2), verticalArrangement = Arrangement.spacedBy(u * 3)) {
+                party.forEach { mon -> WingPartyRow(mon, m) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WingPartyRow(mon: MonView, m: GbaTextMetrics) {
+    val u = m.u
+    Row(Modifier.fillMaxWidth().padding(vertical = u), verticalAlignment = Alignment.CenterVertically) {
+        HudMonIcon(mon, hudIconSize(m), u)
+        Column(Modifier.padding(start = u * 3).weight(1f), verticalArrangement = Arrangement.spacedBy(u)) {
+            // The name and the kinds have a line each, so a ten-letter name and two kinds show in full; the level
+            // leads the HP line.
+            GbaText(mon.name, OptionColors.label, OptionColors.labelShadow, m)
+            if (!mon.isEgg && mon.types.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+                mon.types.take(2).forEach { TypeBadge(it, tagPixel = m.fontPixel * 0.75f) }
+            }
+            if (!mon.isEgg && mon.maxHp > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                if (mon.level > 0) {
+                    GbaText(tr("Lv{0}", mon.level), OptionColors.muted, OptionColors.mutedShadow, m)
+                    Spacer(Modifier.width(u * 3))
                 }
+                HudHpBar(mon.hp, mon.maxHp, Modifier.weight(1f).height(u * 4))
+                Spacer(Modifier.width(u * 3))
+                GbaText("${mon.hp}/${mon.maxHp}", OptionColors.muted, OptionColors.mutedShadow, m)
             }
         }
     }
@@ -381,11 +573,12 @@ private fun WingParty(party: List<MonView>, onOpen: () -> Unit) {
 
 /** The MAP tab's map, at its own shape, with the place's name over it. */
 @Composable
-private fun WingMap(snapshot: SnapshotView) {
+private fun WingMap(snapshot: SnapshotView, padded: Boolean = true) {
     val m = rememberGbaTextMetrics(1f)
     val u = m.u
-    Column(Modifier.fillMaxSize().padding(u * 4), verticalArrangement = Arrangement.spacedBy(u * 3)) {
-        OptionTitleWindow(snapshot.location.mapSecName.ifBlank { tr("MAP") }, m)
+    // In OVERWORLD's wings ([padded] false) the strip over the game names the place already: the map alone.
+    Column(Modifier.fillMaxSize().padding(if (padded) u * 4 else 0.dp), verticalArrangement = Arrangement.spacedBy(u * 3)) {
+        if (padded) OptionTitleWindow(snapshot.location.mapSecName.ifBlank { tr("MAP") }, m)
         Box(Modifier.fillMaxWidth().weight(1f)) { MapScreen(snapshot, keepShape = true) }
     }
 }

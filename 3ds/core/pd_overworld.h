@@ -23,13 +23,26 @@ enum pd_ow_detail {
     PD_OWD_PC,
     PD_OWD_MONEY,
     PD_OWD_CARD,
+    PD_OWD_LEADER, // the next leader (or boss), their team's top level, your badges
+    PD_OWD_WEAK,   // the types most of your party is weak to
+    PD_OWD_DEX,    // caught and seen
     PD_OW_DETAIL_COUNT
 };
 #define PD_OW_DETAILS_ALL ((1 << PD_OW_DETAIL_COUNT) - 1)
 // On at first: what the HUD showed before OVERWORLD (the party, the minimap, REPEL STEPS and the PC, BAG and WILD
 // buttons), so the screen a player knows stays as it was.
 #define PD_OW_DETAILS_DEFAULT                                                                                         \
-    (1 << PD_OWD_PARTY | 1 << PD_OWD_MINIMAP | 1 << PD_OWD_REPEL | 1 << PD_OWD_WILD | 1 << PD_OWD_BAG | 1 << PD_OWD_PC)
+    (1 << PD_OWD_PARTY | 1 << PD_OWD_MINIMAP | 1 << PD_OWD_REPEL | 1 << PD_OWD_WILD | 1 << PD_OWD_BAG | 1 << PD_OWD_PC | \
+     PD_OW_DETAILS_NEW)
+// The details added with the fuller wings (LEADER and WEAK TO): on at first, and turned on once in a saved list that
+// is older than them (settings files keep the list under a new key, "owdetails2" / "details2", from then on).
+#define PD_OW_DETAILS_NEW (1 << PD_OWD_LEADER | 1 << PD_OWD_WEAK)
+// SETTINGS > OVERWORLD DETAILS' QUICK SET: a list of details to start from (MINE: the player's own).
+enum pd_ow_set { PD_OW_SET_EXPLORER, PD_OW_SET_NUZLOCKE, PD_OW_SET_COLLECTOR, PD_OW_SET_MINIMAL, PD_OW_SETS };
+const char* pd_ow_set_name(int set);
+int pd_ow_set_details(int set);
+// The set DETAILS is, or -1 (MINE).
+int pd_ow_set_of(int details);
 
 // A detail's side in the wings: AUTO (the balance places it), or kept LEFT or RIGHT. Two bits a detail in a "sides"
 // value (detail d at bits 2d, 2d + 1), so 0 is every detail on automatic.
@@ -37,11 +50,11 @@ enum pd_ow_side { PD_OW_AUTO, PD_OW_LEFT, PD_OW_RIGHT };
 #define PD_OW_SIDES_COUNT (1 << (2 * PD_OW_DETAIL_COUNT))
 
 // The ids both apps share ("game_only", "details", "wings", "both"; "party", "minimap", "repel", "wild", "bag", "pc",
-// "money", "card").
+// "money", "card", "leader", "weak", "dex").
 const char* pd_overworld_id(int look);
 const char* pd_ow_detail_id(int detail);
 // What they're called on screen: "GAME ONLY", "SINGLE SCREEN WITH DETAILS", "WINGS", "BOTH SCREENS"; "PARTY",
-// "MINIMAP", "REPEL STEPS", "WILD HERE", "BAG", "PC BOX", "MONEY", "TRAINER CARD".
+// "MINIMAP", "REPEL STEPS", "WILD HERE", "BAG", "PC BOX", "MONEY", "TRAINER CARD", "NEXT LEADER", "WEAK TO", "DEX".
 const char* pd_overworld_name(int look);
 const char* pd_ow_detail_name(int detail);
 // How much room a detail takes in a wing.
@@ -55,8 +68,8 @@ int pd_overworld_in_use(int look, bool twoScreens);
 int pd_ow_side_of(int sides, int detail);
 int pd_ow_with_side(int sides, int detail, int side);
 
-// The most details a list of wings has (OVERWORLD's eight; BATTLE's six, pd_battle.h).
-#define PD_WINGS_MAX 8
+// The most details a list of wings has (OVERWORLD's eleven; BATTLE's six, pd_battle.h).
+#define PD_WINGS_MAX 11
 
 struct pd_ow_split {
     int left[PD_WINGS_MAX], right[PD_WINGS_MAX]; // the details on each wing, in the list's order

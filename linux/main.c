@@ -4427,8 +4427,16 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
             for (int j = 0; j < k; j++)
               detail |= secs[j] == list[i];
           }
-          if (!detail && list[i] != PD_WS_CAUGHT_HERE && extraN < PD_WING_LIST_MAX)
-            extra[extraN++] = list[i];
+          // Not said twice: a section a shown detail has already (NEXT LEADER's team, WEAK TO, DEX) stays out.
+          int sec = list[i];
+          if (sec == PD_WS_BOSS_TEAM && owSplitNow.side[PD_OWD_LEADER] != PD_OW_AUTO)
+            detail = true;
+          if (sec == PD_WS_CAUGHT_SEEN && owSplitNow.side[PD_OWD_DEX] != PD_OW_AUTO)
+            detail = true;
+          if ((sec == PD_WS_TIP_OR_WEAK || sec == PD_WS_PARTY_TYPES) && owSplitNow.side[PD_OWD_WEAK] != PD_OW_AUTO)
+            sec = sec == PD_WS_TIP_OR_WEAK ? PD_WS_TIP : -1;
+          if (!detail && sec >= 0 && sec != PD_WS_CAUGHT_HERE && extraN < PD_WING_LIST_MAX)
+            extra[extraN++] = sec;
         }
       }
       pd_ui_wing_buttons_on = which == PANEL_RIGHT;
@@ -13956,6 +13964,7 @@ enum {
   ROW_OW_FOLLOW,     // FOLLOW GLOBAL AGAIN: the profile lets go of its own OVERWORLD
   ROW_OW_DETAILS,    // DETAILS: OVERWORLD DETAILS' page
   ROW_OW_BALANCE,    // BALANCE ALL AUTOMATICALLY: every detail's pin let go
+  ROW_OW_SET,        // QUICK SET: the next ready-made list of details (pd_ow_set)
   ROW_APP_VIEW,
   ROW_DS,
   ROW_DS_FOLLOW, // FOLLOW AUTO AGAIN: DS LAYOUT (or DS LAYOUT ON TV) lets go of the player's pick
@@ -16067,6 +16076,7 @@ static int settings_page_in(bool *foldersChanged) {
       // kept on the other wing, OFF. The same rows as the game's SETTINGS page.
       struct pd_ow_split split;
       pd_ow_split(lowDetails, lowSides, &split);
+      ROW(ROW_OW_SET, "%sQUICK SET\t%s", menu_new(PD_NEW_WING_CARDS) ? PD_MENU_NEW : "", pd_ow_set_name(pd_ow_set_of(lowDetails)));
       for (int d = 0; d < PD_OW_DETAIL_COUNT; d++) {
         const char *wing = split.side[d] == PD_OW_LEFT ? "LEFT" : "RIGHT";
         if (!(lowDetails >> d & 1))
@@ -16405,6 +16415,21 @@ static int settings_page_in(bool *foldersChanged) {
         save = false;
       }
       focusId = id == ROW_BT_BALANCE ? ROW_BT_DETAIL0 : ROW_BT_CARD0;
+      break;
+    }
+    case ROW_OW_SET: { // the next set after the one in use (MINE: the first), every detail back on automatic
+      int set = (pd_ow_set_of(lowDetails) + 1) % PD_OW_SETS, details = pd_ow_set_details(set);
+      if (!layoutFor) {
+        st.owDetails = details;
+        st.owSides = pd_ow_balance_all();
+        pd_ow_to_hud(&st);
+      } else {
+        pd_layout_set(&ls, PD_LAYOUT_OW_DETAILS, PD_LEVEL_PROFILE, details);
+        pd_layout_set(&ls, PD_LAYOUT_OW_SIDES, PD_LEVEL_PROFILE, pd_ow_balance_all());
+        layout_save(&ls, lpf, lgf);
+        save = false;
+      }
+      focusId = ROW_OW_SET;
       break;
     }
     case ROW_OW_BALANCE:

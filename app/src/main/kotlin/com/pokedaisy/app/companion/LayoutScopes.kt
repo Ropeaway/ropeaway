@@ -28,7 +28,7 @@ object LayoutScopes {
         /** OVERWORLD ([Overworld] by id), its details (a bit per [OwDetail]) and the wings' pins (two bits a detail). */
         OVERWORLD("overworld", "overworld", Overworld.entries.size, autoAbove = true),
         OW_DETAILS("details", "overworld_details", OwDetail.ALL + 1),
-        OW_SIDES("sides", "overworld_sides", 1 shl 16),
+        OW_SIDES("sides", "overworld_sides", OwDetail.SIDES_COUNT),
         /** BATTLE ([Battle] by id), BATTLE WINGS' details (a bit per [BtDetail]), their pins (two bits a detail) and
          * FULL SCREEN CARDS' places ([BtCards]). */
         BATTLE("battle", "battle", Battle.entries.size, autoAbove = true),

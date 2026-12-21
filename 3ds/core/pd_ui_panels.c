@@ -159,7 +159,12 @@ void pd_ui_party_panel_icons(struct pd_canvas* c, const struct pd_game* g, const
     // A card a slot, the six sharing the wing's height (as tall as the room gives, at least the icon's): the icon
     // and name, then the level and the HP bar; a tall card (a wing beside a full-height game) puts the HP numbers
     // under the bar.
-    int rowMin = PD_ICON + 6, rowH = (bottom - y) / PD_PARTY_SIZE;
+    // The rows share the height by the party there is (at least four rows' worth), so a short party gets cards tall
+    // enough for the HP numbers and the type pills; empty places are drawn only in the room left over.
+    int shown = s->partyCount < 4 ? 4 : s->partyCount > PD_PARTY_SIZE ? PD_PARTY_SIZE : s->partyCount;
+    int rowMin = PD_ICON + 6, rowH = (bottom - y) / shown;
+    if (rowH > (bottom - y) / PD_PARTY_SIZE && rowH > 4 * LINE + 12) rowH = 4 * LINE + 12 > (bottom - y) / PD_PARTY_SIZE
+                                                                       ? 4 * LINE + 12 : (bottom - y) / PD_PARTY_SIZE;
     if (rowH < rowMin) rowH = rowMin;
     char buf[40];
     // The places of a party not yet six: an empty card each, so the wing reads as six evenly whatever's in it.
@@ -208,19 +213,24 @@ void pd_ui_party_panel_icons(struct pd_canvas* c, const struct pd_game* g, const
             pd_round_rect(c, cx - 2, y - 2, w + 4, cardH + 4, CARD_R + 2, 0x48A858);
         ui_card(c, cx, y, w, cardH, PD_LIST_FILL, fainted ? mix(accent, PD_LIST_FILL, 160) : accent);
         int iconX = cx + 8, iconY = y + (cardH - PD_ICON) / 2;
-        if (icon ? !icon(c, ctx, i, iconX, iconY, fainted)
-                 : !pd_draw_mon_icon_shiny(c, g, m->species, m->shiny, iconX, iconY, 1, fainted))
-            ui_ball(c, iconX + 12, y + cardH / 2 - 4, true);
-        if (!egg && m->heldItem) ui_held_mark(c, iconX + PD_ICON - 8, iconY + PD_ICON - 8);
         int tx = iconX + PD_ICON + 3, right = cx + w - 6;
         const char* name = m->nickname[0] || !g ? m->nickname : pd_species_name(g, m->species, buf, sizeof(buf));
         // A long name takes the icon's see-through right edge and most of the card's right margin before it's cut;
-        // only the name: the lines under it keep clear of the icon (a narrow wing drew the level over it).
-        int nameX = tx, nameRight = right;
-        if (pd_text_width(name) + (m->shiny ? pd_text_width("*") + 2 : 0) > right - tx) {
+        // only the name: the lines under it keep clear of the icon (a narrow wing drew the level over it). Still too
+        // long on a tall card (a narrow wing): the name gets the card's whole width on top and the icon goes under it.
+        int nameX = tx, nameRight = right, nameNeed = pd_text_width(name) + (m->shiny ? pd_text_width("*") + 2 : 0);
+        if (nameNeed > right - tx) {
             nameX = iconX + PD_ICON - 3;
             nameRight = cx + w - 3;
+            if (nameNeed > nameRight - nameX && tall && !egg) {
+                nameX = cx + 6;
+                iconY = y + (cardH - PD_ICON + LINE) / 2;
+            }
         }
+        if (icon ? !icon(c, ctx, i, iconX, iconY, fainted)
+                 : !pd_draw_mon_icon_shiny(c, g, m->species, m->shiny, iconX, iconY, 1, fainted))
+            ui_ball(c, iconX + 12, iconY + PD_ICON / 2 - 4, true);
+        if (!egg && m->heldItem) ui_held_mark(c, iconX + PD_ICON - 8, iconY + PD_ICON - 8);
         // PARTY TYPES on a card tall enough for a fourth line: the pills get their own, under the name.
         bool pillLine = pd_ui_party_types && tall && t1 != PD_TYPE_NONE && m->species != PD_SPECIES_EGG &&
                         cardH >= 4 * LINE + 6;

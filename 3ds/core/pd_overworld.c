@@ -6,12 +6,31 @@
 static const char* const LOOK_IDS[PD_OVERWORLDS] = {"game_only", "details", "wings", "both"};
 static const char* const LOOK_NAMES[PD_OVERWORLDS] = {"GAME ONLY", "SINGLE SCREEN WITH DETAILS", "WINGS",
                                                       "BOTH SCREENS"};
-static const char* const DETAIL_IDS[PD_OW_DETAIL_COUNT] = {"party", "minimap", "repel", "wild",
-                                                           "bag",   "pc",      "money", "card"};
-static const char* const DETAIL_NAMES[PD_OW_DETAIL_COUNT] = {"PARTY", "MINIMAP", "REPEL STEPS", "WILD HERE",
-                                                             "BAG",   "PC BOX",  "MONEY",       "TRAINER CARD"};
-// The party lists up to six rows, the minimap is a square, WILD HERE a row of icons; the rest are a line or two.
-static const int WEIGHTS[PD_OW_DETAIL_COUNT] = {5, 3, 1, 2, 1, 1, 1, 1};
+static const char* const DETAIL_IDS[PD_OW_DETAIL_COUNT] = {"party", "minimap", "repel", "wild",   "bag", "pc",
+                                                           "money", "card",    "leader", "weak", "dex"};
+static const char* const DETAIL_NAMES[PD_OW_DETAIL_COUNT] = {
+    "PARTY", "MINIMAP", "REPEL STEPS", "WILD HERE", "BAG", "PC BOX", "MONEY", "TRAINER CARD", "NEXT LEADER", "WEAK TO", "DEX"};
+// The party lists up to six rows, the minimap is a square, WILD HERE a row of icons, NEXT LEADER a line and their
+// team; the rest are a line or two.
+static const int WEIGHTS[PD_OW_DETAIL_COUNT] = {5, 3, 1, 2, 1, 1, 1, 1, 2, 1, 1};
+
+#define D(x) (1 << PD_OWD_##x)
+static const char* const SET_NAMES[PD_OW_SETS] = {"EXPLORER", "NUZLOCKE", "COLLECTOR", "MINIMAL"};
+static const int SETS[PD_OW_SETS] = {
+    [PD_OW_SET_EXPLORER] = D(PARTY) | D(MINIMAP) | D(REPEL) | D(WILD) | D(BAG) | D(PC) | D(LEADER),
+    [PD_OW_SET_NUZLOCKE] = D(PARTY) | D(MINIMAP) | D(REPEL) | D(WILD) | D(LEADER) | D(WEAK),
+    [PD_OW_SET_COLLECTOR] = D(PARTY) | D(MINIMAP) | D(WILD) | D(BAG) | D(PC) | D(DEX),
+    [PD_OW_SET_MINIMAL] = D(PARTY) | D(MINIMAP),
+};
+#undef D
+
+const char* pd_ow_set_name(int set) { return set >= 0 && set < PD_OW_SETS ? SET_NAMES[set] : "MINE"; }
+int pd_ow_set_details(int set) { return set >= 0 && set < PD_OW_SETS ? SETS[set] : PD_OW_DETAILS_DEFAULT; }
+int pd_ow_set_of(int details) {
+    for (int i = 0; i < PD_OW_SETS; i++)
+        if (SETS[i] == (details & PD_OW_DETAILS_ALL)) return i;
+    return -1;
+}
 
 const char* pd_overworld_id(int look) { return look >= 0 && look < PD_OVERWORLDS ? LOOK_IDS[look] : ""; }
 const char* pd_overworld_name(int look) { return look >= 0 && look < PD_OVERWORLDS ? LOOK_NAMES[look] : ""; }

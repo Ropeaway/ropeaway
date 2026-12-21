@@ -657,7 +657,17 @@ internal fun overworldDetailRows(s: CompanionSettings, changed: () -> Unit): Lis
     val balance = SettingRow(tk("BALANCE ALL AUTOMATICALLY"), null, subtitle = "Pick a detail again to keep it on the other wing") {
         s.setOverworld(sKey, com.pokedaisy.app.companion.OwSplit.BALANCE_ALL); changed()
     }.takeIf { com.pokedaisy.app.companion.OwSplit.anyPinned(details, sides) }
-    return rows + listOfNotNull(balance)
+    // QUICK SET: the next ready-made list (the desktop's ROW_OW_SET), every detail back on automatic.
+    val set = SettingRow(
+        tk("QUICK SET"), com.pokedaisy.app.companion.OwSet.of(details)?.label ?: tk("MINE"),
+        subtitle = "Explorer, Nuzlocke, Collector or Minimal: a list of details to start from",
+        labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.WING_CARDS),
+    ) {
+        s.setOverworld(sKey, com.pokedaisy.app.companion.OwSplit.BALANCE_ALL)
+        s.setOverworld(dKey, com.pokedaisy.app.companion.OwSet.next(details).details)
+        changed()
+    }
+    return listOf(set) + rows + listOfNotNull(balance)
 }
 
 /**
