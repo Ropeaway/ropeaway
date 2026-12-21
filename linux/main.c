@@ -1231,6 +1231,10 @@ static struct battle_box_place boxAt;
 static struct battle_box_info boxInfoAt;
 static bool boxAtOn;
 static int boxTap = -1;
+/* ... and BATTLE WINGS' (a GBA game's): the buttons pd_ui_bt_wing drew in each wing's canvas (owWingAt maps them). */
+static struct pd_ui_box_hit wingBoxHits[2][5];
+static int wingBoxN[2];
+static bool wingBoxOn;
 static struct battle_card_info cardsInfoAt;
 static bool cardsAtOn;
 static int cardDrag = -1, cardDragButton, cardDrop = -1, cardDropSlot, cardTap = -1, cardTapButton;
@@ -1249,6 +1253,21 @@ static int ow_detail_at(float x, float y, int *side) {
         *side = w;
         return owHits[w][i].detail;
       }
+  }
+  return -1;
+}
+/* BATTLE WINGS' battle box button under (X, Y) (the renderer's pixels), -1 for none. */
+static int wing_box_at(float x, float y) {
+  for (int w = 0; w < 2; w++) {
+    const SDL_Rect *r = &owWingAt[w];
+    if (r->w <= 0 || r->h <= 0 || x < r->x || y < r->y || x >= r->x + r->w || y >= r->y + r->h)
+      continue;
+    int cx = (int)((x - r->x) * owWingW[w] / r->w), cy = (int)((y - r->y) * owWingH[w] / r->h);
+    for (int i = 0; i < wingBoxN[w]; i++) {
+      const struct pd_ui_box_hit *b = &wingBoxHits[w][i];
+      if (cx >= b->x && cy >= b->y && cx < b->x + b->w && cy < b->y + b->h)
+        return b->id;
+    }
   }
   return -1;
 }
@@ -1941,6 +1960,8 @@ static void events(void) {
     {
       float bx, by;
       int hit = boxAtOn && click_point(&e, &bx, &by) ? battle_box_hit(&boxAt, bx, by) : -1;
+      if (hit < 0 && wingBoxOn && btWingsNow && click_point(&e, &bx, &by))
+        hit = wing_box_at(bx, by); // BATTLE WINGS' boxes work the same
       if (hit >= 0) { // BATTLE BOXES: a press on the panel works the game's battle menu
         boxTap = hit;
         continue;
@@ -4412,6 +4433,8 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
       int side = which == PANEL_RIGHT;
       owHitN[side] = pd_ui_bt_hit_count;
       memcpy(owHits[side], pd_ui_bt_hits, sizeof pd_ui_bt_hits);
+      wingBoxN[side] = pd_ui_bt_box_count;
+      memcpy(wingBoxHits[side], pd_ui_bt_box_hits, sizeof pd_ui_bt_box_hits);
     } else if (wing && owWingsNow && !battle) {
       // OVERWORLD's WINGS: each wing its own details; the right one also keeps RIGHT WING's sections that aren't
       // details (the boss, the tip, the state buttons).
@@ -4966,6 +4989,32 @@ static void battle_box_fill(const struct pd_game *g, const struct pd_snapshot *s
   // The game's cursor counts the move slots as the game has them; with an empty slot before a move ours shift.
   if (out->menu == BATTLE_BOX_MOVES && out->cursor >= out->moves)
     out->cursor = -1;
+}
+/* BATTLE WINGS in a GBA game: what the game waits on and where its cursor is go to pd_ui_bt_wing (its MOVES detail
+ * becomes FIGHT / BAG / POKEMON / RUN or the move boxes) and into the wings' key, so they redraw as the cursor moves;
+ * boxInfoAt keeps them for a press (DRIVEN: the host has battle input and the game can be worked from it). */
+static void wing_boxes_update(const struct pd_game *g, const struct pd_snapshot *s, bool driven) {
+  driven = driven && pd_binput_available(&battleIn);
+  wingBoxOn = false;
+  pd_ui_bt_box_menu = PD_BT_BOX_NONE;
+  pd_ui_bt_box_cursor = -1;
+  if (!btWingsNow || !driven || !s->inBattle || !battle_box_game(g)) {
+    wingBoxN[0] = wingBoxN[1] = 0;
+    return;
+  }
+  static struct battle_card_info card;
+  static uint32_t filledAt;
+  if (SDL_GetTicks() - filledAt > 100 || !card.foe[0]) {
+    battle_cards_fill(g, s, &card);
+    filledAt = SDL_GetTicks();
+  }
+  battle_box_fill(g, s, &card, &boxInfoAt);
+  pd_ui_bt_box_menu = boxInfoAt.menu == BATTLE_BOX_ACTIONS ? PD_BT_BOX_ACTIONS
+                      : boxInfoAt.menu == BATTLE_BOX_MOVES ? PD_BT_BOX_MOVES
+                                                           : PD_BT_BOX_NONE;
+  pd_ui_bt_box_cursor = boxInfoAt.cursor;
+  wingBoxOn = pd_ui_bt_box_menu != PD_BT_BOX_NONE;
+  owKeyNow ^= (uint32_t)(pd_ui_bt_box_menu * 8 + pd_ui_bt_box_cursor + 2) * 40503u;
 }
 /* FULL SCREEN CARDS over the game: CARDS their places, COMMANDS whether the battle menu can be pressed from them. */
 static void present_cards_game(const struct pd_game *g, const struct pd_snapshot *s, int appTheme, bool dark,
@@ -12059,6 +12108,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     auto_apply(&settings); // the window resized or moved to a TV, a controller plugged in: AUTO's picks again
     view_update(&settings, companion && (!menuOpen || menuOpen == 4), viewBattle, gw, gh);
     gameView = &viewShown;
+    wing_boxes_update(&game, &snap, ui.battleInput);
     // SECOND SCREEN: its window is up while it's the companion's place (the last companion frame stays on it while
     // the game plays, refreshed twice a second), away otherwise.
     if (viewTo.companionSecond && second_open()) {

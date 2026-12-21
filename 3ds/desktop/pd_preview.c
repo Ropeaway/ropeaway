@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "../core/pd_autoscan.h"
+#include "../core/pd_battle.h"
 #include "../core/pd_tr.h"
 #include "../core/pd_canvas.h"
 #include "../core/pd_card.h"
@@ -590,6 +591,33 @@ int main(int argc, char** argv) {
         char path[1024];
         snprintf(path, sizeof(path), "%s/%s-battle-wing.png", out, name);
         if (pd_png_write(path, wingW, wingH, wpx)) printf("%s\n", path);
+        draw(&p);
+    }
+
+    // BATTLE WINGS (pd_ui_bt_wing), both wings at a wing's size with the default details: PD_PREVIEW_BT_WING=WxH. The
+    // right one three times: the game busy, asking what to do (FIGHT's ringed), asking for a move (the second ringed).
+    const char* btWing = getenv("PD_PREVIEW_BT_WING");
+    int bwW, bwH;
+    if (snap.inBattle && btWing && sscanf(btWing, "%dx%d", &bwW, &bwH) == 2 && bwW >= 80 && bwH >= 80 &&
+        bwW * bwH <= 1024 * 768) {
+        static uint32_t bpx[1024 * 768];
+        struct pd_canvas bc;
+        struct pd_ow_split sp;
+        pd_bt_split(PD_BT_DETAILS_DEFAULT, 0, &sp);
+        static const char* const MENUS[3] = {"busy", "actions", "moves"};
+        for (int k = 0; k < 4; k++) {
+            pd_canvas_init(&bc, bwW, bwH, bpx);
+            pd_fill(&bc, 0, 0, bwW, bwH, 0x202020);
+            pd_ui_bt_box_menu = k == 3 ? PD_BT_BOX_NONE : k;
+            pd_ui_bt_box_cursor = k == 1 ? 0 : k == 2 ? 1 : -1;
+            if (k == 3) pd_ui_bt_wing(&bc, &game, &snap, NULL, sp.left, sp.nLeft);
+            else pd_ui_bt_wing(&bc, &game, &snap, NULL, sp.right, sp.nRight);
+            char path[1024];
+            snprintf(path, sizeof(path), "%s/%s-bt-wing-%s.png", out, name, k == 3 ? "left" : MENUS[k]);
+            if (pd_png_write(path, bwW, bwH, bpx)) printf("%s (%d buttons)\n", path, pd_ui_bt_box_count);
+        }
+        pd_ui_bt_box_menu = PD_BT_BOX_NONE;
+        pd_ui_bt_box_cursor = -1;
         draw(&p);
     }
 
