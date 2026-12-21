@@ -118,6 +118,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->autoZoom = true;
     s->lookAround = true;
     s->sideMenu = true;
+    s->clickSound = true;
     s->wildOff = false;
     s->tabBar = PD_TAB_BAR_DEFAULT;
     s->hud = true;
@@ -550,7 +551,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
             bool* b = !strcmp(key, "ffaudio") ? &s->ffAudio : !strcmp(key, "ffsteady") ? &s->ffSteady : !strcmp(key, "rewind") ? &s->rewind
                     : !strcmp(key, "runindoors") ? &s->runIndoors : !strcmp(key, "nohints") ? &s->hideHints
                     : !strcmp(key, "onetap") ? &s->oneTapMoves : !strcmp(key, "foeivs") ? &s->foeIvs : !strcmp(key, "battleinfo") ? &s->battleInfo
-                    : !strcmp(key, "battleview") ? &s->battleViewInfo : !strcmp(key, "battlefocus") ? &s->battleFocus : !strcmp(key, "lookaround") ? &s->lookAround : !strcmp(key, "sidemenu") ? &s->sideMenu : !strcmp(key, "unlit") ? &s->unlitScreen : !strcmp(key, "daynight") ? &s->dayNight
+                    : !strcmp(key, "battleview") ? &s->battleViewInfo : !strcmp(key, "battlefocus") ? &s->battleFocus : !strcmp(key, "lookaround") ? &s->lookAround : !strcmp(key, "sidemenu") ? &s->sideMenu : !strcmp(key, "unlit") ? &s->unlitScreen : !strcmp(key, "click") ? &s->clickSound : !strcmp(key, "daynight") ? &s->dayNight
                     : !strcmp(key, "mute") ? &s->gameMuted
                     : !strcmp(key, "aspectpicked") ? &s->aspectPicked : !strcmp(key, "autorun") ? &s->autoRun : !strcmp(key, "updatecheck") ? &s->updateCheck
                     : !strcmp(key, "dim") ? &s->dimCompanion : !strcmp(key, "savesbeside") ? &s->savesBeside
@@ -604,7 +605,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "screen=%d\nffpct=%d\nguide=%d\naspect=%d\nautozoom=%d\nwildoff=%d\ntabs=%d\nhud=%d\nhudhide=%d\nquickgrid=%d\nlcd=%d\n",
             s->screenMode, s->ffSpeed, s->guideNotice, s->aspect, s->autoZoom ? 1 : 0, s->wildOff ? 1 : 0, s->tabBar,
             s->hud ? 1 : 0, s->hudHidden, s->quickGrid ? 1 : 0, s->filter == PD_FILTER_SUBPIXEL ? 1 : 0);
-    fprintf(f, "filter=%d\ngrid=%d\nunlit=%d\n", s->filter, s->grid, s->unlitScreen ? 1 : 0);
+    fprintf(f, "filter=%d\ngrid=%d\nunlit=%d\nclick=%d\n", s->filter, s->grid, s->unlitScreen ? 1 : 0, s->clickSound ? 1 : 0);
     fprintf(f, "tabshome=1\nhomehidden=%d\nhomeshortcuts=%d\n", s->homeHidden, s->homeShortcuts);
     fprintf(f, "hudlayout=%d\nhudlook=%d\nhudsize=%d\n", s->hudLayout, s->hudLook, s->hudSize);
     fprintf(f, "view=%d\npanellock=%d\n", s->companionView, s->panelLocked ? 1 : 0);

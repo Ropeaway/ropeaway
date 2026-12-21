@@ -991,6 +991,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         int ry = y;
         setting(ui, c, ix, &y, iw, SETTING_MUTE, "MUTE GAME", on_off(st->gameMuted));
         if (host->newTags >> PD_NEW_MUTE_BUTTON & 1) ui_new_badge(c, ix, ry, "MUTE GAME");
+        if (host->hasClickSound) {
+            int cy = y;
+            setting(ui, c, ix, &y, iw, SETTING_CLICK_SOUND, "CLICK SOUND", on_off(st->clickSound));
+            if (host->newWide >> (PD_NEW_CLICK_SOUND - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, cy, "CLICK SOUND");
+        }
     }
 
     group(c, ix, &y, "GAMEPLAY");

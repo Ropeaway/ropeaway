@@ -878,6 +878,9 @@ static void act(struct pd_ui* ui, int id) {
         ui->settings->filter = (ui->settings->filter + 1) % PD_FILTERS;
         ui->settings->lcdFilter = ui->settings->filter == PD_FILTER_SUBPIXEL;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_CLICK_SOUND) {
+        ui->settings->clickSound = !ui->settings->clickSound;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_UNLIT) {
         ui->settings->unlitScreen = !ui->settings->unlitScreen;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
