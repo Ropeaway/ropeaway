@@ -67,7 +67,7 @@ save where they always did.
 
 Press the controller's Guide button (or hold `SELECT` and `START` for a second)
 for the game menu: `BACK TO THE GAME`, `CLOSE GAME`, and on games with wings,
-`BAG`, `DEX`, `GUIDE`, `FAST FORWARD`, `INSTANT TEXT` and `WIDE VIEW`. `CLOSE GAME` asks the game to close the way
+`BAG`, `DEX`, `GUIDE`, `FAST FORWARD`, `INSTANT TEXT`, `WIDE VIEW` and `SHINY ODDS`. `CLOSE GAME` asks the game to close the way
 its own close button would; if it hasn't closed after a few seconds, you're
 asked whether to wait or end it (unsaved play is lost).
 
@@ -161,6 +161,14 @@ On games with wings:
   stretched picture, with no wings. A menu, a text scene or a battle is drawn at the game's own shape, so for those it
   goes back between the wings, with your party and the foe's card beside it, and fills the screen again when you're
   back on the map. Turning `WIDE VIEW` off in the game menu keeps the game between the wings.
+
+`SHINY ODDS: NORMAL` in the game menu steps through `1 IN 4096`, `1 IN 1024`, `1 IN 512` and `1 IN 128` each time
+you pick it: from the next wild Pokemon on, about one in that many is shiny. It's the same pick as `SHINY ODDS` in the
+GBA games' `GAMEPLAY` group, so changing one changes the other. It works through the game's own step for a new wild
+Pokemon, after its own shiny roll, so trainers' Pokemon, gifts and eggs stay as they are, and a game whose own odds
+are already as good keeps them. A shiny made this way keeps its nature, gender, ability, IVs and moves. It works in
+Essentials games from v15 on and in Reborn, Rejuvenation and Desolation; Phoenix Rising, on its own player, isn't
+changed. Nothing in the game's files is changed.
 
 Your zoom, `INSTANT TEXT` and `WIDE VIEW` are kept for each game for next time. Fast forward
 starts off. Most fan games have their own running shoes or auto run option in
@@ -487,7 +495,7 @@ Windows (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instan
   (the menu's `Edit touch controls`). Deleted, they stay away; `Add` brings
   them back (`Zoom out` and `Zoom in` in its list).
 - The menu (the button at the top of the screen) has a `View` part with
-  `Wide view`, `Zoom in` and `Zoom out`.
+  `Wide view`, `Zoom in`, `Zoom out` and `Shiny odds`.
 - The zoom is used on the map only. A message, a menu or a battle shows at the
   game's own size, and your zoom comes back a second after it ends. If a game's
   own events keep taking the zoom off, the app turns zoom off for the rest of
@@ -506,6 +514,10 @@ Windows (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instan
   RPG Maker XP screen, with black bars beside it.
 
 Your zoom and `Wide view` are kept for each game for next time.
+
+- `Shiny odds: normal` steps through `1 in 4096`, `1 in 1024`, `1 in 512` and
+  `1 in 128` each time you tap it, as `SHINY ODDS` does in the Windows game
+  menu. It's kept for every fan game, and starts as the app's own `SHINY ODDS`.
 
 ### Older fan games on Android
 

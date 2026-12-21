@@ -7768,14 +7768,16 @@ static int pcWindowW, pcWindowH;
 /* THE BOOK on ask: counted up each time the GAME MENU opens, so the companion writes book.json then (and otherwise
  * only every BOOK_EVERY seconds: reading a big game's bag and dex every 3 s stalled Fire Ash ~100 ms each time). */
 static int pcBookAsk;
+/* SHINY ODDS (settings.ini's shinyodds, the GBA games' own pick): a new wild one shiny 1 in this many, 0 = the game's. */
+static int pcShinyOdds;
 static void pc_commands(const char *path, int ff, bool instant, int zoom) {
-  char tmp[1310], text[200];
+  char tmp[1310], text[220];
   snprintf(tmp, sizeof tmp, "%s.tmp", path);
   int n = snprintf(text, sizeof text,
-                   "ff=%d\ninstant_text=%d\nzoom=%d\nwindow=%dx%d\nwide=%d\nshape=%dx%d\nbook=%d\n", ff,
+                   "ff=%d\ninstant_text=%d\nzoom=%d\nwindow=%dx%d\nwide=%d\nshape=%dx%d\nbook=%d\nshiny=%d\n", ff,
                    instant ? 1 : 0, zoom, pcWindowW, pcWindowH, pcWide ? 1 : 0,
                    pcWide ? (pcFullW ? pcFullW : pcWindowW) : 0, pcWide ? (pcFullW ? pcFullH : pcWindowH) : 0,
-                   pcBookAsk);
+                   pcBookAsk, pcShinyOdds);
   FILE *f = fopen(tmp, "wb");
   if (!f)
     return;
@@ -7962,6 +7964,7 @@ static void pc_play(const char *path) {
   background = pocket_background_resolve(st.background, oledBlack, st.darkMode);
   pd_look_apply(NULL, &st);
   pd_look_picture = my_look_companion(root, &st); // MY LOOK: the companion's picture behind its tabs
+  pcShinyOdds = st.shinyOdds > 0 && st.shinyOdds < SHINY_CHOICES ? SHINY_ODDS[st.shinyOdds] : 0;
   // The game's folder name as DATA/pc's folder for it.
   char stem[200];
   {
@@ -8250,13 +8253,29 @@ static void pc_play(const char *path) {
       snprintf(bookRow[0], sizeof bookRow[0], "%sBAG", tag);
       snprintf(bookRow[1], sizeof bookRow[1], "%sDEX", tag);
       snprintf(bookRow[2], sizeof bookRow[2], "%sGUIDE", tag);
+      // SHINY ODDS: the same pick as the GBA games' (settings.ini), stepped through its choices here.
+      static char shinyRow[40];
+      int shinyAt = st.shinyOdds > 0 && st.shinyOdds < SHINY_CHOICES ? st.shinyOdds : 0;
+      snprintf(shinyRow, sizeof shinyRow, "SHINY ODDS: %s", PD_SHINY_LABELS[shinyAt]);
       const char *const rows[] = {"BACK TO THE GAME", "CLOSE GAME", bookRow[0], bookRow[1], bookRow[2],
-                                  "FAST FORWARD", "INSTANT TEXT", "WIDE VIEW"};
-      int pick = menu_pick(info.title, rows, info.companion ? 8 : 2, 0);
-      while (pick >= 2 && pick <= 4 && running) {
-        pc_book_page(pick == 2 ? PC_PAGE_BAG : pick == 3 ? PC_PAGE_DEX : PC_PAGE_GUIDE, dir, &state);
-        pick = menu_pick(info.title, rows, 8, pick);
+                                  "FAST FORWARD", "INSTANT TEXT", "WIDE VIEW", shinyRow};
+      int pick = menu_pick(info.title, rows, info.companion ? 9 : 2, 0);
+      while ((pick >= 2 && pick <= 4) || pick == 8) {
+        if (!running)
+          break;
+        if (pick == 8) {
+          st.shinyOdds = (shinyAt + 1) % SHINY_CHOICES;
+          shinyAt = st.shinyOdds;
+          settings_store(&st, cfg);
+          pcShinyOdds = shinyAt ? SHINY_ODDS[shinyAt] : 0;
+          pc_commands(cmdPath, ff, instant, zoom);
+          snprintf(shinyRow, sizeof shinyRow, "SHINY ODDS: %s", PD_SHINY_LABELS[shinyAt]);
+        } else
+          pc_book_page(pick == 2 ? PC_PAGE_BAG : pick == 3 ? PC_PAGE_DEX : PC_PAGE_GUIDE, dir, &state);
+        pick = menu_pick(info.title, rows, 9, pick);
       }
+      if (pick == 8)
+        pick = 0; // the menu was left from the SHINY ODDS row (BACK)
       if (pick >= 5)
         pick -= 3; // FAST FORWARD, INSTANT TEXT, WIDE VIEW as before
       if (pick == 2) {

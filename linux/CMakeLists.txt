@@ -417,6 +417,9 @@ if(BUILD_TESTING)
     add_test(NAME companion-entry COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_entry.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
     # THE BOOK (BAG, DEX, GUIDE): book.json from a v20 / v21, a v16 to v18 and a Reborn style mock game.
     add_test(NAME companion-book COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_book.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
+    # SHINY ODDS: shiny=<N> in the asks file makes about one new wild Pokemon in N shiny, v20+, v15 to v19 and Reborn style.
+    add_test(NAME companion-shiny COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_shiny.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
+    add_test(NAME companion-shiny-ruby18 COMMAND ${PD_RUBY} -r ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/ruby18.rb ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_shiny.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
     # SAVES IN THE GAME'S FOLDER: data_directory and RTP.getSaveFolder answer the game's folder, old saves copied once.
     add_test(NAME companion-saves COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_saves.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
     # AUTOSAVE: the moments' rules, the game's own save code writing <save>.autosave (never the save), the summaries.
