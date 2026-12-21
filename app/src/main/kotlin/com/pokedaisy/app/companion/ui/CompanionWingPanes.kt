@@ -2,6 +2,7 @@ package com.pokedaisy.app.companion.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -87,6 +88,8 @@ fun CompanionWingPane(
     /** BATTLE WINGS in a battle: this wing's details, top to bottom (null: the party, or the battle, as before). */
     battleDetails: List<BtDetail>? = null,
     onBattleMove: (BtDetail, OwSide) -> Unit = { _, _ -> },
+    /** A GBA game's battle menu, worked from BATTLE WINGS' MOVES (null: the moves only show). */
+    battleInput: com.pokedaisy.app.companion.BattleInput? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val outer = LocalDensity.current
@@ -100,7 +103,7 @@ fun CompanionWingPane(
         if (game != null && !strip) GameBackdrop(game)
         CompositionLocalProvider(LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale)) {
             if (battleDetails != null && snapshot.inBattle && (pane == WingPane.LEFT || pane == WingPane.RIGHT)) {
-                BtWing(battleDetails, snapshot, if (pane == WingPane.LEFT) OwSide.RIGHT else OwSide.LEFT, onOpen, onBattleMove)
+                BtWing(battleDetails, snapshot, if (pane == WingPane.LEFT) OwSide.RIGHT else OwSide.LEFT, onOpen, onBattleMove, battleInput)
             } else if (details != null && (pane == WingPane.LEFT || pane == WingPane.RIGHT)) {
                 OwWing(details, snapshot, if (pane == WingPane.LEFT) OwSide.RIGHT else OwSide.LEFT, onOpen, onMove)
             } else when (pane) {
@@ -169,7 +172,10 @@ private fun OwWing(details: List<OwDetail>, snapshot: SnapshotView, other: OwSid
  * toward the game moves it to the other wing and keeps it there; the wing scrolls when they don't all fit.
  */
 @Composable
-private fun BtWing(details: List<BtDetail>, snapshot: SnapshotView, other: OwSide, onOpen: () -> Unit, onMove: (BtDetail, OwSide) -> Unit) {
+private fun BtWing(
+    details: List<BtDetail>, snapshot: SnapshotView, other: OwSide, onOpen: () -> Unit, onMove: (BtDetail, OwSide) -> Unit,
+    battleInput: com.pokedaisy.app.companion.BattleInput? = null,
+) {
     val m = rememberGbaTextMetrics(1f)
     val u = m.u
     val toward = if (other == OwSide.RIGHT) 1f else -1f
@@ -180,12 +186,30 @@ private fun BtWing(details: List<BtDetail>, snapshot: SnapshotView, other: OwSid
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(u * 4).soundClickable(onClick = onOpen),
         verticalArrangement = Arrangement.spacedBy(u * 3),
     ) {
+        val boxes = com.pokedaisy.app.companion.ui.look.battleBoxInfo(snapshot)?.takeIf { it.moves.isNotEmpty() }
+        val menu = boxes?.menu ?: com.pokedaisy.app.companion.ui.look.BoxMenu.NONE
         for (d in details) {
-            val body = btBody(d, snapshot, info, foe, you) ?: continue
+            val asBoxes = d == BtDetail.MOVES && boxes != null
+            val body = if (asBoxes) null else btBody(d, snapshot, info, foe, you) ?: continue
+            val asks = asBoxes && battleInput != null && menu == com.pokedaisy.app.companion.ui.look.BoxMenu.ACTIONS
+            val picking = asBoxes && battleInput != null && menu == com.pokedaisy.app.companion.ui.look.BoxMenu.MOVES
             OptionListWindow(m, Modifier.fillMaxWidth().dragAcross(d, toward) { onMove(d, other) }) {
                 Column(Modifier.padding(u * 4), verticalArrangement = Arrangement.spacedBy(u * 2)) {
-                    GbaText(tr(d.label), OptionColors.value, OptionColors.valueShadow, m)
-                    body()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GbaText(tr(if (asks) "YOUR TURN" else d.label), OptionColors.value, OptionColors.valueShadow, m, Modifier.weight(1f))
+                        if (picking) Box(
+                            Modifier.background(Color(0xFF6C6C74), RoundedCornerShape(u * 2))
+                                .soundClickable { battleInput?.back() }.padding(horizontal = u * 3),
+                        ) { GbaText(tr("BACK"), Color.White, Color.Transparent, m) }
+                    }
+                    if (boxes != null && asBoxes) com.pokedaisy.app.companion.ui.look.WingBattleBoxes(
+                        boxes, battleInput,
+                        text = { t, color, mod -> GbaText(t, color, Color.Transparent, m, mod) },
+                        ink = OptionColors.label, muted = OptionColors.muted, strong = OptionColors.value,
+                        fill = OptionColors.listFill, ring = OptionColors.value,
+                        onAction = { k -> if (!(k == 3 && boxes.card.trainer)) battleInput?.selectAction(k) },
+                        onMove = { k -> battleInput?.selectMove(k) },
+                    ) else body?.invoke()
                 }
             }
         }
