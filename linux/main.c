@@ -11947,11 +11947,16 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
           c->setKeys(c, (quickOpen || hudFocus || recapState == 2 || autosaveAsk || repelAsk.asking) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
         if (c->platform(c) == mPLATFORM_GBA)
           pk_rest_note(c);
-        if (shinyGb && settings.shinyOdds > 0 &&
-            shiny_gb_tick(&shinyGbRoller, SHINY_ODDS[settings.shinyOdds], shiny_gb_rd, shiny_gb_wr, c))
-          fprintf(stderr, "shiny odds: foe made shiny (1 in %d)\n", SHINY_ODDS[settings.shinyOdds]);
-        else if (shinyOk && !shinyGb && settings.shinyOdds > 0 && shiny_tick(&shinyRoller, SHINY_ODDS[settings.shinyOdds], c))
-          fprintf(stderr, "shiny odds: foe made shiny (1 in %d)\n", SHINY_ODDS[settings.shinyOdds]);
+        {
+          // POCKET_SHINY_ODDS=N (headless checks): 1 in N whatever the setting says.
+          static int envOdds = -1;
+          if (envOdds < 0)
+            envOdds = getenv("POCKET_SHINY_ODDS") ? atoi(getenv("POCKET_SHINY_ODDS")) : 0;
+          int odds = envOdds > 0 ? envOdds : settings.shinyOdds > 0 ? SHINY_ODDS[settings.shinyOdds] : 0;
+          if (odds > 0 && (shinyGb ? shiny_gb_tick(&shinyGbRoller, odds, shiny_gb_rd, shiny_gb_wr, c)
+                                   : shinyOk && shiny_tick(&shinyRoller, odds, c)))
+            fprintf(stderr, "shiny odds: foe made shiny (1 in %d)\n", odds);
+        }
         if (fieldKnown)
           fieldFlags = pk_field_state(c, settings.runIndoors, wildSwitch && settings.wildOff ? 0 : 100);
         // WILD PIN: out on the frame a wild battle starts (the foe is made by then); a trainer's battle keeps it.
