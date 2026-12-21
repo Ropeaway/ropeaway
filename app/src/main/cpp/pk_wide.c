@@ -3454,6 +3454,7 @@ static bool effectsUp(void) {
 #define SIDE_ROOM 24   // GBA px of window past the frame's edge it needs (less: left where the game put it)
 static int sideMenuMode;            // PK_WIDE_SIDE_MENU_RIGHT / LEFT, 0 off
 static bool sideAll;                // ... every box, not only the START menu (PK_WIDE_SIDE_MENU_ALL)
+static bool sideEvery;              // the last frame's boxes were found as every box ([sideAllBoxes]), not the START menu
 static bool sideUp;                 // the last frame has boxes to move ([sideBox], frame pixels)
 static int sideDrawn;               // their scale in the last window drawn (0 = left where they were)
 
@@ -4038,8 +4039,8 @@ struct FullView {
 
 /** MENU ON THE SIDE: each box's spot in the window gets the map under it (the rebuild of those frame pixels, sprites and
  * all), and the box goes again at the window's edge, scaled by whole pixels, the same scale for all of them. The START
- * menu alone (not [sideAll]) goes to the chosen edge, centred top to bottom, at most nine tenths of the height. With
- * [sideAll], a wide box (the text box) goes along the bottom (or the top, if the game drew it in the top half), the
+ * menu alone (not [sideEvery]) goes to the chosen edge, centred top to bottom, at most nine tenths of the height. With
+ * [sideEvery], a wide box (the text box) goes along the bottom (or the top, if the game drew it in the top half), the
  * others to the edge of the side the game drew them on, at the height they had (scaled to the window), stacked when
  * they'd meet and kept off the wide box. Only a box's own pixels move (BG0 opaque, and the cursor sprite over them): a
  * frame's rounded corners show the map there. */
@@ -4049,7 +4050,7 @@ struct SidePlace { int dx, dy; };
 
 /** Where each box goes at scale k in window v (pad from the edges); false if they don't all fit. */
 static bool sidePlace(struct PkWideView v, int k, int pad, struct SidePlace* at) {
-    if (!sideAll) {
+    if (!sideEvery) {
         const struct SideBox* b = &sideBox[0];
         int dw = b->w * k, dh = b->h * k;
         if (dw + pad > v.w || dh > v.h) return false;
@@ -4107,7 +4108,7 @@ static bool sidePlace(struct PkWideView v, int k, int pad, struct SidePlace* at)
 static void sideMenuDraw(const struct FullView* f) {
     struct PkWideView v = f->v;
     if (!sideBoxes) return;
-    if (sideAll) {
+    if (sideEvery) {
         if (v.w - PK_WIDE_W < 2 * SIDE_ROOM) return;
     } else {
         int room = sideMenuMode == PK_WIDE_SIDE_MENU_RIGHT ? v.x + v.w - PK_WIDE_W : -v.x;
@@ -4119,8 +4120,8 @@ static void sideMenuDraw(const struct FullView* f) {
     int k = 4;
     for (int i = 0; i < sideBoxes; i++) {
         const struct SideBox* b = &sideBox[i];
-        bool wide = sideAll && b->w >= 160;
-        int kw = wide ? (v.w * 4 / 5) / b->w : sideAll ? (v.w * 2 / 5) / b->w : 4;
+        bool wide = sideEvery && b->w >= 160;
+        int kw = wide ? (v.w * 4 / 5) / b->w : sideEvery ? (v.w * 2 / 5) / b->w : 4;
         int kh = wide ? (v.h * 7 / 20) / b->h : (v.h * 9 / 10) / b->h;
         if (kw < k) k = kw;
         if (kh < k) k = kh;
@@ -4387,8 +4388,15 @@ static int viewInner(struct mCore* core, const uint32_t* frame, uint32_t* out, s
     // SoulGold's item description over its message box, a trainer's mugshot sliding in (GitHub #100) - and its
     // pixels carry no layer tags there (it keeps the window registers on), so the dim darkened the windows too.
     bool overlay = valid && mapPreviews && !transition && overlayUp();
-    sideUp = sideMenuMode && valid && !transition && !overlay && (sideAll ? sideAllBoxes() : sideMenuBox());
-    lastClose = !valid || transition || overlay || (!sideUp && locked && (textUp() || effectsUp()));
+    bool sideOk = sideMenuMode && valid && !transition && !overlay;
+    sideEvery = sideAll;
+    sideUp = sideOk && (sideAll ? sideAllBoxes() : sideMenuBox());
+    bool textClose = !sideUp && locked && (textUp() || effectsUp());
+    // AUTO ZOOM IN on, but the camera stays out (a hack whose scripts don't lock the field's controls the way its
+    // engine's do - Light Platinum's Pokemon Center nurse, its PC menu - or a box up while the player can move): the
+    // boxes go to the edges as with AUTO ZOOM IN off, rather than float mid-screen at the game's own spot.
+    if (sideOk && !sideUp && !textClose) sideUp = sideEvery = sideAllBoxes();
+    lastClose = !valid || transition || overlay || textClose;
     // Between two maps (a door, a connection building) the screen is black for a few frames with no map to check:
     // the camera holds through it (it used to pull in to 1x and zoom back out on the other side).
     bool fade = !valid && !battle && fadedFrame(frame);   // (a black frame can pass as a menu screen: still a fade)

@@ -3319,10 +3319,11 @@ static void wide_tick(struct mCore *c, bool skip, const struct pd_settings *s) {
     wideCam.level = s->aspect == PD_ASPECT_ZOOM_OUT ? 1 : 0;
   }
   uint32_t now = SDL_GetTicks() | 1;
-  // MENU ON THE SIDE, for the next frame: the START menu, or with AUTO ZOOM IN off (text no longer pulls the view in)
-  // every box the game draws over the field.
-  pk_wide_side_menu(!s->sideMenu ? PK_WIDE_SIDE_MENU_OFF
-                                 : s->autoZoom ? PK_WIDE_SIDE_MENU_RIGHT : PK_WIDE_SIDE_MENU_RIGHT | PK_WIDE_SIDE_MENU_ALL);
+  // MENU ON THE SIDE, for the next frame: the START menu. With AUTO ZOOM IN off (text no longer pulls the view in) every
+  // box the game draws over the field goes to the edges, whatever MENU ON THE SIDE says: a text box left mid-screen
+  // zoomed out is never wanted.
+  pk_wide_side_menu(!s->autoZoom ? PK_WIDE_SIDE_MENU_RIGHT | PK_WIDE_SIDE_MENU_ALL
+                    : s->sideMenu ? PK_WIDE_SIDE_MENU_RIGHT : PK_WIDE_SIDE_MENU_OFF);
   wideScale = wide_camera_frame(&wideCam, pk_wide_scene(), s->autoZoom, wideLevels, wideLevelCount, now);
   // LOOK AROUND: the right stick of any pad (the one pushed furthest), walking = a direction held.
   float sx = 0, sy = 0;

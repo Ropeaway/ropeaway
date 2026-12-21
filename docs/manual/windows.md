@@ -2163,10 +2163,12 @@ way the Android app does. A game it can't check says `This game doesn't zoom`.
 Zoomed out in a GBA game, `MENU ON THE SIDE` (under `AUTO ZOOM IN`, on at
 first) moves the game's START menu from the middle of the screen to its right
 edge, bigger, and the view stays zoomed out while it's open. With `AUTO ZOOM IN`
-off it moves every box the game draws over the map, twice as big: menus like
-the PC's or a shop's and `YES` / `NO` go to the side of the screen the game
-drew them on, and the text box goes along the bottom. Turn it off to keep the
-boxes where the game draws them.
+off, every box the game draws over the map moves, twice as big, even with
+`MENU ON THE SIDE` off: menus like the PC's or a shop's and `YES` / `NO` go to
+the side of the screen the game drew them on, and the text box goes along the
+bottom. With `AUTO ZOOM IN` on, a box that doesn't pull the view in (some hacks'
+conversations) moves the same way. Turn `MENU ON THE SIDE` off to keep the
+START menu where the game draws it.
 
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance
 game whose quick menu has them, and read `N/A` in the others. Give `RUN TOGGLE`
