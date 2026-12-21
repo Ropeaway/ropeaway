@@ -12,7 +12,9 @@ static uint32_t rd8(struct mCore *c, uint32_t a, int seg) {
   (void)c, (void)seg;
   return a >= 0x02000000u && a < 0x02040000u ? ewram[a - 0x02000000u] : 0;
 }
+// As mGBA's: the aligned word under the address (so an unaligned read of the player's ID would come back wrong).
 static uint32_t rd32(struct mCore *c, uint32_t a, int seg) {
+  a &= ~3u;
   return rd8(c, a, seg) | rd8(c, a + 1, seg) << 8 | rd8(c, a + 2, seg) << 16 | rd8(c, a + 3, seg) << 24;
 }
 static void wr8(struct mCore *c, uint32_t a, int seg, uint8_t v) {

@@ -1562,6 +1562,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **SHINY ODDS in 3DS games on the desktop**: X / Y, Omega Ruby / Alpha Sapphire, Sun / Moon, Ultra Sun / Ultra Moon
   and their hacks follow `SHINY ODDS` on Azahar. The count of shiny rolls a new Pokemon gets is set in the running
   code (found by pk3DS's pattern), so only Pokemon made from then on change; the game's files never do.
+- **SHINY ODDS fixed on the desktop**: Windows and Linux read the player's ID a word off (mGBA's 32-bit read rounds
+  down to a 4-byte boundary), so no foe ever matched it and raised odds did nothing. It reads the ID byte by byte now.
+- **SHINY ODDS in more hacks**: Light Platinum and the newer Orange Islands build, on both apps, each through the same
+  headless check (most of Light Platinum's own creatures have no shiny colours of their own, so a shiny one there looks
+  normal in battle and only the companion's SHINY mark tells).
 - **INSTANT TEXT and REUSABLE TMS on the desktop**: the two `GAMEPLAY` settings from the Android app, found in the
   ROM's own code the same way, so they fit the same GBA games and show `N/A` elsewhere.
 - **DS double battles on the desktop**: Black, White, Black 2 and White 2 show the BATTLE tab in a double battle too,
