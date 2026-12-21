@@ -2164,7 +2164,7 @@ class PokeDaisyActivity : Activity() {
         override val uncaughtAlert get() = Prefs(this@PokeDaisyActivity).uncaughtAlert
         override fun setUncaughtAlert(on: Boolean) {
             Prefs(this@PokeDaisyActivity).uncaughtAlert = on
-            synchronized(uncaughtAlert) { uncaughtAlert.reset() }
+            synchronized(this@PokeDaisyActivity.uncaughtAlert) { this@PokeDaisyActivity.uncaughtAlert.reset() }
         }
         override val uncaughtAlertSupported get() = telemetry.snapshot.value.pokedex != null
         override val reusableTms get() = Prefs(this@PokeDaisyActivity).reusableTms
