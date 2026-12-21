@@ -69,6 +69,8 @@ HACKS = {
     "mu_magma": ("8d864746", "MU_MAGMA", "MuMagma", "rominline:828", 0x08651ADC, 0x50, "Mu Magma"),
     "gen3_evolved_v1_1_3": ("a023a48a", "GEN3_EVOLVED_V1_1_3", "Gen3EvolvedV113", "rom:901", 0x087C0CA4, 0x30,
                             "Generation 3 Evolved v1.1.3"),
+    "gen3_evolved_v1_1_7": ("3ea196b3", "GEN3_EVOLVED_V1_1_7", "Gen3EvolvedV117", "rom:901", 0x087C72E0, 0x30,
+                            "Generation 3 Evolved v1.1.7"),
     # Retail Emerald's gItems in place (inline names), as RiverTeal keeps it.
     "riverteal": ("2a15013b", "RIVERTEAL", "RiverTeal", "rominline:377", 0x085839A0, 0x2C, "RiverTeal"),
     "emerald_extended_cut": ("1cba8678", "EMERALD_EXTENDED_CUT", "EmeraldExtendedCut", "rominline:377", 0x088F9C6C, 0x2C,

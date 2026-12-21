@@ -265,7 +265,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Emerald Rogue | 2.2.1-EX | ◐ PARTLY: no GUIDE (none on Android either) | ✅ | Run on copy |
 | SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2.1) |
 | R.O.W.E. | 2.1.9.1 Experimental | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ◐ | Run on copy |
-| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | ◐ PARTLY: party, bag, battle; 1.1.3 also DEX, GUIDE (no NEXT BOSS) and one-press picks | ◐ | Not yet |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3, 1.1.7 | ◐ PARTLY: party, bag, battle; 1.1.3 and 1.1.7 also DEX, GUIDE (no NEXT BOSS) and one-press picks | ◐ | Not yet |
 | Heart and Soul Legends | M9.16, M9.17f | ◐ PARTLY: party, bag, map; M9.17f also DEX and GUIDE (HERE, WHERE IS) | ◐ M9.17f: party, bag, map, DEX and GUIDE seen; M9.16 not checked | Not yet |
 | Ceruleum | 1.1.1 (2 builds) | ◐ PARTLY: party, bag, battle, DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on the more common build | ◐ | Not yet |
 | RecordKeepers | 1.2.1 | ◐ PARTLY: party, bag, no DEX or GUIDE | ◐ | Not yet |
@@ -981,6 +981,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   National list, a 214-long HOENN list) with EVOLVE (its newer evolution rows, with their conditions) and MOVES, and
   seen / caught from the save. Its GUIDE reads HERE's wild creatures, items and gifts and WHERE IS from the cart. It has
   no NEXT BOSS: the game renumbers its trainers and its trainer records carry no levels, so a team list would be wrong.
+- **Generation 3 Evolved 1.1.7 gets the companion** too: party, bag with its item pictures and descriptions, battle with
+  the foe's team, one-press picks, DEX and GUIDE, as on 1.1.3. It used to get only a basic party and bag with no item
+  pictures. Its memory and tables moved again, so they were mapped in a new game played headless up to a wild battle.
 - **Mu Magma gets the companion** on the desktop: party, bag, battle with the foe's team, place names and PC boxes, named
   from the cart. It is a pokeemerald-expansion 1.9 build with no reference build to match, so every address was found in
   a new game played headless up to the first battle. It now has one-press battle picks, a DEX (493 creatures, with

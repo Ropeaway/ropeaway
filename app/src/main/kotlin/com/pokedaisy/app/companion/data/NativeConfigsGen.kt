@@ -3951,6 +3951,56 @@ val NATIVE_GEN3_EVOLVED_V1_1_3 = NATIVE_GEN3_EVOLVED.copy(
     guideTables = GUIDE_TABLES_GEN3_EVOLVED_V1_1_3,
 )
 
+// Generation 3 Evolved v1.1.7 (sha1 3ea196b3…): the same engine as v1.1.3 (its RHHEXP block: expansion 1.16.3, 857 moves,
+// 1576 species), but rebuilt, so the globals around the party and the IWRAM pointers moved. Mapped in a new game played
+// headless (`gen3_evolved_v1_1_7`: the intro, NORMAL mode, two creatures made by its createmon callnative 0x0A219AE9 and a
+// scripted wild battle, all through ScriptContext_SetupScript 0x082170D1, the one that loads gScriptCmdTable 0x08299934).
+// EWRAM from gPlayerParty on sits 0xC higher (gPlayerParty 0x02034AC0, gPlayerPartyCount 0x02034AB0, gBagPockets
+// 0x02006CBC: a Potion in MEDICINE and Poke Balls in POKE BALLS as given), IWRAM 0x10 higher (gSaveBlock1Ptr / 2Ptr
+// 0x0300532C / 0x03005328: the player's name, money 3000; gMain 0x03006828, its frame counter at +0x24;
+// gBattlerControllerFuncs 0x03002560). gMapHeader, gObjectEvents and the battle globals kept v1.1.3's (gBattleMons
+// 0x02000500: CHARMANDER and the wild ZIGZAGOON; gBattlerPartyIndexes 1 after a switch to the second creature).
+// gPartyMenu 0x020349C8 (slotId at +9 went 0 -> 1 on DOWN). Read live in the scripted battle: HandleInputChooseAction
+// 0x08068035, HandleInputChooseMove 0x08066D51 (a written 1 + A used the second move), CompleteWhenChoseItem 0x08064BCD and
+// WaitForMonSelection 0x08064C11 (0x44 apart, as before); gActionSelectionCursor 0x02000360 (1 after RIGHT) and
+// gMoveSelectionCursor 0x02000364 (2 after DOWN). ROM tables from the GF header: gSpeciesInfo 0x088216F0, gItemsInfo
+// 0x087C72CC (its record changed: the icon and its palette now sit at +0x24 / +0x28, as in v1.0.22), gMovesInfo 0x087FDD04,
+// gMonIconPaletteTable 0x08D37874.
+val NATIVE_GEN3_EVOLVED_V1_1_7 = NATIVE_GEN3_EVOLVED.copy(
+    playerParty = 0x02034AC0L,
+    playerPartyCount = 0x02034AB0L,
+    enemyParty = 0x02034D18L,
+    gMain = 0x03006828L,
+    saveBlock1Ptr = 0x0300532CL,
+    saveBlock2Ptr = 0x03005328L,
+    objectEvents = 0x02001660L,
+    mapHeader = 0x02001BC4L,
+    bagPockets = 0x02006CBCL,
+    battleTypeFlags = 0x020000D0L,
+    battleStructPtr = 0x020000D4L,
+    battlersCount = 0x02000178L,
+    battlerPartyIndexes = 0x02000164L,
+    battlerPositions = 0x0200017CL,
+    battleMons = 0x02000500L,
+    eggSpecies = 1576,
+    monIconTable = 0x08821758L, // gSpeciesInfo[0].iconSprite
+    monIconPaletteIndices = 0x0882177AL, // gSpeciesInfo[0].iconPalIndex
+    monIconPaletteTable = 0x08D37874L,
+    itemIconTable = 0x087C72F0L, // gItemsInfo[0].iconPic
+    itemDescs = ItemDescTable(0x087C72CCL, 0x30, 12, count = 901),
+    actionCursor = 0x02000360L,
+    moveCursor = 0x02000364L,
+    battlerControllerFuncs = 0x03002560L,
+    handleInputChooseAction = 0x08068035L,
+    handleInputChooseMove = 0x08066D51L,
+    completeWhenChoseItem = 0x08064BCDL,
+    waitForMonSelection = 0x08064C11L,
+    partyMenu = 0x020349C8L,
+    handleInputChooseTarget = 0,
+    pokedex = POKEDEX_GEN3_EVOLVED_V1_1_7,
+    guideTables = GUIDE_TABLES_GEN3_EVOLVED_V1_1_7,
+)
+
 // ---- gamedata/gen3/hacks/glazed.toml ----
 
 val NATIVE_GLAZED = NATIVE_EMERALD.copy(
@@ -7202,6 +7252,7 @@ val PACK_CONFIGS: Map<String, () -> NativeConfig> = mapOf(
     "gen3_evolved_v1_0_17" to { NATIVE_GEN3_EVOLVED_V1_0_17 },
     "gen3_evolved_v1_0_26" to { NATIVE_GEN3_EVOLVED_V1_0_26 },
     "gen3_evolved_v1_1_3" to { NATIVE_GEN3_EVOLVED_V1_1_3 },
+    "gen3_evolved_v1_1_7" to { NATIVE_GEN3_EVOLVED_V1_1_7 },
     "ghost_grey" to { NATIVE_GHOST_GREY },
     "ghost_grey_v1_0_1" to { NATIVE_GHOST_GREY_V1_0_1 },
     "glazed" to { NATIVE_GLAZED },

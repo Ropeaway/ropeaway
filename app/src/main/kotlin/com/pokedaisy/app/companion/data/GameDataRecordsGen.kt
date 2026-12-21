@@ -1224,6 +1224,79 @@ val GUIDE_TABLES_GEN3_EVOLVED_V1_1_3: GuideTables by lazy {
     )
 }
 
+// Generation 3 Evolved v1.1.7 (sha1 3ea196b3…): v1.1.3's records at the addresses its GF ROM header gives (gSpeciesInfo
+// 0x088216F0, CHARMANDER LV 16 -> CHARMELEON in its 12-byte rows; gAbilitiesInfo 0x08D34F74, "Stench" at +0x1C; the
+// 214-long HOENN list at 0x08D34928). The dex flags kept their place: in the headless game both creatures made are seen
+// and caught at SaveBlock1 +0x2BD4 / +0x2C55.
+val POKEDEX_GEN3_EVOLVED_V1_1_7_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x2BD4L,
+        caught = 0x2C55L,
+        bytes = 129,
+    )
+}
+
+val POKEDEX_GEN3_EVOLVED_V1_1_7: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x088216F0L,
+        speciesToNational = 0,
+        abilityNames = 0x08D34F74L,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1576,
+        nationalCount = 1025,
+        regionalCount = 214,
+        regionName = "HOENN",
+        regionalOrder = 0x08D34928L,
+        regionalOrderStride = 4,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39),
+        flags = POKEDEX_GEN3_EVOLVED_V1_1_7_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x108,
+            paletteOff = 0x60,
+            footprintOff = 0x80,
+            levelUpOff = 0x94,
+            teachableOff = 0x98,
+            evolutionsOff = 0xA0,
+        ),
+    )
+}
+
+// Its GUIDE (GuideGen3EvolvedV117.kt): gTrainers 0x084D8CBC ("Roxanne" still 377, its teams still without levels),
+// learnsets from gSpeciesInfo, gWildMonHeaders 0x08F080E4 (ROUTE 101 first, 18 literal-pool uses) and gMapGroups
+// 0x09080474 (the headless game's bedroom is its group 38, map 1, whose header equals the live gMapHeader).
+val GUIDE_TABLES_GEN3_EVOLVED_V1_1_7: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x084D8CBCL,
+        learnsets = 0x08821784L, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x108,
+        learnsetPairs = true,
+        wildHeaders = 0x08F080E4L,
+        sb1FlagsOff = 0x1760L,
+        sb1VarsOff = 0x1880L,
+        flagBytes = 0x120,
+        probeTrainer = 377,
+        probeName = "Roxanne",
+        guide = GuideId.GEN3_EVOLVED_V1_1_7,
+        trainerStride = 0x34,
+        trainerNameOff = 0x20,
+        trainerNameLen = 12,
+        trainerSizeOff = 0x2C,
+        trainerPartyOff = 8,
+        wildSets = 4,
+        wildSet = 0,
+        mapGroups = 0x09080474L,
+    )
+}
+
 // Crestfall v2.1.0 (sha1 75f4ba9c…, expansion 1.17.2): its DEX from gSpeciesInfo 0x08A06FD0 (its GF ROM header's;
 // 0x108-byte entries as Super Emerald's: level-up pairs +0x94, evolutions +0xA0, BULBASAUR LV 16 -> IVYSAUR) and
 // gAbilitiesInfo 0x08A7206C (0x1C-byte records, "Stench" at +0x1C). No regional list of its own: the National one.

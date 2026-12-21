@@ -9,7 +9,7 @@ internal val DESKTOP_HACK_ROMS: Map<String, DesktopHackRom> by lazy {
     mapOf(
         "b1d5feccdf9f1b2b025c5ff6062ce97134b1d0e7" to DesktopHackRom("emerald_retail", GameKind.EMERALD, "Pokémon Altered Emerald (unverified)", guide = false, config = { PACK_CONFIGS.getValue("emerald_retail")().copy(partyMenu = 0x0203CEC8L, pokemonStoragePtr = 0x03005D94L) }, text = null),
         "6650b2f7f2b7aa0c880061e0e362bbdb9ab999c6" to DesktopHackRom("emerald_retail", GameKind.EMERALD, "Pokémon Delta Emerald (unverified)", guide = false, config = { PACK_CONFIGS.getValue("emerald_retail")().copy(partyMenu = 0x0203CEC8L, pokemonStoragePtr = 0x03005D94L) }, text = null),
-        "d4fccf1f6299fd10fb3923ee6b0c00656cccaf49" to DesktopHackRom("ruby_destiny", GameKind.EMERALD, "Pokémon Ruby Destiny", guide = true, config = { PACK_CONFIGS.getValue("ruby_destiny")() }, text = null),
+        "d4fccf1f6299fd10fb3923ee6b0c00656cccaf49" to DesktopHackRom("ruby_destiny", GameKind.EMERALD, "Pokémon Ruby Destiny", guide = true, config = { PACK_CONFIGS.getValue("ruby_destiny")() }, text = { desktopHackText_ruby_destiny }),
         "3b0d97f93913244c95623fa4c9b4e27b23d73875" to DesktopHackRom("light_platinum", GameKind.EMERALD, "Pokémon Light Platinum", guide = true, config = { PACK_CONFIGS.getValue("light_platinum")() }, text = { desktopHackText_light_platinum }),
         "2a15013b8f8729a903f3b467d6fbee5657a53870" to DesktopHackRom("riverteal", GameKind.EMERALD, "Pokémon RiverTeal", guide = true, config = { PACK_CONFIGS.getValue("riverteal")().copy(partyMenu = 0x0203CEC8L, pokemonStoragePtr = 0x03005D94L) }, text = { desktopHackText_riverteal }),
         "1cba867852e3ce5d8b04e1534cabe49344296ad5" to DesktopHackRom("emerald_extended_cut", GameKind.EMERALD, "Pokémon Emerald Extended Cut", guide = true, config = { PACK_CONFIGS.getValue("emerald_extended_cut")().copy(partyMenu = 0x0203CFD4L, pokemonStoragePtr = 0x03005D94L) }, text = { desktopHackText_emerald_extended_cut }),
@@ -43,6 +43,7 @@ internal val DESKTOP_HACK_ROMS: Map<String, DesktopHackRom> by lazy {
         "558de0902cc92f67d10f0524724a46a37afbe003" to DesktopHackRom("gen3_evolved", GameKind.EMERALD, "Pokémon Generation 3 Evolved", guide = false, config = { PACK_CONFIGS.getValue("gen3_evolved")() }, text = { desktopHackText_gen3_evolved }),
         "26d9feea3e8dde937a6f43ebb24758e515be8a61" to DesktopHackRom("gen3_evolved_v1_0_26", GameKind.EMERALD, "Pokémon Generation 3 Evolved", guide = false, config = { PACK_CONFIGS.getValue("gen3_evolved_v1_0_26")() }, text = { desktopHackText_gen3_evolved_v1_0_26 }),
         "a023a48a52035131064aa0d60b61970976b9dada" to DesktopHackRom("gen3_evolved_v1_1_3", GameKind.EMERALD, "Pokémon Generation 3 Evolved", guide = true, config = { PACK_CONFIGS.getValue("gen3_evolved_v1_1_3")() }, text = null, romText = ROM_TEXT_GEN3_EVOLVED_V1_1_3),
+        "3ea196b323a062dc61d9ae6880110299b20596c0" to DesktopHackRom("gen3_evolved_v1_1_7", GameKind.EMERALD, "Pokémon Generation 3 Evolved", guide = true, config = { PACK_CONFIGS.getValue("gen3_evolved_v1_1_7")() }, text = null, romText = ROM_TEXT_GEN3_EVOLVED_V1_1_7),
         "18624b59e398eb1406d236150bfac2c685e84c45" to DesktopHackRom("hns_legends", GameKind.EMERALD, "Pokémon Heart and Soul Legends", guide = false, config = { PACK_CONFIGS.getValue("hns_legends")() }, text = { desktopHackText_hns_legends }),
         "6dae8b08bc7b50f294a6e5823bf7d01f636e3354" to DesktopHackRom("hns_legends_m8_1b", GameKind.EMERALD, "Pokémon Heart and Soul Legends", guide = false, config = { PACK_CONFIGS.getValue("hns_legends_m8_1b")() }, text = { desktopHackText_hns_legends_m8_1b }),
         "60eeefa2f55c689b5004b95ee8959279ee78f183" to DesktopHackRom("hns_legends_m9_17f", GameKind.EMERALD, "Pokémon Heart and Soul Legends", guide = true, config = { PACK_CONFIGS.getValue("hns_legends_m9_17f")() }, text = { desktopHackText_hns_legends_m9_17f }),
@@ -104,6 +105,18 @@ private val ROM_TEXT_GEN3_EVOLVED_V1_1_3 = RomTextDesc(
     itemsBase = 0x087C0C90L,
     itemCount = 901,
     sectionsBase = 0x08D3FF0CL,
+)
+
+private val ROM_TEXT_GEN3_EVOLVED_V1_1_7 = RomTextDesc(
+    expansion = true,
+    speciesBase = 0x088216F0L,
+    speciesCount = 1576,
+    movesBase = 0x087FDD04L,
+    moveStride = 0x48,
+    moveCount = 857,
+    itemsBase = 0x087C72CCL,
+    itemCount = 901,
+    sectionsBase = 0x08D4EAFCL,
 )
 
 private val ROM_TEXT_HEART_AND_SOUL_DE = RomTextDesc(
@@ -245,6 +258,17 @@ private val ROM_TEXT_TOURMALINE = RomTextDesc(
     typeNamesBase = 0x08418DA8L,
     typeNamesCount = 19,
 )
+
+private val desktopHackText_ruby_destiny: HackText by lazy {
+    HackText(
+        species = emptyMap(),
+        types = emptyMap(),
+        moves = emptyMap(),
+        items = emptyMap(),
+        mapSecs = emptyMap(),
+        sections = sectionTable(mapSecDataEmerald, mapSecNamesRubyDestiny),
+    )
+}
 
 private val desktopHackText_light_platinum: HackText by lazy {
     HackText(

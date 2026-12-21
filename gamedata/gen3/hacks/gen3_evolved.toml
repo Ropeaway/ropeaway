@@ -204,3 +204,53 @@ partyMenu = 0x020349C0
 handleInputChooseTarget = 0
 pokedex = 'POKEDEX_GEN3_EVOLVED_V1_1_3'
 guideTables = 'GUIDE_TABLES_GEN3_EVOLVED_V1_1_3'
+
+# Generation 3 Evolved v1.1.7 (sha1 3ea196b3…): the same engine as v1.1.3 (its RHHEXP block: expansion 1.16.3, 857 moves,
+# 1576 species), but rebuilt, so the globals around the party and the IWRAM pointers moved. Mapped in a new game played
+# headless (`gen3_evolved_v1_1_7`: the intro, NORMAL mode, two creatures made by its createmon callnative 0x0A219AE9 and a
+# scripted wild battle, all through ScriptContext_SetupScript 0x082170D1, the one that loads gScriptCmdTable 0x08299934).
+# EWRAM from gPlayerParty on sits 0xC higher (gPlayerParty 0x02034AC0, gPlayerPartyCount 0x02034AB0, gBagPockets
+# 0x02006CBC: a Potion in MEDICINE and Poke Balls in POKE BALLS as given), IWRAM 0x10 higher (gSaveBlock1Ptr / 2Ptr
+# 0x0300532C / 0x03005328: the player's name, money 3000; gMain 0x03006828, its frame counter at +0x24;
+# gBattlerControllerFuncs 0x03002560). gMapHeader, gObjectEvents and the battle globals kept v1.1.3's (gBattleMons
+# 0x02000500: CHARMANDER and the wild ZIGZAGOON; gBattlerPartyIndexes 1 after a switch to the second creature).
+# gPartyMenu 0x020349C8 (slotId at +9 went 0 -> 1 on DOWN). Read live in the scripted battle: HandleInputChooseAction
+# 0x08068035, HandleInputChooseMove 0x08066D51 (a written 1 + A used the second move), CompleteWhenChoseItem 0x08064BCD and
+# WaitForMonSelection 0x08064C11 (0x44 apart, as before); gActionSelectionCursor 0x02000360 (1 after RIGHT) and
+# gMoveSelectionCursor 0x02000364 (2 after DOWN). ROM tables from the GF header: gSpeciesInfo 0x088216F0, gItemsInfo
+# 0x087C72CC (its record changed: the icon and its palette now sit at +0x24 / +0x28, as in v1.0.22), gMovesInfo 0x087FDD04,
+# gMonIconPaletteTable 0x08D37874.
+[config.gen3_evolved_v1_1_7]
+base = 'gen3_evolved'
+playerParty = 0x02034AC0
+playerPartyCount = 0x02034AB0
+enemyParty = 0x02034D18
+gMain = 0x03006828
+saveBlock1Ptr = 0x0300532C
+saveBlock2Ptr = 0x03005328
+objectEvents = 0x02001660
+mapHeader = 0x02001BC4
+bagPockets = 0x02006CBC
+battleTypeFlags = 0x020000D0
+battleStructPtr = 0x020000D4
+battlersCount = 0x02000178
+battlerPartyIndexes = 0x02000164
+battlerPositions = 0x0200017C
+battleMons = 0x02000500
+eggSpecies = 1576
+monIconTable = 0x08821758  # gSpeciesInfo[0].iconSprite
+monIconPaletteIndices = 0x0882177A  # gSpeciesInfo[0].iconPalIndex
+monIconPaletteTable = 0x08D37874
+itemIconTable = 0x087C72F0  # gItemsInfo[0].iconPic
+itemDescs = { base = 0x087C72CC, stride = 0x30, descOff = 12, count = 901 }
+actionCursor = 0x02000360
+moveCursor = 0x02000364
+battlerControllerFuncs = 0x03002560
+handleInputChooseAction = 0x08068035
+handleInputChooseMove = 0x08066D51
+completeWhenChoseItem = 0x08064BCD
+waitForMonSelection = 0x08064C11
+partyMenu = 0x020349C8
+handleInputChooseTarget = 0
+pokedex = 'POKEDEX_GEN3_EVOLVED_V1_1_7'
+guideTables = 'GUIDE_TABLES_GEN3_EVOLVED_V1_1_7'
