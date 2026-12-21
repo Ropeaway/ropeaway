@@ -73,6 +73,14 @@ private const val WING_MIN_DP = 132f
  */
 private const val OW_WING_MIN_DP = 176f
 
+/**
+ * Screen pixels of wing width a font pixel may take, at most ([LocalWingFontPixel]): a 320 px wing keeps its two, a
+ * 240 px one (a 16:10 screen) draws at 1.5 and a narrower one (a Steam Deck's 160) finer still, down to [WING_FONT_PIXEL_MIN], so whole
+ * names fit at any screen shape.
+ */
+private const val WING_PX_PER_FONT_PIXEL = 160f
+private const val WING_FONT_PIXEL_MIN = 1f
+
 /** A strip's least height in dp at its own density. */
 private const val STRIP_MIN_DP = 22f
 
@@ -110,7 +118,11 @@ fun CompanionWingPane(
         else minOf(outer.density * ui, constraints.maxWidth / if (fine) OW_WING_MIN_DP else WING_MIN_DP)
         val game = snapshot.game
         if (game != null && !strip) GameBackdrop(game)
-        CompositionLocalProvider(LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale)) {
+        val fit = if (fine && side) (constraints.maxWidth / WING_PX_PER_FONT_PIXEL).coerceAtLeast(WING_FONT_PIXEL_MIN) else null
+        CompositionLocalProvider(
+            LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale),
+            LocalWingFontPixel provides fit,
+        ) {
             if (bt != null && snapshot.inBattle && side) {
                 BtWing(bt, snapshot, if (pane == WingPane.LEFT) OwSide.RIGHT else OwSide.LEFT, onOpen, onBattleMove, battleInput)
             } else if (details != null && (pane == WingPane.LEFT || pane == WingPane.RIGHT)) {

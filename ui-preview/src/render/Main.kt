@@ -2340,7 +2340,10 @@ fun main(args: Array<String>) {
         }),
         // BATTLE WINGS beside a GBA battle (option D): the party list, your side and the speeds on the left; the foe with
         // what hurts it, your moves and the catch on the right. The tablet (2560x1600, wings 320 px) and a 1920x1200 screen.
-        *listOf(Triple("gba-bt-wings", 2560 to 1600, 2.42f), Triple("gba-bt-wings-1920", 1920 to 1200, 1.82f)).map { (name, size, dens) ->
+        *listOf(
+            Triple("gba-bt-wings", 2560 to 1600, 2.42f), Triple("gba-bt-wings-1920", 1920 to 1200, 1.82f),
+            Triple("gba-bt-wings-169", 1920 to 1080, 2.63f), Triple("gba-bt-wings-deck", 1280 to 800, 1.5f),
+        ).map { (name, size, dens) ->
             Shot(name, size.first, size.second, dens, {
                 {
                     val base = battle(com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE)
@@ -2361,7 +2364,8 @@ fun main(args: Array<String>) {
                     )
                     val snap = base.copy(party = base.party + more, battlePlayer = listOf(me), battleOpponent = listOf(foe), isTrainerBattle = false)
                     val split = com.pokedaisy.app.companion.BtSplit.split(com.pokedaisy.app.companion.BtDetail.DEFAULT, 0)
-                    val wing = (if (size.first == 2560) 320 else 240) / dens // the game at its biggest whole size (8x, 6x)
+                    // What is left beside the game at the whole size that leaves the wings room (8x, 6x, 6x, 4x).
+                    val wing = (size.first - 240 * mapOf(2560 to 8, 1920 to 6, 1280 to 4).getValue(size.first)) / 2 / dens
                     com.pokedaisy.app.companion.ui.AppBackdrop()
                     androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxSize()) {
                         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width(wing.dp).fillMaxSize()) {
