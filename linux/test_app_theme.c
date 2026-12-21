@@ -9,6 +9,7 @@
 #include "../3ds/desktop/pd_png.h"
 #include "pd_settings.h"
 #include "pd_style.h"
+#include "wing_look.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -163,6 +164,21 @@ int main(void) {
     pd_skin = sk;
     pd_look_apply(&game, &st);
     assert(pd_skinned && pd_modern && pd_cur == &sk->look[0]);
+    // The wings on BACKGROUND DARK / BLACK: light text on their near black card in every theme, light or dark.
+    for (int d = 0; d < 2; d++) {
+      st.darkMode = d;
+      pd_look_apply(&game, &st);
+      for (int b = POCKET_BACKGROUND_BLACK; b <= POCKET_BACKGROUND_DARK; b++) {
+        struct pocket_wing_look wl;
+        pocket_wing_look_begin(b, &wl);
+        assert(pd_cur->listFill == pocket_backdrop_for(b).card);
+        assert(pocket_wing_luma(pd_cur->label) > 0.5f && pocket_wing_luma(pd_cur->titleText) > 0.5f);
+        pocket_wing_look_end(&wl);
+        assert(pd_cur == &sk->look[d]);
+      }
+    }
+    st.darkMode = false;
+    pd_look_apply(&game, &st);
     pd_look_apply(NULL, &st);
     assert(!pd_skinned);
     st.theme = pd_themes[0].id;
