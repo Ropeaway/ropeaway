@@ -184,6 +184,10 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getBoolean("uncaught_alert", false)
         set(v) = p.edit().putBoolean("uncaught_alert", v).apply()
     /** SPOILERS for a ROM (CRC32 key, [com.pokedaisy.app.companion.Spoilers]): 0 SHOW (also never set), 1 HIDE. */
+    /** SHINY HUNT's log for a ROM (CRC32 key, [com.pokedaisy.app.companion.ShinyHunts]; HuntLog.encode's text). */
+    fun huntsFor(romKey: String): String? = p.getString("hunts_$romKey", null)
+    fun setHuntsFor(romKey: String, log: String) = p.edit().putString("hunts_$romKey", log).apply()
+
     fun spoilersFor(romKey: String): Int = p.getInt("spoilers_$romKey", -1)
     fun setSpoilersFor(romKey: String, value: Int) = p.edit().putInt("spoilers_$romKey", value).apply()
     /** What the player tapped open while hiding spoilers in that ROM: [com.pokedaisy.app.companion.Spoilers]' keys, one a line. */

@@ -10,7 +10,7 @@ A shiny is a Pokémon in rare colours: about 1 in 8,192 in these games. Hunting 
 
 It only counts. It never changes your game or your save.
 
-The `HUNT` tab is in the Windows and Linux version, in Game Boy Color and GBA games.
+The `HUNT` tab is in every version: on Windows and Linux in Game Boy Color and GBA games, and on Android in every game with shinies (all but the first Game Boy games).
 
 ## Starting a hunt
 
@@ -55,4 +55,4 @@ Shinies show up by themselves in the GBA games. In Game Boy Color games a hunt s
 
 The `HUD` shows the hunt's count beside the balls, with the target's picture and the chance so far. Click or tap it to open the `HUNT` tab, or on a `BY HAND` hunt to count one. Turn it off in `HUD`, `SHINY HUNT`.
 
-Each game's hunts are kept in the `hunts` folder beside your saves, one file a game, in the same format the Android app uses.
+On Windows and Linux each game's hunts are kept in the `hunts` folder beside your saves, one file a game. On Android they're kept with the app's settings, in the same format.

@@ -55,6 +55,8 @@ enum class FieldHudPart(val label: String) {
     MONEY(tk("MONEY")),
     /** Your badges and the time played, a line in the same window (OVERWORLD's TRAINER CARD detail). */
     CARD(tk("TRAINER CARD")),
+    /** SHINY HUNT's count while a hunt goes, beside the REPEL's steps ([com.pokedaisy.app.companion.ShinyHunts]). */
+    HUNT(tk("SHINY HUNT")),
     ;
 
     companion object {

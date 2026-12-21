@@ -259,8 +259,79 @@ internal object TabIcons {
         ),
     )
 
+    /** A house, red roof, its door and windows: HOME. */
+    val home = TabIcon(
+        listOf(
+            "................",
+            ".......kk.......",
+            "......krrk......",
+            ".....krrrrk.....",
+            "....krrrrrrk....",
+            "...krrrrrrrrk...",
+            "..krrrrrrrrrrk..",
+            ".kkkkkkkkkkkkkk.",
+            "..kwwwwwwwwwwk..",
+            "..kwuuwwwwuuwk..",
+            "..kwuuwkkwuuwk..",
+            "..kwwwkbbkwwwk..",
+            "..kwwwkbbkwwwk..",
+            "..kwwwkbbkwwwk..",
+            "..kkkkkkkkkkkk..",
+            "................",
+        ),
+        mapOf('k' to OUTLINE, 'r' to Color(0xFFE05048), 'w' to Color(0xFFF8E8B8), 'u' to Color(0xFF58A8F0), 'b' to Color(0xFFA0683A)),
+    )
+
+    /** Three sparkles, the big one gold: the HUNT tab (a shiny's shine). */
+    val sparkles = TabIcon(
+        listOf(
+            "................",
+            "......k.........",
+            ".....kyk........",
+            ".....kyk........",
+            "....kyWyk.....k.",
+            "..kkyWWWykk..kpk",
+            ".kyyWWWWWyyk.kpk",
+            "..kkyWWWykk.kpWpk",
+            "....kyWyk....kpk",
+            ".....kyk.....kpk",
+            ".....kyk......k.",
+            "......k...k.....",
+            ".........kbk....",
+            "........kbWbk...",
+            ".........kbk....",
+            "..........k.....",
+        ),
+        mapOf('k' to OUTLINE, 'y' to Color(0xFFF8C830), 'W' to Color(0xFFFFF4C0), 'p' to Color(0xFFF070A8), 'b' to Color(0xFF58A8F0)),
+    )
+
+    // MISSIONS: a clipboard, its list ticked.
+    val missions = TabIcon(
+        listOf(
+            "................",
+            ".....kkkkkk.....",
+            "..kkkkSSSSkkkk..",
+            ".kBBkSSSSSSkBBk.",
+            ".kBWkkkkkkkkWBk.",
+            ".kBWWWWWWWWWWBk.",
+            ".kBWllllWWWWWBk.",
+            ".kBWWWWWWWWWgBk.",
+            ".kBWlllllWWgWBk.",
+            ".kBWWWWWgWgWWBk.",
+            ".kBWllllWgWWWBk.",
+            ".kBWWWWWWWWWWBk.",
+            ".kBWllllllWWWBk.",
+            ".kBWWWWWWWWWWBk.",
+            ".kBBBBBBBBBBBBk.",
+            "..kkkkkkkkkkkk..",
+        ),
+        mapOf('k' to OUTLINE, 'B' to Color(0xFFB07840), 'W' to Color(0xFFF8F8F0), 'S' to Color(0xFFC0C8D0),
+            'l' to Color(0xFF8890A0), 'g' to Color(0xFF38B048)),
+    )
+
     /** A tab id's icon; null for a tab without one (BATTLE and SETTINGS never sit on the MORE grid). */
     fun forTab(id: String): TabIcon? = when (id) {
+        "HOME" -> home
         "PARTY" -> party
         "DEX" -> dex
         "MAP" -> map
@@ -268,6 +339,8 @@ internal object TabIcons {
         "BOXES" -> boxes
         "GUIDE" -> guide
         "NUZLOCKE" -> grave
+        "HUNT" -> sparkles
+        "MISSIONS" -> missions
         "CARD" -> card
         "STATES" -> states
         "ACHIEVEMENTS" -> achievements

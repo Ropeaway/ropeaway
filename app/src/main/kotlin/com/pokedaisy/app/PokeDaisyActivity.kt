@@ -438,7 +438,7 @@ class PokeDaisyActivity : Activity() {
         } ?: emptyList()
         override val currentIndex get() = if (::engine.isInitialized) engine.currentSlot else 0
         override fun requestSave(index: Int) { if (::engine.isInitialized && !coopRefuses()) engine.requestSaveState(index) }
-        override fun requestLoad(index: Int) { if (::engine.isInitialized && !coopRefuses()) engine.requestLoadState(index) }
+        override fun requestLoad(index: Int) { if (::engine.isInitialized && !coopRefuses() && !huntHoldsLoad()) engine.requestLoadState(index) }
         override fun requestUndoSave() { if (::engine.isInitialized && !coopRefuses()) engine.requestUndoSave() }
         override fun requestUndoLoad() { if (::engine.isInitialized && !coopRefuses()) engine.requestUndoLoad() }
         override val safetyNetShown get() = safetyNetSupported()
@@ -1559,7 +1559,7 @@ class PokeDaisyActivity : Activity() {
             com.pokedaisy.app.companion.QuickAction.ROD ->
                 com.pokedaisy.app.companion.data.KeyItems.firstIn(snap.items, com.pokedaisy.app.companion.data.KeyItems.RODS)?.let(::useKeyItem)
             com.pokedaisy.app.companion.QuickAction.SAVE_STATE -> if (!coopRefuses()) engine.requestSaveState(engine.currentSlot)
-            com.pokedaisy.app.companion.QuickAction.LOAD_STATE -> if (!coopRefuses()) engine.requestLoadState(engine.currentSlot)
+            com.pokedaisy.app.companion.QuickAction.LOAD_STATE -> if (!coopRefuses() && !huntHoldsLoad()) engine.requestLoadState(engine.currentSlot)
             com.pokedaisy.app.companion.QuickAction.FF -> engine.toggleFastForward()
             com.pokedaisy.app.companion.QuickAction.COMPANION -> if (::sidePanel.isInitialized) sidePanel.openPanel()
             // About five seconds back (150 of the loop's frames, two game frames each), as the desktop's tile.
@@ -3154,6 +3154,8 @@ class PokeDaisyActivity : Activity() {
             com.pokedaisy.app.companion.LevelCap.load(prefs.levelCap) { prefs.levelCap = it }
             com.pokedaisy.app.companion.LevelCap.setCap(0)
             com.pokedaisy.app.companion.Spoilers.start(prefs, crc.toString())
+            // SHINY HUNT: this game's hunts; the samples below count the active one.
+            huntGame = com.pokedaisy.app.companion.ShinyHunts.start(prefs, crc.toString())
             com.pokedaisy.app.companion.Nuzlocke.load(
                 prefs.nuzlockeFor(crc), prefs.nuzlockeRunFor(crc),
                 saveOn = { prefs.setNuzlockeFor(crc, it) }, saveRun = { prefs.setNuzlockeRunFor(crc, it) },
@@ -3370,7 +3372,7 @@ class PokeDaisyActivity : Activity() {
             onStateResult = { action, slot, ok ->
                 val msg = when (action) {
                     Hotkeys.Action.SAVE_STATE -> if (ok) tr("Saved slot {0}", slot) else tr("Slot {0}: save failed", slot)
-                    Hotkeys.Action.LOAD_STATE -> if (ok) tr("Loaded slot {0}", slot) else if (CoopGuards.statesBlockedBy(CoopGuards.StateBlock.LOCK)) tr("Not while you play together only") else tr("Slot {0}: nothing to load", slot)
+                    Hotkeys.Action.LOAD_STATE -> if (ok) { com.pokedaisy.app.companion.ShinyHunts.stateLoaded(huntGame); tr("Loaded slot {0}", slot) } else if (CoopGuards.statesBlockedBy(CoopGuards.StateBlock.LOCK)) tr("Not while you play together only") else tr("Slot {0}: nothing to load", slot)
                     Hotkeys.Action.UNDO_SAVE -> if (ok) tr("Undid save (slot {0})", slot) else tr("Nothing to undo")
                     Hotkeys.Action.UNDO_LOAD -> if (ok) tr("Undid load") else if (CoopGuards.statesBlockedBy(CoopGuards.StateBlock.LOCK)) tr("Not while you play together only") else tr("Nothing to undo")
                     else -> ""
@@ -3488,6 +3490,8 @@ class PokeDaisyActivity : Activity() {
                 com.pokedaisy.app.companion.Spoilers.onSample(snap)
                 // UNCAUGHT ALERT: a wild one the Pokédex hasn't caught, named once a battle. The game runs on as it was.
                 uncaughtSample(snap)
+                // SHINY HUNT: the active hunt counts encounters, resets or eggs; a shiny stops fast forward.
+                huntSample(snap)
                 // NUZLOCKE: the run follows every sample; its notices go on the game screen.
                 com.pokedaisy.app.companion.Nuzlocke.onSample(snap).takeIf { it.isNotEmpty() }?.let { notes ->
                     runOnUiThread { showHud(notes.joinToString("\n"), NUZLOCKE_NOTICE_MS) }
@@ -6643,7 +6647,7 @@ class PokeDaisyActivity : Activity() {
         if (!::engine.isInitialized) return
         when (e.action) {
             Hotkeys.Action.SAVE_STATE -> if (e.pressed) if (!coopRefuses()) engine.requestSaveState(engine.currentSlot)
-            Hotkeys.Action.LOAD_STATE -> if (e.pressed) if (!coopRefuses()) engine.requestLoadState(engine.currentSlot)
+            Hotkeys.Action.LOAD_STATE -> if (e.pressed) if (!coopRefuses() && !huntHoldsLoad()) engine.requestLoadState(engine.currentSlot)
             Hotkeys.Action.UNDO_SAVE -> if (e.pressed) if (!coopRefuses()) engine.requestUndoSave()
             Hotkeys.Action.UNDO_LOAD -> if (e.pressed) if (!coopRefuses()) engine.requestUndoLoad()
             Hotkeys.Action.SLOT_NEXT -> if (e.pressed) engine.cycleSlot(+1)
@@ -6663,6 +6667,12 @@ class PokeDaisyActivity : Activity() {
             }
             Hotkeys.Action.ZOOM -> if (e.pressed) zoomStep()
             Hotkeys.Action.SOFT_RESET -> if (e.pressed && !coopRefuses()) {
+                // SHINY HUNT: not over a shiny (a slip would lose it).
+                if (com.pokedaisy.app.companion.ShinyHunts.resetHeld()) {
+                    showHud(tr("A shiny is out: SOFT RESET waits a moment"))
+                    return
+                }
+                com.pokedaisy.app.companion.ShinyHunts.stateLoaded(huntGame)
                 engine.softReset()
                 showHud(com.pokedaisy.app.companion.i18n.tr("Soft reset"))
             }
@@ -6964,6 +6974,26 @@ class PokeDaisyActivity : Activity() {
     /** UNCAUGHT ALERT's battle latch for the running game (companion.data.UncaughtAlert); fed on the emu thread. */
     private val uncaughtAlert = com.pokedaisy.app.companion.data.UncaughtAlert()
 
+    /** SHINY HUNT's game ([com.pokedaisy.app.companion.ShinyHunts.start]): samples of an older game count nothing. */
+    @Volatile private var huntGame = 0
+
+    /** SHINY HUNT: the active hunt follows [snap]; a shiny it met stops fast forward and says so over the game. */
+    private fun huntSample(snap: com.pokedaisy.app.companion.data.SnapshotView) {
+        com.pokedaisy.app.companion.ShinyHunts.gameOdds = shinyOddsPref()
+        val found = com.pokedaisy.app.companion.ShinyHunts.onSample(huntGame, snap, reads = !snap.auto) ?: return
+        runOnUiThread {
+            if (found.shiny && ::engine.isInitialized) engine.setFastForwardToggled(false)
+            showHud(found.message(), com.pokedaisy.app.companion.ShinyHunts.NOTICE_MILLIS)
+        }
+    }
+
+    /** LOAD STATE waits while a shiny is on screen (SHINY HUNT): true = held, with a line saying so. */
+    private fun huntHoldsLoad(): Boolean {
+        if (!com.pokedaisy.app.companion.ShinyHunts.loadHeld()) return false
+        showHud(tr("A shiny is out: LOAD STATE waits a moment"))
+        return true
+    }
+
     private fun uncaughtSample(snap: com.pokedaisy.app.companion.data.SnapshotView) {
         if (!Prefs(this).uncaughtAlert || !snap.connected) return
         val names = synchronized(uncaughtAlert) {
@@ -7051,6 +7081,12 @@ class PokeDaisyActivity : Activity() {
     /** RESTART GAME (SETTINGS, and its hotkey): the game booted again from its save, the resume state dropped. */
     private fun restartGame() {
         if (coopRefuses()) return
+        // SHINY HUNT: not while a shiny is on screen (a slip would lose it).
+        if (com.pokedaisy.app.companion.ShinyHunts.resetHeld()) {
+            showHud(tr("A shiny is out: RESTART waits a moment"))
+            return
+        }
+        com.pokedaisy.app.companion.ShinyHunts.stateLoaded(huntGame)
         val r = rom ?: return
         if (!::engine.isInitialized) return
         // Unbind the GL view from the current framebuffer FIRST and wait for
@@ -7136,7 +7172,7 @@ class PokeDaisyActivity : Activity() {
             SheetItem.SAVE -> if (!coopRefuses()) { engine.requestSaveState(engine.currentSlot); closeSheet() }
             SheetItem.LOAD -> when {
                 stateFileNow()?.isFile != true -> Toast.makeText(this, tr("Slot {0}: nothing to load", engine.currentSlot), Toast.LENGTH_SHORT).show()
-                !coopRefuses() -> { engine.requestLoadState(engine.currentSlot); closeSheet() }
+                !coopRefuses() && !huntHoldsLoad() -> { engine.requestLoadState(engine.currentSlot); closeSheet() }
             }
             SheetItem.FAST -> { engine.toggleFastForward(); sheetTick.intValue++ }
             SheetItem.QUIT -> { closeSheet(); exitGame() }

@@ -566,7 +566,7 @@ private fun MonPanel(mon: MonView?, dex: PokedexTables?, m: GbaTextMetrics, modi
  * fits, centred: the well's room goes to the Pokémon, not to the picture's empty margin.
  */
 @Composable
-private fun TrimmedSprite(bitmap: Bitmap?, modifier: Modifier) {
+internal fun TrimmedSprite(bitmap: Bitmap?, modifier: Modifier) {
     val density = LocalDensity.current
     val trim = remember(bitmap) { bitmap?.let(::opaqueBounds) }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {

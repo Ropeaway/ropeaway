@@ -186,6 +186,7 @@ fun fieldHudRows(
         SettingRow(p.label, onOff(style.shows(p)), enabled = on, labelBadge = when (p) {
             FieldHudPart.PC -> NewFeatures.badge(NewFeatures.HUD_PC)
             FieldHudPart.REPEL -> NewFeatures.badge(NewFeatures.HUD_REPEL) ?: NewFeatures.badge(NewFeatures.REPEL_ASK)
+            FieldHudPart.HUNT -> NewFeatures.badge(NewFeatures.SHINY_HUNT)
             else -> null
         }) {
             setStyle(style.copy(hidden = if (style.shows(p)) style.hidden + p else style.hidden - p))
@@ -708,11 +709,11 @@ private fun CornersLayout(p: HudParts, swapped: Boolean, obstacles: List<Rect> =
                 if (swapped) HudButtons(p, vertical = false)
                 if (!swapped) {
                     HudInfo(p)
-                    RepelSteps(p)
+                    HudStatus(p)
                 }
                 if (p.ballsRow) HudBalls(p, vertical = false)
                 if (swapped) {
-                    RepelSteps(p)
+                    HudStatus(p)
                     HudInfo(p)
                 }
                 if (!swapped) HudButtons(p, vertical = false)
@@ -852,7 +853,7 @@ private fun PartyRow(p: HudParts, modifier: Modifier) {
 private fun BallsAndButtons(p: HudParts, modifier: Modifier = Modifier, alignment: Alignment.Horizontal = Alignment.End, mapButton: Boolean = false) {
     Column(modifier, horizontalAlignment = alignment, verticalArrangement = Arrangement.spacedBy(p.m.u * 4)) {
         HudInfo(p)
-        RepelSteps(p)
+        HudStatus(p)
         if (p.ballsRow) HudBalls(p, vertical = false)
         HudButtons(p, vertical = false, mapButton = mapButton)
     }
@@ -909,7 +910,7 @@ private fun RailsLayout(p: HudParts, left: Dp, right: Dp) {
             if (p.map) HudMiniMap(p.snapshot, mapW = inner, mapH = inner, m = p.m, nameLines = 2) { p.open(FieldHudPanel.MAP, 0) }
             Spacer(Modifier.weight(1f))
             HudInfo(p)
-            RepelSteps(p, narrow = true)
+            HudStatus(p, narrow = true)
             if (p.ballsRow) HudBalls(p, vertical = true)
             HudButtons(p, vertical = true)
         }
@@ -955,6 +956,10 @@ private fun DockBar(p: HudParts, party: Boolean, modifier: Modifier) {
         if (p.repel > 0) {
             if (mons.isNotEmpty() || p.ballsRow) DockDivider(p.m)
             RepelSteps(p, framed = false)
+        }
+        if (huntShown(p)) {
+            if (mons.isNotEmpty() || p.ballsRow || p.repel > 0) DockDivider(p.m)
+            HuntCount(p, framed = false)
         }
         if (p.info.isNotEmpty()) {
             if (mons.isNotEmpty() || p.ballsRow || p.repel > 0) DockDivider(p.m)
@@ -1135,6 +1140,49 @@ private fun RepelBar(p: HudParts, w: Dp) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(left).background(fill))
     }
 }
+
+/** The windows by the balls: REPEL's steps, SHINY HUNT's count. Each draws nothing when it has nothing to say. */
+@Composable
+private fun HudStatus(p: HudParts, framed: Boolean = true, narrow: Boolean = false) {
+    RepelSteps(p, framed, narrow)
+    HuntCount(p, framed, narrow)
+}
+
+/**
+ * SHINY HUNT's count while a hunt goes (its flag on, HUNT shown): the target's icon (sparkles for any shiny) and the count,
+ * the chance of a shiny by now under it. A tap counts one on a BY HAND hunt, else opens the companion.
+ */
+@Composable
+private fun HuntCount(p: HudParts, framed: Boolean = true, narrow: Boolean = false) {
+    if (!huntShown(p)) return
+    val hunt = com.pokedaisy.app.companion.ShinyHunts.active ?: return
+    val u = p.m.u
+    val count = rememberGbaTextMetrics(1.25f)
+    val small = rememberGbaTextMetrics(0.75f)
+    val odds = if (hunt.odds > 0) hunt.odds else com.pokedaisy.app.companion.ShinyHunts.gameOdds
+    val byHand = hunt.method == com.pokedaisy.app.companion.data.HuntMethod.BY_HAND
+    Row(
+        (if (framed) Modifier.hudPanel(u) else Modifier)
+            .soundClickable { if (byHand) com.pokedaisy.app.companion.ShinyHunts.add(hunt.step) else p.companion?.invoke() }
+            .padding(start = if (framed) u * 2 else 0.dp, end = if (framed) u * 5 else 0.dp, top = if (framed) u * 3 else 0.dp, bottom = if (framed) u * 3 else 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(u * if (narrow) 2 else 3),
+    ) {
+        val size = hudItemSize(p.m) * if (narrow) 1f else 1.25f
+        if (hunt.target != 0) SpeciesIcon(huntIcon(hunt.target), size, Modifier.size(size))
+        else PixelArt(TabIcons.sparkles.bitmap, TabIcons.sparkles.palette, Modifier.size(size))
+        Column(verticalArrangement = Arrangement.spacedBy(u)) {
+            GbaText("%,d".format(java.util.Locale.ROOT, hunt.count), ink.text, ink.shadow, count)
+            if (!narrow) {
+                val chance = com.pokedaisy.app.companion.data.HuntOdds.chanceBy(hunt.count, odds)
+                GbaText(tr("{0}% BY NOW", (chance * 100).toInt().coerceAtMost(99)), ink.muted, ink.shadow, small)
+            }
+        }
+    }
+}
+
+private fun huntShown(p: HudParts) = p.style.shows(FieldHudPart.HUNT) &&
+    com.pokedaisy.app.companion.ShinyHunts.active != null
 
 /**
  * REPEL's steps left while one works (nothing otherwise): its own window by the balls - the spray's icon, the count (gold
