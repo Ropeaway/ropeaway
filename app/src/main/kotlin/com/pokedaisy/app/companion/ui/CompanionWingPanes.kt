@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.pokedaisy.app.companion.data.MonView
 import com.pokedaisy.app.companion.data.SnapshotView
+import com.pokedaisy.app.companion.data.dsDayPeriod
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.ui.look.battleCardInfo
@@ -136,7 +137,7 @@ private fun OwWing(details: List<OwDetail>, snapshot: SnapshotView, other: OwSid
                         Row(Modifier.padding(u * 4), verticalAlignment = Alignment.CenterVertically) {
                             GbaText(tr(d.label), OptionColors.muted, OptionColors.mutedShadow, m)
                             Spacer(Modifier.width(u * 4))
-                            GbaText(value, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f), maxLines = 2)
+                            GbaText(value, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f), maxLines = 3)
                         }
                     }
                 }
@@ -316,19 +317,25 @@ fun DsWingPanel(
     }
 }
 
-/** The trainer's facts, one line each, those the game shows: the place, money, badges, the dex caught, time played. */
+/** The trainer's facts, one line each, those the game shows: the place, money, badges, the dex caught, time played;
+ * then the time of day the game goes by (CLOCK: the device's clock, as the DS's is) and, in HeartGold / SoulSilver once
+ * the BERRY POTS are in the bag, what grows in each pot (the desktop's DS wings). */
 @Composable
 private fun WingFacts(snapshot: SnapshotView, onOpen: () -> Unit) {
     val m = rememberGbaTextMetrics(1f)
     val u = m.u
     val card = snapshot.trainerCard
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
     val facts = listOfNotNull(
         snapshot.location.mapSecName.takeIf { it.isNotBlank() }?.let { tr("PLACE") to it },
         (snapshot.money ?: card?.money)?.let { tr("MONEY") to "$it" },
         card?.let { tr("BADGES") to "${Integer.bitCount(it.badges)}" },
         (snapshot.pokedex?.caught?.size ?: card?.dexCaught)?.let { tr("DEX") to "$it" },
         card?.let { tr("TIME") to "${it.hours}:${it.minutes.toString().padStart(2, '0')}" },
-    )
+        dsDayPeriod(snapshot.game, hour)?.let { tr("CLOCK") to tr(it) },
+    ) + snapshot.berryPots.orEmpty().mapIndexed { i, (name, pot) ->
+        "${tr("POT")} ${i + 1}" to if (name == null) tr("EMPTY") else "$name ${pot.text}"
+    }
     Column(Modifier.fillMaxSize().padding(u * 4).soundClickable(onClick = onOpen), verticalArrangement = Arrangement.spacedBy(u * 3)) {
         OptionTitleWindow(tk("TRAINER"), m)
         if (facts.isEmpty()) return@Column
@@ -338,7 +345,7 @@ private fun WingFacts(snapshot: SnapshotView, onOpen: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         GbaText(label, OptionColors.muted, OptionColors.mutedShadow, m)
                         Spacer(Modifier.width(u * 4))
-                        GbaText(value, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f), maxLines = 2)
+                        GbaText(value, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f), maxLines = 3)
                     }
                 }
             }
