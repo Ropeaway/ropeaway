@@ -142,7 +142,7 @@ the fork's README.
 - The `BATTLE` tab in Boundless Black 2, which isn't in the Android app either.
 - `PLAYER LOOK`'s Pokémon picks (walking as one of your party). The heroes and `RIVAL LOOK` are in.
 - `OVERLAY` frames and touch control skins.
-- Covers and videos from ScreenScraper, and crash reports.
+- Covers and videos from ScreenScraper. (`CRASH REPORTS` is in, but nothing is sent by itself: the next start offers the report for a bug page.)
 - The co-op partners and joined battles (the desktop has `LINK PLAY`).
 - `COLLECTION`'s `GRID` and `CARDS` views and `PAL PARK`.
 - Japanese and Korean menus (their letters aren't in the

@@ -3018,3 +3018,14 @@ what you expected. `See the report` shows every line before you send it. Like
 the setup report, it has file names, folders and SHA-1s only, your home folder
 written as `~`, never a game or a save. The steps are kept in memory only and
 start again each time you open Ropeaway, so report a bug before you close it.
+
+### Crash reports
+
+`SETTINGS` > `APP` > `CRASH REPORTS` is off until you turn it on. While it's
+on, if Ropeaway ever closes by itself, it writes `DATA\crash.txt` first: the
+version and your system, what went wrong and where in the program, the game
+that was running (its file name) and your last steps. Nothing is sent. The next
+time you open Ropeaway, `Ropeaway closed by itself` offers `Copy and open a bug
+page` (the report on the clipboard and a new bug on Ropeaway's GitHub page),
+`See the report` and `Not now`. It's offered once; after that the last crash is
+kept as `DATA\crash-last.txt`, and `REPORT A BUG` adds it to its report.

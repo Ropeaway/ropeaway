@@ -73,6 +73,7 @@
 #include "updater.h"
 #include "setup_doctor.h"
 #include "bug_report.h"
+#include "crash_report.h"
 #include "ra.h"
 #include "game_look.h"
 #include "screen_filter.h"
@@ -448,6 +449,8 @@ static int desk_item_benefit(int item) { return item > 0 && item < DESK_ITEMS ? 
 static struct bug_steps bugSteps;
 static char bugGame[1024]; // the game playing now, or the last one played ("" none since the start)
 static bool bugPlaying;
+static char crashText[16384]; // CRASH REPORTS: the report a crash left last time
+static bool crashWaiting;     // ... to offer at the game list
 static const char *bug_home(void) {
 #ifdef _WIN32
   return getenv("USERPROFILE");
@@ -9578,8 +9581,16 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   snprintf(bugGame, sizeof bugGame, "%s", path);
   bugPlaying = true;
   bug_note("Started %s", path);
+  {
+    const char *leaf = path;
+    for (const char *p = path; *p; p++)
+      if (*p == '/' || *p == '\\')
+        leaf = p + 1;
+    crash_report_game(leaf);
+  }
   run_game_in(path, maxFrames, shot);
   bugPlaying = false;
+  crash_report_game("");
   bug_note("Closed the game after %u min", (unsigned)((SDL_GetTicks() - startedAt) / 60000));
   second_close();
   play_run_end(path, startedAt, maxFrames);
@@ -14162,6 +14173,7 @@ enum { SETUP_WELCOME, SETUP_THEME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SET
 static bool get_started_in(void);
 static void setup_doctor_page(void);
 static void bug_report_page(void);
+static void crash_arm(bool on);
 static struct library *homeLib; // the game list on show (HOME, SETUP DOCTOR)
 /* GET STARTED, its pages on the kit in Ropeaway's looks (as SETTINGS draws them). */
 static bool get_started(void) {
@@ -14522,6 +14534,7 @@ enum {
   ROW_TOUCH_GROW,
   ROW_DOCTOR,
   ROW_BUG,
+  ROW_CRASH,
   ROW_POWER_EDIT,
   ROW_POWER_RESET,
   ROW_SYNC_FOLDER,
@@ -16386,6 +16399,7 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_SETUP, "RUN SETUP" PD_MENU_PAGE);
       ROW(ROW_DOCTOR, "%sSETUP DOCTOR" PD_MENU_PAGE, menu_new(PD_NEW_SETUP_DOCTOR) ? PD_MENU_NEW : "");
       ROW(ROW_BUG, "%sREPORT A BUG" PD_MENU_PAGE, menu_new(PD_NEW_REPORT_BUG) ? PD_MENU_NEW : "");
+      ROW(ROW_CRASH, "%sCRASH REPORTS\t%s", menu_new(PD_NEW_CRASH_REPORTS) ? PD_MENU_NEW : "", st.crashReports ? "ON" : "OFF");
       ROW(0, "VERSION\t" PD_MENU_MUTED "%s", POCKET_VERSION);
       ROW(0, PD_MENU_GROUP "RETROACHIEVEMENTS");
 #ifdef POCKET_DS
@@ -17396,6 +17410,10 @@ static int settings_page_in(bool *foldersChanged) {
     case ROW_BUG:
       bug_report_page();
       save = false;
+      break;
+    case ROW_CRASH:
+      st.crashReports = !st.crashReports;
+      crash_arm(st.crashReports);
       break;
     case ROW_SHADER:
       st.shader = (st.shader + 1) % PD_SHADERS;
@@ -19202,6 +19220,14 @@ static int bug_build(void) {
   bug_game_line(game, sizeof game);
   struct bug_info b = {head, game, bugPlaying, diff, count, &bugSteps, &doctor};
   bug_report(&b, bugText, sizeof bugText);
+  // CRASH REPORTS: the last crash kept, if any.
+  static char last[16384];
+  snprintf(path, sizeof path, "%s/crash.txt", root);
+  if (crash_report_last(path, last, sizeof last)) {
+    const char *facts = strstr(last, "```\n");
+    size_t at = strlen(bugText);
+    snprintf(bugText + at, sizeof bugText - at, "\nThe last crash:\n%s", facts ? facts : last);
+  }
   return count;
 }
 /* The report on the clipboard and in DATA/bug-report.txt; what happened, for the page. */
@@ -19232,6 +19258,73 @@ static void bug_show(void) {
     p = end ? end + 1 : p + len;
   }
   menu_pick_hint_in("THE REPORT", "This is all it holds: no game, no save, your home folder as ~.", rows, n, 0);
+}
+/* ---- CRASH REPORTS (crash_report.h): a crash's report, kept, offered at the next start ---- */
+static void crash_arm(bool on) {
+  char path[1100], head[300];
+  snprintf(path, sizeof path, "%s/crash.txt", root);
+  snprintf(head, sizeof head, "%s %s on %s", PRODUCT_NAME, POCKET_VERSION, SDL_GetPlatform());
+  bug_note("App started"); // the steps' ring is ready before a crash reads it
+  crash_report_arm(on, path, head, &bugSteps);
+}
+/* The last crash's report on the clipboard and the bug page open (GitHub). */
+static void crash_send(char *said, size_t size) {
+  bool copied = getenv("POCKET_PASTE") || SDL_SetClipboardText(crashText) == 0;
+  char url[600], enc[200], ver[64];
+  bug_url_encode("[Crash] ", enc, sizeof enc);
+  bug_url_encode(POCKET_VERSION, ver, sizeof ver);
+  snprintf(url, sizeof url, BUG_ISSUES_URL "?template=bug_report.yml&title=%s&app_version=%s", enc, ver);
+  bool open = false;
+  if (getenv("POCKET_PASTE"))
+    fprintf(stderr, "bug page: %s\n", url);
+  else
+    open = SDL_OpenURL(url) == 0;
+  snprintf(said, size, "%s%s", copied ? "Copied." : "The clipboard couldn't take it.",
+           open ? " The bug page is open: paste it there." : "");
+}
+/* At the start after a crash: what it was, to copy into a bug page, or not now. */
+static void crash_offer(void) {
+  crashWaiting = false;
+  char said[200] = "";
+  while (running) {
+    static char saidRow[240];
+    const char *items[4];
+    int n = 0;
+    if (said[0]) {
+      snprintf(saidRow, sizeof saidRow, PD_MENU_MUTED "%s", said);
+      items[n++] = saidRow;
+    }
+    int sendRow = n;
+    items[n++] = "Copy and open a bug page\tGitHub";
+    int seeRow = n;
+    items[n++] = "See the report" PD_MENU_PAGE;
+    int laterRow = n;
+    items[n++] = "Not now";
+    int pick = menu_pick_hint("ROPEAWAY CLOSED BY ITSELF",
+                              "Last time Ropeaway closed by itself. The report says where, with your last steps and the "
+                              "game. Nothing was sent: copy it into a bug page if you like. REPORT A BUG adds it too.",
+                              items, n, sendRow);
+    said[0] = 0;
+    if (pick < 0 || pick == laterRow)
+      return;
+    if (pick == sendRow)
+      crash_send(said, sizeof said);
+    else if (pick == seeRow) {
+      static char lines[200][160];
+      const char *rows[200];
+      int k = 0;
+      const char *from = strstr(crashText, "```\n");
+      for (const char *p = from ? from + 4 : crashText; *p && k < 200;) {
+        const char *end = strchr(p, '\n');
+        size_t len = end ? (size_t)(end - p) : strlen(p);
+        snprintf(lines[k], sizeof lines[k], PD_MENU_MUTED "%.*s", (int)(len < 150 ? len : 150), p);
+        if (len && strncmp(p, "```", 3))
+          rows[k] = lines[k], k++;
+        p = end ? end + 1 : p + len;
+      }
+      menu_pick_hint_in("THE CRASH REPORT", "This is all it holds: no game, no save, your home folder as ~.", rows, k, 0);
+    }
+  }
 }
 static void bug_report_page(void) {
   char said[200] = "";
@@ -26406,6 +26499,15 @@ int main(int argc, char **argv) {
     // RetroAchievements: a saved sign-in signs in again (never in a headless run).
     if (!frames)
       ra_init(root, POCKET_VERSION, notice);
+    // CRASH REPORTS (off until turned on): a crash from now on leaves DATA/crash.txt; one left last time is offered
+    // on the game list. POCKET_CRASH_TEST=1 crashes on purpose (checks the handler headless).
+    crash_arm(st.crashReports);
+    snprintf(path, sizeof path, "%s/crash.txt", root);
+    crashWaiting = crash_report_take(path, crashText, sizeof crashText) && st.crashReports;
+    if (getenv("POCKET_CRASH_TEST")) {
+      bug_note("Crash test");
+      crash_report_test_crash();
+    }
   }
   if (getenv("POCKET_PC_BOOK")) {
     // POCKET_PC_BOOK="bag|dex|guide:<dir>": a fan game's book page from <dir>/book.json, no game (a headless look;
@@ -26462,6 +26564,8 @@ int main(int argc, char **argv) {
     menuFrames = frames;
     menuShot = shot;
     menuKeys = getenv("POCKET_MENU_KEYS");
+    if (crashWaiting)
+      crash_offer();
     library_screen();
   }
   if (js)
