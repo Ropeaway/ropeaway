@@ -30,8 +30,9 @@ static void wav(const char *path, int16_t level, int frames) {
 }
 
 int main(void) {
-  char root[] = "/tmp/pd-click-XXXXXX", dir[600], path[700];
-  assert(mkdtemp(root));
+  char root[600], dir[700], path[800];
+  snprintf(root, sizeof root, "%s/pd-click-XXXXXX", pocket_temp_root());
+  assert(pocket_mkdtemp(root));
   snprintf(dir, sizeof dir, "%s/sfx", root);
   pocket_mkdir(dir);
   int16_t out[2 * 64];

@@ -12,6 +12,7 @@ int ds_test_hit_boards(void);
 bool ds_test_cheevos_in_more(const struct pd_ui* ui);
 }
 #include <cassert>
+#include <filesystem>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -25,7 +26,8 @@ static int hit(const pd_ui& ui,int id){for(int i=0;i<ui.hitCount;i++)if(ui.hits[
 static bool in_more(DsCompanionUi& ui){return ds_test_cheevos_in_more(&ui.frame);}
 static const int HIT_ACH_FILTER=ds_test_hit_filter(),HIT_ACH_BOARDS=ds_test_hit_boards();
 int main(){
-  char dir[]="/tmp/pdds-cheevos-XXXXXX";assert(mkdtemp(dir));
+  std::string tmp=(std::filesystem::temp_directory_path()/("pdds-cheevos-"+std::to_string((long)getpid()))).string();
+  std::filesystem::create_directories(tmp);const char* dir=tmp.c_str();
   DsCompanionUi ui;ui.init(dir);ui.set_game(DsGame::Platinum);
   std::vector<uint32_t> px(341*256);pd_canvas c;pd_canvas_init(&c,341,256,px.data());
   DsCompanion s;s.valid=true;
