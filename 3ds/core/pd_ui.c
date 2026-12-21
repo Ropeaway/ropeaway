@@ -668,7 +668,7 @@ static void act(struct pd_ui* ui, int id) {
         return;
     }
     if (ui->overlay == PD_OVERLAY_OW_DETAILS) {
-        if (id >= HIT_OPTION && id < HIT_OPTION + PD_OW_DETAIL_COUNT + 1) ui_ow_details_act(ui, id - HIT_OPTION);
+        if (id >= HIT_OPTION && id < HIT_OPTION + PD_OW_DETAIL_COUNT + 2) ui_ow_details_act(ui, id - HIT_OPTION);
         else if (id == HIT_NO || id == HIT_SCRIM) close_overlay(ui, PD_ACTION_NONE);
         return;
     }

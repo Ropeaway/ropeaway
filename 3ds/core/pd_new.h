@@ -101,6 +101,7 @@ enum pd_new_feature {
     PD_NEW_UNLIT_SCREEN, // SETTINGS > FILTER's UNLIT SCREEN on the desktop: the GBA's own unlit look (linux/unlit.h)
     PD_NEW_CLICK_SOUND,  // SETTINGS > SOUND > CLICK SOUND on the desktop: the game's own click (linux/click_sound.h)
     PD_NEW_BATTLE_STYLE, // SETTINGS > COMPANION > BATTLE STYLE on the desktop: GEN 5's battle screen (pd_ui_battle_gen5.c)
+    PD_NEW_WING_CARDS,  // OVERWORLD DETAILS' QUICK SET and its new cards: NEXT LEADER, WEAK TO, DEX (pd_overworld.c)
     PD_NEW_COUNT
 };
 
