@@ -136,20 +136,24 @@ fun LevelCapWatch(source: GuideSource?, snapshot: SnapshotView) {
  * OVERWORLD's NEXT LEADER card: LevelCapWatch's reading, whether LEVEL CAP is on or not. Null: no guide, or none left.
  */
 @Composable
-fun rememberNextBoss(snapshot: SnapshotView): Pair<String, Int>? {
+fun rememberNextBoss(snapshot: SnapshotView): Pair<String, Int>? = rememberNextBossTeam(snapshot)?.let { it.first to it.second }
+
+/** [rememberNextBoss] with the leader's team (species, level), as the ROM has it; empty until it's read. */
+@Composable
+fun rememberNextBossTeam(snapshot: SnapshotView): Triple<String, Int, List<Pair<Int, Int>>>? {
     val source = rememberGuide(snapshot.game, snapshot.pokedex, snapshot.guideTables)
     val live = source?.live
     val p = snapshot.progress
     val boss = if (live == null || p == null) null
     else source?.text?.let { it.bossesFor?.invoke(snapshot.mapGroup) ?: it.bosses }.orEmpty().firstOrNull { !it.isDone(p) }
     val trainer = if (boss == null || p == null) null else boss.teams(p).firstOrNull()?.second
-    val cap by produceState(
-        if (live != null && trainer != null) GuideRomSource.cachedParty(live, trainer)?.maxOfOrNull { it.level } ?: 0 else 0,
+    val team by produceState(
+        if (live != null && trainer != null) GuideRomSource.cachedParty(live, trainer).orEmpty().map { it.species to it.level } else emptyList(),
         live, trainer,
     ) {
-        value = if (live != null && trainer != null) withContext(Dispatchers.IO) { GuideRomSource.party(live, trainer)?.maxOfOrNull { it.level } ?: 0 } else 0
+        value = if (live != null && trainer != null) withContext(Dispatchers.IO) { GuideRomSource.party(live, trainer).orEmpty().map { it.species to it.level } } else emptyList()
     }
-    return boss?.let { trGuide(it.title) to cap }
+    return boss?.let { Triple(trGuide(it.title), team.maxOfOrNull { t -> t.second } ?: 0, team) }
 }
 
 /**

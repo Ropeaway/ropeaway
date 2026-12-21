@@ -1204,6 +1204,8 @@ extern struct pd_ui_rect pd_ui_wing_buttons[PD_WING_BUTTONS];
 extern int pd_ui_repel_steps;
 // PC BOX's count, the Pokemon kept in the PC as the host reads it (-1: unknown, the section left out).
 extern int pd_ui_wing_pc;
+// NEXT LEADER in the wings: the team shown (a click on the card toggles it); off, the name and the level cap only.
+extern bool pd_ui_leader_open;
 extern bool pd_ui_panel_moving;
 // The same, each slot's icon drawn by ICON (false: a Poke Ball stands in) for a host whose species aren't the GBA's
 // (the DS games); the game may be NULL, then the names are the snapshot's nicknames.

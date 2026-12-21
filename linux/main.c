@@ -2031,8 +2031,12 @@ static void events(void) {
         owDrop = owDrag;
         owDropBattle = owDragBattle;
         owDropSide = to ? PD_OW_RIGHT : PD_OW_LEFT;
-      } else if (to == owDragFrom)
-        wingClicked = true; // wingClickX / Y: where it was held
+      } else if (to == owDragFrom) {
+        if (owDrag == PD_OWD_LEADER && !owDragBattle)
+          pd_ui_leader_open = !pd_ui_leader_open; // NEXT LEADER: SHOW TEAM / HIDE TEAM
+        else
+          wingClicked = true; // wingClickX / Y: where it was held
+      }
       owDrag = -1;
     }
     tap_event(&e);
