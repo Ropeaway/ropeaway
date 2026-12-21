@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1045] = {
+const struct pd_tr_entry pd_tr_table[1046] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -884,6 +884,7 @@ const struct pd_tr_entry pd_tr_table[1045] = {
     { "TEAM CHECK", { "TEAM CHECK", "BILAN D'ÉQUIPE", "TEAM-CHECK", "CONTROLLO SQUADRA", "REVISIÓN DEL EQUIPO", "CHECAGEM DO TIME", "VERIFICAÇÃO DA EQUIPA" } },
     { "TEAM COPIED AS SHOWDOWN", { "TEAM COPIED AS SHOWDOWN", "ÉQUIPE COPIÉE POUR SHOWDOWN", "TEAM ALS SHOWDOWN KOPIERT", "SQUADRA COPIATA PER SHOWDOWN", "EQUIPO COPIADO PARA SHOWDOWN", "TIME COPIADO PARA SHOWDOWN", "EQUIPA COPIADA PARA SHOWDOWN" } },
     { "TEXT COLOR", { "TEXT COLOR", "COULEUR DU TEXTE", "TEXTFARBE", "COLORE TESTO", "COLOR DEL TEXTO", "COR DO TEXTO", "COR DO TEXTO" } },
+    { "TEXT LOOK", { "TEXT LOOK", "TEXTE", "TEXT", "TESTO", "TEXTO", "TEXTO", "TEXTO" } },
     { "TEXT SPEED", { "TEXT SPEED", "VITESSE TEXTE", "TEXTTEMPO", "VELOCITÀ TESTO", "VEL. TEXTO", "VEL. TEXTO", "VEL. TEXTO" } },
     { "THE LAST ONE WORE OFF. YOU HAVE {0} LEFT.", { "THE LAST ONE WORE OFF. YOU HAVE {0} LEFT.", "L'EFFET S'EST DISSIPÉ. IL VOUS EN RESTE {0}.", "DIE WIRKUNG IST VORBEI. NOCH {0} ÜBRIG.", "L'EFFETTO È SVANITO. NE HAI ANCORA {0}.", "EL EFECTO SE ACABÓ. TE QUEDAN {0}.", "O EFEITO ACABOU. RESTAM {0}.", "O EFEITO ACABOU. RESTAM {0}." } },
     { "THE PC, FROM ANYWHERE", { "THE PC, FROM ANYWHERE", "LE PC, OÙ QUE VOUS SOYEZ", "DER PC, ÜBERALL", "IL PC, OVUNQUE", "EL PC, DONDE SEA", "O PC, DE QUALQUER LUGAR", "O PC, EM QUALQUER LADO" } },
@@ -1049,4 +1050,4 @@ const struct pd_tr_entry pd_tr_table[1045] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1045;
+const int pd_tr_table_count = 1046;

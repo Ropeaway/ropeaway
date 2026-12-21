@@ -101,6 +101,13 @@ const uint8_t* pd_romart_blob(const struct pd_game* g, enum pd_blob b);
 void pd_romart_find(const struct pd_game* g, const struct pd_blob_sig* const* sigs, int n, uint8_t** out);
 
 
+// Every copy of every one of [sigs] in [rom]: hit(user, i, offset) for each (a blob's offset once; the window it's
+// found by sits [headOff] past it, so a copy is reported once).
+void pd_romart_find_all(const uint8_t* rom, size_t size, const struct pd_blob_sig* const* sigs, int n,
+                        void (*hit)(void* user, int sig, size_t off), void* user);
+// [sig] decoded at [off] into [out] (sig->size bytes); false where its CRC doesn't match.
+bool pd_romart_decode(const uint8_t* rom, size_t size, size_t off, const struct pd_blob_sig* sig, uint8_t* out);
+
 // GBA BIOS LZ77 (type 0x10); returns the decoded size or 0.
 size_t pd_lz77(const uint8_t* src, size_t srcLen, uint8_t* dst, size_t dstLen);
 uint32_t pd_crc32(const uint8_t* data, size_t len);

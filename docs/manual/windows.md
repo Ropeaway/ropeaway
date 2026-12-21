@@ -2135,7 +2135,7 @@ sense on a phone (touch controls, a dual-screen device's own rows, sign ins) are
 
 | Group | Rows | Added for Windows and Linux |
 | --- | --- | --- |
-| `MAKEOVER` | `FOLLOWER` and `IF NO SPRITE`, `DAY AND NIGHT` (GBA games) | |
+| `MAKEOVER` | `TEXT LOOK` (FireRed, LeafGreen and Emerald), `FOLLOWER` and `IF NO SPRITE`, `DAY AND NIGHT` (GBA games) | |
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME`, `CLICK SOUND` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `UNCAUGHT ALERT`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
