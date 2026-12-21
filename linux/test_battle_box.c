@@ -138,6 +138,48 @@ int main(void) {
           SDL_DestroyRenderer(r);
           SDL_FreeSurface(s);
         }
+  // A Game Boy game: its 10:9 picture, the text box its bottom 48 of 144 lines.
+  for (int z = 0; z < 4; z++)
+    for (int menu = BATTLE_BOX_ACTIONS; menu <= BATTLE_BOX_MOVES; menu++) {
+      int W = SIZES[z][0], H = SIZES[z][1], gw = H * 10 / 9;
+      struct view_rect core = battle_box_core_gb((struct view_rect){0, 0, W, H});
+      assert(core.w == gw && core.h == H && core.x == (W - gw) / 2);
+      in.gb = true;
+      in.menu = (enum battle_box_menu)menu;
+      in.moves = 4;
+      in.cursor = 2;
+      in.card.trainer = false;
+      struct battle_box_place p;
+      battle_box_place(core, &in, &p);
+      assert(p.panel && p.tag);
+      assert(p.y >= core.y + core.h * 96.f / 144.f - 1 && p.y + p.h <= core.y + core.h);
+      assert(p.x >= core.x && p.x + p.w <= core.x + core.w);
+      assert(p.ty < core.y + core.h * 96.f / 144.f);
+      for (int k = 0; k < p.buttons; k++)
+        if (p.bw[k] > 0)
+          assert(battle_box_hit(&p, p.bx[k] + p.bw[k] / 2, p.by[k] + p.bh[k] / 2) == k);
+      if (shots && z == 1) {
+        SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, W, H, 32, SDL_PIXELFORMAT_ARGB8888);
+        SDL_Renderer *r = SDL_CreateSoftwareRenderer(s);
+        struct ukit *u = uk_open(r);
+        struct uk_look look;
+        uk_look_for(APP_THEME_NIGHT, true, &look);
+        stand_in(r, core, core);
+        battle_box_draw(u, &look, &p, &in);
+        SDL_RenderPresent(r);
+        char path[512];
+        snprintf(path, sizeof path, "%s/box-gb-%s-%dx%d.png", shots, menu == BATTLE_BOX_ACTIONS ? "actions" : "moves", W, H);
+        uint32_t *rgb = malloc((size_t)W * H * 4), *px = s->pixels;
+        for (int i = 0; i < W * H; i++)
+          rgb[i] = px[i] & 0xFFFFFF;
+        assert(pd_png_write(path, W, H, rgb));
+        free(rgb);
+        uk_close(u);
+        SDL_DestroyRenderer(r);
+        SDL_FreeSurface(s);
+      }
+    }
+  in.gb = false;
   puts("battle boxes ok");
   SDL_Quit();
   return 0;

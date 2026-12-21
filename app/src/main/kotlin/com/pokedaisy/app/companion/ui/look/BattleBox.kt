@@ -118,15 +118,15 @@ private val ACT_SUB = listOf("Your moves", "Items", "Switch", "Escape")
 
 private fun lightKind(c: Color) = c.red * 0.299f + c.green * 0.587f + c.blue * 0.114f > 0.588f
 
-/** The game's own 3:2 picture inside the box: [core] where the game says it is (px), else the middle at the box's
- * height (EXPAND's wide battle). */
-private fun corePx(core: Rect?, boxW: Float, boxH: Float): Rect {
+/** The game's own picture inside the box (a GBA's 3:2, a Game Boy's 10:9): [core] where the game says it is (px),
+ * else the middle at the box's height (EXPAND's wide battle). */
+private fun corePx(core: Rect?, boxW: Float, boxH: Float, aspect: Float = 1.5f): Rect {
     if (core != null && core.width > 0 && core.height > 0) {
-        val w = core.height * 1.5f
+        val w = core.height * aspect
         return if (w < core.width) Rect(core.center.x - w / 2, core.top, core.center.x + w / 2, core.bottom) else core
     }
-    val h = minOf(boxH, boxW / 1.5f)
-    val w = h * 1.5f
+    val h = minOf(boxH, boxW / aspect)
+    val w = h * aspect
     return Rect((boxW - w) / 2, (boxH - h) / 2, (boxW + w) / 2, (boxH + h) / 2)
 }
 
@@ -151,6 +151,8 @@ fun LookBattleBox(
     /** A move pressed (0..3). */
     onMove: ((Int) -> Unit)?,
     onBack: (() -> Unit)?,
+    /** A Game Boy game: its text box is the bottom 48 of 144 lines and its foe box sits higher. */
+    gb: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val font = remember(look) { lookFont(ctx, look) }
@@ -160,14 +162,14 @@ fun LookBattleBox(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val boxW = with(density) { maxWidth.toPx() }
         val boxH = with(density) { maxHeight.toPx() }
-        val c = corePx(core, boxW, boxH)
+        val c = corePx(core, boxW, boxH, if (gb) 10f / 9f else 1.5f)
         fun dp(px: Float): Dp = with(density) { px.toDp() }
         // The foe's tag: under the game's foe box, at the picture's left.
         val card = info.card
         if (card.kinds.isNotEmpty() || card.hint.isNotEmpty()) {
             val tem = dp(c.height / 26f)
             Row(
-                Modifier.offset(dp(c.left + c.width * 0.06f), dp(c.top + c.height * 0.305f)).clip(RoundedCornerShape(tem * 0.5f))
+                Modifier.offset(dp(c.left + c.width * 0.06f), dp(c.top + c.height * (if (gb) 0.25f else 0.305f))).clip(RoundedCornerShape(tem * 0.5f))
                     .background(BOX_FILL.copy(alpha = 0.94f)).padding(horizontal = tem * 0.45f, vertical = tem * 0.3f),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(tem * 0.3f),
             ) {
@@ -177,10 +179,11 @@ fun LookBattleBox(
         }
         val menu = if (busy) BoxMenu.NONE else info.menu
         if (menu == BoxMenu.NONE) return@BoxWithConstraints
-        // The panel: the game's text box, its bottom 48 of 160 lines, in from its edges a little.
+        // The panel: the game's text box, its bottom 48 of 160 lines (a Game Boy's 48 of 144), in from its edges a little.
         val inset = c.height * 0.012f
-        val top = c.top + c.height * (112f / 160f) + inset
-        val h = c.height * (48f / 160f) - 2 * inset
+        val lines = if (gb) 144f else 160f
+        val top = c.top + c.height * ((lines - 48f) / lines) + inset
+        val h = c.height * (48f / lines) - 2 * inset
         val em = dp(h / 6.4f)
         val shape = RoundedCornerShape(em * 0.6f)
         Box(

@@ -35,11 +35,12 @@ struct battle_box_info {
   int moves;
   struct battle_box_move mv[BATTLE_CARD_MOVES];
   enum battle_box_menu menu; // what the game waits on
-  int cursor;                // the game's cursor cell (0..3, the game's own order), -1 unknown
+  int cursor;                // the action (enum pd_battle_action) or move the game's cursor is on, -1 unknown
+  bool gb;                   // a Game Boy game: its text box is the bottom 48 of 144 lines, its foe box higher
 };
 
-/* Where everything goes. CORE: the GBA's own 3:2 picture (battle_box_core); the text box is its bottom 48 of 160
- * lines, the foe's box its top left. */
+/* Where everything goes. CORE: the game's own picture (battle_box_core, battle_box_core_gb); the text box is its
+ * bottom 48 of 160 lines (a Game Boy's 48 of 144), the foe's box its top left. */
 struct battle_box_place {
   bool panel;   // the panel shows (the game waits on a menu)
   float em;     // the panel's text size base
@@ -52,6 +53,8 @@ struct battle_box_place {
 };
 /* The GBA's 3:2 picture inside PIC, the picture as drawn (EXPAND's battle is wider, its middle 3:2 is the game's). */
 struct view_rect battle_box_core(struct view_rect pic);
+/* The same for a Game Boy game: its 10:9 picture inside PIC. */
+struct view_rect battle_box_core_gb(struct view_rect pic);
 void battle_box_place(struct view_rect core, const struct battle_box_info *in, struct battle_box_place *out);
 /* The button at (X, Y): 0..3 (an action, enum pd_battle_action, or a move), BATTLE_BOX_BACK, -1 none. */
 int battle_box_hit(const struct battle_box_place *p, float x, float y);

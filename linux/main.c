@@ -4949,10 +4949,14 @@ static void second_screen_feed(const struct pd_game *g, const struct pd_snapshot
       snprintf(secondNote, sizeof secondNote, v == 1 ? "1 SCREEN WATCHING" : "%d SCREENS WATCHING", v);
   }
 }
-/* BATTLE BOXES are a GBA game's (a Game Boy's and a DS game's keep their cards for now). */
+/* BATTLE BOXES are a GBA game's and a Game Boy game's whose battle menu is read (a DS game keeps its cards for now). */
 static bool battle_box_game(const struct pd_game *g) {
   struct mCore *core = battleIn.ctx; // the running core (pd_binput_init's)
-  return g && g->cfg && core && core->platform(core) == mPLATFORM_GBA;
+  if (!g || !g->cfg || !core)
+    return false;
+  if (core->platform(core) == mPLATFORM_GB)
+    return battleIn.gb != NULL;
+  return core->platform(core) == mPLATFORM_GBA;
 }
 /* BATTLE BOXES' facts: the cards' (CARD), what the game waits on and where its cursor is, each move's kind, PP and
  * damage range. */
@@ -4967,10 +4971,20 @@ static void battle_box_fill(const struct pd_game *g, const struct pd_snapshot *s
   out->menu = st == PD_BATTLE_ACTION ? BATTLE_BOX_ACTIONS : st == PD_BATTLE_MOVE ? BATTLE_BOX_MOVES : BATTLE_BOX_NONE;
   if (driven && pd_binput_busy(&battleIn))
     out->menu = BATTLE_BOX_NONE; // a pick is running: the panel comes back when the game asks again
-  uint32_t at = out->menu == BATTLE_BOX_ACTIONS ? g->cfg->actionCursor : out->menu == BATTLE_BOX_MOVES ? g->cfg->moveCursor : 0;
-  uint8_t cur = 0xff;
-  if (at && battleIn.ctx && read_memory(battleIn.ctx, at + (uint32_t)battleIn.battler, &cur, 1) && cur <= 3)
-    out->cursor = cur;
+  out->gb = battleIn.gb != NULL;
+  if (out->gb) { // a Game Boy game: its menu and cursor read from its tile map (FIGHT, PKMN / ITEM, RUN by cell)
+    int cell = -1;
+    if (out->menu != BATTLE_BOX_NONE && pd_gb_battle_menu(battleIn.gb, read_memory, battleIn.ctx, &cell) == st &&
+        cell >= 0 && cell <= 3) {
+      static const int ACTION_OF_CELL[4] = {PD_ACT_FIGHT, PD_ACT_POKEMON, PD_ACT_BAG, PD_ACT_RUN};
+      out->cursor = out->menu == BATTLE_BOX_ACTIONS ? ACTION_OF_CELL[cell] : cell;
+    }
+  } else {
+    uint32_t at = out->menu == BATTLE_BOX_ACTIONS ? g->cfg->actionCursor : out->menu == BATTLE_BOX_MOVES ? g->cfg->moveCursor : 0;
+    uint8_t cur = 0xff;
+    if (at && battleIn.ctx && read_memory(battleIn.ctx, at + (uint32_t)battleIn.battler, &cur, 1) && cur <= 3)
+      out->cursor = cur;
+  }
   for (int i = 0; i < PD_NUM_MOVES && mine->species > 0 && out->moves < BATTLE_CARD_MOVES; i++) {
     int mv = mine->moves[i];
     if (!mv)
@@ -5048,14 +5062,13 @@ static void present_cards_game(const struct pd_game *g, const struct pd_snapshot
     if (!SDL_IntersectRect(&lastGameRect, &(SDL_Rect){0, 0, ow, oh}, &on))
       on = (SDL_Rect){0, 0, ow, oh};
     (void)on;
-    if (battle_box_game(g)) { // a GBA game: BATTLE BOXES in the game's own text box instead of the four cards
+    if (battle_box_game(g)) { // a GBA or Game Boy game: BATTLE BOXES in the game's own text box, not four cards
       cardsAtOn = false;
       boxAtOn = false;
       if (!cardsOff) { // HIDE CARDS: a clean screen
         battle_box_fill(g, s, &info, &boxInfoAt);
-        battle_box_place(battle_box_core((struct view_rect){lastGameRect.x, lastGameRect.y, lastGameRect.w,
-                                                            lastGameRect.h}),
-                         &boxInfoAt, &boxAt);
+        struct view_rect pic = {lastGameRect.x, lastGameRect.y, lastGameRect.w, lastGameRect.h};
+        battle_box_place(boxInfoAt.gb ? battle_box_core_gb(pic) : battle_box_core(pic), &boxInfoAt, &boxAt);
         boxAtOn = boxAt.panel && commands;
         battle_box_draw(homeKit, &look, &boxAt, &boxInfoAt);
       }

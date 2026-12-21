@@ -17,6 +17,7 @@
 
 /* The GBA's text box: its bottom 48 of 160 lines. The foe's box ends about 30% down, 6% in from the left. */
 #define TEXT_BOX_TOP (112.f / 160.f)
+#define GB_TEXT_BOX_TOP (96.f / 144.f)
 
 struct view_rect battle_box_core(struct view_rect pic) {
   struct view_rect c = pic;
@@ -25,6 +26,18 @@ struct view_rect battle_box_core(struct view_rect pic) {
     c.x = pic.x + (pic.w - w) / 2;
     c.w = w;
   } else if (w > pic.w) { // never taller than 3:2 (STRETCH): keep the width, the boxes follow the height anyway
+    c.w = pic.w;
+  }
+  return c;
+}
+
+struct view_rect battle_box_core_gb(struct view_rect pic) {
+  struct view_rect c = pic;
+  int w = pic.h * 10 / 9;
+  if (w < pic.w) {
+    c.x = pic.x + (pic.w - w) / 2;
+    c.w = w;
+  } else if (w > pic.w) {
     c.w = pic.w;
   }
   return c;
@@ -76,7 +89,8 @@ static uint32_t mix(uint32_t a, uint32_t b, float f) { // f of a, the rest b
 
 void battle_box_place(struct view_rect core, const struct battle_box_info *in, struct battle_box_place *out) {
   memset(out, 0, sizeof *out);
-  float top = (float)core.y + (float)core.h * TEXT_BOX_TOP, h = (float)core.h * (1 - TEXT_BOX_TOP);
+  float at = in->gb ? GB_TEXT_BOX_TOP : TEXT_BOX_TOP;
+  float top = (float)core.y + (float)core.h * at, h = (float)core.h * (1 - at);
   float inset = (float)core.h * 0.012f;
   out->x = (float)core.x + inset;
   out->y = top + inset;
@@ -88,7 +102,7 @@ void battle_box_place(struct view_rect core, const struct battle_box_info *in, s
     out->tag = true;
     out->tem = (float)core.h / 26.f;
     out->tx = (float)core.x + (float)core.w * 0.06f;
-    out->ty = (float)core.y + (float)core.h * 0.305f;
+    out->ty = (float)core.y + (float)core.h * (in->gb ? 0.25f : 0.305f); // under the foe's HP box
   }
   if (in->menu == BATTLE_BOX_NONE || !in->card.foe[0])
     return;
