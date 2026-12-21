@@ -219,6 +219,11 @@ private val GLASS_INK = HudInk(
 
 /** WHITE GLASS: the same see-through panel in white, dark text with a light shadow (the OPTION text's way round). */
 private val WHITE_FILL = Color(0xACF6F7FA)
+
+/** The summary's window in the GLASS looks: nearly solid (the see-through fill let the map show through every line of
+ * its text, the user's call, 2026-12-21). */
+private val SUMMARY_GLASS_FILL = Color(0xF2121620)
+private val SUMMARY_WHITE_FILL = Color(0xF5F6F7FA)
 private val WHITE_EDGE = Color(0x59000000)
 
 private val WHITE_INK = HudInk(
@@ -1359,7 +1364,12 @@ private const val HEAD = 16
  * window, which keeps the taps inside it; everything around that is the dim. The game keeps running.
  */
 @Composable
-internal fun HudPanelScrim(onClose: () -> Unit, alignment: Alignment, clear: Boolean = false, content: @Composable (window: Modifier) -> Unit) {
+internal fun HudPanelScrim(
+    onClose: () -> Unit, alignment: Alignment, clear: Boolean = false,
+    /** The dim over the game; the summary's is darker, so its text stands clear of a busy map. */
+    dim: Color = Color(0x66000000),
+    content: @Composable (window: Modifier) -> Unit,
+) {
     // [clear]: the panel alone, no dim, and BACK and taps beside it stay the game's.
     if (!clear) CompanionBackHandler(onBack = onClose)
     // Silent: a tap on a panel's empty part does nothing, so it makes no click either.
@@ -1368,7 +1378,7 @@ internal fun HudPanelScrim(onClose: () -> Unit, alignment: Alignment, clear: Boo
     Box(
         Modifier.fillMaxSize().then(
             if (clear) Modifier
-            else Modifier.background(Color(0x66000000)).soundClickable(interactionSource = tapSource, indication = null, onClick = onClose),
+            else Modifier.background(dim).soundClickable(interactionSource = tapSource, indication = null, onClick = onClose),
         ),
         contentAlignment = alignment,
     ) { content(keep) }
@@ -1432,7 +1442,7 @@ private fun HudSummaryPanel(
         FieldHudLook.WHITE_GLASS -> HudWhiteGlassLook
         FieldHudLook.WINDOW -> HudWindowLook
     }
-    HudPanelScrim(onClose, Alignment.Center) { window ->
+    HudPanelScrim(onClose, Alignment.Center, dim = Color(0x99000000)) { window ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(u * 10), contentAlignment = Alignment.Center) {
             // The companion's own proportions (the Thor's bottom screen), as tall as there's room for, up to the companion
             // window's height.
@@ -1476,7 +1486,7 @@ private object HudGlassLook : OptionLook {
     override val valueShadow = GLASS_INK.accentShadow
     override val muted = GLASS_INK.muted
     override val mutedShadow = GLASS_INK.shadow
-    override val titleFill = GLASS_FILL
+    override val titleFill = SUMMARY_GLASS_FILL
     override val listFill = GLASS_INK.cell
     override val listLayers = listOf(GLASS_EDGE to 1)
     override val frameDark = Color(0xFF0C0F15)
@@ -1497,7 +1507,7 @@ private object HudWhiteGlassLook : OptionLook {
     override val valueShadow = WHITE_INK.accentShadow
     override val muted = WHITE_INK.muted
     override val mutedShadow = WHITE_INK.shadow
-    override val titleFill = WHITE_FILL
+    override val titleFill = SUMMARY_WHITE_FILL
     override val listFill = WHITE_INK.cell
     override val listLayers = listOf(WHITE_EDGE to 1)
     override val frameDark = Color(0xFF3A404C)

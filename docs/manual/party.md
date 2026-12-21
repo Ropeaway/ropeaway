@@ -27,12 +27,14 @@ To change the order, press and hold a Pokémon, drag it onto another one and let
 Tap any slot to open that Pokémon's summary. It fills the tab:
 
 - **Top left**: name, gender (a nicknamed Pokémon's kind comes after its name), icon, level, status, types, the HP bar, and an EXP bar. `NEXT` is how much experience it still needs for the next level (`MAX` at level 100).
-- **Bottom left**: `WEAK TO`, `RESISTS` and `IMMUNE TO`, with the multiplier on each type (2x, ½x, 0x and so on). It's the quickest way to see what to keep this Pokémon away from.
+- **Bottom left**: `WEAK TO`, `RESISTS` and `IMMUNE TO`, with the multiplier on each type (2x, ½x, 0x and so on). It's the quickest way to see what to keep this Pokémon away from. The type chips are as big as the text around them, with dark words on the pale types (Ground, Ice, Steel and the like) so every one reads clearly.
 - **Right**: its four moves, each with its type, power (`PWR`) and remaining `PP`. `PP` turns orange when it's low (a quarter of the move's PP or less, or 2 or less in games where Ropeaway doesn't know the move's full PP) and red when it's out, as on Windows and Linux. An icon beside the type tells a physical move (a burst) from a special one (rings) and a status move (a grey dot), in the games where Ropeaway knows the split.
 
 ![EMBERPUP's summary: level, HP and EXP on the left above its weaknesses and resistances, its four moves on the right](shots/companion-summary.png "A Pokémon's summary")
 
 If the Pokémon holds an item, its `ITEM` line shows it. In games where the companion can use items, a `TAKE` button puts the item back in your bag, after asking first. When the bag has no room for it, the line says `BAG FULL` instead, just as the game would refuse.
+
+Opened over the game from the overworld party, the summary sits on a nearly solid panel and the game behind it is dimmed, so the map doesn't show through the text.
 
 Down the right side is a column with every Pokémon in your party, the one on show framed in red: tap another one to switch to its summary. The page you're on (moves, stats or learn) stays put while you switch, so you can compare the whole team's IVs one after another. The blue button under the column, or BACK, returns to the party.
 

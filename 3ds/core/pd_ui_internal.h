@@ -442,6 +442,7 @@ void ui_platinum(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w, int
 void ui_fade_rect(struct pd_canvas* c, const uint32_t* before, int x, int y, int w, int h, int alpha);
 // A type's colour (AppColors.typeColors), and its badge: returns the width.
 uint32_t ui_type_color(int type);
+uint32_t ui_type_ink(int type);
 int ui_type_badge(struct pd_canvas* c, int x, int y, int type);
 // One or two small type pills (t2 PD_TYPE_NONE or t1's own = one) in at most max_w: full names where they fit, else
 // the first three letters, else only the first type. x is the left edge, or the right one with RIGHT. Returns the

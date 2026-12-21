@@ -393,7 +393,7 @@ internal fun takeMessage(o: com.pokedaisy.app.companion.data.ItemUseOutcome, mon
 @Composable
 private fun HeldItemLine(itemId: Int, small: GbaTextMetrics, onTake: (() -> Unit)?, bagFull: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = small.u * 3)) {
-        GbaText(tr("ITEM"), optionLook.value, optionLook.valueShadow, small)
+        GbaText(tr("ITEM"), optionLook.muted, optionLook.mutedShadow, small)
         Spacer(Modifier.width(small.u * 6))
         ItemIcon(com.pokedaisy.app.companion.data.spriteAsset("items", itemId), size = small.lineHeight)
         Spacer(Modifier.width(small.u * 3))
@@ -592,7 +592,7 @@ internal fun InfoSection(mon: MonView, m: GbaTextMetrics, small: GbaTextMetrics,
                 if (!mon.isEgg) {
                     Column(verticalArrangement = Arrangement.spacedBy(u * 3)) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            GbaText(tr("Lv"), optionLook.label, optionLook.labelShadow, small)
+                            GbaText(tr("Lv"), optionLook.muted, optionLook.mutedShadow, small)
                             GbaText("${mon.level}", optionLook.value, optionLook.valueShadow, m, modifier = Modifier.padding(start = u * 2))
                         }
                         if (mon.status.isNotEmpty()) StatusBadge(mon.status)
@@ -619,8 +619,10 @@ internal fun InfoSection(mon: MonView, m: GbaTextMetrics, small: GbaTextMetrics,
 
 @Composable
 private fun Types(mon: MonView) {
+    val m = rememberGbaTextMetrics()
+    val small = rememberGbaTextMetrics(1f)
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        mon.types.filter { it.isNotEmpty() }.distinct().forEach { TypeBadge(it) }
+        mon.types.filter { it.isNotEmpty() }.distinct().forEach { TypeBadge(it, fontSize = small.fontSize, tagPixel = m.fontPixel) }
     }
 }
 
@@ -642,7 +644,7 @@ internal fun SummaryBar(label: String, text: String, value: Int, max: Int, color
     val u = small.u
     val frameDark = optionLook.frameDark
     Row(verticalAlignment = Alignment.CenterVertically) {
-        GbaText(label, optionLook.value, optionLook.valueShadow, small)
+        GbaText(label, optionLook.muted, optionLook.mutedShadow, small)
         Spacer(Modifier.width(u * 3))
         Box(
             Modifier
@@ -709,18 +711,18 @@ internal fun MatchupGroup(heading: String, list: List<TypeMatchup>, small: GbaTe
             // At least the chip's own height (a 12 sp line + its 3 dp padding), so the heading sits level with them - and
             // as tall as its own line where that's taller (Gen 1's larger font: a chip-tall box clipped it), the chips
             // centred on it.
-            Box(Modifier.heightIn(min = with(LocalDensity.current) { 12.sp.toDp() } + 6.dp).padding(end = 2.dp)
+            Box(Modifier.heightIn(min = with(LocalDensity.current) { small.fontSize.toDp() } + 6.dp).padding(end = 2.dp)
                 .align(Alignment.CenterVertically), contentAlignment = Alignment.CenterStart) {
                 GbaText(heading, optionLook.label, optionLook.labelShadow, small)
             }
-            list.forEach { Box(Modifier.align(Alignment.CenterVertically)) { TypeBadgeWithLabel(it) } }
+            list.forEach { Box(Modifier.align(Alignment.CenterVertically)) { TypeBadgeWithLabel(it, fontSize = small.fontSize) } }
         }
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(small.u * 2)) {
         GbaText(heading, optionLook.label, optionLook.labelShadow, small)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            list.forEach { TypeBadgeWithLabel(it) }
+            list.forEach { TypeBadgeWithLabel(it, fontSize = small.fontSize) }
         }
     }
 }
@@ -779,7 +781,7 @@ private fun MoveRow(mv: MoveView?, m: GbaTextMetrics, small: GbaTextMetrics, mod
                 if (forget) { Spacer(Modifier.width(u * 4)); ForgetTag() }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TypeBadge(mv.type)
+                TypeBadge(mv.type, fontSize = small.fontSize, tagPixel = m.fontPixel)
                 MoveKindIcon(mv, m)
                 Spacer(Modifier.weight(1f))
                 Stat(tr("PWR"), powerLabel(mv.power), small)
@@ -799,7 +801,7 @@ private fun MoveRow(mv: MoveView?, m: GbaTextMetrics, small: GbaTextMetrics, mod
 @Composable
 internal fun Stat(label: String, value: String, small: GbaTextMetrics, valueColors: Pair<Color, Color>? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        GbaText(label, optionLook.label, optionLook.labelShadow, small)
+        GbaText(label, optionLook.muted, optionLook.mutedShadow, small)
         Spacer(Modifier.width(small.u * 3))
         GbaText(value, valueColors?.first ?: optionLook.value, valueColors?.second ?: optionLook.valueShadow, small)
     }

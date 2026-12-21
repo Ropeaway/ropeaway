@@ -58,6 +58,16 @@ uint32_t ui_type_color(int type) {
     return type >= 0 && type < 18 ? COLORS[type] : PD_MUTED;
 }
 
+// The words on a type's colour: dark on the pale ones (Ground, Ice, Steel, Electric...), where white read at under 2:1.
+// Luminance with a gamma of 2 (close enough to sRGB's here); the same cut as the Android app's typeInk.
+uint32_t ui_type_ink(int type) {
+    uint32_t c = ui_type_color(type);
+    int r = (int) (c >> 16 & 0xFF), g = (int) (c >> 8 & 0xFF), b = (int) (c & 0xFF);
+    // 0.2126 r^2 + 0.7152 g^2 + 0.0722 b^2 > 0.28 * 255^2, in whole numbers.
+    long l = 2126L * r * r + 7152L * g * g + 722L * b * b;
+    return l > 2800L * 255 * 255 ? 0x1B1B1B : 0xFFFFFF;
+}
+
 int ui_type_badge(struct pd_canvas* c, int x, int y, int type) {
     char text[12];
     const char* name = pd_type_name(ui_game, type);
@@ -66,7 +76,7 @@ int ui_type_badge(struct pd_canvas* c, int x, int y, int type) {
     text[n] = 0;
     int w = pd_text_width(text) + 6;
     pd_round_rect(c, x, y, w, 12, 1, ui_type_color(type));
-    pd_text(c, x + 3, y - 2, text, 0xFFFFFF, PD_NO_SHADOW);
+    pd_text(c, x + 3, y - 2, text, ui_type_ink(type), PD_NO_SHADOW);
     return w;
 }
 
@@ -86,7 +96,7 @@ static int pill(struct pd_canvas* c, int x, int y, int type, int letters) {
     int w = pd_text_width(text) + 6;
     if (c) {
         pd_round_rect(c, x, y, w, 12, 3, ui_type_color(type));
-        pd_text(c, x + 3, y - 2, text, 0xFFFFFF, PD_NO_SHADOW);
+        pd_text(c, x + 3, y - 2, text, ui_type_ink(type), PD_NO_SHADOW);
     }
     return w;
 }

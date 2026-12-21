@@ -868,7 +868,7 @@ static int chips_of(struct pd_canvas* c, const char* heading, int t1, int t2, in
             if (y + 13 > bottom) return y;
         }
         pd_round_rect(c, cx, y + 1, cw, 12, 1, ui_type_color(t));
-        pd_text(c, cx + 3, y - 1, label, 0xFFFFFF, PD_NO_SHADOW);
+        pd_text(c, cx + 3, y - 1, label, ui_type_ink(t), PD_NO_SHADOW);
         cx += cw + 2;
     }
     return y + 14;

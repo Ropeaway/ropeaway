@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.size
@@ -71,12 +72,17 @@ private fun rememberTypeTags(): androidx.compose.ui.graphics.ImageBitmap? {
 }
 
 @Composable
-fun TypeBadge(type: String, modifier: Modifier = Modifier, fontSize: TextUnit = 12.sp) {
+fun TypeBadge(
+    type: String, modifier: Modifier = Modifier, fontSize: TextUnit = 12.sp,
+    /** The tag's pixel in screen pixels (a text's own, so the tag matches its words); 0 = from [fontSize]. */
+    tagPixel: Float = 0f,
+) {
     val tags = rememberTypeTags()
     val tile = TYPE_TAG_TILES[type]
     if (tags != null && tile != null) {
         // Whole pixels of the tag per GBA pixel, as large as the words the badge would have had.
-        val u = rememberGbaTextMetrics().u * (fontSize.value / TYPE_TAG_SP).toInt().coerceAtLeast(1)
+        val u = if (tagPixel > 0f) with(androidx.compose.ui.platform.LocalDensity.current) { kotlin.math.round(tagPixel).coerceAtLeast(1f).toDp() }
+        else rememberGbaTextMetrics().u * (fontSize.value / TYPE_TAG_SP).toInt().coerceAtLeast(1)
         androidx.compose.foundation.Canvas(modifier.size(u * TYPE_TAG_W, u * TYPE_TAG_H).semantics { contentDescription = com.pokedaisy.app.companion.data.typeLabel(type) }) {
             drawImage(
                 tags, srcOffset = androidx.compose.ui.unit.IntOffset(tile % 16 * 8, tile / 16 * 8),
@@ -94,9 +100,12 @@ fun TypeBadge(type: String, modifier: Modifier = Modifier, fontSize: TextUnit = 
             .background(color)
             .padding(horizontal = 6.dp, vertical = 3.dp),
     ) {
-        Text(com.pokedaisy.app.companion.data.typeLabel(type), color = Color.White, fontSize = fontSize, fontFamily = pixelFontFamily())
+        Text(com.pokedaisy.app.companion.data.typeLabel(type), color = typeInk(color), fontSize = fontSize, fontFamily = pixelFontFamily())
     }
 }
+
+/** The words on a type's colour: dark on the pale ones (Ground, Ice, Steel, Electric...), where white read at under 2:1. */
+fun typeInk(fill: Color): Color = if (fill.luminance() > 0.28f) Color(0xFF1B1B1B) else Color.White
 
 @Composable
 fun StatusBadge(status: String, modifier: Modifier = Modifier) {
@@ -196,7 +205,7 @@ private val MOVE_KIND_COLORS = mapOf(
 )
 
 @Composable
-fun TypeBadgeWithLabel(m: TypeMatchup, modifier: Modifier = Modifier) {
+fun TypeBadgeWithLabel(m: TypeMatchup, modifier: Modifier = Modifier, fontSize: TextUnit = 12.sp) {
     val color = AppColors.typeColors[m.type] ?: AppColors.muted
     Box(
         modifier = modifier
@@ -204,7 +213,7 @@ fun TypeBadgeWithLabel(m: TypeMatchup, modifier: Modifier = Modifier) {
             .background(color)
             .padding(horizontal = 6.dp, vertical = 3.dp),
     ) {
-        Text("${com.pokedaisy.app.companion.data.typeLabel(m.type)} ${m.label}", color = Color.White, fontSize = 12.sp, fontFamily = pixelFontFamily())
+        Text("${com.pokedaisy.app.companion.data.typeLabel(m.type)} ${m.label}", color = typeInk(color), fontSize = fontSize, fontFamily = pixelFontFamily())
     }
 }
 
