@@ -434,6 +434,9 @@ object NewFeatures {
     /** The FAME tab: HALL OF FAME, every game's record ([com.pokedaisy.app.companion.Fame]; the desktop's PD_NEW_FAME). */
     const val FAME = "fame"
 
+    /** The JOURNEY tab: the save's timeline ([com.pokedaisy.app.companion.Journey]; the desktop's PD_NEW_JOURNEY). */
+    const val JOURNEY = "journey"
+
     /** SETTINGS > CUSTOMIZE: the look, one question a page (the desktop's PD_NEW_CUSTOMIZE). */
     const val CUSTOMIZE = "customize"
 
@@ -531,6 +534,7 @@ object NewFeatures {
         MY_LOOK,
         CUSTOMIZE,
         FAME,
+        JOURNEY,
         CLEAN_FONT,
         RUMBLE,
         FOLLOWER_FALLBACK,

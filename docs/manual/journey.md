@@ -6,7 +6,7 @@ order: 6.7
 keywords: [journey, timeline, log, history, diary, story, badges, bosses, catches, caught, first shiny, shiny, nuzlocke deaths, fallen, fainted, memorial, champion]
 ---
 
-The `JOURNEY` tab is a timeline of your save that writes itself while you play on Windows and Linux. Each time something happens, a line goes on it with the play time it happened at:
+The `JOURNEY` tab is a timeline of your save that writes itself while you play on Windows, Linux and Android. Each time something happens, a line goes on it with the play time it happened at:
 
 - **Badges**, counted as you earn them (`First badge`, `Second badge` and so on), with the place you were.
 - **Bosses** from the game's `GUIDE` that aren't gym leaders, such as your rival.
@@ -29,4 +29,4 @@ If you load a different save in the same game (one with fewer badges, say), the 
 
 ## Where it's kept
 
-Each game's journey is a text file in the `journey` folder inside your data folder, named after the game file's checksum. It keeps the most recent 400 lines; when it's full, the oldest catches make room first.
+Each game's journey is a text file in the `journey` folder inside your data folder (on Android, inside the app's own storage), named after the game file's checksum. It keeps the most recent 400 lines; when it's full, the oldest catches make room first.

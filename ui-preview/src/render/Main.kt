@@ -2366,6 +2366,9 @@ fun main(args: Array<String>) {
             }
         }),
         // LEVEL UP ALL's pop-ups (Monomyth), over a stand-in game: who, how high, and the last check.
+        // JOURNEY on Android: the timeline, BADGES kept, nothing yet.
+        Shot("journey-1920x1200", 1920, 1200, 2f, { previewJourney(); companion("JOURNEY")() }),
+        Shot("journey-empty-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.Journey.log.value = com.pokedaisy.app.companion.Journey.Log(); companion("JOURNEY")() }),
         // HALL OF FAME on Android: the FAME tab with the running game's record and EVERY GAME; MORE lists FAME.
         Shot("fame-1920x1200", 1920, 1200, 2f, { previewFame(); companion("FAME")() }),
         Shot("fame-champion-1920x1200", 1920, 1200, 2f, { previewFame(); com.pokedaisy.app.companion.Fame.current.value = "b1"; companion("FAME")() }),
@@ -4053,4 +4056,24 @@ fun previewFame() {
             champion = true, championAt = now - 50 * day, team = team("VOLTMOUSE" to 80)),
     )
     F.current.value = "a1"
+}
+
+
+/** JOURNEY's preview timeline (invented creatures). */
+fun previewJourney() {
+    val J = com.pokedaisy.app.companion.Journey
+    val t = 1797800000L
+    fun e(h: Int, m: Int, k: Int, title: String, detail: String = "") = com.pokedaisy.app.companion.Journey.Event(t + h * 3600L + m * 60, h, m, k, title, detail)
+    J.log.value = com.pokedaisy.app.companion.Journey.Log(events = listOf(
+        e(0, 4, J.START, "Journey log started", "Pallet Town"),
+        e(0, 41, J.CATCH, "Caught GALEFINCH", "Route 1"),
+        e(1, 12, J.CATCH, "Caught VOLTMOUSE", "Viridian Forest"),
+        e(2, 3, J.BOSS, "Beat RIVAL", "Route 22"),
+        e(2, 48, J.BADGE, "First badge", "Pewter City"),
+        e(3, 30, J.SHINY, "First shiny: PEBBLON", "Lv14"),
+        e(4, 15, J.CATCH, "Caught BUBBLEFIN", "Route 4"),
+        e(5, 2, J.FALLEN, "WISPLET fell", "Lv18, Mt. Moon"),
+        e(6, 20, J.BADGE, "Second badge", "Cerulean City"),
+        e(7, 5, J.CATCH, "Caught MOTHWICK", "Route 24"),
+    ), primed = true)
 }

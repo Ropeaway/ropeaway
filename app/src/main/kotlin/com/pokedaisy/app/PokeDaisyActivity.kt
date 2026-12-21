@@ -3158,6 +3158,8 @@ class PokeDaisyActivity : Activity() {
         GameOnly.begin(this, crc)
         // HALL OF FAME: this game's record and every other one (Fame.kt), kept beside the desktop's format.
         com.pokedaisy.app.companion.Fame.begin(java.io.File(filesDir, "fame"), crc)
+        // JOURNEY: this game's timeline (Journey.kt).
+        com.pokedaisy.app.companion.Journey.begin(java.io.File(filesDir, "journey"), crc)
         states = SaveStates(getExternalFilesDir(null) ?: filesDir, crc)
         val ffMusicCache = FfMusicCache(getExternalFilesDir(null) ?: filesDir, crc, gameBoy = RomIdentity.isGameBoy(r))
         // STEADY FF music: songs rendered on their own from this ROM, in the
@@ -3521,6 +3523,8 @@ class PokeDaisyActivity : Activity() {
                 uncaughtSample(snap)
                 // SHINY HUNT: the active hunt counts encounters, resets or eggs; a shiny stops fast forward.
                 huntSample(snap)
+                // JOURNEY: a line for each badge, boss, catch, shiny, fallen partner and the champion.
+                runCatching { com.pokedaisy.app.companion.Journey.onSample(snap) }
                 // HALL OF FAME: the record follows the save; becoming champion says so over the game.
                 if (runCatching { com.pokedaisy.app.companion.Fame.onSample(snap, com.pokedaisy.app.companion.data.activeGame.displayName()) }.getOrDefault(false)) {
                     runOnUiThread { showHud(tr("CHAMPION! This team is in your HALL OF FAME"), NUZLOCKE_NOTICE_MS) }
@@ -4240,7 +4244,7 @@ class PokeDaisyActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) { GameOnly.end(); com.pokedaisy.app.companion.Fame.end() }
+        if (isFinishing) { GameOnly.end(); com.pokedaisy.app.companion.Fame.end(); com.pokedaisy.app.companion.Journey.end() }
         if (::touchControls.isInitialized) touchControls.releaseInputWindows()
         stopListeningForFold()
         samplerThread.shutdown()
