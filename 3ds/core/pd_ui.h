@@ -181,6 +181,7 @@ struct pd_settings {
     bool dayNight;   // DAY AND NIGHT (off): the overworld outdoors follows the clock (hasDayNight hosts)
     bool follower;   // FOLLOWER (off): the party's first Pokémon walks behind the player (hasFollower hosts)
     bool followerHighest; // FOLLOWER's IF NO SPRITE (HIGHEST LEVEL, on): else NONE
+    bool textLook;   // TEXT LOOK on in the running game (hasTextLook hosts keep it per game, not in settings.ini)
     bool wildOff;    // WILD ENCOUNTERS off (hosts that can: the Linux host's quick menu)
     int tabBar;      // TAB BAR: a bit per enum pd_tab on the bar (PARTY .. DEX, CARD); the rest open from MORE
     int homeHidden;    // SETTINGS > HOME TAB: a bit per PD_HOME_CARD_* left off HOME (0 = every card) ...
@@ -616,6 +617,8 @@ struct pd_host_info {
     bool hasShinyOdds, shinyOddsFits; // SHINY ODDS' row, and whether it works in this game (else N/A)
     bool hasDayNight, dayNightFits;   // MAKEOVER's DAY AND NIGHT row, and whether it fits (no day and night of its own)
     bool hasFollower, followerReady;  // MAKEOVER's FOLLOWER row, and whether a game with following Pokémon gave sprites
+    bool hasTextLook;                 // MAKEOVER's TEXT LOOK row: another game's text look kept for this one ...
+    const char* textLookName;         // ... named this (FIRERED / EMERALD)
     bool wildSupported, fieldSupported; // WILD ENCOUNTERS / the field read works on this game
     // SCENE SPEEDS (androidMenus): the rows shown, and which scenes this game can be read in (else N/A).
     bool hasSceneSpeeds;

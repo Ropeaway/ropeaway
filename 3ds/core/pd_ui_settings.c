@@ -235,10 +235,16 @@ static void na_row(struct pd_canvas* c, int x, int* y, int w, const char* label,
 }
 
 #define WHY_FOLLOWER "NEEDS A GAME WITH FOLLOWING POKéMON TOO"
-// MAKEOVER's FOLLOWER (and IF NO SPRITE under it while it's on): N/A until a game with following Pokémon gave sprites.
-static void follower_rows(struct pd_ui* ui, struct pd_canvas* c, int x, int* y, int w, const struct pd_host_info* host) {
-    if (!host->hasFollower) return;
+// MAKEOVER's TEXT LOOK and FOLLOWER (IF NO SPRITE under it while it's on: N/A until sprites are kept).
+static void makeover_rows(struct pd_ui* ui, struct pd_canvas* c, int x, int* y, int w, const struct pd_host_info* host) {
     const struct pd_settings* st = ui->settings;
+    // TEXT LOOK: another game's box and letters, a flip (one other look to have).
+    if (host->hasTextLook) {
+        int ty = *y;
+        setting(ui, c, x, y, w, SETTING_TEXT_LOOK, "TEXT LOOK", st->textLook && host->textLookName ? host->textLookName : "OFF");
+        if (host->newWide >> (PD_NEW_TEXT_LOOK - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, x, ty, "TEXT LOOK");
+    }
+    if (!host->hasFollower) return;
     if (!host->followerReady) {
         na_row(c, x, y, w, "FOLLOWER", WHY_FOLLOWER);
         return;
@@ -995,9 +1001,9 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     y += 4;
 
     // MAKEOVER: fresh looks for the game, at the top as in the app; only in a game one of them works in.
-    if (host->hasDayNight || host->hasFollower) {
+    if (host->hasDayNight || host->hasFollower || host->hasTextLook) {
         group(c, ix, &y, "MAKEOVER");
-        follower_rows(ui, c, ix, &y, iw, host);
+        makeover_rows(ui, c, ix, &y, iw, host);
         if (!host->hasDayNight) {
         } else if (host->dayNightFits) setting(ui, c, ix, &y, iw, SETTING_DAY_NIGHT, "DAY AND NIGHT", on_off(st->dayNight));
         else na_row(c, ix, &y, iw, "DAY AND NIGHT", WHY_DAY_NIGHT);
@@ -1366,9 +1372,9 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
 
     struct pd_settings* st = ui->settings;
     if (full) {
-        if (host->hasDayNight || host->hasFollower) {
+        if (host->hasDayNight || host->hasFollower || host->hasTextLook) {
             group(c, ix, &y, "MAKEOVER");
-            follower_rows(ui, c, ix, &y, iw, host);
+            makeover_rows(ui, c, ix, &y, iw, host);
             if (!host->hasDayNight) {
             } else if (host->dayNightFits) setting(ui, c, ix, &y, iw, SETTING_DAY_NIGHT, "DAY AND NIGHT", st->dayNight ? "ON" : "OFF");
             else na_row(c, ix, &y, iw, "DAY AND NIGHT", WHY_DAY_NIGHT);

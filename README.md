@@ -1508,6 +1508,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **DAY AND NIGHT on the desktop**: `SETTINGS` gets the app's `MAKEOVER` group with `DAY AND NIGHT`: the overworld
   outdoors follows the computer's clock (dawn, dusk and night tints), eased in and out, in every GBA game without a
   day and night of its own. Off at first.
+- **TEXT LOOK on the desktop**: `MAKEOVER` gets the app's `TEXT LOOK` in FireRed, LeafGreen and Emerald: the other
+  game's text box and letters, from your own copy of it (the game you start, or one in the game list), written into
+  the running ROM in memory (`linux/text_look.c`, the app's `TextLook.kt`; `DATA/rom-art/look/text/`). Each game keeps
+  its own pick (`rom-art/look/picks.txt`). The row shows once the other game's look is kept.
 - **FOLLOWER on the desktop**: `MAKEOVER` gets the app's `FOLLOWER` and `IF NO SPRITE`: your first Pokémon walks
   behind you on the map in a GBA game EXPAND knows, drawn over the game (`pk_wide.c`'s follower, shared with the app).
   Its sprites are kept from your own copy of a hack with following Pokémon (Heart and Soul, R.O.W.E., Recharged

@@ -109,6 +109,39 @@ static void find_blobs(const uint8_t* rom, size_t size, const struct pd_blob_sig
     }
 }
 
+void pd_romart_find_all(const uint8_t* rom, size_t size, const struct pd_blob_sig* const* sigs, int n,
+                        void (*hit)(void* user, int sig, size_t off), void* user) {
+    static uint64_t bits[1024];
+    memset(bits, 0, sizeof(bits));
+    uint32_t most = 0;
+    bool zeroHead = false;
+    for (int i = 0; i < n; i++) {
+        uint16_t p = sigs[i]->pre;
+        bits[p >> 6] |= 1ull << (p & 63);
+        if (sigs[i]->size > most) most = sigs[i]->size;
+        zeroHead |= sigs[i]->head == 0;
+    }
+    uint8_t* buf = malloc(most ? most : 1);
+    if (!buf) return;
+    for (size_t i = 0; i + 16 <= size; i++) {
+        uint64_t a = u64le(rom + i);
+        uint16_t p = prefilter(a);
+        if (!(bits[p >> 6] >> (p & 63) & 1)) continue;
+        if (!a && !zeroHead && !u64le(rom + i + 8)) continue;
+        uint64_t h = head_hash(rom + i);
+        for (int k = 0; k < n; k++) {
+            const struct pd_blob_sig* sig = sigs[k];
+            if (sig->head != h || i < sig->headOff) continue;
+            if (decode(rom, size, i - sig->headOff, sig, buf)) hit(user, k, i - sig->headOff);
+        }
+    }
+    free(buf);
+}
+
+bool pd_romart_decode(const uint8_t* rom, size_t size, size_t off, const struct pd_blob_sig* sig, uint8_t* out) {
+    return off < size && decode(rom, size, off, sig, out);
+}
+
 void pd_romart_find(const struct pd_game* g, const struct pd_blob_sig* const* sigs, int n, uint8_t** out) {
     find_blobs(g->rom, g->romSize, sigs, n, out);
 }

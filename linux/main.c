@@ -94,6 +94,7 @@
 #include "day_night.h"
 #include "follower.h"
 #include "mon_art.h"
+#include "text_look.h"
 #include "bps.h"
 #include "rom_patch.h"
 #include "bezel.h"
@@ -213,12 +214,24 @@ static bool wideSupported, wideReady;
 /* FOLLOWER's sprites: kept from the running ROM and the game list's other ROMs (once a file, in
  * DATA/rom-art/look/scanned.txt) on a thread of their own; each pass done adds one to followerScans. */
 static SDL_atomic_t followerScans;
-#define FOLLOWER_SCAN_VERSION 6
+#define FOLLOWER_SCAN_VERSION 7 // 7: TEXT LOOK's boxes and letters too
 struct follower_scan {
   char root[1024], running[1024];
   uint8_t *rom;
   size_t size;
 };
+/* Everything the scan looks for is kept: every source's Pokémon and both text looks. */
+static bool follower_scan_done(const char *dataRoot) {
+  if (mon_art_sources(dataRoot) != (1u << MON_ART_SOURCES) - 1)
+    return false;
+  for (int st = 0; st < TEXT_STYLES; st++) {
+    struct text_art art;
+    if (!text_art_load(dataRoot, st, &art))
+      return false;
+    text_art_free(&art);
+  }
+  return true;
+}
 /* A game list ROM the app's MonArt sources carry codes of: FireRed / LeafGreen / Emerald / Ruby / Sapphire. */
 static bool follower_scan_code(const char *path) {
   FILE *f = fopen(path, "rb");
@@ -234,7 +247,7 @@ static int follower_scan_run(void *arg) {
   struct follower_scan *x = arg;
   int kept = mon_art_keep(x->root, x->rom, x->size);
   free(x->rom);
-  if (mon_art_sources(x->root) != (1u << MON_ART_SOURCES) - 1) {
+  if (!follower_scan_done(x->root)) {
     char seenPath[1100];
     snprintf(seenPath, sizeof seenPath, "%s/rom-art/look/scanned.txt", x->root);
     size_t seenLen = 0;
@@ -254,7 +267,7 @@ static int follower_scan_run(void *arg) {
     struct rom_list l = {0};
     rom_list_load(&l, x->root, false);
     FILE *out = NULL;
-    for (int i = 0; i < l.count && mon_art_sources(x->root) != (1u << MON_ART_SOURCES) - 1; i++) {
+    for (int i = 0; i < l.count && !follower_scan_done(x->root); i++) {
       const char *p = l.paths[i];
       size_t pl = strlen(p);
       if (pl < 4 || strcasecmp(p + pl - 4, ".gba") || !strcmp(p, x->running))
@@ -286,6 +299,12 @@ static int follower_scan_run(void *arg) {
       size_t got = b ? fread(b, 1, (size_t)st.st_size, rf) : 0;
       fclose(rf);
       if (got == (size_t)st.st_size) {
+        if (got > 0xB0 && text_style_of_code((const char *)b + 0xAC) >= 0) {
+          static struct text_scan ts;
+          text_look_scan(b, got, &ts);
+          if (text_art_keep(x->root, &ts))
+            fprintf(stderr, "text look: kept from %s\n", l.labels[i]);
+        }
         int n = mon_art_keep(x->root, b, got);
         if (n)
           fprintf(stderr, "follower: %d Pokemon kept from %s\n", n, l.labels[i]);
@@ -5985,6 +6004,23 @@ static void pin_end(struct mCore *c, const uint8_t *rom, size_t len) {
   memset(&wildPin, 0, sizeof wildPin);
 }
 
+/* TEXT LOOK's blocks into the ROM in memory (each only over the bytes it was made for), or the file's bytes back. */
+static bool text_look_put(struct mCore *c, const uint8_t *rom, size_t len, const struct look_patch *p, bool on) {
+  for (int k = 0; on && k < p->count; k++) {
+    const struct look_block *b = &p->blocks[k];
+    if ((size_t)b->off + b->size > len || pd_crc32(rom + b->off, b->size) != b->crc)
+      return false;
+  }
+  for (int k = 0; k < p->count; k++) {
+    const struct look_block *b = &p->blocks[k];
+    if ((size_t)b->off + b->size > len)
+      continue;
+    for (uint32_t i = 0; i < b->size; i++)
+      c->rawWrite8(c, 0x08000000u + b->off + i, -1, on ? b->data[i] : rom[b->off + i]);
+  }
+  return true;
+}
+
 static void audio_rate(struct mCore *c, double gameHz, double speed) {
   double rate = 32768;
   if (vsyncPaced && audio && screenHz > 0) {
@@ -10084,6 +10120,40 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   int followerScansSeen = SDL_AtomicGet(&followerScans), followerMon = 0, followerFrames = 0;
   bool followerShown = false, followerEnglish = false;
   uint32_t followerSign = 0;
+  // TEXT LOOK: in retail FireRed / LeafGreen / Emerald, the other game's box and letters once a copy of it is kept
+  // (this ROM's own are kept for the others). The pick is the game's own (rom-art/look/picks.txt).
+  static struct text_scan textScan;
+  static struct look_patch textLookPatch;
+  look_patch_free(&textLookPatch);
+  int textHost = c->platform(c) == mPLATFORM_GBA && len > 0xB0 &&
+                         (game.guide == PD_GUIDE_FIRERED || game.guide == PD_GUIDE_LEAFGREEN ||
+                          game.guide == PD_GUIDE_EMERALD)
+                     ? text_style_of_code((const char *)romdata + 0xAC)
+                     : -1;
+  bool textLookOn = false;
+  uint32_t textCrc = pd_crc32(romdata, (size_t)len);
+  if (textHost >= 0) {
+    text_look_scan(romdata, (size_t)len, &textScan);
+    text_art_keep(root, &textScan);
+  }
+  // The other look's patch, once its art is kept (at start, or when the scan of the game list finds it).
+  #define TEXT_LOOK_TRY()                                                                                              \
+    do {                                                                                                               \
+      struct text_art art_;                                                                                            \
+      if (textHost >= 0 && !textLookPatch.count && text_art_load(root, 1 - textHost, &art_)) {                             \
+        text_look_build(&textScan, textHost, 1 - textHost, &art_, &textLookPatch);                                         \
+        text_art_free(&art_);                                                                                          \
+        host.hasTextLook = textLookPatch.count > 0;                                                                        \
+        host.textLookName = text_style_name(1 - textHost);                                                             \
+        char pick_[32];                                                                                                \
+        look_pick_get(root, textCrc, "text", pick_, sizeof pick_);                                                     \
+        settings.textLook = host.hasTextLook && !strcmp(pick_, host.textLookName);                                     \
+        fprintf(stderr, "text look: %s offered (%d blocks)\n", host.textLookName, textLookPatch.count);                   \
+      }                                                                                                                \
+    } while (0)
+  host.hasTextLook = false;
+  settings.textLook = false;
+  TEXT_LOOK_TRY();
   if (c->platform(c) == mPLATFORM_GBA)
     follower_scan_start(root, path, romdata, (size_t)len);
   if (host.hasFollower) {
@@ -10301,6 +10371,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     if (lastStart && (frameStart - lastStart) * 4 > SDL_GetPerformanceFrequency()) {
       struct pd_settings fresh;
       if (pd_settings_load(&fresh, config)) {
+        fresh.textLook = settings.textLook; // the game's own, not in settings.ini
         settings = fresh;
         if (wildSwitch)
           pk_field_wild(wildSwitch, settings.wildOff);
@@ -11453,6 +11524,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
             host.perGame = false;
             struct pd_settings global;
             pd_settings_load(&global, config);
+            global.textLook = settings.textLook; // the game's own, not in settings.ini
             settings = global;
             settings.companionView = pd_layout_in_use(&layoutScopes, PD_LAYOUT_VIEW, NULL); // LAYOUT FOR's stays
             layout_overworld_in_use(&settings);
@@ -11700,6 +11772,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
           int scans = SDL_AtomicGet(&followerScans);
           if (scans != followerScansSeen) {
             followerScansSeen = scans;
+            TEXT_LOOK_TRY();
             host.followerReady = mon_art_available(root, followerHave) > 0;
             followerSign = 0;
           }
@@ -11742,6 +11815,23 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
             pk_follower_show(c, show);
             followerShown = show;
           }
+        }
+        if (textHost >= 0 && !host.hasFollower) {
+          int scans = SDL_AtomicGet(&followerScans);
+          if (scans != followerScansSeen) {
+            followerScansSeen = scans;
+            TEXT_LOOK_TRY();
+          }
+        }
+        if (host.hasTextLook && settings.textLook != textLookOn) {
+          // TEXT LOOK flipped: the blocks in (all, or none where the ROM isn't the one they were made for) or out.
+          bool want = settings.textLook;
+          if (text_look_put(c, romdata, (size_t)len, &textLookPatch, want))
+            textLookOn = want;
+          else
+            settings.textLook = textLookOn = false;
+          look_pick_set(root, textCrc, "text", textLookOn ? host.textLookName : "");
+          fprintf(stderr, "text look: %s\n", textLookOn ? host.textLookName : "off");
         }
         emuMs += ms_since(t);
         t = SDL_GetPerformanceCounter();

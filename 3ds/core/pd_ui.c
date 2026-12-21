@@ -1059,6 +1059,9 @@ static void act(struct pd_ui* ui, int id) {
     } else if (id == HIT_SETTING + SETTING_FOLLOWER) {
         ui->settings->follower = !ui->settings->follower;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_TEXT_LOOK) {
+        ui->settings->textLook = !ui->settings->textLook;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_FOLLOWER_HIGHEST) {
         ui->settings->followerHighest = !ui->settings->followerHighest;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
