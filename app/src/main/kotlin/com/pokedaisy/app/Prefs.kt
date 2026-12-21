@@ -10,7 +10,8 @@ import com.pokedaisy.app.companion.FfMusicMode
 
 /** Tiny SharedPreferences wrapper for app-level state. */
 class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
-    private val p = context.getSharedPreferences("pokedaisy", Context.MODE_PRIVATE)
+    // THIS GAME ONLY: a running game with its own settings reads and writes them in its own store (GameOnly).
+    private val p = GameOnly.Store(context.getSharedPreferences(GameOnly.MAIN, Context.MODE_PRIVATE))
 
     init {
         if (!p.getBoolean("opens_moved", false)) moveOpens()
@@ -641,7 +642,7 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         return (parts("field_hud_hidden") - off) + (off - parts("field_hud_on"))
     }
 
-    private fun putHudHidden(e: android.content.SharedPreferences.Editor, hidden: Set<com.pokedaisy.app.companion.FieldHudPart>) = e
+    private fun putHudHidden(e: GameOnly.Editor, hidden: Set<com.pokedaisy.app.companion.FieldHudPart>) = e
         .putString("field_hud_hidden", (hidden - com.pokedaisy.app.companion.FieldHudPart.OFF_AT_FIRST).joinToString(",") { it.name })
         .putString("field_hud_on", (com.pokedaisy.app.companion.FieldHudPart.OFF_AT_FIRST - hidden).joinToString(",") { it.name })
 

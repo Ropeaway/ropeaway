@@ -480,6 +480,9 @@ interface CompanionSettings {
     /** APP > RECAP ON START ([Recap]): WHERE WAS I? when a game comes back after a break. */
     val recapOnStart: Boolean get() = true
     fun setRecapOnStart(on: Boolean) {}
+    /** APP > THIS GAME ONLY ([com.pokedaisy.app.GameOnly]): the running game's own settings; null outside a game (no row). */
+    val thisGameOnly: Boolean? get() = null
+    fun setThisGameOnly(on: Boolean) {}
 
     /** The tip card shows on this companion (it's on a screen of its own, not over the game: Compose state). */
     val showsTips: Boolean get() = false

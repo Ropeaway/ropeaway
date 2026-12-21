@@ -143,6 +143,10 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
                    lock: com.pokedaisy.app.companion.coop.lock.CoopLockUi? = null,
                    style: com.pokedaisy.app.companion.BattleStyle = com.pokedaisy.app.companion.BattleStyle.GEN4) : CompanionSettings {
     private var battleFocusOn = battleFocus
+    // THIS GAME ONLY: a game is running in the preview, so the row shows (off until tapped).
+    private var gameOnlyOn = false
+    override val thisGameOnly: Boolean? get() = gameOnlyOn
+    override fun setThisGameOnly(on: Boolean) { gameOnlyOn = on }
     override val battleFocus get() = battleFocusOn
     override fun setBattleFocus(on: Boolean) { battleFocusOn = on }
     override val coopLock = lock
@@ -1774,6 +1778,10 @@ fun main(args: Array<String>) {
         Shot("$g-settings-after-swap", bw, bh, bd, companion("SETTINGS", settingsRow = "SWAP SCREENS")),
         // APP > TIPS, with its NEW tag.
         Shot("$g-settings-tips", bw, bh, bd, companion("SETTINGS", settingsRow = "TIPS")),
+        Shot("$g-settings-gameonly", bw, 1500, bd, companion("SETTINGS", settingsRow = "THIS GAME ONLY")),
+        Shot("$g-settings-gameonly-on", bw, 1500, bd, companion("SETTINGS", settingsRow = "THIS GAME ONLY")) {
+            onAllNodesWithText("THIS GAME ONLY", ignoreCase = true).onFirst().performClick()
+        },
         Shot("$g-settings-autorun", bw, bh, bd, companion("SETTINGS", settingsRow = "AUTO-RUN")),
         Shot("$g-settings-battleview", bw, bh, bd, companion("SETTINGS", settingsRow = "BATTLE VIEW")),
         Shot("$g-settings-battery-low", bw, bh, bd, companion("SETTINGS", battery = BatteryStatus(9, charging = false))),

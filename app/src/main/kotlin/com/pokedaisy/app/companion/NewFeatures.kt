@@ -423,6 +423,10 @@ object NewFeatures {
      * PD_NEW_SHINY_HUNT). Its row is SETTINGS > TAB BAR's. */
     const val SHINY_HUNT = "shinyhunt"
 
+    /** SETTINGS > APP > THIS GAME ONLY: the running game's own settings ([com.pokedaisy.app.GameOnly]; the desktop's
+     * per-game settings file). */
+    const val THIS_GAME_ONLY = "thisgameonly"
+
     /** SETTINGS > FONT TYPE: CLEAN, the companion's words in an easier to read font (the desktop's PD_NEW_CLEAN_FONT,
      * "cleanfont"). */
     const val CLEAN_FONT = "cleanfont"
@@ -513,6 +517,7 @@ object NewFeatures {
         MISSIONS,
         HOME_TAB,
         SHINY_HUNT,
+        THIS_GAME_ONLY,
         CLEAN_FONT,
         RUMBLE,
         FOLLOWER_FALLBACK,

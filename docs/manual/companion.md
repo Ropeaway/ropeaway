@@ -102,7 +102,7 @@ The options come in groups, the ones you change while playing first:
 - **SCREEN**: `ASPECT`, `HUD`, `DISPLAY OPTIONS` (a page with `STATUS BAR`, `SHADERS`, `OVERLAY` and `LIGHT COMPANION`), `THEME`, `DARK MODE`, `FPS / CPU` and, depending on your device, `BATTLE BUTTONS`, `COMPANION VIEW`, `COMPANION BUTTON`, `SWAP SCREENS` or `SINGLE SCREEN`. See [Screen and display](screen.md).
 - **COMPANION**: `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `BATTLE STYLE`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `CLICK SOUND` and `TWEAKS`.
 - **CONTROLS**: `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` and `TOUCH CONTROLS`. See [Controls](controls.md).
-- **APP**: `TIPS`, `POWER PROFILE`, `EDIT PROFILES`, `RECAP ON START`, `LANGUAGE` and `HELP` (this manual). See [Power profiles](#power-profiles).
+- **APP**: `THIS GAME ONLY`, `TIPS`, `POWER PROFILE`, `EDIT PROFILES`, `RECAP ON START`, `LANGUAGE` and `HELP` (this manual). See [Power profiles](#power-profiles).
 
 Every option is explained in the [Settings reference](settings-reference.md). The top screen has its own Settings too, with more options and a search box.
 
@@ -199,6 +199,10 @@ A card only shows while you're walking around the field, never in a battle, a me
 - `REDRAW`: `FULL`, or `HALF` to have the companion read your game half as often.
 
 Tap a row to step to its next choice. Under `ALL PROFILES`, `RESET TO DEFAULT` puts all three profiles back as they came, and `IN USE NOW` shows the profile in use. The profiles are the same for every game, and the Windows and Linux version has the same ones (see [Windows](windows.md#power-profiles)).
+
+### This game only
+
+`THIS GAME ONLY` (in the `APP` group, off at first) gives the game you're playing its own settings. Turn it on and every change you make while that game runs (fast forward, the screen, the `HUD`, `LEVEL CAP`, the companion's look and so on) stays with that game; your other games keep your usual settings. Your buttons, hotkeys, touch controls, rumble, `POWER PROFILE`, `RESUME GAMES`, `RECAP ON START`, the library and your accounts are the same for every game, so changing one of them here still changes it everywhere. Turn `THIS GAME ONLY` off to put the game back on your usual settings; what it had of its own is forgotten. Some changes show fully the next time you start the game. The Windows and Linux version has the same switch.
 
 ### WHERE WAS I?
 
