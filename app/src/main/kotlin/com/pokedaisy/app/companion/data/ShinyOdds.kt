@@ -143,6 +143,32 @@ object ShinyOdds {
         "81bd0f4bfa1c04ab2c6faab1bddd10e8a390ea77" to 8, // R.O.W.E. v2.1.9.1 Experimental (a shiny bit of its own; its roll's odds unknown)
     )
 
+    /**
+     * A DS game's (Gen 4, Gen 5) save in RAM, for SHINY ODDS (nds/pk_nds_shiny.h: the wild foe's party is searched for in
+     * main RAM, so only the player's ID and own party are needed): [root] a static pointer, followed through [chain]'s
+     * offsets, gives the save's base; the save's Party is at [partyOff] and the player's TID | SID << 16 at [otOff].
+     */
+    data class DsTarget(val gen: Int, val root: Long, val chain: List<Int>, val partyOff: Int, val otOff: Int) {
+        /** The save's Party address and the player's ID now, or null while the save isn't up. */
+        fun resolve(read: (Long, Int) -> ByteArray): Pair<Long, Long>? {
+            fun word(a: Long): Long? = read(a, 4).takeIf { it.size >= 4 }?.let { u32le(it, 0) }
+            var base = word(root) ?: return null
+            for (off in chain) {
+                if (base !in 0x02000000L until 0x02400000L) return null
+                base = word(base + off) ?: return null
+            }
+            if (base !in 0x02000000L until 0x02400000L) return null
+            val ot = word(base + otOff) ?: return null
+            return if (ot == 0L) null else (base + partyOff) to ot
+        }
+
+        companion object {
+            /** TrainerInfo's ID: after the 8-character name (Gen 4); MyStatus's: +0x14 (Gen 5). */
+            fun gen4(cfg: Gen4Config) = DsTarget(4, cfg.saveDataPtr, emptyList(), cfg.bodyOff + cfg.partyOff, cfg.bodyOff + cfg.trainerOff + 0x10)
+            fun gen5(cfg: Gen5Config) = DsTarget(5, cfg.saveControlPtr, listOf(cfg.offBackupSystem, cfg.offImage), cfg.partyOff, cfg.trainerOff + 0x14)
+        }
+    }
+
     /** Where the foe party, the player's ID (gSaveBlock2Ptr, or gSaveBlock2 itself: [saveBlock2Static], Ruby / Sapphire;
      * [trainerIdOff] into it, 4 later in Recharged Emerald Rebalanced) and the battle flag are. [plaintext]: CFRU's boxes,
      * the substructs in a fixed order with no encryption or checksum - a new personality is written alone. */

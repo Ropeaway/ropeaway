@@ -1570,6 +1570,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **SHINY ODDS in more hacks**: Light Platinum and the newer Orange Islands build, on both apps, each through the same
   headless check (most of Light Platinum's own creatures have no shiny colours of their own, so a shiny one there looks
   normal in battle and only the companion's SHINY mark tells).
+- **SHINY ODDS in DS games, both apps**: Gen 4 and Gen 5 games and their hacks get `SHINY ODDS` too (the desktop's DS
+  `SETTINGS` gear tab, Android's `GAMEPLAY`). The wild foe's own party is found in RAM during the encounter's flash and
+  given a shiny personality that keeps its nature, gender and ability, before the battle copies it.
 - **INSTANT TEXT and REUSABLE TMS on the desktop**: the two `GAMEPLAY` settings from the Android app, found in the
   ROM's own code the same way, so they fit the same GBA games and show `N/A` elsewhere.
 - **DS double battles on the desktop**: Black, White, Black 2 and White 2 show the BATTLE tab in a double battle too,

@@ -15,6 +15,7 @@
 #include "pk_nds_wide.h"
 #include "pk_nds_music.h"
 #include "pk_nds_gl.h"
+#include "pk_nds_shiny.h"
 
 #include <NDS.h>
 #include <NDSCart.h>
@@ -72,6 +73,8 @@ struct Ds {
     bool draw = true, drawNext = true;       // this frame / the next one is shown (pk_nds_set_draw: fast-forward's skips)
     bool drawn = true;                       // the last frame was drawn (pk_nds_frame_drawn)
     int fieldBits = 0;                       // the field read after the last frame
+    PkNdsShiny shiny {};                     // SHINY ODDS' search (pk_nds_shiny.h)
+    bool shinyInit = false;
     bool wildOff = false;                    // WILD ENCOUNTERS OFF (pk_nds_field.cpp holds the map's rates at 0)
     bool keepStartMenu = false;              // DS LAYOUT floats the X menu: it comes back after a screen left by touch
     bool cpuBoost = false;                   // DS CPU BOOST: the ARM9 at twice the DS's clock (setArm9Shift)
@@ -600,6 +603,18 @@ bool pk_nds_action_results(int seq, uint32_t* out)
 int pk_nds_action_status(int seq)
 {
     return pk_nds_call_status(seq);
+}
+
+int pk_nds_shiny(int odds, int gen, uint32_t otId, uint32_t partyAddr)
+{
+    if (!ds) return 0;
+    if (!ds->shinyInit) {
+        pk_nds_shiny_init(&ds->shiny, (uint64_t) time(nullptr) ^ ((uint64_t) (uintptr_t) ds << 16));
+        ds->shinyInit = true;
+    }
+    const PkNdsShinyGame g {gen, otId, partyAddr, 0, 2047};
+    return pk_nds_shiny_tick(&ds->shiny, ds->nds->MainRAM, ds->nds->MainRAMMask, &g, odds,
+                             (ds->fieldBits & PK_NDS_FIELD_BATTLE) != 0);
 }
 
 void pk_nds_set_wild_off(bool off)

@@ -165,6 +165,8 @@ struct DsCompanion {
   int repelSteps=0, money=0, badges=0, map=0;
   int playHours=-1, playMinutes=-1;  // the save's play time (after TrainerInfo and the coins: hours u16, minutes; checked headless), -1 = not read
   std::string trainer;
+  uint32_t trainerId=0;  // TID | SID << 16 (SHINY ODDS: a wild foe is made out to it)
+  uint32_t partyAddr=0;  // the save's Party { capacity, count, records } in main RAM
   std::vector<DsMon> party;
   std::vector<DsItem> bag;
   bool hasPots=false; // HG / SS: the Berry Pots key item is in the bag

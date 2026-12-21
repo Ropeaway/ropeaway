@@ -994,6 +994,15 @@ class TelemetrySampler {
             ?.let { ShinyOdds.targetFor(it, fireRedFamily = fireRedEngine, plaintext = romSha1 in ShinyOdds.PLAINTEXT_SHA1S,
                 national = romSha1 in ShinyOdds.NATIONAL_SHA1S) }
 
+    /** SHINY ODDS in a DS game ([ShinyOdds.DsTarget]): Platinum's, HeartGold / SoulSilver's and Black / White's engines,
+     * their sequels and their hacks (Diamond / Pearl run as PLATINUM). */
+    val knownDsShinyTarget: ShinyOdds.DsTarget?
+        get() = when (kind) {
+            GameKind.PLATINUM, GameKind.HEARTGOLD, GameKind.SOULSILVER -> ShinyOdds.DsTarget.gen4(gen4Cfg ?: GEN4_PLATINUM_US)
+            GameKind.BLACK, GameKind.WHITE, GameKind.BLACK2, GameKind.WHITE2 -> ShinyOdds.DsTarget.gen5(gen5Cfg ?: GEN5_BLACK)
+            else -> null
+        }
+
     /** SKIP ANIMATIONS' SaveBlock2 ([BattleScene]): retail Ruby, Sapphire, FireRed, LeafGreen and Emerald only (a hack
      * may have moved the options), as the desktop's battle_scene_fits; null for every other game. */
     val knownBattleScene: BattleScene.Target?
