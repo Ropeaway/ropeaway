@@ -12,7 +12,8 @@ struct mCore;
 struct ffm;
 
 /* The recorder for this ROM (its own copy of [rom]), its clips under ROOT/ffmusic. Its thread finds the ROM's sound
- * engine first; until then, and on a ROM whose engine it doesn't know, nothing gets recorded. */
+ * engine first; until then, and on a ROM whose engine it doesn't know, nothing gets recorded. Once found, it renders
+ * the game's menu click to ROOT/sfx/<crc>-select.wav when that isn't there yet (CLICK SOUND, click_sound.h). */
 struct ffm *ffm_start(const uint8_t *rom, size_t len, uint32_t crc, const char *root);
 void ffm_stop(struct ffm *f);
 
@@ -39,6 +40,9 @@ bool ffm_load(struct ffm *f, uint32_t key, struct ffm_clip *out);
 void ffm_clip_free(struct ffm_clip *clip);
 /* [frames] stereo frames of the clip from where it is, moving on. */
 void ffm_clip_fill(struct ffm_clip *clip, int16_t *out, size_t frames);
+
+/* A WAV this file wrote (stereo, FFM_RATE): its pcm (free it) and frames, NULL when it isn't one. */
+int16_t *ffm_wav_read(const char *path, size_t *frames);
 
 /* Exposed for the tests. */
 bool ffm_locate_table(const uint8_t *rom, size_t len, uint32_t *songNumStart, uint32_t *table);

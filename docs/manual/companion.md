@@ -71,6 +71,8 @@ With one of Ropeaway's own looks, hold BACK during a game to pause it and open t
 
 Companion buttons play your game's own menu click, recorded from the ROM itself, so they sound like the game. Buttons that press the game's buttons for you (the battle buttons, for example) stay quiet, because the game makes its own sound. There's no vibration. To turn the clicks off, switch `CLICK SOUND` to `OFF` in SETTINGS.
 
+On Windows and Linux, `CLICK SOUND` is in the companion's SETTINGS under `SOUND`, and a mouse click or tap on a button, `A` on one, `L` or `R` to change tabs and `B` to step back all click. A GBA game records its own click the first time you play it (in `DATA/sfx`); until then, and in a Game Boy game, you hear the click of a GBA game you played before, and with none yet the buttons stay quiet. It follows `GAME VOLUME` and `MUTE GAME`.
+
 ## The SETTINGS tab
 
 The gear opens the companion's SETTINGS, laid out like FireRed's OPTION screen. The title shows the game's name and your battery. Tap a row to change it: on / off rows flip, rows with more choices open a short list to pick from, and rows with an arrow at their right end open a page of their own. SETTINGS remembers where you were, so a trip to another tab and back lands on the same row.

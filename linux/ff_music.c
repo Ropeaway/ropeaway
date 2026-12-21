@@ -51,6 +51,7 @@ struct ffm {
   uint32_t header[2 * MAX_SONGS];
   int id[2 * MAX_SONGS];
   uint32_t queue[64];
+  char click[1100]; /* CLICK SOUND: DATA/sfx/<crc>-select.wav, rendered once (render_click) */
   int queued;
   uint32_t asked[MAX_KEYS], ready[MAX_KEYS], never[MAX_KEYS];
   int nAsked, nReady, nNever;
@@ -383,6 +384,8 @@ static int16_t *read_wav(const char *path, size_t *frames) {
   return pcm;
 }
 
+int16_t *ffm_wav_read(const char *path, size_t *frames) { return read_wav(path, frames); }
+
 /* Keeps every ROM's clips under BUDGET_BYTES: the songs played longest ago (a song's loop file's time) go first. */
 static void trim(struct ffm *f, uint32_t keep) {
   struct song {
@@ -635,6 +638,50 @@ static enum outcome record(struct ffm *f, int id) {
   return FAILED;
 }
 
+/* CLICK SOUND (the Android app's FfMusicRenderer.recordSfx): the game's own menu click, SE_SELECT, played alone on
+ * the render core once per ROM, its silence trimmed off both ends, kept as f->click for the companion's buttons. */
+#define SE_SELECT 5
+#define MUS_DUMMY 0
+#define CLICK_FRAMES 45  /* SE_SELECT is about a quarter second */
+#define CLICK_SILENCE_FRAMES 20
+#define CLICK_QUIET 8    /* |sample| at or below this counts as silence */
+static void render_click(struct ffm *f) {
+  struct stat st;
+  if (!f->click[0] || !stat(f->click, &st) || (!f->core && !core_open(f)))
+    return;
+  struct mCore *c = f->core;
+  if (!force_song(c, f->songNumStart, MUS_DUMMY, 0)) /* the title music swapped for silence */
+    return;
+  for (int i = 0; i < CLICK_SILENCE_FRAMES; i++)
+    run_frame(c);
+  if (!force_song(c, f->songNumStart, SE_SELECT, 0))
+    return;
+  size_t cap = (size_t)FFM_RATE * 2 * CLICK_FRAMES / 60 + 8192, pos = 0;
+  int16_t *buf = malloc(cap * sizeof *buf);
+  if (!buf)
+    return;
+  for (int i = 0; i < CLICK_FRAMES && !f->stop; i++) {
+    c->runFrame(c);
+    size_t n = (size_t)drain(c);
+    if (n > cap - pos)
+      n = cap - pos;
+    memcpy(buf + pos, scratch, n * sizeof *scratch);
+    pos += n;
+  }
+  size_t frames = pos / 2, first = 0, last = 0;
+  bool any = false;
+  for (size_t i = 0; i < frames; i++)
+    if (abs(buf[2 * i]) > CLICK_QUIET || abs(buf[2 * i + 1]) > CLICK_QUIET) {
+      if (!any)
+        first = i;
+      last = i;
+      any = true;
+    }
+  if (any && write_wav(f->click, buf + 2 * first, (last - first + 1) * 2))
+    fprintf(stderr, "game sound: rendered SE_SELECT (%zu frames)\n", last - first + 1);
+  free(buf);
+}
+
 static void scan_cache(struct ffm *f) {
   DIR *dir = opendir(f->dir);
   struct dirent *e;
@@ -665,6 +712,7 @@ static int run(void *arg) {
     fprintf(stderr, "FF music: this ROM's sound engine isn't one STEADY knows\n");
     return 0;
   }
+  render_click(f);
   while (true) {
     SDL_LockMutex(f->lock);
     while (!f->queued && !f->stop) {
@@ -715,6 +763,9 @@ struct ffm *ffm_start(const uint8_t *rom, size_t len, uint32_t crc, const char *
   pocket_mkdir(f->top);
   snprintf(f->dir, sizeof f->dir, "%s/%08x", f->top, (unsigned)crc);
   pocket_mkdir(f->dir);
+  snprintf(path, sizeof path, "%s/sfx", root);
+  pocket_mkdir(path);
+  snprintf(f->click, sizeof f->click, "%s/%08x-select.wav", path, (unsigned)crc);
   f->lock = SDL_CreateMutex();
   f->wake = SDL_CreateCond();
   f->thread = SDL_CreateThread(run, "ffmusic", f);

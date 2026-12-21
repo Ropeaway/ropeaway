@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1036] = {
+const struct pd_tr_entry pd_tr_table[1037] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -162,6 +162,7 @@ const struct pd_tr_entry pd_tr_table[1036] = {
     { "CHOOSE A PICTURE", { "CHOOSE A PICTURE", "CHOISIR UNE IMAGE", "BILD WÄHLEN", "SCEGLI UN'IMMAGINE", "ELEGIR IMAGEN", "ESCOLHER IMAGEM", "ESCOLHER IMAGEM" } },
     { "CLASSIC", { "CLASSIC", "CLASSIQUE", "KLASSISCH", "CLASSICO", "CLÁSICO", "CLÁSSICO", "CLÁSSICO" } },
     { "CLEAR", { "CLEAR", "EFFACER", "LEEREN", "CANCELLA", "BORRAR", "LIMPAR", "LIMPAR" } },
+    { "CLICK SOUND", { "CLICK SOUND", "SON DES CLICS", "KLICKTON", "SUONO CLIC", "SONIDO CLIC", "SOM DE CLIQUE", "SOM DE CLIQUE" } },
     { "CLOSE", { "CLOSE", "FERMER", "SCHLIESSEN", "CHIUDI", "CERRAR", "FECHAR", "FECHAR" } },
     { "CLOSE GAME", { "CLOSE GAME", "QUITTER LE JEU", "SPIEL BEENDEN", "CHIUDI GIOCO", "CERRAR JUEGO", "FECHAR JOGO", "FECHAR JOGO" } },
     { "COINS", { "COINS", "JETONS", "MÜNZEN", "GETTONI", "FICHAS", "FICHAS", "FICHAS" } },
@@ -1040,4 +1041,4 @@ const struct pd_tr_entry pd_tr_table[1036] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1036;
+const int pd_tr_table_count = 1037;

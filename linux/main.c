@@ -75,6 +75,7 @@
 #include "game_look.h"
 #include "screen_filter.h"
 #include "unlit.h"
+#include "click_sound.h"
 #include "link_play.h"
 #include "link_online.h"
 #include "coop_crypto.h"
@@ -446,6 +447,7 @@ static void game_gain(int16_t *s, int n) {
 /* GAME SPEED away from 1x: the sound keeps its pitch (stretch.h); 1 lets it straight through. */
 static double stretchSpeed = 1;
 static struct stretch gameStretch = {.speed = 1};
+static Uint32 audioPostedAt; // when the game's sound last flowed (the companion pauses it): CLICK SOUND's way out
 static void post_audio(struct mAVStream *s, blip_t *l, blip_t *r) {
   (void)s;
   int16_t out[2048];
@@ -455,6 +457,8 @@ static void post_audio(struct mAVStream *s, blip_t *l, blip_t *r) {
   blip_read_samples(l, out, n, true);
   blip_read_samples(r, out + 1, n, true);
   game_gain(out, n * 2);
+  click_sound_mix(out, (size_t)n);
+  audioPostedAt = SDL_GetTicks() | 1;
   if (stretchSpeed != 1 || gameStretch.speed != 1) {
     static int16_t stretched[2 * 8192];
     stretch_speed(&gameStretch, stretchSpeed);
@@ -472,6 +476,18 @@ static void post_audio(struct mAVStream *s, blip_t *l, blip_t *r) {
 #endif
   if (audio && !muted && SDL_GetQueuedAudioSize(audio) < 32768)
     SDL_QueueAudio(audio, out, n * 4);
+}
+/* CLICK SOUND (click_sound.h): the game's own click for a companion button, at GAME VOLUME. Mixed into the game's
+ * sound while it flows; queued on its own while the companion holds the game. */
+static void companion_click(void) {
+  if (muted || !click_sound_play(gameGain) || !audio)
+    return;
+  if (audioPostedAt && SDL_GetTicks() - audioPostedAt < 50)
+    return;
+  int16_t buf[2 * 16384];
+  size_t n = click_sound_take(buf, 16384);
+  if (n && SDL_GetQueuedAudioSize(audio) < 32768)
+    SDL_QueueAudio(audio, buf, (Uint32)n * 4);
 }
 /* SKIP ANIMATIONS' one byte into the game's RAM (battle_scene.h). */
 static bool write_memory8(void *ctx, uint32_t a, uint8_t v) {
@@ -9723,6 +9739,9 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   // (ff_music.c); while the game races, that recording plays at its normal speed instead of the game's sound.
   if (c->platform(c) == mPLATFORM_GBA)
     ffMusic = ffm_start(romdata, (size_t)len, crc, root);
+  // CLICK SOUND: a GBA game's own click once its render core has made it, until then (and a Game Boy game) another's.
+  click_sound_game(root, c->platform(c) == mPLATFORM_GBA ? crc : 0);
+  host.hasClickSound = true;
   host.hasSteady = ffMusic != NULL;
   uint32_t songKey = 0, songAsked = 0;
   Uint32 songAt = 0;
@@ -10859,8 +10878,15 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
           }
         }
       } else {
-        if (down(B) && !map_cursor_back(&ui) && !pd_ui_back(&ui))
-          companion = false;
+        // CLICK SOUND: a press that does something on the companion (not the BATTLE tab's, which press the game's own
+        // buttons and get the game's sound), played once the press is done so CLICK SOUND itself clicks turning on.
+        bool clickNow = false;
+        if (down(B)) {
+          if (map_cursor_back(&ui) || pd_ui_back(&ui))
+            clickNow = true;
+          else
+            companion = false;
+        }
         if (down(L3) && (viewTo.companionFrom == VIEW_FROM_LEFT || viewTo.companionFrom == VIEW_FROM_RIGHT)) {
           settings.panelLocked = !settings.panelLocked;
           notice(settings.panelLocked ? "Side panel locked" : "Side panel unlocked");
@@ -10868,15 +10894,27 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         }
         if (down(L) || down(R)) {
           pd_ui_next_tab(&ui, down(R) ? 1 : -1);
+          clickNow = true;
         }
         for (int k = RIGHT; k <= DOWN; k++)
           if (down(k))
             focus_move(&ui, k);
-        if (down(A))
+        if (down(A)) {
+          clickNow |= ui.tab != PD_TAB_BATTLE && focus_index(&ui, focusId) >= 0;
           focus_activate(&ui);
-        for (int i = 0; i < tapCount; i++)
+        }
+        for (int i = 0; i < tapCount; i++) {
+          if (!taps[i].down && ui.tab != PD_TAB_BATTLE)
+            for (int k = 0; k < ui.hitCount; k++) {
+              const struct pd_hit *h = &ui.hits[k];
+              if (taps[i].x >= h->x && taps[i].x < h->x + h->w && taps[i].y >= h->y && taps[i].y < h->y + h->h)
+                clickNow = true;
+            }
           pd_ui_touch(&ui, taps[i].x, taps[i].y, taps[i].down);
+        }
         tapCount = 0;
+        if (clickNow && settings.clickSound)
+          companion_click();
         enum pd_action a = pd_ui_take_action(&ui);
         switch (a) {
         case PD_ACTION_LEAVE_GAME:
@@ -11360,6 +11398,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         while (SDL_GetQueuedAudioSize(audio) < FFM_RATE * 4 / 10) {
           ffm_clip_fill(&ffClip, clipBuf, 1024);
           game_gain(clipBuf, 1024 * 2);
+          click_sound_mix(clipBuf, 1024);
           SDL_QueueAudio(audio, clipBuf, sizeof clipBuf);
         }
       }

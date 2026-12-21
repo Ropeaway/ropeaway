@@ -217,6 +217,7 @@ struct pd_settings {
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)
     int filter;      // ... FILTER: enum pd_filter (the app's SHADERS > FILTER, and the desktop's SUBPIXEL mask)
+    bool clickSound;  // hosts with hasClickSound: CLICK SOUND (on), the companion's buttons play the game's click
     bool unlitScreen; // ... UNLIT SCREEN (off): the GBA's own unlit screen, a grey-green backing and soft shadows (unlit.h)
     int grid;        // ... GRID: LCD and LCD PAPER's lines, 0 SOFT / 1 MEDIUM / 2 STRONG
     bool quickGrid;  // hosts with hasQuickMenu: false = RING, true = GRID
@@ -603,6 +604,7 @@ struct pd_host_info {
     // rows this host does something with: these say which (the desktop host's).
     bool androidMenus;
     bool hasGameSpeed, hasSound, hasAutoRun, hasFfMode, hasRewind, hasFfMusic;
+    bool hasClickSound; // SOUND > CLICK SOUND (the desktop: click_sound.h)
     bool hasSlow; // SPEED OPTIONS' SLOW SPEED and TURBO RATE (the desktop host's SLOW HOLD / SLOW TOGGLE, TURBO A / B)
     bool hasSteady; // FF MUSIC offers STEADY
     bool hasShinyOdds, shinyOddsFits; // SHINY ODDS' row, and whether it works in this game (else N/A)
