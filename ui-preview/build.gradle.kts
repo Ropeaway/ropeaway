@@ -77,6 +77,8 @@ tasks.register<JavaExec>("render") {
     systemProperty("game", (project.findProperty("game") as String?) ?: "FIRERED")
     // -PgameText=EMERALD_LEGACY: a hack that runs as -Pgame's kind under its own names and config (romGameCode).
     systemProperty("gameText", (project.findProperty("gameText") as String?) ?: "")
+    // -ProomLanguage=F: the cart's language letter (romLanguage), for a European Game Boy cart's names and font.
+    systemProperty("romLanguage", (project.findProperty("romLanguage") as String?) ?: "")
     // -Plang=JA / FR / DE / IT / ES / BR / PT / KO: the app's text in that language.
     systemProperty("lang", (project.findProperty("lang") as String?) ?: "")
     // -PmenuScale=150: the looks' screens at that MENU SCALE (90 to 150).

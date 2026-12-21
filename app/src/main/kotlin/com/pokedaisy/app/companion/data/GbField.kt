@@ -57,6 +57,16 @@ sealed class GbField {
         // pret/pokegold: FlyFunction.FlyScript in pokegold.sym (03:4AC2) and pokesilver.sym (03:4AC0).
         private val gold = GoldSilverEngine(GEN2_GOLD, 0x4AC2)
         private val silver = GoldSilverEngine(GEN2_SILVER, 0x4AC0)
+        // German Gold / Silver: English's RAM, scripts and Fly script, RunMemScript 0x1F later and the Flypoints table 0x31 later.
+        private val goldDe = GoldSilverEngine(GEN2_GOLD_DE, 0x4AC2, runMemScript = 0x7A80, flypoints = 0x5BFD, runMemScriptCall = "75", flyText = "37")
+        private val silverDe = GoldSilverEngine(GEN2_SILVER_DE, 0x4AC0, runMemScript = 0x7A80, flypoints = 0x5BFD, runMemScriptCall = "75", flyText = "37")
+        // French, Italian and Spanish Gold / Silver: RunMemScript, the Fly script's text and Flypoints at each cart's own place.
+        private val goldFr = GoldSilverEngine(GEN2_GOLD_FR, 0x4AC2, runMemScript = 0x7A80, flypoints = 0x5BF3, runMemScriptCall = "5a", flyText = "1c")
+        private val silverFr = GoldSilverEngine(GEN2_SILVER_FR, 0x4AC0, runMemScript = 0x7A80, flypoints = 0x5BF3, runMemScriptCall = "5a", flyText = "1c")
+        private val goldIt = GoldSilverEngine(GEN2_GOLD_IT, 0x4AC3, runMemScript = 0x7A7E, flypoints = 0x5BE5, runMemScriptCall = "6d", flyText = "2f")
+        private val silverIt = GoldSilverEngine(GEN2_SILVER_IT, 0x4ABF, runMemScript = 0x7A7E, flypoints = 0x5BE5, runMemScriptCall = "6d", flyText = "2f")
+        private val goldEs = GoldSilverEngine(GEN2_GOLD_ES, 0x4AC1, runMemScript = 0x7A78, flypoints = 0x5C02, runMemScriptCall = "6c", flyText = "2e")
+        private val silverEs = GoldSilverEngine(GEN2_SILVER_ES, 0x4ABF, runMemScript = 0x7A78, flypoints = 0x5C02, runMemScriptCall = "6c", flyText = "2e")
 
         /** The running game's, or null (it's checked against the ROM by the caller). */
         fun forGame(game: GameKind?): GbField? = when {
@@ -68,14 +78,31 @@ sealed class GbField {
                 'S' -> GB_FIELD_YELLOW_ES
                 else -> null
             }
-            game == GameKind.RED || game == GameKind.BLUE -> GB_FIELD_RED_BLUE
+            game == GameKind.RED || game == GameKind.BLUE -> when (romLanguage) {
+                'D' -> GB_FIELD_RED_BLUE_DE
+                'F' -> GB_FIELD_RED_BLUE_FR
+                'I' -> if (game == GameKind.BLUE) GB_FIELD_BLUE_IT else GB_FIELD_RED_IT
+                'S' -> GB_FIELD_RED_BLUE_ES
+                else -> GB_FIELD_RED_BLUE
+            }
             game == GameKind.PURE_RED || game == GameKind.PURE_BLUE -> GB_FIELD_PURE_RGB
             game == GameKind.YELLOW_LEGACY -> GB_FIELD_YELLOW_LEGACY
             game == GameKind.CRYSTAL && activeGen2 === GEN2_CRYSTAL -> Crystal
             game == GameKind.CRYSTAL && activeGen2 === GEN2_CRYSTAL_DE -> CrystalDe
+            game == GameKind.CRYSTAL && activeGen2 === GEN2_CRYSTAL_FR -> CrystalFr
+            game == GameKind.CRYSTAL && activeGen2 === GEN2_CRYSTAL_IT -> CrystalIt
+            game == GameKind.CRYSTAL && activeGen2 === GEN2_CRYSTAL_ES -> CrystalEs
             game == GameKind.CRYSTAL_LEGACY -> CrystalLegacy
             game == GameKind.GOLD && activeGen2 === GEN2_GOLD -> gold
             game == GameKind.SILVER && activeGen2 === GEN2_SILVER -> silver
+            game == GameKind.GOLD && activeGen2 === GEN2_GOLD_DE -> goldDe
+            game == GameKind.SILVER && activeGen2 === GEN2_SILVER_DE -> silverDe
+            game == GameKind.GOLD && activeGen2 === GEN2_GOLD_FR -> goldFr
+            game == GameKind.SILVER && activeGen2 === GEN2_SILVER_FR -> silverFr
+            game == GameKind.GOLD && activeGen2 === GEN2_GOLD_IT -> goldIt
+            game == GameKind.SILVER && activeGen2 === GEN2_SILVER_IT -> silverIt
+            game == GameKind.GOLD && activeGen2 === GEN2_GOLD_ES -> goldEs
+            game == GameKind.SILVER && activeGen2 === GEN2_SILVER_ES -> silverEs
             else -> null
         }
     }
@@ -312,7 +339,10 @@ sealed class GbField {
     }
 
     /** pret/pokegold: pokegold.sym and pokesilver.sym share these symbols except FlyFunction.FlyScript. */
-    private class GoldSilverEngine(cfg: Gen2Config, flyScript: Int) : CrystalEngine(
+    private class GoldSilverEngine(
+        cfg: Gen2Config, flyScript: Int, runMemScript: Int = 0x7A61, flypoints: Int = 0x5BCC,
+        runMemScriptCall: String = "", flyText: String = "0a",
+    ) : CrystalEngine(
         cfg = cfg, // wBattleMode, wPartyCount, wMapGroup, wBackupMapGroup (Gen2Reader.kt)
         QUEUE = wramx(1, 0xD183), // wMapReentryScriptQueueFlag, wMapReentryScriptBank, wMapReentryScriptAddress
         PC_SCRIPT_BANK = 0x40, PC_SCRIPT = 0x4145, // PCScript
@@ -327,13 +357,13 @@ sealed class GbField {
         COOLDOWN = wramx(1, 0xD179),              // wWildEncounterCooldown
         DEFAULT_SPAWN = 0xCEECL,                   // wDefaultSpawnpoint (WRAM0)
         KANTO_LANDMARK = 46,                       // KANTO_LANDMARK
-        FLYPOINTS = 0x91BCCL,                      // 24:5BCC Flypoints
+        FLYPOINTS = 0x24 * 0x4000L + (flypoints - 0x4000),   // 24:5BCC Flypoints (English)
         signatures = listOf(
-            0x97A61L to "fa83d1a7c82185d12a666ffa84d1cd", // 25:7A61 RunMemScript
+            0x25 * 0x4000L + (runMemScript - 0x4000) to "fa83d1a7c82185d12a666ffa84d1cd$runMemScriptCall", // RunMemScript
             0x100145L to "470f1c00499084",                 // 40:4145 PCScript
-            (0x03 * 0x4000L + (flyScript - 0x4000)) to "7b0e000a310f3400",   // FlyFunction.FlyScript
+            (0x03 * 0x4000L + (flyScript - 0x4000)) to "7b0e00${flyText}310f3400",   // FlyFunction.FlyScript
             0x967F4L to "2179d17ea7c835c837c9",            // 25:67F4 CheckWildEncounterCooldown
-            0x91BCCL to "010e030f",                       // 24:5BCC Flypoints
+            0x24 * 0x4000L + (flypoints - 0x4000) to "010e030f",   // Flypoints: NEW BARK, CHERRYGROVE
         ),
     )
 
@@ -369,6 +399,50 @@ sealed class GbField {
         ),
     )
 
+    /** French, Italian and Spanish Crystal / Gold / Silver: English's RAM and scripts (German's code), RunMemScript, the Fly
+     * script and Flypoints at each cart's own place. */
+    object CrystalFr : CrystalEngine(
+        cfg = GEN2_CRYSTAL_FR,
+        QUEUE = wramx(1, 0xD45C), PC_SCRIPT = 0x41A9, FLY_SCRIPT = 0x4A72, SCRIPT_RUNNING = wramx(1, 0xD438),
+        MAP_EVENT_STATUS = wramx(1, 0xD433), VISITED_SPAWNS = wramx(1, 0xDCA5), JOHTO_BADGES = wramx(1, 0xD857),
+        ENVIRONMENT = wramx(1, 0xD19A), PARTY_MON1_MOVES = wramx(1, 0xDCE1), COOLDOWN = wramx(1, 0xD452),
+        FLYPOINTS = 0x24 * 0x4000L + (0x5C75 - 0x4000),
+        signatures = listOf(
+            0x25 * 0x4000L + (0x7C31 - 0x4000) to "fa5cd4a7c8215ed42a666ffa5dd4cd00", // RunMemScript
+            0x2F * 0x4000L + (0x41A9 - 0x4000) to "470f1c00499185",                  // opentext, special, closetext, end
+            0x03 * 0x4000L + (0x4A72 - 0x4000) to "7c0e0003300f3500",                // the Fly script's first commands
+            0x25 * 0x4000L + (0x68C7 - 0x4000) to "2152d47ea7c835c837c9",           // CheckWildEncounterCooldown
+            0x24 * 0x4000L + (0x5C75 - 0x4000) to "010e030f",                         // Flypoints: the first two towns
+        ),
+    )
+    object CrystalIt : CrystalEngine(
+        cfg = GEN2_CRYSTAL_IT,
+        QUEUE = wramx(1, 0xD45C), PC_SCRIPT = 0x41A9, FLY_SCRIPT = 0x4AA4, SCRIPT_RUNNING = wramx(1, 0xD438),
+        MAP_EVENT_STATUS = wramx(1, 0xD433), VISITED_SPAWNS = wramx(1, 0xDCA5), JOHTO_BADGES = wramx(1, 0xD857),
+        ENVIRONMENT = wramx(1, 0xD19A), PARTY_MON1_MOVES = wramx(1, 0xDCE1), COOLDOWN = wramx(1, 0xD452),
+        FLYPOINTS = 0x24 * 0x4000L + (0x5C70 - 0x4000),
+        signatures = listOf(
+            0x25 * 0x4000L + (0x7C2F - 0x4000) to "fa5cd4a7c8215ed42a666ffa5dd4cd01", // RunMemScript
+            0x2F * 0x4000L + (0x41A9 - 0x4000) to "470f1c00499185",                  // opentext, special, closetext, end
+            0x03 * 0x4000L + (0x4AA4 - 0x4000) to "7c0e0004300f3500",                // the Fly script's first commands
+            0x25 * 0x4000L + (0x68C7 - 0x4000) to "2152d47ea7c835c837c9",           // CheckWildEncounterCooldown
+            0x24 * 0x4000L + (0x5C70 - 0x4000) to "010e030f",                         // Flypoints: the first two towns
+        ),
+    )
+    object CrystalEs : CrystalEngine(
+        cfg = GEN2_CRYSTAL_ES,
+        QUEUE = wramx(1, 0xD45C), PC_SCRIPT = 0x41A9, FLY_SCRIPT = 0x4A71, SCRIPT_RUNNING = wramx(1, 0xD438),
+        MAP_EVENT_STATUS = wramx(1, 0xD433), VISITED_SPAWNS = wramx(1, 0xDCA5), JOHTO_BADGES = wramx(1, 0xD857),
+        ENVIRONMENT = wramx(1, 0xD19A), PARTY_MON1_MOVES = wramx(1, 0xDCE1), COOLDOWN = wramx(1, 0xD452),
+        FLYPOINTS = 0x24 * 0x4000L + (0x5C86 - 0x4000),
+        signatures = listOf(
+            0x25 * 0x4000L + (0x7C29 - 0x4000) to "fa5cd4a7c8215ed42a666ffa5dd4cdfd", // RunMemScript
+            0x2F * 0x4000L + (0x41A9 - 0x4000) to "470f1c00499185",                  // opentext, special, closetext, end
+            0x03 * 0x4000L + (0x4A71 - 0x4000) to "7c0e0000300f3500",                // the Fly script's first commands
+            0x25 * 0x4000L + (0x68C7 - 0x4000) to "2152d47ea7c835c837c9",           // CheckWildEncounterCooldown
+            0x24 * 0x4000L + (0x5C86 - 0x4000) to "010e030f",                         // Flypoints: the first two towns
+        ),
+    )
     /** Crystal Legacy v1.3.1 (its pokecrystal.sym): Crystal's scripts and rules at its own addresses. */
     object CrystalLegacy : CrystalEngine(
         cfg = GEN2_CRYSTAL_LEGACY,
@@ -510,6 +584,76 @@ val GB_FIELD_RED_BLUE = GbField.Gen1(
     ),
 )
 
+/** German Red / Blue (the same code at the same places in both carts): Red's ways in, mapped by scripts/port_gen1.py. */
+val GB_FIELD_RED_BLUE_DE = GbField.Gen1(
+    loopAfterWait = 0x0405, bankswitch = 0x35F0, pcRoutine = 0x651C,
+    walkCounter = 0xCFCAL, flags5 = 0xD735L, inBattle = 0xD05CL, badges = 0xD35BL,
+    tileset = 0xD36CL, townsVisited = 0xD710L, destination = 0xD71FL, flags6 = 0xD737L, pikachuFlags = -1L, pikachuImage = -1L,
+    partyCount = 0xD168L, partyMoves = 0xD178L, curMap = 0xD363L, grassRate = 0xD88CL,
+    waterRate = 0xD8A9L, wildDataPointers = 0x4EEB,
+    signatures = listOf(
+        0x402L to "cdaf20cdba20fa3bd7cb77c49e03facacfa7c2b5",
+        0x35F0L to "f0b8f578e0b8ea002001fe35",
+        0x3F0FL to "e08c213c3fcd293f2116cfcb",
+        0x62516L to "fa09c1fe04c0cd563c3e01ea11cf3e1fc30f3ff9",
+        0x71029L to "7eea1fd72137d7cbde23cbfe",
+        0x7106EL to "213dcd36ff23fa10d75ffa11d75701",
+        0xCEB8L to "21eb4efa63d34f060009092a666f2aea8cd8",
+    ),
+)
+
+/** French, Italian and Spanish Red / Blue (each language's two carts the same code at the same places): German Red's RAM and ways in,
+ * their bank 0 moved (Bankswitch), found by the German signatures' bytes with their calls masked. */
+private fun redBlueEurope(bankswitch: Int, signatures: List<Pair<Long, String>>) = GbField.Gen1(
+    loopAfterWait = 0x0405, bankswitch = bankswitch, pcRoutine = 0x651C,
+    walkCounter = 0xCFCAL, flags5 = 0xD735L, inBattle = 0xD05CL, badges = 0xD35BL,
+    tileset = 0xD36CL, townsVisited = 0xD710L, destination = 0xD71FL, flags6 = 0xD737L, pikachuFlags = -1L, pikachuImage = -1L,
+    partyCount = 0xD168L, partyMoves = 0xD178L, curMap = 0xD363L, grassRate = 0xD88CL,
+    waterRate = 0xD8A9L, wildDataPointers = 0x4EEB,
+    signatures = signatures,
+)
+val GB_FIELD_RED_BLUE_FR = redBlueEurope(
+    bankswitch = 0x35F3,
+    signatures = listOf(
+        0x402L to "cdab20cdb620fa3bd7cb77c49e03facacfa7c2b5",
+        0x35F3L to "f0b8f578e0b8ea0020010136",
+        0x3F12L to "e08c213f3fcd2c3f2116cfcb",
+        0x62516L to "fa09c1fe04c0cd593c3e01ea11cf3e1fc3123ff9",
+        0x7102EL to "7eea1fd72137d7cbde23cbfe",
+        0x71073L to "213dcd36ff23fa10d75ffa11d75701",
+        0xCEB8L to "21eb4efa63d34f060009092a666f2aea8cd8",
+    ),
+)
+private val RED_BLUE_IT_SIGNATURES = listOf(
+    0x402L to "cdaf20cdba20fa3bd7cb77c49e03facacfa7c2b5",
+    0x35EEL to "f0b8f578e0b8ea002001fc35",
+    0x3F0DL to "e08c213a3fcd273f2116cfcb",
+    0x62516L to "fa09c1fe04c0cd543c3e01ea11cf3e1fc30d3ff9",
+    0x7102CL to "7eea1fd72137d7cbde23cbfe",
+    0x71071L to "213dcd36ff23fa10d75ffa11d75701",
+    0xCEB8L to "21eb4efa63d34f060009092a666f2aea8cd8",
+)
+/** Italian Versione Rossa / Blu: the same field (upstream keeps two for Blu's own PC and bag calls). */
+val GB_FIELD_RED_IT = redBlueEurope(
+    bankswitch = 0x35EE,
+    signatures = RED_BLUE_IT_SIGNATURES,
+)
+val GB_FIELD_BLUE_IT = redBlueEurope(
+    bankswitch = 0x35EE,
+    signatures = RED_BLUE_IT_SIGNATURES,
+)
+val GB_FIELD_RED_BLUE_ES = redBlueEurope(
+    bankswitch = 0x35F5,
+    signatures = listOf(
+        0x402L to "cdae20cdb920fa3bd7cb77c49e03facacfa7c2b5",
+        0x35F5L to "f0b8f578e0b8ea0020010336",
+        0x3F14L to "e08c21413fcd2e3f2116cfcb",
+        0x62516L to "fa09c1fe04c0cd5b3c3e01ea11cf3e1fc3143ff9",
+        0x7102FL to "7eea1fd72137d7cbde23cbfe",
+        0x71074L to "213dcd36ff23fa10d75ffa11d75701",
+        0xCEB8L to "21eb4efa63d34f060009092a666f2aea8cd8",
+    ),
+)
 /**
  * PureRed / PureBlue v2.7.6 (pureRGB's pokered.sym; both carts the same code at the same places): Red's ways in at its own
  * addresses. Its overworld loop waits for the frame at OverworldLoop's `rst DelayFrame` and goes on into
