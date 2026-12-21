@@ -226,7 +226,10 @@ object NdsArt {
             else -> "nds/heartgold-built"
         })
         // Boundless Black 2's builds share a code and revision but not their tables' places: each its own art.
-        val stamp = "v$VERSION $code $rev" + (boundlessBuild?.let { " " + it.version } ?: "")
+        // Black 2 / White 2 and the hacks built on them (the Redux builds, Moon Black 2) share a code and revision but
+        // not their pages, evolutions or icons: the hack's kind goes in the stamp, so switching carts builds them again.
+        val hackKind = if (black2 || black) Gen5Hack.kindOf { off, len -> if (off + len > f.length()) null else f.read(off, len) } else null
+        val stamp = "v$VERSION $code $rev" + (boundlessBuild?.let { " " + it.version } ?: "") + (hackKind?.let { " " + it.name } ?: "")
         if (marker.isFile && runCatching { marker.readText() }.getOrNull() == stamp) return false
         if (boundlessBuild != null) {
             val arm9 = Gen5Lz.arm9(f, header)?.bytes ?: return false
