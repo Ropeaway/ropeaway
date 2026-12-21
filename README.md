@@ -1506,6 +1506,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **DAY AND NIGHT on the desktop**: `SETTINGS` gets the app's `MAKEOVER` group with `DAY AND NIGHT`: the overworld
   outdoors follows the computer's clock (dawn, dusk and night tints), eased in and out, in every GBA game without a
   day and night of its own. Off at first.
+- **FOLLOWER on the desktop**: `MAKEOVER` gets the app's `FOLLOWER` and `IF NO SPRITE`: your first Pokémon walks
+  behind you on the map in a GBA game EXPAND knows, drawn over the game (`pk_wide.c`'s follower, shared with the app).
+  Its sprites are kept from your own copy of a hack with following Pokémon (Heart and Soul, R.O.W.E., Recharged
+  Yellow, Emerald Seaglass): the game you start, and the game list's other GBA files once each, on a thread of their
+  own (`linux/mon_art.c`, the app's `MonArt.kt`; `DATA/rom-art/look/mon/`). Which creature it is goes by its name in
+  the game, as the app's `FollowerSpecies.kt`. Off at first; `N/A` until a sprite is kept.
 - **LOOK AROUND on the desktop**: with `EXPAND`, a controller's right stick moves the view as in the Android app:
   it stays where you leave it, glides back when you walk, looks ahead while you walk with it held, and comes back
   for a battle or a menu. `LOOK AROUND` in the `SCREEN` group turns it off.

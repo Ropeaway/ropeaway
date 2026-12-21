@@ -92,6 +92,8 @@
 #include "wing_look.h"
 #include "wide_camera.h"
 #include "day_night.h"
+#include "follower.h"
+#include "mon_art.h"
 #include "bps.h"
 #include "rom_patch.h"
 #include "bezel.h"
@@ -207,6 +209,119 @@ static SDL_Rect lastGameRect;
 static SDL_Texture *wideTexture;
 static uint32_t wideSource[240 * 160], wideFrame[PK_WIDE_MAX_VIEW_W * PK_WIDE_MAX_VIEW_H];
 static bool wideSupported, wideReady;
+
+/* FOLLOWER's sprites: kept from the running ROM and the game list's other ROMs (once a file, in
+ * DATA/rom-art/look/scanned.txt) on a thread of their own; each pass done adds one to followerScans. */
+static SDL_atomic_t followerScans;
+#define FOLLOWER_SCAN_VERSION 6
+struct follower_scan {
+  char root[1024], running[1024];
+  uint8_t *rom;
+  size_t size;
+};
+/* A game list ROM the app's MonArt sources carry codes of: FireRed / LeafGreen / Emerald / Ruby / Sapphire. */
+static bool follower_scan_code(const char *path) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return false;
+  char code[4] = {0};
+  bool ok = fseek(f, 0xAC, SEEK_SET) == 0 && fread(code, 1, 3, f) == 3;
+  fclose(f);
+  return ok && (!memcmp(code, "BPR", 3) || !memcmp(code, "BPG", 3) || !memcmp(code, "BPE", 3) ||
+                !memcmp(code, "AXV", 3) || !memcmp(code, "AXP", 3));
+}
+static int follower_scan_run(void *arg) {
+  struct follower_scan *x = arg;
+  int kept = mon_art_keep(x->root, x->rom, x->size);
+  free(x->rom);
+  if (mon_art_sources(x->root) != (1u << MON_ART_SOURCES) - 1) {
+    char seenPath[1100];
+    snprintf(seenPath, sizeof seenPath, "%s/rom-art/look/scanned.txt", x->root);
+    size_t seenLen = 0;
+    char *seen = NULL;
+    FILE *f = fopen(seenPath, "rb");
+    if (f) {
+      fseek(f, 0, SEEK_END);
+      long n = ftell(f);
+      fseek(f, 0, SEEK_SET);
+      seen = n > 0 ? malloc((size_t)n + 1) : NULL;
+      if (seen) {
+        seenLen = fread(seen, 1, (size_t)n, f);
+        seen[seenLen] = 0;
+      }
+      fclose(f);
+    }
+    struct rom_list l = {0};
+    rom_list_load(&l, x->root, false);
+    FILE *out = NULL;
+    for (int i = 0; i < l.count && mon_art_sources(x->root) != (1u << MON_ART_SOURCES) - 1; i++) {
+      const char *p = l.paths[i];
+      size_t pl = strlen(p);
+      if (pl < 4 || strcasecmp(p + pl - 4, ".gba") || !strcmp(p, x->running))
+        continue;
+      struct stat st;
+      if (stat(p, &st) != 0)
+        continue;
+      char id[1200];
+      snprintf(id, sizeof id, "%d|%s|%lld|%lld\n", FOLLOWER_SCAN_VERSION, p, (long long)st.st_size,
+               (long long)st.st_mtime * 1000);
+      if (seen && strstr(seen, id))
+        continue;
+      if (!out) {
+        char dir[1100];
+        snprintf(dir, sizeof dir, "%s/rom-art", x->root);
+        pocket_mkdir(dir);
+        snprintf(dir, sizeof dir, "%s/rom-art/look", x->root);
+        pocket_mkdir(dir);
+        out = fopen(seenPath, "ab");
+      }
+      if (out)
+        fputs(id, out);
+      if (!follower_scan_code(p) || st.st_size <= 0 || st.st_size > 64 * 1024 * 1024)
+        continue;
+      FILE *rf = fopen(p, "rb");
+      if (!rf)
+        continue;
+      uint8_t *b = malloc((size_t)st.st_size);
+      size_t got = b ? fread(b, 1, (size_t)st.st_size, rf) : 0;
+      fclose(rf);
+      if (got == (size_t)st.st_size) {
+        int n = mon_art_keep(x->root, b, got);
+        if (n)
+          fprintf(stderr, "follower: %d Pokemon kept from %s\n", n, l.labels[i]);
+        kept += n;
+      }
+      free(b);
+    }
+    if (out)
+      fclose(out);
+    rom_list_free(&l);
+    free(seen);
+  }
+  if (kept)
+    fprintf(stderr, "follower: %d Pokemon kept\n", kept);
+  free(x);
+  SDL_AtomicIncRef(&followerScans);
+  return 0;
+}
+static void follower_scan_start(const char *dataRoot, const char *running, const uint8_t *rom, size_t size) {
+  struct follower_scan *x = calloc(1, sizeof *x);
+  if (!x || !(x->rom = malloc(size))) {
+    free(x);
+    return;
+  }
+  snprintf(x->root, sizeof x->root, "%s", dataRoot);
+  snprintf(x->running, sizeof x->running, "%s", running);
+  memcpy(x->rom, rom, size);
+  x->size = size;
+  SDL_Thread *t = SDL_CreateThread(follower_scan_run, "follower-scan", x);
+  if (t)
+    SDL_DetachThread(t);
+  else {
+    free(x->rom);
+    free(x);
+  }
+}
 static unsigned wideW, wideH;
 static int wideBoxW, wideBoxH; // the game's area beside the wings (0: the whole screen), EXPAND's window sized to it
 static struct wide_camera wideCam; // EXPAND's zoom (wide_camera.h)
@@ -9958,6 +10073,32 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   host.hasDayNight = c->platform(c) == mPLATFORM_GBA;
   host.dayNightFits = host.hasDayNight && game.guide != PD_GUIDE_UNBOUND && game.guide != PD_GUIDE_HEART_AND_SOUL &&
                       game.guide != PD_GUIDE_ELITE_REDUX;
+  // FOLLOWER: a GBA game EXPAND's field read knows, without following Pokémon of its own; its sprites from the
+  // player's hacks with following Pokémon (the running ROM and the game list's, looked through on a thread).
+  host.hasFollower = c->platform(c) == mPLATFORM_GBA && wideSupported && game.guide != PD_GUIDE_HEART_AND_SOUL &&
+                     game.guide != PD_GUIDE_SOULGOLD && game.guide != PD_GUIDE_ROWE && game.guide != PD_GUIDE_SEAGLASS &&
+                     game.guide != PD_GUIDE_RECHARGED_YELLOW && game.guide != PD_GUIDE_RECHARGED_YELLOW_V180 &&
+                     game.guide != PD_GUIDE_RECHARGED_YELLOW_V190 && game.guide != PD_GUIDE_RECHARGED_YELLOW_V194;
+  static bool followerHave[MON_ART_LAST + 1];
+  host.followerReady = mon_art_available(root, followerHave) > 0;
+  int followerScansSeen = SDL_AtomicGet(&followerScans), followerMon = 0, followerFrames = 0;
+  bool followerShown = false, followerEnglish = false;
+  uint32_t followerSign = 0;
+  if (c->platform(c) == mPLATFORM_GBA)
+    follower_scan_start(root, path, romdata, (size_t)len);
+  if (host.hasFollower) {
+    // Whether the game's names read as English (FollowerSpecies.english): a hack's own names win over its table.
+    int count = game.cfg && game.cfg->speciesCount ? game.cfg->speciesCount : 412;
+    char (*names)[32] = calloc((size_t)count, sizeof *names);
+    const char **ptrs = calloc((size_t)count, sizeof *ptrs);
+    if (names && ptrs) {
+      for (int i = 1; i < count; i++)
+        ptrs[i - 1] = pd_species_name(&game, i, names[i], sizeof names[i]);
+      followerEnglish = follower_english(ptrs, count - 1);
+    }
+    free(names);
+    free(ptrs);
+  }
   static struct day_night dayNight;
   day_night_reset(&dayNight);
   int dayNightTarget[3] = {256, 256, 256}, dayNightClockTint[3] = {256, 256, 256};
@@ -11554,6 +11695,54 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
           if (day_night_step(&dayNight, dayNightTarget))
             pk_tint_set(c, dayNight.cur[0], dayNight.cur[1], dayNight.cur[2]);
         }
+        if (host.hasFollower) {
+          // FOLLOWER: a scan that kept more sprites, or the party (or the rows) changed: who walks behind the player.
+          int scans = SDL_AtomicGet(&followerScans);
+          if (scans != followerScansSeen) {
+            followerScansSeen = scans;
+            host.followerReady = mon_art_available(root, followerHave) > 0;
+            followerSign = 0;
+          }
+          uint32_t sign = 2166136261u ^ (settings.follower ? 7u : 0u) ^ (settings.followerHighest ? 13u << 8 : 0u) ^
+                          (host.followerReady ? 1u << 20 : 0u);
+          for (int i = 0; snap.valid && i < snap.partyCount && i < PD_PARTY_SIZE; i++)
+            sign = (sign ^ (uint32_t)snap.party[i].species ^ (uint32_t)snap.party[i].level << 16 ^
+                    (snap.party[i].egg ? 1u << 30 : 0u)) * 16777619u;
+          if (sign != followerSign) {
+            followerSign = sign;
+            int nat[PD_PARTY_SIZE], lvl[PD_PARTY_SIZE], n = 0;
+            for (int i = 0; snap.valid && i < snap.partyCount && i < PD_PARTY_SIZE; i++) {
+              const struct pd_mon *m = &snap.party[i];
+              if (m->egg || m->species == PD_SPECIES_EGG)
+                continue;
+              char name[64];
+              int real = follower_national(pd_dex_national(&game, m->species),
+                                           pd_species_name(&game, m->species, name, sizeof name), followerEnglish);
+              nat[n] = real <= MON_ART_LAST ? real : 0;
+              lvl[n++] = m->level;
+            }
+            int pick = settings.follower && host.followerReady
+                           ? follower_pick(nat, lvl, n, settings.followerHighest, followerHave, MON_ART_LAST + 1)
+                           : 0;
+            if (pick != followerMon) {
+              static uint8_t frames[MON_ART_FRAMES], pal[32];
+              followerMon = pick && mon_art_load(root, pick, frames, pal) ? pick : 0;
+              if (followerMon)
+                pk_follower_set(frames, pal);
+              else
+                pk_follower_set(NULL, NULL);
+              fprintf(stderr, "follower: %d\n", followerMon);
+            }
+          }
+          int scene = pk_wide_scene();
+          bool show = followerMon && !snap.inBattle && !(fieldFlags & (PK_FIELD_BATTLE | PK_FIELD_SURF)) &&
+                      (scene == PK_WIDE_SCENE_FIELD || scene == PK_WIDE_SCENE_TEXT || scene == PK_WIDE_SCENE_OVERLAY);
+          // Also every second while shown, as the app does.
+          if (show != followerShown || (show && ++followerFrames % 60 == 0)) {
+            pk_follower_show(c, show);
+            followerShown = show;
+          }
+        }
         emuMs += ms_since(t);
         t = SDL_GetPerformanceCounter();
         wide_tick(c, i < count - 1, &settings);
@@ -12558,7 +12747,7 @@ cleanup:
   gameConfig[0] = 0; // the game list writes settings.ini again
   gameLook[0] = 0;
   pk_wide_configure(0);
-  pk_wide_extras_reset(); // DAY AND NIGHT's tint goes with the game
+  pk_wide_extras_reset(); // DAY AND NIGHT's tint and the FOLLOWER go with the game
   wideSupported = wideReady = false;
   ra_unload_game();
   pk_cheats_clear(c); // the ROM as the file has it, the hooks out

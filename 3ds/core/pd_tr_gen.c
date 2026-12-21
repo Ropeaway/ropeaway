@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1044] = {
+const struct pd_tr_entry pd_tr_table[1045] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -296,6 +296,7 @@ const struct pd_tr_entry pd_tr_table[1044] = {
     { "FOE IVS", { "FOE IVS", "IV ENNEMIS", "GEGNER-DVS", "IV AVVERSARI", "IV RIVALES", "IVS DO OPONENTE", "IVS DO OPONENTE" } },
     { "FOE MOVES FIRST", { "FOE MOVES FIRST", "L'ENNEMI AGIT EN PREMIER", "DER GEGNER IST ZUERST DRAN", "IL NEMICO AGISCE PER PRIMO", "EL ENEMIGO ACTÚA PRIMERO", "O OPONENTE AGE PRIMEIRO", "O OPONENTE AGE PRIMEIRO" } },
     { "FOLLOW AUTO AGAIN", { "FOLLOW AUTO AGAIN", "SUIVRE AUTO À NOUVEAU", "WIEDER AUTO FOLGEN", "SEGUI DI NUOVO AUTO", "SEGUIR AUTO OTRA VEZ", "SEGUIR O AUTO DE NOVO", "SEGUIR O AUTO DE NOVO" } },
+    { "FOLLOWER", { "FOLLOWER", "COMPAGNON", "BEGLEITER", "COMPAGNO", "COMPAÑERO", "COMPANHEIRO", "COMPANHEIRO" } },
     { "FONT TYPE", { "FONT TYPE", "TYPE DE POLICE", "SCHRIFTART", "TIPO DI CARATTERE", "TIPO DE LETRA", "TIPO DE FONTE", "TIPO DE LETRA" } },
     { "FOREST", { "FOREST", "FORÊT", "WALD", "FORESTA", "BOSQUE", "FLORESTA", "FLORESTA" } },
     { "FOUND IT", { "FOUND IT", "TROUVÉ", "GEFUNDEN", "TROVATO", "ENCONTRADO", "ENCONTREI", "ENCONTREI" } },
@@ -1048,4 +1049,4 @@ const struct pd_tr_entry pd_tr_table[1044] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1044;
+const int pd_tr_table_count = 1045;
