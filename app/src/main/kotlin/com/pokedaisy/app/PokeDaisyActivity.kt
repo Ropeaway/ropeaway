@@ -2794,8 +2794,8 @@ class PokeDaisyActivity : Activity() {
             store.save(list.toMutableList().also { it[index] = it[index].copy(enabled = on) })
             syncCheats()
         }
-        override val gameName get() = com.pokedaisy.app.companion.data.activeGame.displayName()
-        override val romFileName get() = rom?.name ?: "(none)"
+        override val gameName: String get() = com.pokedaisy.app.companion.data.activeGame.displayName()
+        override val romFileName: String get() = this@PokeDaisyActivity.rom?.name ?: "(none)"
         override val companionTabs get() = Prefs(this@PokeDaisyActivity).companionTabs
         override fun setCompanionTabs(tabs: List<String>) {
             Prefs(this@PokeDaisyActivity).companionTabs = tabs
