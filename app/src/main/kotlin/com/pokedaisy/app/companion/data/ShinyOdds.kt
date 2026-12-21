@@ -117,6 +117,7 @@ object ShinyOdds {
         "00e70c0384a5f1698588034201fd5b849d3542e2" to 8, // Amethyst v1.3.0 (CFRU)
         "91291aade04b4b111cd03ae7b6e2ff460e1edd8a" to 16, // Amethyst v1.4.1 (CFRU, its own 1 in 4096)
         "411e9023cefae108e6cc28be493e3fd91e9aba6e" to 16, // Amethyst v1.4.3 (v1.4.1's check: cmp r0, #15 at 0x08044120)
+        "b43db8fec159324f8eef63d779a19d618d30d3c1" to 16, // Amethyst v1.4.3b (CFRU, its own 1 in 4096)
         "b4776b82a4c7915d0fadeaa27e013523f99dfd94" to 16, // Unbound v2.1.1.1 (CFRU, its own 1 in 4096)
         "0ce2a880aa097f1dce4e1db8ee513d0e82d15859" to 16, // Unbound v2.1.1.1 FR (CFRU, its own 1 in 4096)
         "8114e0f81eb3581f699c74a5891c7b75a130269d" to 16, // Unbound v2.1.1.1 IT (English's code: CFRU, its own 1 in 4096)
@@ -293,6 +294,7 @@ object ShinyOdds {
         "00e70c0384a5f1698588034201fd5b849d3542e2", // Amethyst v1.3.0
         "91291aade04b4b111cd03ae7b6e2ff460e1edd8a", // Amethyst v1.4.1
         "411e9023cefae108e6cc28be493e3fd91e9aba6e", // Amethyst v1.4.3
+        "b43db8fec159324f8eef63d779a19d618d30d3c1", // Amethyst v1.4.3b
         "b4776b82a4c7915d0fadeaa27e013523f99dfd94", // Unbound v2.1.1.1
         "0ce2a880aa097f1dce4e1db8ee513d0e82d15859", // Unbound v2.1.1.1 FR
         "8114e0f81eb3581f699c74a5891c7b75a130269d", // Unbound v2.1.1.1 IT
