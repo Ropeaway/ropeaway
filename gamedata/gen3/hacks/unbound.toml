@@ -39,6 +39,7 @@ moveCursor = 0x02023FFC
 # Unbound's own POKéDEX tables (SHA1-pinned, see POKEDEX_UNBOUND) - kept off
 # NATIVE_UNBOUND itself, which the other CFRU configs reuse as NATIVE_FIRERED_REV0.
 [config.unbound_with_dex]
+missions = 'MISSIONS_UNBOUND'
 base = 'unbound'
 # FOE TEAM: CFRU keeps FireRed's battle EWRAM. gEnemyParty is the 600 bytes before gPlayerParty (0x02024284, as
 # vanilla's); the unbound_battle fixture's gBattlerPositions sit 8 bytes past gBattlerPartyIndexes and the

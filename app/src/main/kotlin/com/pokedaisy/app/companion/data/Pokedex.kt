@@ -2149,7 +2149,7 @@ object Gen3Text {
     /** Up to [max] bytes from [off], stopping at 0xFF; line breaks become
      * spaces, control codes (0xFC + args, e.g. a font change) and placeholders
      * (0xFD + id, e.g. the player's name) are dropped. */
-    fun decode(b: ByteArray, off: Int = 0, max: Int = b.size - off): String = buildString {
+    fun decode(b: ByteArray, off: Int = 0, max: Int = b.size - off, buffers: Map<Int, String> = emptyMap()): String = buildString {
         val end = minOf(b.size, off + max)
         val jp = romLanguage == 'J'
         val chars = if (jp) japanese else table
@@ -2163,6 +2163,8 @@ object Gen3Text {
                 continue
             }
             if (c == 0xFD) {
+                // A placeholder: the buffer given for it (MISSIONS' names and numbers), else nothing.
+                if (i + 1 < end) buffers[b[i + 1].toInt() and 0xFF]?.let { append(it) }
                 i += 2
                 continue
             }

@@ -202,6 +202,8 @@ data class NativeConfig(
     val pcStorage: PcStorageLayout = VANILLA_PC_STORAGE,
     /** gMonIconTable points at Monomyth's packed icon blobs ([MonomythIcons]), not raw tiles. */
     val monIconPacked: Boolean = false,
+    /** A mission log of the game's own (the MISSIONS tab, [MissionLogs]): Unbound's Mission Log; null = no tab. */
+    val missions: MissionTable? = null,
 ) {
     /** [partyMonLayout] with [shinyBelow] as its shiny check, where the layout has none of its own. */
     val monLayout: PartyMonLayout
@@ -524,6 +526,14 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig): Telemetry {
     val progress = cfg.guideTables?.let { runCatching { readSaveProgress(client, cfg, it) }.getOrNull() }
     // A save that plays randomized wild Pokémon (Wishes of Tomorrow's randomizer): the GUIDE swaps them the same way.
     GuideRandomizer.update(cfg.guideTables, progress)
+    // MISSIONS: the game's own mission log (Unbound's, the quest menus), its words left in the ROM.
+    val missions = cfg.missions?.let { t ->
+        runCatching {
+            readMissionSave(client, cfg, t)?.let { save ->
+                MissionLogs.read(client, t, save) { sp -> cfg.pokedex?.let { PokedexSource.nationalOf(it, sp) } ?: sp }
+            }
+        }.getOrNull()
+    }
     // gEnemyParty: a trainer's whole party (the FOE TEAM strip), or the wild
     // one(s) - read in every battle for the foes' IVs.
     // Keep each foe's slot too: with two trainers the second team starts at slot 3, even if the first has a gap.
@@ -597,6 +607,7 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig): Telemetry {
         mapSecName = if (regionMapSectionId == 0) readHubName(client, cfg) else null,
         trainerCard = readTrainerCard(client, cfg),
         pcBoxes = if (cfg.pokemonStoragePtr != 0L) readPcBoxes(client, cfg) else null,
+        missions = missions,
     )
 }
 

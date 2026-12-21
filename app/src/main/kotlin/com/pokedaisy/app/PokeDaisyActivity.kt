@@ -3154,6 +3154,8 @@ class PokeDaisyActivity : Activity() {
             com.pokedaisy.app.companion.LevelCap.load(prefs.levelCap) { prefs.levelCap = it }
             com.pokedaisy.app.companion.LevelCap.setCap(0)
             com.pokedaisy.app.companion.Spoilers.start(prefs, crc.toString())
+            // MISSIONS: the words come from this ROM, not the last one.
+            com.pokedaisy.app.companion.data.RomMissionText.clear()
             // SHINY HUNT: this game's hunts; the samples below count the active one.
             huntGame = com.pokedaisy.app.companion.ShinyHunts.start(prefs, crc.toString())
             com.pokedaisy.app.companion.Nuzlocke.load(

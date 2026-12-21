@@ -210,6 +210,8 @@ data class SnapshotView(
     val party: List<MonView> = emptyList(),
     /** The PC's boxes (the BOXES tab); null = not read for this game. */
     val pcBoxes: BoxesView? = null,
+    /** The game's own mission log (the MISSIONS tab); null = the game has none (or it isn't read yet). */
+    val missions: MissionLog? = null,
     val battlePlayer: List<MonView> = emptyList(),
     val battleOpponent: List<MonView> = emptyList(),
     val items: List<ItemView> = emptyList(),
@@ -566,6 +568,7 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
         regionMapSectionId = t.regionMapSectionId,
         party = party,
         pcBoxes = pcBoxes,
+        missions = t.missions,
         battlePlayer = battlePlayer,
         battleOpponent = battleOpponent,
         items = items,

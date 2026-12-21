@@ -2334,6 +2334,15 @@ fun main(args: Array<String>) {
             onNodeWithText("OPTIONS").performClick(); repeat(10) { mainClock.advanceTimeByFrame() }
         },
         Shot("hunt-hud-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.ShinyHunts.preview(previewHuntLog()); hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, panel = null)() }),
+        // MISSIONS on Android (an invented log, InventedMissions.kt): the list, a checklist opened, a reward waiting, MORE.
+        Shot("missions-1920x1200", 1920, 1200, 2f, companion("MISSIONS", snap = { com.pokedaisy.app.companion.data.InventedMissions.snapshot(snapshot()) })),
+        Shot("missions-open-1920x1200", 1920, 1200, 2f, companion("MISSIONS", snap = { com.pokedaisy.app.companion.data.InventedMissions.snapshot(snapshot()) })) {
+            onNodeWithText("Seed Collector").performClick(); waitForIdle()
+        },
+        Shot("missions-reward-1920x1200", 1920, 1200, 2f, companion("MISSIONS", snap = { com.pokedaisy.app.companion.data.InventedMissions.snapshot(snapshot()) })) {
+            onNodeWithText("Bakery Run").performClick(); waitForIdle()
+        },
+        Shot("missions-more-1920x1200", 1920, 1200, 2f, companion("MORE", snap = { com.pokedaisy.app.companion.data.InventedMissions.snapshot(snapshot()) })),
         Shot("level-up-who", 1920, 1200, 2f, { { PreviewGame { com.pokedaisy.app.companion.ui.LevelUpAllFlow(FakeSettings(), com.pokedaisy.app.companion.ui.LevelUpStep.Who(previewLevelUpOffer()), com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()) {} } } }),
         Shot("level-up-target", 1920, 1200, 2f, { { PreviewGame { com.pokedaisy.app.companion.ui.LevelUpAllFlow(FakeSettings(), com.pokedaisy.app.companion.ui.LevelUpStep.Target(previewLevelUpOffer(), com.pokedaisy.app.companion.data.LevelUpScope.ALL), com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()) {} } } }),
         Shot("level-up-confirm", 1920, 1200, 2f, {

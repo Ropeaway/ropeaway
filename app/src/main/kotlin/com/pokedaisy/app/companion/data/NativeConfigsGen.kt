@@ -4527,6 +4527,7 @@ val NATIVE_INVESTIGATIONS = NativeConfig(
 // at +9), a 2-column grid here (PokeDaisyActivity.switchAddrsFor).
 //
 val NATIVE_LAZARUS = NATIVE_EMERALD.copy(
+    missions = MISSIONS_LAZARUS,
     // gItemsInfo: 0x50-byte entries, inline names, the description pointer 8 bytes before.
     itemDescs = ItemDescTable(0x0886855CL, 0x50, -8),
     guideTables = GUIDE_TABLES_LAZARUS,
@@ -4624,6 +4625,7 @@ val NATIVE_LIQUID_CRYSTAL = NATIVE_FIRERED_REV0.copy(
 // Tables: scripts/gen_mariomon_tables.py (two sets: v1.5.x and v1.2.1-v1.3).
 //
 val NATIVE_MARIOMON_V1_5_1 = NATIVE_EMERALD.copy(
+    missions = MISSIONS_MARIOMON_V1_5_1,
     // gItems: 0x28-byte struct Item (name[14], price +0xE, description +0x14), ITEMS_COUNT 824.
     itemDescs = ItemDescTable(0x0880C8DCL, 0x28, 0x14, count = 824),
     playerParty = 0x02025158L,
@@ -4668,6 +4670,7 @@ val NATIVE_MARIOMON_V1_5_1 = NATIVE_EMERALD.copy(
 // v1.5.2-Anniversary: v1.5.1's RAM; its code and data sit a little later (+0xC4 for the battle
 // handlers, +0x490..+0x4B4 for the tables).
 val NATIVE_MARIOMON_V1_5_2 = NATIVE_MARIOMON_V1_5_1.copy(
+    missions = MISSIONS_MARIOMON_V1_5_2,
     itemDescs = ItemDescTable(0x0880CD90L, 0x28, 0x14, count = 824),
     handleInputChooseAction = 0x0807C31DL,
     handleInputChooseMove = 0x0807CE45L,
@@ -4684,6 +4687,7 @@ val NATIVE_MARIOMON_V1_5_2 = NATIVE_MARIOMON_V1_5_1.copy(
 
 // v1.3: the older RAM layout (no Medicine pocket: Emerald's 5 pockets, ITEMS_COUNT 821).
 val NATIVE_MARIOMON_V1_3 = NATIVE_MARIOMON_V1_5_1.copy(
+    missions = MISSIONS_MARIOMON_V1_3,
     eggSpecies = MARIOMON_EGG - 1,
     itemDescs = ItemDescTable(0x087EE1C8L, 0x28, 0x14, count = 821),
     playerParty = 0x02025038L,
@@ -4721,6 +4725,7 @@ val NATIVE_MARIOMON_V1_3 = NATIVE_MARIOMON_V1_5_1.copy(
 
 // v1.2.2 and v1.2.1: v1.3's RAM; the battle handlers 0x9C later than v1.3's, the same in both.
 val NATIVE_MARIOMON_V1_2_2 = NATIVE_MARIOMON_V1_3.copy(
+    missions = MISSIONS_MARIOMON_V1_2_2,
     itemDescs = ItemDescTable(0x087EE1E4L, 0x28, 0x14, count = 821),
     handleInputChooseAction = 0x0807AAB5L,
     handleInputChooseMove = 0x0807B5DDL,
@@ -4736,6 +4741,7 @@ val NATIVE_MARIOMON_V1_2_2 = NATIVE_MARIOMON_V1_3.copy(
 )
 
 val NATIVE_MARIOMON_V1_2_1 = NATIVE_MARIOMON_V1_2_2.copy(
+    missions = MISSIONS_MARIOMON_V1_2_1,
     itemDescs = ItemDescTable(0x087EE200L, 0x28, 0x14, count = 821),
     monIconTable = 0x087DE09CL,
     monIconPaletteIndices = 0x087E0C6CL,
@@ -5033,6 +5039,7 @@ val NATIVE_MU_MAGMA = NativeConfig(
 // tables were (find a still-byte-identical helper function, read its literal
 // pool) rather than guessing again.
 val NATIVE_ODYSSEY = NATIVE_FIRERED_REV0.copy(
+    missions = MISSIONS_ODYSSEY,
     // BOXES: vanilla's 14 boxes, plaintext like its party (SendMonToPC headless into boxes 1 and 14: `odyssey_boxes`).
     pokemonStoragePtr = 0x03005010L,
     pcStorage = PLAIN_PC_STORAGE,
@@ -7073,6 +7080,7 @@ val NATIVE_UNBOUND = NATIVE_FIRERED_REV0.copy(
 // Unbound's own POKéDEX tables (SHA1-pinned, see POKEDEX_UNBOUND) - kept off
 // NATIVE_UNBOUND itself, which the other CFRU configs reuse as NATIVE_FIRERED_REV0.
 val NATIVE_UNBOUND_WITH_DEX = NATIVE_UNBOUND.copy(
+    missions = MISSIONS_UNBOUND,
     // FOE TEAM: CFRU keeps FireRed's battle EWRAM. gEnemyParty is the 600 bytes before gPlayerParty (0x02024284, as
     // vanilla's); the unbound_battle fixture's gBattlerPositions sit 8 bytes past gBattlerPartyIndexes and the
     // gBattleStruct pointer's monToSwitchIntoId reads 06 06 06 06 at +0x5C, as in FireRed. Its scripted wild foe left
