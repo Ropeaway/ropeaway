@@ -107,11 +107,10 @@ the fork's README.
   backup first, with the same pages on both: `TRAINER`, `ADD ANY ITEM`, a Pokemon's
   sections with `PRESETS`, `PASTE SET`, `QUICK SET`, `LEGALITY` and `BALL`, `MAKE AN EGG`,
   `COPY IT`, `MAKE THE OTHER STARTERS` and the `CHANGES` list before saving. It opens the 3DS games' saves too (X to Ultra Moon), on both. Moving Pokemon between the party and the boxes and trading
-  between two saves (TRADE SAVES) work too, in the GBA games. `COLLECTION`
-  lists every Pokemon in all your saves, in `SETTINGS` > `LIBRARY` (see
-  [Windows](windows.md#collection)); its `GRID` and `CARDS` views and `PAL PARK`
-  aren't in the desktop version yet.
+  between two saves (TRADE SAVES) work too, in the GBA games.
 - **Updates**: the program updates itself from this version's releases.
+- **Crash reports**: `CRASH REPORTS`. On the desktop nothing is sent by itself:
+  the next start offers the report for a bug page.
 - **Cheat codes**: with no keyboard on the companion, you copy a code and pick
   `ADD FROM CLIPBOARD`, and cheat files come from the `cheats` folder or are
   dropped on the window (see [Cheats](cheats.md#on-windows-and-linux)).
@@ -129,6 +128,8 @@ the fork's README.
 - **Looks**: RetroArch shader presets and `SUBPIXEL` colours. The other
   colour modes (`OLED`, `HANDHELD`, `BACKLIT`, `VBA`) are on both.
 - **Games**: `NATIVE 3DS`.
+- **Collection**: `COLLECTION`, every Pokemon in all your saves in one list,
+  in `SETTINGS` > `LIBRARY` (see [Windows](windows.md#collection)).
 - **More**: ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
   and the quick menu's `ACTIONS`
   page (on Android the actions are listed on the `QUICK MENU` page itself),
@@ -142,9 +143,6 @@ the fork's README.
 - The `BATTLE` tab in Boundless Black 2, which isn't in the Android app either.
 - `PLAYER LOOK`'s Pokémon picks (walking as one of your party). The heroes and `RIVAL LOOK` are in.
 - `OVERLAY` frames and touch control skins.
-- Covers and videos from ScreenScraper. (`CRASH REPORTS` is in, but nothing is sent by itself: the next start offers the report for a bug page.)
-- The co-op partners and joined battles (the desktop has `LINK PLAY`).
-- `COLLECTION`'s `GRID` and `CARDS` views and `PAL PARK`.
 - Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
 - `SHADER` and `COLORS` on the sharper `DS RESOLUTION` picture.
