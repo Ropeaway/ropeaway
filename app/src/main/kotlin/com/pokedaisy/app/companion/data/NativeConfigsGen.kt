@@ -6023,6 +6023,31 @@ val NATIVE_RUBY_DESTINY = NATIVE_RUBY.copy(
 val NATIVE_LIGHT_PLATINUM = NATIVE_PORT_AXVE0.copy(
     guideTables = GUIDE_TABLES_LIGHT_PLATINUM,
     trainerCard = null,
+    // Its POKéDEX: rev 0's tables (port_axve0's), but the hack numbered its dex its own way (Smoochum No. 91, Cloyster
+    // No. 64) and left gPokedexEntries as it was, each creature's entry written over the retail one of the species slot
+    // it took (Smoochum's at 238, Cloyster's at 91). So the game's own dex page shows another creature's entry (it reads
+    // entry No. N); the entry is the slot's (entriesBySlot), and the game's own page gets the same order (DexEntryFix).
+    pokedex = POKEDEX_RUBY.copy(
+        abilityNames = 0x081FA248L,
+        entries = 0x083B1858L,
+        evolutions = 0x08203B68L,
+        footprints = 0x083B4EE4L,
+        frontPics = 0x081E8354L,
+        palettes = 0x081EA5B4L,
+        regionalOrder = 0x081FC84CL,
+        speciesInfo = 0x081FEC18L,
+        speciesToNational = 0x081FC516L,
+        tmhmLearnsets = 0x081FD0F0L,
+        tmhmMoves = 0x08376504L,
+        entryStride = 0x24,
+        entryCategoryLen = 12,
+        entryHeightOff = 12,
+        entryDescOff = 0x10,
+        descriptionPage2Off = 0x14,
+        abilityNameLength = 13,
+        probeCategory = "SEED",
+        entriesBySlot = true,
+    ),
 )
 
 // ---- gamedata/gen3/hacks/saiph.toml ----

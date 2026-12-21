@@ -18,3 +18,29 @@ trainerCard = 'none'
 base = 'port_axve0'
 guideTables = 'GUIDE_TABLES_LIGHT_PLATINUM'
 trainerCard = 'none'
+
+# Its POKéDEX: rev 0's tables (port_axve0's), but the hack numbered its dex its own way (Smoochum No. 91, Cloyster
+# No. 64) and left gPokedexEntries as it was, each creature's entry written over the retail one of the species slot
+# it took (Smoochum's at 238, Cloyster's at 91). So the game's own dex page shows another creature's entry (it reads
+# entry No. N); the entry is the slot's (entriesBySlot), and the game's own page gets the same order (DexEntryFix).
+[config.light_platinum.pokedex]
+base = 'POKEDEX_RUBY'
+abilityNames = 0x081FA248
+entries = 0x083B1858
+evolutions = 0x08203B68
+footprints = 0x083B4EE4
+frontPics = 0x081E8354
+palettes = 0x081EA5B4
+regionalOrder = 0x081FC84C
+speciesInfo = 0x081FEC18
+speciesToNational = 0x081FC516
+tmhmLearnsets = 0x081FD0F0
+tmhmMoves = 0x08376504
+entryStride = 0x24
+entryCategoryLen = 12
+entryHeightOff = 12
+entryDescOff = 0x10
+descriptionPage2Off = 0x14
+abilityNameLength = 13
+probeCategory = "SEED"
+entriesBySlot = true

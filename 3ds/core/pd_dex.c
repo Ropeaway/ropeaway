@@ -480,6 +480,59 @@ static bool expansion_entry(const struct pd_game* g, int national, int species, 
     return true;
 }
 
+// Retail Ruby / Sapphire / Emerald's national number for species slots 277 (Treecko) .. 411 (Chimecho)
+// (pokeemerald's gSpeciesToNationalPokedexNum); 1..251 are their own numbers, 252..276 empty slots.
+static const uint16_t RETAIL_HOENN_NATIONAL[135] = {
+    252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275,
+    290, 291, 292, 276, 277, 285, 286, 327, 278, 279, 283, 284, 320, 321, 300, 301, 352, 343, 344, 299, 324, 302, 339, 340,
+    370, 341, 342, 349, 350, 318, 319, 328, 329, 330, 296, 297, 309, 310, 322, 323, 363, 364, 365, 331, 332, 361, 362, 337,
+    338, 298, 325, 326, 311, 312, 303, 307, 308, 333, 334, 360, 355, 356, 315, 287, 288, 289, 316, 317, 357, 293, 294, 295,
+    366, 367, 368, 359, 353, 354, 336, 335, 369, 304, 305, 306, 351, 313, 314, 345, 346, 347, 348, 280, 281, 282, 371, 372,
+    373, 374, 375, 376, 377, 378, 379, 382, 383, 384, 380, 381, 385, 386, 358,
+};
+
+int pd_dex_retail_slot(int species) {
+    if (species >= 1 && species <= 251) return species;
+    if (species >= 277 && species <= 411) return RETAIL_HOENN_NATIONAL[species - 277];
+    return 0;
+}
+
+// entriesBySlot (Light Platinum: the app's DexEntryFix): the hack numbered its dex its own way and left each entry
+// under the retail slot its creature took, so No. N's entry is the slot of the creature that has No. N - its base
+// form's when forms share the number (the shortest name: Deoxys over Deoxys Atk), entry 0 (the game's "newly
+// discovered" page) for one in an empty slot.
+static int slot_entry(const struct pd_game* g, int national) {
+    const struct pd_config* cfg = g->cfg;
+    int best = 0, count = 0;
+    for (int s = 1; s < species_count(cfg) && s < SPECIES_MAX; s++)
+        if (toNational[s] == national && !count++) best = s;
+    size_t bestLen = (size_t) -1;
+    for (int s = best; count > 1 && s < species_count(cfg) && s < SPECIES_MAX; s++) {
+        if (toNational[s] != national) continue;
+        char buf[24];
+        const char* name = pd_species_name(g, s, buf, sizeof(buf));
+        size_t len = name && *name ? strlen(name) : (size_t) -2;
+        if (len < bestLen) best = s, bestLen = len;
+    }
+    int slot = pd_dex_retail_slot(best);
+    return slot >= 1 && slot <= cfg->nationalCount ? slot : 0;
+}
+
+size_t pd_dex_entry_fix(const struct pd_game* g, uint8_t* out, size_t cap, uint32_t* addr) {
+    const struct pd_config* cfg = g->cfg;
+    if (!cfg || cfg->gb || !cfg->entriesBySlot || !pd_dex_available(g)) return 0;
+    size_t stride = cfg->dexEntryStride, size = (size_t) (cfg->nationalCount + 1) * stride;
+    const uint8_t* table = pd_rom_at(g, cfg->dexEntries, size);
+    if (!table || size > cap) return 0;
+    memcpy(out, table, size);
+    for (int n = 1; n <= cfg->nationalCount; n++) {
+        if (!toSpecies[n]) continue; // a number no creature has keeps its entry
+        memcpy(out + (size_t) n * stride, table + (size_t) slot_entry(g, n) * stride, stride);
+    }
+    *addr = cfg->dexEntries;
+    return size;
+}
+
 bool pd_dex_entry(const struct pd_game* g, int national, struct pd_dex_entry* out) {
     memset(out, 0, sizeof(*out));
     out->statCount = 6;
@@ -496,8 +549,8 @@ bool pd_dex_entry(const struct pd_game* g, int national, struct pd_dex_entry* ou
     if (!species) return false;
     if (cfg->expansion) return expansion_entry(g, national, species, out);
     const struct pd_base_stats* bs = cfg->baseStats;
-    const uint8_t* e = pd_rom_at(g, cfg->dexEntries + (uint32_t) (cfg->entriesBySpecies ? species : national) * cfg->dexEntryStride,
-        cfg->dexEntryStride);
+    int at = cfg->entriesBySpecies ? species : cfg->entriesBySlot ? slot_entry(g, national) : national;
+    const uint8_t* e = pd_rom_at(g, cfg->dexEntries + (uint32_t) at * cfg->dexEntryStride, cfg->dexEntryStride);
     if (!e) return false;
     out->national = national;
     out->species = species;

@@ -211,6 +211,16 @@ class EmulatorEngine(
         lookDirty = true
     }
 
+    /** Light Platinum's dex entries in its own order ([com.pokedaisy.app.companion.data.DexEntryFix]): one block, in
+     * with PLAYER LOOK's and WILD PIN's whenever they go in (pkRomBlocks replaces every block). Null = none. */
+    @Volatile private var dexFix: com.pokedaisy.app.companion.data.WildPin.RomBlock? = null
+
+    fun setDexFix(block: com.pokedaisy.app.companion.data.WildPin.RomBlock?) {
+        if (block == null && dexFix == null) return
+        dexFix = block
+        lookDirty = true
+    }
+
     /** WILD PIN ([com.pokedaisy.app.companion.data.WildPin]): its blocks go into the ROM with PLAYER LOOK's (one [MgbaCore.pkRomBlocks] call replaces
      * every block), on the next frame boundary; they come out on the frame its wild battle starts. */
     private val wildPin = java.util.concurrent.atomic.AtomicReference<com.pokedaisy.app.companion.data.WildPin.Pin?>(null)
@@ -2063,15 +2073,24 @@ class EmulatorEngine(
         MgbaCore.pkRomUnblock()
         val pin = if (gba) wildPin.get() else null
         val look = if (gba) patch?.blocks.orEmpty().map { com.pokedaisy.app.companion.data.WildPin.RomBlock(0x08000000 + it.off, it.crc, it.data) } else emptyList()
+        // The dex fix goes in with whichever of them does, and alone when neither does.
+        val fix = listOfNotNull(dexFix.takeIf { gba })
         var lookIn = look.isEmpty()
         var pinIn = false
-        val all = com.pokedaisy.app.companion.data.WildPin.withPin(look, pin)
+        var fixIn = false
+        val all = com.pokedaisy.app.companion.data.WildPin.withPin(fix + look, pin)
         if (all.isNotEmpty() && romBlocks(all) >= 0) {
             lookIn = true
             pinIn = pin != null
+            fixIn = true
         } else if (pin != null && look.isNotEmpty()) {
-            lookIn = romBlocks(look) >= 0
-            if (!lookIn) pinIn = romBlocks(pin.blocks) >= 0
+            lookIn = romBlocks(fix + look) >= 0
+            if (!lookIn) pinIn = romBlocks(fix + pin.blocks) >= 0
+            fixIn = lookIn || pinIn
+        }
+        if (fix.isNotEmpty() && !fixIn) {
+            fixIn = romBlocks(fix) >= 0
+            if (!fixIn) Log.i("pokedaisy", "dex fix: the ROM didn't match, left as it is")
         }
         if (look.isNotEmpty()) Log.i("pokedaisy", "player look: ${if (lookIn) "${look.size} block(s) in" else "the ROM didn't match, left as it is"}")
         if (pin != null) {

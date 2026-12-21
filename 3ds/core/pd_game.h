@@ -346,6 +346,7 @@ struct pd_config {
     // The dex page's layout where a game differs from retail's (the app's PokedexTables).
     uint32_t nationalToSpecies; // u16 species per national number from 0 (Celia); 0 = invert speciesToNational
     bool entriesBySpecies;     // gPokedexEntries is indexed by species, not national number
+    bool entriesBySlot;        // ... or by the species' retail slot (Light Platinum: pd_dex_entry_slot)
     int entryCategoryLen;      // bytes of category text at the start of an entry
     bool entryCategoryPtr;     // the entry starts with a pointer to its category text
     int entryHeightOff, entryDescOff, descriptionPage2Off; // -1 = one page

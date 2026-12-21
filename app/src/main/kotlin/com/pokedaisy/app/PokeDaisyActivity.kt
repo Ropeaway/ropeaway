@@ -239,6 +239,8 @@ class PokeDaisyActivity : Activity() {
     private var tmSites: List<com.pokedaisy.app.companion.data.ReusableTms.Site> = emptyList()
     /** INSTANT TEXT: the ROM's patch ([com.pokedaisy.app.companion.data.InstantText]; null = the row shows N/A). */
     private var textPatch: com.pokedaisy.app.companion.data.InstantText.Patch? = null
+    /** Light Platinum's dex entries in its own order (DexEntryFix), handed to each engine like [textPatch]. */
+    private var dexFix: com.pokedaisy.app.companion.data.WildPin.RomBlock? = null
     /** EXPAND's one-time offer is up on the companion ([CompanionSettings.expandOffer]). */
     private val expandOfferUp = androidx.compose.runtime.mutableStateOf(false)
     private var states: SaveStates? = null
@@ -3272,6 +3274,8 @@ class PokeDaisyActivity : Activity() {
         if (::engine.isInitialized) engine.setReusableTms(tmSites, false)
         textPatch = null
         if (::engine.isInitialized) engine.setInstantText(null, false)
+        dexFix = null
+        if (::engine.isInitialized) engine.setDexFix(null)
         shinyTarget = null
         if (::engine.isInitialized) engine.setShinyTarget(null)
         battleScene = null
@@ -3287,6 +3291,9 @@ class PokeDaisyActivity : Activity() {
             val tms = com.pokedaisy.app.companion.data.ReusableTms.find(r)
             Log.i("pokedaisy", "reusable TMs: ${tms.size} site(s)")
             val text = com.pokedaisy.app.companion.data.InstantText.find(r)
+            // Light Platinum's dex page: its entries put in its own order (DexEntryFix).
+            val fix = runCatching { com.pokedaisy.app.companion.data.DexEntryFix.forRom(r) }.getOrNull()
+            if (fix != null) Log.i("pokedaisy", "dex fix: ${fix.size} bytes")
             runOnUiThread {
                 if (romData != r) return@runOnUiThread
                 wildFlag = flag
@@ -3295,6 +3302,8 @@ class PokeDaisyActivity : Activity() {
                 if (::engine.isInitialized) engine.setReusableTms(tms, Prefs(this).reusableTms)
                 textPatch = text
                 if (::engine.isInitialized) engine.setInstantText(text, Prefs(this).instantText)
+                dexFix = fix
+                if (::engine.isInitialized) engine.setDexFix(fix)
             }
         }, "wild-encounters").start()
         Prefs(this).let { p ->
@@ -3721,6 +3730,7 @@ class PokeDaisyActivity : Activity() {
         e.ndsCpuBoost = p.dsCpuBoost
         e.setReusableTms(tmSites, p.reusableTms)
         e.setInstantText(textPatch, p.instantText)
+        e.setDexFix(dexFix)
         e.setShinyTarget(shinyTarget)
         e.shinyOdds = shinyOddsPref()
         e.battleScene = battleScene
