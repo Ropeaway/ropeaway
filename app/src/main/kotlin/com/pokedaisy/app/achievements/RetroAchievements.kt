@@ -139,6 +139,7 @@ object RetroAchievements : CompanionAchievements {
     @Volatile private var shinyOddsActive = false
     /** WILD PIN is on (WildPin.kt): the next wild Pokémon is the player's pick, so achievements idle the same way. */
     @Volatile private var wildPinActive = false
+    @Volatile private var levelUpUsed = false
     /** A co-op battle is running on this device (CoopBattles): the link battle is not the player's own game,
      * so achievements idle as they do with cheats (no popup: the battle is short). Any thread. */
     @Volatile var coopBattle = false
@@ -415,7 +416,7 @@ object RetroAchievements : CompanionAchievements {
             resumeProgress?.let { RaNative.raDeserializeProgress(it) }
             resumeProgress = null
         }
-        if (cheatsActive || shinyOddsActive || wildPinActive || coopBattle) RaNative.raIdle() else RaNative.raDoFrame()
+        if (cheatsActive || shinyOddsActive || wildPinActive || levelUpUsed || coopBattle) RaNative.raIdle() else RaNative.raDoFrame()
         // Debug builds: what rc_client sees, every ~10 s of emulated time.
         if (BuildConfig.DEBUG && ++debugFrames >= 600) {
             debugFrames = 0
@@ -445,6 +446,18 @@ object RetroAchievements : CompanionAchievements {
         if (!ready || !coreAttached) return
         if ((_state.value.game?.total ?: 0) > 0) _popups.tryEmit(shinyOddsPopup(active))
     }
+
+    /** LEVEL UP ALL raised the party or PC: paused until the core stops (another game opens), said once when the game has a set. */
+    fun setLevelUpUsed() {
+        if (levelUpUsed) return
+        levelUpUsed = true
+        _state.update { it.copy(levelUpPaused = true) }
+        if (!ready || !coreAttached) return
+        if ((_state.value.game?.total ?: 0) > 0) _popups.tryEmit(levelUpPopup())
+    }
+
+    private fun levelUpPopup() =
+        AchievementPopup(AchievementPopup.Kind.NOTICE, tr("PAUSED: LEVEL UP ALL"), tr("Achievements are paused until you open another game."))
 
     /** WILD PIN went on or off (emu thread, EmulatorEngine): pauses / resumes, and says so when the game has a set. */
     fun setWildPinActive(active: Boolean) {
@@ -478,7 +491,8 @@ object RetroAchievements : CompanionAchievements {
     fun onCoreStopped() {
         // A WILD PIN ends with its game (only a GBA game services one, so the next GB / DS game would keep the pause).
         wildPinActive = false
-        _state.update { it.copy(wildPinPaused = false) }
+        levelUpUsed = false
+        _state.update { it.copy(wildPinPaused = false, levelUpPaused = false) }
         if (!ready) return
         coreAttached = false
         RaNative.raPump()

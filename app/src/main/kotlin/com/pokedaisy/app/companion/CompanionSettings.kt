@@ -145,6 +145,15 @@ interface CompanionSettings {
     val wildPinSupported: Boolean get() = false
     val wildPin: Boolean get() = WildPins.on
     fun setWildPin(on: Boolean) = WildPins.setOn(on)
+    /** LEVEL UP ALL ([com.pokedaisy.app.companion.data.LevelUpOffer]): the party and PC brought up to one level, in
+     * Monomyth ([com.pokedaisy.app.companion.data.levelUpTablesFor]). [levelUpOffer] reads the roster from a free field
+     * (null = not now); [levelUpApply] writes the picked raises. Both answer on the UI thread. */
+    val levelUpAllSupported: Boolean get() = false
+    fun levelUpOffer(done: (com.pokedaisy.app.companion.data.LevelUpOffer?) -> Unit) = done(null)
+    fun levelUpApply(
+        planned: List<com.pokedaisy.app.companion.data.PlannedRaise>, rules: com.pokedaisy.app.companion.data.LevelUpRules,
+        done: (com.pokedaisy.app.companion.data.LevelUpResult) -> Unit,
+    ) = done(com.pokedaisy.app.companion.data.LevelUpResult.FAILED)
     /** LEVEL CAP ([LevelCap]): marks party levels past the next boss's top level; [levelCapSupported] = a game with a
      * NEXT BOSS page read from the ROM. */
     val levelCapSupported: Boolean get() = false

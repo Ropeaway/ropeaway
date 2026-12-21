@@ -33,6 +33,9 @@ PokeDaisy's other contributors, Keegan Whitacre, Thwonp, KewaiiGamer and Sleqa a
 - **The idea of reporting a bug from the app**: PokeDaisy's "Report a problem" link
   ([pokedaisy.com/feedback](https://pokedaisy.com/feedback/#bug)) and its bug form. `REPORT A BUG` on both apps
   (`linux/bug_report.c`, `BugReport.kt`) is Ropeaway's own code, built on its `SETUP DOCTOR`.
+- **LEVEL UP ALL on Android**: `LevelUpAll.kt`, `LevelUpAllFlow.kt`, their test and their translations come from
+  the PokeDaisy 1.7.2 beta's (`shared/.../LevelUpAll.kt`, `shared-ui/.../LevelUpAllFlow.kt`), fitted to this app's settings and
+  achievements.
 
 PokeDaisy's license asks everyone who passes its code on to keep its attribution, word for word, in NOTICE, the README
 and the program's credits (GNU GPL v3 section 7(b), set out in [NOTICE](../NOTICE)):

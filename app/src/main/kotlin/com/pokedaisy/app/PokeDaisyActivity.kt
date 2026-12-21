@@ -963,6 +963,63 @@ class PokeDaisyActivity : Activity() {
         return support
     }
 
+    /** LEVEL UP ALL's roster, read on the emu thread from a free field; its plans worked out on a thread of their own
+     * (they read the ROM's tables), the offer handed back on the UI thread. Null = not now. */
+    private fun levelUpOffer(done: (com.pokedaisy.app.companion.data.LevelUpOffer?) -> Unit) {
+        val cfg = com.pokedaisy.app.companion.data.activeNativeConfig
+        val tables = com.pokedaisy.app.companion.data.levelUpTablesFor(cfg)
+        val support = fieldItemSupport()
+        if (cfg == null || tables == null || support == null || !::engine.isInitialized || !engine.running || !engine.onField.value) {
+            return done(null)
+        }
+        val snap = telemetry.snapshot.value
+        val progress = snap.progress
+        engine.requestFieldItemJob(snap.inBattle) { calls, busy ->
+            val roster = runCatching {
+                if (com.pokedaisy.app.companion.data.levelUpFieldFree(support.fns, busy || engine.fieldLocked, calls)) {
+                    com.pokedaisy.app.companion.data.readRoster(cfg, tables, calls)
+                } else null
+            }.getOrNull()
+            if (roster == null) runOnUiThread { done(null) }
+            else kotlin.concurrent.thread(name = "level-up-all") {
+                val offer = runCatching { com.pokedaisy.app.companion.data.buildLevelUpOffer(roster, cfg, tables, progress) }
+                    .onFailure { Log.w("pokedaisy", "level up offer failed", it) }
+                    .getOrNull()
+                runOnUiThread { done(offer) }
+            }
+        }
+    }
+
+    /** LEVEL UP ALL's raises written on the emu thread, all or nothing ([com.pokedaisy.app.companion.data.applyLevelUps]);
+     * once done, achievements pause until another game opens. */
+    private fun levelUpApply(
+        planned: List<com.pokedaisy.app.companion.data.PlannedRaise>,
+        rules: com.pokedaisy.app.companion.data.LevelUpRules,
+        done: (com.pokedaisy.app.companion.data.LevelUpResult) -> Unit,
+    ) {
+        val cfg = com.pokedaisy.app.companion.data.activeNativeConfig
+        val flags = cfg?.pokedex?.flags
+        val support = fieldItemSupport()
+        if (cfg == null || flags == null || support == null || !::engine.isInitialized || !engine.running) {
+            return done(com.pokedaisy.app.companion.data.LevelUpResult.FAILED)
+        }
+        engine.requestFieldItemJob(telemetry.snapshot.value.inBattle) { calls, busy ->
+            val out = runCatching {
+                if (!com.pokedaisy.app.companion.data.levelUpFieldFree(support.fns, busy || engine.fieldLocked, calls)) {
+                    com.pokedaisy.app.companion.data.LevelUpResult.NOT_NOW
+                } else com.pokedaisy.app.companion.data.applyLevelUps(planned, rules, cfg, flags, calls)
+            }.getOrElse {
+                Log.w("pokedaisy", "level up failed", it)
+                com.pokedaisy.app.companion.data.LevelUpResult.FAILED
+            }
+            Log.i("pokedaisy", "level up all: $out, ${planned.size} Pokémon")
+            if (out == com.pokedaisy.app.companion.data.LevelUpResult.DONE) {
+                runCatching { com.pokedaisy.app.achievements.RetroAchievements.setLevelUpUsed() }
+            }
+            runOnUiThread { done(out) }
+        }
+    }
+
     /** QUICK HATCH's daycare step counter for the loaded ROM ([com.pokedaisy.app.companion.data.quickHatchCounterOff]), or
      * null where HATCH isn't offered: retail Emerald only, with its party calls found ([fieldItemSupport]). */
     private fun quickHatchOff(): Int? {
@@ -2191,6 +2248,16 @@ class PokeDaisyActivity : Activity() {
             if (::engine.isInitialized) engine.skipBattleAnims = on
         }
         override val skipBattleAnimsSupported get() = battleScene != null
+        override val levelUpAllSupported get() = !romIsNds && !romIsGameBoy &&
+            com.pokedaisy.app.companion.data.levelUpTablesFor(com.pokedaisy.app.companion.data.activeNativeConfig) != null &&
+            fieldItemSupport() != null
+        override fun levelUpOffer(done: (com.pokedaisy.app.companion.data.LevelUpOffer?) -> Unit) =
+            this@PokeDaisyActivity.levelUpOffer(done)
+        override fun levelUpApply(
+            planned: List<com.pokedaisy.app.companion.data.PlannedRaise>,
+            rules: com.pokedaisy.app.companion.data.LevelUpRules,
+            done: (com.pokedaisy.app.companion.data.LevelUpResult) -> Unit,
+        ) = this@PokeDaisyActivity.levelUpApply(planned, rules, done)
         override val slowSpeed get() = Prefs(this@PokeDaisyActivity).slowSpeed
         override fun setSlowSpeed(v: Float) {
             Prefs(this@PokeDaisyActivity).slowSpeed = v

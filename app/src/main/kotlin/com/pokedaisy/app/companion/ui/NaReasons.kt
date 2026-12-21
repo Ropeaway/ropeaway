@@ -14,6 +14,7 @@ object NaReasons {
     const val TMS = "Its TM code isn't found in the ROM"
     const val TRADE_EVOS = "Only FireRed, LeafGreen and Emerald"
     const val QUICK_HATCH = "Only Emerald"
+    const val LEVEL_UP_ALL = "Only Monomyth"
     const val WILD_PIN = "This game's wild tables aren't read"
     const val SHINY = "Not checked in this game yet"
     const val NUZLOCKE = "Only GBA games the companion reads"
