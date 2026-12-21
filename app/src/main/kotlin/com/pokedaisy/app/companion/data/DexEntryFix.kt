@@ -71,6 +71,14 @@ object DexEntryFix {
         return block(rom, sha1)
     }
 
+    /** The same for a ROM file: only its header is read unless its code is one such a hack is built on. */
+    fun forRom(rom: java.io.File): WildPin.RomBlock? {
+        val head = ByteArray(0xB0)
+        val read = java.io.RandomAccessFile(rom, "r").use { it.read(head) }
+        if (read < head.size || String(head, 0xAC, 4, Charsets.US_ASCII) !in BASE_CODES) return null
+        return forRom(rom.readBytes())
+    }
+
     private val BASE_CODES = setOf("AXVE")
     private const val ROM_BASE = 0x08000000L
 }
