@@ -67,6 +67,9 @@ struct DsCore {
   virtual void wideWindow(int x, int y, int w, int h) { (void) x; (void) y; (void) w; (void) h; }
   // The last frame's window as ARGB (w x h): false when EXPAND drew nothing.
   virtual bool wideView(uint32_t* out, int x, int y, int w, int h) { (void) out; (void) x; (void) y; (void) w; (void) h; return false; }
+  // EXPAND at DS RESOLUTION's scale: the last window put together (the one wideWindow named a frame or so ago, its place
+  // and size in DS pixels in x / y / w / h, [s] texels a pixel: w * s by h * s, ARGB), or nullptr (wideView's then).
+  virtual const uint32_t* wideViewHi(int* x, int* y, int* w, int* h, int* s) { (void) x; (void) y; (void) w; (void) h; (void) s; return nullptr; }
   // The top screen faded all the way to black or white (a door, a warp): the camera's FADE.
   virtual bool topFadedOut() const { return false; }
   // CHEATS: Action Replay DS codes (two words a line, one vector a cheat) run by the core every frame, as the app's

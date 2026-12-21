@@ -2620,8 +2620,10 @@ pixels.
 
 - It needs OpenGL 3.2, which any graphics card of the last ten years has. On a
   PC without it the row shows `N/A` and the game stays at `ORIGINAL`.
-- With `ASPECT` on `EXPAND`, the game is drawn at `ORIGINAL` while the wider
-  view is on, and the row says `OFF WITH EXPAND`.
+- With `ASPECT` on `EXPAND`, the world past the screen's edges is drawn
+  together with the screen in one go, just as sharp. Zoomed far out, it is
+  drawn a little less sharp to keep things quick; it is small on screen then
+  anyway.
 - `SHADER` and `COLORS` work on the DS's own pixels, so the sharper picture is
   shown without them.
 - If a game slows down, pick a lower choice.

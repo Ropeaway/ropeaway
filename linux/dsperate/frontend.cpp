@@ -1111,7 +1111,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   if(expand)nds->wideEnable(true);
   std::fprintf(stderr,"DS EXPAND %s\n",expand?"on":"off");
   struct wide_camera wideCam{};float wideLevels[WIDE_CAMERA_LEVELS];int wideLevelCount=1;
-  Texture wideTex;int wideTexW=0,wideTexH=0;std::vector<uint32_t> widePixels;bool wideMargins=false;
+  Texture wideTex,wideHiTex;int wideTexW=0,wideTexH=0,wideHiTexW=0,wideHiTexH=0;std::vector<uint32_t> widePixels;bool wideMargins=false;
   // DS RESOLUTION: the scale asked for last and the one in effect, and each screen's texture at it.
   int resolutionAsked=0,resolutionNow=1;Texture hiTex[2];int hiW[2]={0,0},hiH[2]={0,0};
   // A screen into its box: at DS RESOLUTION's scale where it's on (drawn as is: SHADER and COLORS work on the DS's
@@ -1868,9 +1868,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       const std::string values[]={bottom?"BOTTOM":"TOP",(lay==&autoLay?std::string("AUTO: "):std::string())+ds_layout_name((*lay)),prefs.resume?"ON":"OFF",prefs.battle?"AUTO":"OFF",prefs.hud?"ON":"OFF",
         prefs.shader!=POCKET_SHADER_PRESET?std::string(pocket_shader_name(prefs.shader)):presetRel().empty()?std::string("PRESET (PICK IN SETTINGS)"):[&]{char n[48];pocket_slang_name(presetRel().c_str(),n,sizeof n);return std::string(n);}(),pocket_colors_name(prefs.colors),gameLook?"THIS GAME":"USUAL",prefs.dim?"ON":"OFF",std::string("TOUCH ")+(prefs.wingLeft?"LEFT":"RIGHT"),pocket_background_name(look),prefs.popout?"ON":"OFF",
         !nds->cheatsSupported()?"N/A":!pd_ds_cheats?"OFF":std::to_string(pd_cheats_enabled_count(&cheats))+" ON",
-        // N/A: DSperate, or no OpenGL 3.2 here; EXPAND draws from the software renderer, so it says so while it's on.
+        // N/A: DSperate, or no OpenGL 3.2 here. EXPAND keeps the scale (its margins come from melonDS's OpenGL renderer).
         !nds->wideAvailable() || nds->resolutionSupported()==0?"N/A":prefs.resolution<2?"ORIGINAL":
-          std::to_string(prefs.resolution)+(resolutionNow<2 && expand?std::string("x (OFF WITH EXPAND)"):resolutionWanted<prefs.resolution?"x ("+std::to_string(resolutionWanted)+"x, POWER PROFILE)":std::string("x")),
+          std::to_string(prefs.resolution)+(resolutionWanted<prefs.resolution?"x ("+std::to_string(resolutionWanted)+"x, POWER PROFILE)":std::string("x")),
         pd_ds_second_screen?"ON":"OFF",autosaveGame?(pd_ds_autosave?"ON":"OFF"):"N/A"};
       static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION","SECOND SCREEN","AUTOSAVE"};
       pd_option_row rows[6+DS_SETTINGS];int info=0;
@@ -1997,7 +1997,26 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         unsigned ww=256,wh=192;wide_camera_window(area.w,area.h,256,192,PK_NDS_WIDE_MAX_W,PK_NDS_WIDE_MAX_H,s,&ww,&wh);
         int wx=-(int(ww)-256)/2,wy=-(int(wh)-192)/2;
         widePixels.resize(size_t(ww)*wh);
-        if(wideMargins && nds->wideView(widePixels.data(),wx,wy,int(ww),int(wh))){
+        // At DS RESOLUTION's scale the core hands over the last window it put together at that scale (margins and
+        // all, drawn by melonDS's OpenGL renderer); it's placed where that window falls in this one.
+        int hx=0,hy=0,hw=0,hh=0,hs=0;const uint32_t* hp=wideMargins?nds->wideViewHi(&hx,&hy,&hw,&hh,&hs):nullptr;
+        if(hp){
+          if(hw*hs!=wideHiTexW || hh*hs!=wideHiTexH){
+            if(wideHiTex.p)SDL_DestroyTexture(wideHiTex.p);
+            wideHiTex.p=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,hw*hs,hh*hs);
+            if(wideHiTex.p)SDL_SetTextureScaleMode(wideHiTex.p,SDL_ScaleModeLinear);
+            wideHiTexW=hw*hs;wideHiTexH=hh*hs;
+          }
+          if(wideHiTex.p){
+            int dw=int(std::lround(ww*s)),dh=int(std::lround(wh*s));
+            int ox=area.x+(area.w-dw)/2,oy=area.y+(area.h-dh)/2;
+            SDL_Rect dst{ox+int(std::lround((hx-wx)*s)),oy+int(std::lround((hy-wy)*s)),int(std::lround(hw*s)),int(std::lround(hh*s))};
+            SDL_RenderSetClipRect(renderer,&area);
+            SDL_UpdateTexture(wideHiTex.p,nullptr,hp,wideHiTexW*4);SDL_RenderCopy(renderer,wideHiTex.p,nullptr,&dst);
+            SDL_RenderSetClipRect(renderer,nullptr);
+            wideShown=true;
+          }
+        }else if(wideMargins && nds->wideView(widePixels.data(),wx,wy,int(ww),int(wh))){
           if(int(ww)!=wideTexW || int(wh)!=wideTexH){
             if(wideTex.p)SDL_DestroyTexture(wideTex.p);
             wideTex.p=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,int(ww),int(wh));

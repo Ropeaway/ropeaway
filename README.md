@@ -1782,8 +1782,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **DS RESOLUTION** on the desktop host (a DS game's `SETTINGS`, melonDS builds): the 3D drawn at `2x` to `8x` by
   melonDS's own desktop OpenGL renderer and compositor (OpenGL 3.2 core in a hidden window of its own, so the host's
   renderer backend doesn't matter), read back each frame; the 1x picture every reader uses is sampled from it.
-  `ORIGINAL` by default, `N/A` without OpenGL 3.2. Not yet with `EXPAND` (it draws at `ORIGINAL` while EXPAND is on)
-  and `SHADER` / `COLORS` step aside at `2x` and up. Upstream's own compositor (EXPAND on the GPU) isn't ported.
+  `ORIGINAL` by default, `N/A` without OpenGL 3.2. `SHADER` / `COLORS` step aside at `2x` and up.
+- **DS RESOLUTION with EXPAND** on the desktop host: the app's GPU mode, ported. melonDS's OpenGL renderer draws
+  EXPAND's list too and the app's own compositor shader (shared, `pk_nds_gl_shaders.h`) puts the screens and the
+  wider window together at the scale, so EXPAND keeps `2x` to `8x` (before, it fell back to `ORIGINAL` and the row
+  said `OFF WITH EXPAND`). A far zoom-out is put out at a lower scale, as on Android.
 - **Mystery Dungeon: Red Rescue Team** on the desktop host (the US and European carts, by hash): upstream's own
   companion for it, ported to C. `TEAM` (faces rebuilt from the player's cart, HP, belly, IQ, held item, moves with
   PP), `DUNGEON` (the floor's name, the map as the team has seen it with the leader, partners and stairs, and a status
