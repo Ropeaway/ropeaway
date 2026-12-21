@@ -1701,7 +1701,7 @@ object WhatsNew {
             Section(
                 NEW,
                 listOf(
-                    "Shiny odds: SHINY ODDS works in PC fan games, in 3DS games on Windows, in Light Platinum and newer builds.",
+                    "Shiny odds: SHINY ODDS works in PC fan games, DS games, Gold, Silver and Crystal, 3DS games on Windows, Light Platinum and newer builds.",
                     "Battle wings: fuller wings with the party list, speeds and a catch bar.",
                 ),
             ),
