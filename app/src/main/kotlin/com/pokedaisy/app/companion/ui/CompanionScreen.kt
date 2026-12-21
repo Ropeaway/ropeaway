@@ -300,6 +300,7 @@ fun CompanionScreen(
                 "ACHIEVEMENTS" -> achievements != null
                 // Always there for a game the tracker follows (under MORE); while it's off the tab says so and turns it on.
                 "NUZLOCKE" -> com.pokedaisy.app.companion.Nuzlocke.supports(game)
+                "MISSIONS" -> snapshot.missions != null || id in cachedTabs
                 "HUNT" -> com.pokedaisy.app.companion.ShinyHunts.supports(game)
                 else -> true
             }
@@ -785,6 +786,8 @@ fun CompanionScreen(
                             )
                         } else if (tab == "HUNT") {
                             HuntScreen(snapshot, slots, restart = settings?.let { s -> { s.restartGame() } })
+                        } else if (tab == "MISSIONS") {
+                            MissionsScreen(snapshot.missions)
                         } else if (tab == "NUZLOCKE") {
                             NuzlockeScreen(snapshot.regionMapSectionId, snapshot.location.mapSecName)
                         } else if (tab == "ACHIEVEMENTS") {
@@ -1044,6 +1047,7 @@ internal fun companionTabLabel(id: String): String = when (id) {
     "MAP" -> tr("MAP")
     "GUIDE" -> tr("GUIDE")
     "NUZLOCKE" -> tr("NUZLOCKE")
+    "MISSIONS" -> if (activeGame == GameKind.ODYSSEY) tr("QUESTS") else tr("MISSIONS")
     "HUNT" -> tr("HUNT")
     "CARD" -> tr("CARD")
     "BOXES" -> tr("BOXES")

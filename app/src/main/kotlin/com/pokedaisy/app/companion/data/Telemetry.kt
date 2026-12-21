@@ -167,6 +167,8 @@ data class Telemetry(
     val pokegearState: Int? = null,
     /** The PC's boxes (the BOXES tab, [readPcBoxes]); null where the game's storage isn't mapped. */
     val pcBoxes: PcBoxes? = null,
+    /** The game's own mission log, for games with [NativeConfig.missions] (the MISSIONS tab). */
+    val missions: MissionLog? = null,
 )
 
 /** The PC's Pokémon storage: the box the PC opens on and every box, in order. */

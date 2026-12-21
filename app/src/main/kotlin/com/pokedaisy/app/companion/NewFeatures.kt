@@ -411,6 +411,10 @@ object NewFeatures {
      * the desktop's PD_NEW_LEVEL_UP, "levelupall"). */
     const val LEVEL_UP_ALL = "levelupall"
 
+    /** The MISSIONS tab: the game's own mission log (Unbound, Lazarus, Super Mariomon, Odyssey; [com.pokedaisy.app.companion.data.MissionLogs];
+     * the desktop's PD_NEW_MISSIONS, "missions"). Its row is SETTINGS > TAB BAR's. */
+    const val MISSIONS = "missions"
+
     /** The HUNT tab: SHINY HUNT's counter, odds and earlier hunts ([com.pokedaisy.app.companion.ShinyHunts]; the desktop's
      * PD_NEW_SHINY_HUNT). Its row is SETTINGS > TAB BAR's. */
     const val SHINY_HUNT = "shinyhunt"
@@ -499,6 +503,7 @@ object NewFeatures {
         SKIP_ANIMS,
         SLOW_MOTION,
         LEVEL_UP_ALL,
+        MISSIONS,
         SHINY_HUNT,
         CLEAN_FONT,
         RUMBLE,

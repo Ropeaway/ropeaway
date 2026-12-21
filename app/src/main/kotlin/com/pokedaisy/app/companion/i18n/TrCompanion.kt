@@ -468,4 +468,15 @@ internal val trCompanion: Map<String, Tr> = mapOf(
     "{0} AT" to Tr(ja = "{0}まで", fr = "{0} À", de = "{0} BEI", it = "{0} A", es = "{0} EN", br = "{0} EM", pt = "{0} EM", ko = "{0}까지"),
     "{0}% BY NOW" to Tr(ja = "いままでに {0}%", fr = "{0}% À CE STADE", de = "BISHER {0}%", it = "{0}% FINORA", es = "{0}% HASTA AHORA", br = "{0}% ATÉ AGORA", pt = "{0}% ATÉ AGORA", ko = "지금까지 {0}%"),
     "{0}H {1}M" to Tr(ja = "{0}:{1}", fr = "{0} H {1}", de = "{0} STD {1} MIN", it = "{0} H {1} M", es = "{0} H {1} M", br = "{0} H {1} MIN", pt = "{0} H {1} MIN", ko = "{0}시간 {1}분"),
+    // MISSIONS (the game's own mission log).
+    "MISSIONS" to Tr(ja = "ミッション", fr = "MISSIONS", de = "MISSIONEN", it = "MISSIONI", es = "MISIONES", br = "MISSÕES", pt = "MISSÕES", ko = "미션"),
+    "No missions yet. Help someone who asks, and their mission shows up here." to Tr(ja = "まだ ミッションは ありません。 たのまれた ひとを たすけると ここに でます。", fr = "Pas encore de mission. Aidez quelqu'un qui vous le demande et sa mission s'affiche ici.", de = "Noch keine Missionen. Hilf jemandem, der dich bittet, und seine Mission erscheint hier.", it = "Ancora nessuna missione. Aiuta chi te lo chiede e la sua missione compare qui.", es = "Aún no hay misiones. Ayuda a quien te lo pida y su misión aparecerá aquí.", br = "Ainda não há missões. Ajude quem pedir e a missão dessa pessoa aparece aqui.", pt = "Ainda não há missões. Ajuda quem pedir e a missão dessa pessoa aparece aqui.", ko = "아직 미션이 없어요. 부탁하는 사람을 도우면 여기에 나와요."),
+    "None here." to Tr(ja = "ここには ありません。", fr = "Rien ici.", de = "Hier ist nichts.", it = "Niente qui.", es = "Nada por aquí.", br = "Nada aqui.", pt = "Nada aqui.", ko = "여기는 없어요."),
+    "QUESTS" to Tr(ja = "クエスト", fr = "QUÊTES", de = "QUESTS", it = "MISSIONI", es = "MISIONES", br = "MISSÕES", pt = "MISSÕES", ko = "퀘스트"),
+    "STORY" to Tr(ja = "ストーリー", fr = "HISTOIRE", de = "GESCHICHTE", it = "STORIA", es = "HISTORIA", br = "HISTÓRIA", pt = "HISTÓRIA", ko = "스토리"),
+    "Waiting for the game..." to Tr(ja = "ゲームを まっています...", fr = "En attente du jeu...", de = "Warte auf das Spiel...", it = "In attesa del gioco...", es = "Esperando al juego...", br = "Esperando o jogo...", pt = "À espera do jogo...", ko = "게임을 기다리는 중..."),
+    "{0} OF {1} DONE" to Tr(ja = "{1}こちゅう {0}こ クリア", fr = "{0} SUR {1} FINIES", de = "{0} VON {1} ERLEDIGT", it = "{0} SU {1} FATTE", es = "{0} DE {1} HECHAS", br = "{0} DE {1} FEITAS", pt = "{0} DE {1} FEITAS", ko = "{1}개 중 {0}개 완료"),
+    "ACTIVE ONLY" to Tr(ja = "しんこうちゅうだけ", fr = "EN COURS SEULEMENT", de = "NUR LAUFENDE", it = "SOLO IN CORSO", es = "SOLO EN CURSO", br = "SÓ EM ANDAMENTO", pt = "SÓ EM CURSO", ko = "진행 중만"),
+    "REWARD WAITING" to Tr(ja = "ほうしゅう あり", fr = "RÉCOMPENSE À PRENDRE", de = "BELOHNUNG WARTET", it = "RICOMPENSA DA RITIRARE", es = "RECOMPENSA PENDIENTE", br = "RECOMPENSA À ESPERA", pt = "RECOMPENSA À ESPERA", ko = "보상 대기"),
+    "DONE ONLY" to Tr(ja = "クリアだけ", fr = "FINIES SEULEMENT", de = "NUR ERLEDIGTE", it = "SOLO FATTE", es = "SOLO HECHAS", br = "SÓ FEITAS", pt = "SÓ FEITAS", ko = "완료만"),
 )

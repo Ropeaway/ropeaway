@@ -6,7 +6,7 @@ order: 8.7
 keywords: [missions, mission log, quests, quest log, quest menu, quest book, side quests, sidequests, tasks, objectives, to do, story, next step, what next, reward, rewards, checklist, remaining, unbound, lazarus, mariomon, odyssey, side quest]
 ---
 
-Some games keep a log of the jobs people ask you to do. In Pokémon Unbound it's the Mission Log, the fifth icon on the START menu; Lazarus and Super Mariomon have a quest menu of their own, and Odyssey lists its side quests under QUESTS. The `MISSIONS` tab shows that log on the companion, so you can see what's open without opening the game's menu. It's there in the Windows and Linux app.
+Some games keep a log of the jobs people ask you to do. In Pokémon Unbound it's the Mission Log, the fifth icon on the START menu; Lazarus and Super Mariomon have a quest menu of their own, and Odyssey lists its side quests under QUESTS. The `MISSIONS` tab shows that log on the companion, so you can see what's open without opening the game's menu. It's there in the Windows, Linux and Android apps.
 
 The tab appears only in a game that has a log of its own: Unbound (its English, French, Italian and Spanish versions), Lazarus, every Super Mariomon version and Odyssey. In Odyssey the tab is called `QUESTS`, like the game's own menu. It starts under `MORE`; put it on the bar in SETTINGS > `TAB BAR`, or add it to [HOME](windows.md#the-home-tab)'s shortcuts.
 

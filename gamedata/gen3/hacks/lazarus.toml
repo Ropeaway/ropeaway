@@ -87,6 +87,7 @@
 # at +9), a 2-column grid here (PokeDaisyActivity.switchAddrsFor).
 #
 [config.lazarus]
+missions = 'MISSIONS_LAZARUS'
 base = 'emerald'
 # gItemsInfo: 0x50-byte entries, inline names, the description pointer 8 bytes before.
 itemDescs = { base = 0x0886855C, stride = 0x50, descOff = -8 }
