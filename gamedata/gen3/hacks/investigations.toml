@@ -51,7 +51,7 @@ monIconPaletteIndices = 0x0870B48E
 monPalIdxStride = 0x108
 monPalIdxMask = 0x07
 monIconPaletteTable = 0x08CAA7A0
-itemIconTable = 0x086C3284 # gItemsInfo[0].icon
+itemIconTable = 0x086C3280 # gItemsInfo[0].iconPic (gItemsInfo 0x086C325C + 0x24; the palette pointer follows)
 itemIconStride = 0x30
 itemPalCompressed = false
 itemDescs = { base = 0x086C325C, stride = 0x30, descOff = 12, count = 922 }

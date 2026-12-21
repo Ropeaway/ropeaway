@@ -50,8 +50,10 @@ bool pd_draw_item_icon(struct pd_canvas* c, const struct pd_game* g, int item, i
 #define PD_BORROWED_ITEMS 348
 int pd_item_icons_borrow(const uint8_t* rom, size_t size);
 bool pd_item_icons_borrowed(void);
-// Whether [g] is a game with no bag icons of its own (Ruby / Sapphire by game code, any language).
+// Whether [g] is a game with no bag icons of its own: Ruby / Sapphire by game code (any language), or a cart whose
+// table sits at its retail address with every item pointing at one picture (pd_item_icons_blanked: Crown).
 bool pd_item_icons_need_borrow(const struct pd_game* g);
+bool pd_item_icons_blanked(const uint8_t* rom, size_t size);
 // A plain Poke Ball, 20x20 (pd_ui_party.c), for a game without item icons.
 void pd_draw_party_ball(struct pd_canvas* c, int x, int y);
 

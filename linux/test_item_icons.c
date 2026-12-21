@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Borrowed bag icons (pd_icon.c's pd_item_icons_borrow, the app's ItemIconArt.kt): Ruby and Sapphire games draw items
-// 1..348 from a retail Emerald / FireRed / LeafGreen; anything else borrows nothing.
+// 1..348 from a retail Emerald / FireRed / LeafGreen, and so does Crown (its table blanked); anything else borrows nothing.
 #include "pd_canvas.h"
 #include "pd_game.h"
 #include "pd_icon.h"
@@ -83,6 +83,34 @@ int main(void) {
     assert(px[1] == 0);
     assert(!pd_draw_item_icon(&c, &g, PD_BORROWED_ITEMS + 1, 0, 0, false));
     free(ruby);
+
+    // Crown: FireRed's header and table address, every item pointing at one 32-byte blank picture. It borrows too,
+    // and lends nothing.
+    uint32_t frTable = pd_retail_item_icon_table("BPRE", 0);
+    size_t crownSize = frTable - 0x08000000u + 400 * 8 + 0x100;
+    uint8_t* crown = calloc(1, crownSize);
+    memcpy(crown + 0xAC, "BPRE", 4);
+    uint8_t blank[32] = { 0 };
+    size_t blankAt = frTable - 0x08000000u + 400 * 8;
+    lz(crown + blankAt, blank, sizeof blank);
+    for (int id = 0; id < 400; id++) {
+        put32(crown + frTable - 0x08000000u + (size_t) id * 8, 0x08000000u + (uint32_t) blankAt);
+        put32(crown + frTable - 0x08000000u + (size_t) id * 8 + 4, 0x08000000u + (uint32_t) blankAt);
+    }
+    assert(pd_item_icons_blanked(crown, crownSize));
+    pd_game_detect(&g, crown, crownSize);
+    g.rom = crown;
+    g.romSize = crownSize;
+    assert(pd_item_icons_need_borrow(&g));
+    memset(px, 0, sizeof px);
+    assert(pd_draw_item_icon(&c, &g, 4, 0, 0, false));
+    assert((px[0] & 0xFFFFFF) == 0xFF0000 || (px[0] & 0xFFFFFF) == 0xF80000);
+    free(crown);
+
+    // A real Emerald's table (many pictures) is not blanked, and the fake one (all items one full icon) isn't either.
+    emerald = fake_rom("BPEE", &size);
+    assert(!pd_item_icons_blanked(emerald, size));
+    free(emerald);
     puts("item icons: ok");
     return 0;
 }

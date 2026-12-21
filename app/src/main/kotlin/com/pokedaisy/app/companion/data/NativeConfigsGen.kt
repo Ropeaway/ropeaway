@@ -4430,7 +4430,7 @@ val NATIVE_INVESTIGATIONS = NativeConfig(
     monPalIdxStride = 0x108,
     monPalIdxMask = 0x07,
     monIconPaletteTable = 0x08CAA7A0L,
-    itemIconTable = 0x086C3284L, // gItemsInfo[0].icon
+    itemIconTable = 0x086C3280L, // gItemsInfo[0].iconPic (gItemsInfo 0x086C325C + 0x24; the palette pointer follows)
     itemIconStride = 0x30,
     itemPalCompressed = false,
     itemDescs = ItemDescTable(0x086C325CL, 0x30, 12, count = 922),
@@ -6544,7 +6544,7 @@ val NATIVE_SUPER_EMERALD = NativeConfig(
     monPalIdxStride = 0x108,
     monPalIdxMask = 0x07,
     monIconPaletteTable = 0x0856FDF4L,
-    itemIconTable = 0x08ADA910L, // gItemsInfo[0].icon (gItemsInfo 0x08ADA8E8)
+    itemIconTable = 0x08ADA90CL, // gItemsInfo[0].iconPic (gItemsInfo 0x08ADA8E8 + 0x24; the palette pointer follows)
     itemIconStride = 0x30,
     itemPalCompressed = false,
     itemDescs = ItemDescTable(0x08ADA8E8L, 0x30, 12, count = 909),
