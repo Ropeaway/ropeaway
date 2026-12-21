@@ -696,14 +696,17 @@ int main(int argc,char** argv){
       for(int side=0;side<2;side++){
         std::vector<uint32_t> wpx(240*640,QUICK_CLEAR);pd_canvas wc;pd_canvas_init(&wc,240,640,wpx.data());
         pd_ui_bt_wing(&wc,nullptr,&fight,&platinumNames,side?sp.right:sp.left,side?sp.nRight:sp.nLeft);
-        assert(pd_ui_bt_hit_count==(side?sp.nRight:sp.nLeft));
+        // CAUGHT reads the Pokedex: this fixture's save has none, so that detail draws nothing (no hit) and the rest do.
+        int asked=0;
+        for(int i=0;i<(side?sp.nRight:sp.nLeft);i++)if((side?sp.right:sp.left)[i]!=PD_BTD_CAUGHT)asked++;
+        assert(pd_ui_bt_hit_count==asked);
         for(int i=0;i<pd_ui_bt_hit_count;i++){
           assert(pd_ui_bt_hits[i].y1>pd_ui_bt_hits[i].y0 && pd_ui_bt_hits[i].y0>=0);
           seen|=1<<pd_ui_bt_hits[i].detail;
         }
         bool drawn=false;for(auto p:wpx)drawn|=p!=QUICK_CLEAR;assert(drawn);
       }
-      assert(seen==PD_BT_DETAILS_DEFAULT);
+      assert(seen==(PD_BT_DETAILS_DEFAULT&~(1<<PD_BTD_CAUGHT)));
       std::puts("PASS BATTLE WINGS' details from a DS battle");
     }
     // Outside a battle the table reads nothing more: no field bits at all.
