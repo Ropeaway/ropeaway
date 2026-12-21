@@ -2626,6 +2626,21 @@ fun main(args: Array<String>) {
         Shot("rope-bug-1920x1080", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewBug(BUG_DEMO, BUG_GAME, 3, BUG_SUMMARY) } }),
         Shot("rope-bug-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewBug(BUG_DEMO, BUG_GAME, 3, BUG_SUMMARY) } }),
         Shot("rope-bug-text-1920x1200", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewBug(BUG_DEMO, BUG_GAME, 3, BUG_SUMMARY, text = true) } }),
+        // MY LOOK: its page with a theme of your own, Home over your picture, the companion over it (SAME AS APP).
+        Shot("rope-page-mylook", 1920, 1200, 2f, withLookPictures(0, activity {
+            Prefs(android.content.Context()).appTheme = 30
+            com.pokedaisy.app.companion.ui.theme.MyThemes.load(java.io.File(android.content.Context().filesDir, "look/themes").apply { deleteRecursively(); mkdirs() }, again = true)
+            com.pokedaisy.app.companion.ui.theme.MyThemes.create(0x3D6FE0, 30)
+            SettingsActivity().apply { previewScreen("MY_LOOK") }
+        })),
+        Shot("rope-page-mythemes", 1920, 1200, 2f, withLookPictures(0, activity {
+            Prefs(android.content.Context()).appTheme = 30
+            com.pokedaisy.app.companion.ui.theme.MyThemes.load(java.io.File(android.content.Context().filesDir, "look/themes").apply { deleteRecursively(); mkdirs() }, again = true)
+            com.pokedaisy.app.companion.ui.theme.MyThemes.create(0x3D6FE0, 30)
+            SettingsActivity().apply { previewScreen("MY_LOOK") }
+        })) { onAllNodesWithText("My themes", ignoreCase = true).onFirst().performClick() },
+        Shot("rope-home-mylook-1920x1200", 1920, 1200, 2f, withLookPictures(0, ropeHome(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER))),
+        Shot("$g-party-mylook", bw, bh, bd, withLookPictures(2) { companion("PARTY")() }),
         Shot("rope-page-shaders", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("SHADERS") } }),
         Shot("rope-page-overlay-1280x800", 1280, 800, 1f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("OVERLAYS") } }),
         Shot("rope-page-roms-folders", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("ROMS_FOLDERS") } }),

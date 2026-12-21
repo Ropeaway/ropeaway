@@ -43,6 +43,8 @@ enum class RopeLook(
     companion object {
         /** The look a THEME id is, or null for the older themes (they keep the pixel OPTION look). */
         fun of(themeId: Int): RopeLook? = entries.firstOrNull { it.id == themeId }
+            // MY THEMES: a theme of the player's own keeps the look it was made from.
+            ?: com.pokedaisy.app.companion.ui.theme.MyThemes.byId(themeId)?.let { t -> entries.firstOrNull { it.id == t.look } }
     }
 }
 

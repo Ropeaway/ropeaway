@@ -427,6 +427,10 @@ object NewFeatures {
      * per-game settings file). */
     const val THIS_GAME_ONLY = "thisgameonly"
 
+    /** SETTINGS > MY LOOK: your own pictures and themes ([com.pokedaisy.app.companion.ui.look.LookPictures],
+     * [com.pokedaisy.app.companion.ui.theme.MyThemes]; the desktop's PD_NEW_MY_LOOK). */
+    const val MY_LOOK = "mylook"
+
     /** SETTINGS > FONT TYPE: CLEAN, the companion's words in an easier to read font (the desktop's PD_NEW_CLEAN_FONT,
      * "cleanfont"). */
     const val CLEAN_FONT = "cleanfont"
@@ -518,6 +522,7 @@ object NewFeatures {
         HOME_TAB,
         SHINY_HUNT,
         THIS_GAME_ONLY,
+        MY_LOOK,
         CLEAN_FONT,
         RUMBLE,
         FOLLOWER_FALLBACK,

@@ -12,6 +12,7 @@ class PokeDaisyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        LookFiles.install()   // MY LOOK's pictures (LookPictures)
         // REPORT A BUG (BugReport): this run's steps, kept in memory only: screens opened, settings saved, games started.
         val home = runCatching { android.os.Environment.getExternalStorageDirectory()?.absolutePath }.getOrNull()
         BugReport.steps = BugReport.Steps(home)

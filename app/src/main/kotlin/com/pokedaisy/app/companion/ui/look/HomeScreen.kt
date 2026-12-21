@@ -199,6 +199,8 @@ fun HomeScreen(look: RopeLook, dark: Boolean, model: HomeModel, actions: HomeAct
         }
         val c = t.c
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(c.page, c.pageLow)))) {
+            // MY LOOK > APP BACKGROUND: the player's own picture behind Home.
+            LookPictures.app?.let { LookPicture(it) }
             Column(Modifier.fillMaxSize()) {
                 // The bar keeps to the screen's width: at a big MENU SCALE it alone stays the size that fits.
                 TopBar(t.copy(em = minOf(t.em, screenW / if (phone) 24f else 37f)), model, actions, phone)

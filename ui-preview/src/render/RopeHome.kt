@@ -154,3 +154,35 @@ fun ropeBattleCards(look: RopeLook, buttons: Boolean = false): () -> (@Composabl
         }
     }
 }
+
+/** MY LOOK's shots: a made-up picture (a dusk sky over hills), drawn here so no file is needed. */
+fun lookSamplePicture(): androidx.compose.ui.graphics.ImageBitmap {
+    val img = androidx.compose.ui.graphics.ImageBitmap(1600, 1000)
+    val c = androidx.compose.ui.graphics.Canvas(img)
+    val p = androidx.compose.ui.graphics.Paint()
+    p.shader = androidx.compose.ui.graphics.LinearGradientShader(
+        androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, 1000f),
+        listOf(androidx.compose.ui.graphics.Color(0xFF2B3A67), androidx.compose.ui.graphics.Color(0xFFE88D67), androidx.compose.ui.graphics.Color(0xFFF7C59F)),
+    )
+    c.drawRect(0f, 0f, 1600f, 1000f, p)
+    val sun = androidx.compose.ui.graphics.Paint().apply { color = androidx.compose.ui.graphics.Color(0xFFFFE3A3) }
+    c.drawCircle(androidx.compose.ui.geometry.Offset(1150f, 560f), 120f, sun)
+    fun hill(y: Float, col: Long, amp: Float, phase: Float) {
+        val path = androidx.compose.ui.graphics.Path()
+        path.moveTo(0f, 1000f)
+        var x = 0f
+        while (x <= 1600f) { path.lineTo(x, y + amp * kotlin.math.sin(x / 260f + phase)); x += 20f }
+        path.lineTo(1600f, 1000f); path.close()
+        c.drawPath(path, androidx.compose.ui.graphics.Paint().apply { color = androidx.compose.ui.graphics.Color(col) })
+    }
+    hill(700f, 0xFF6B4E71, 40f, 0f); hill(780f, 0xFF3F3B6C, 50f, 1.7f); hill(870f, 0xFF1F2544, 35f, 3.1f)
+    return img
+}
+
+/** [f] with MY LOOK's pictures set (APP BACKGROUND, and the companion's: [companionMode]). */
+fun withLookPictures(companionMode: Int, f: () -> (@Composable () -> Unit)): () -> (@Composable () -> Unit) = {
+    val pic = lookSamplePicture()
+    com.pokedaisy.app.companion.ui.look.LookPictures.app = pic
+    com.pokedaisy.app.companion.ui.look.LookPictures.companionMode = companionMode
+    f()
+}

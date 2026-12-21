@@ -227,6 +227,23 @@ The game's own art stays as it is: party slots, the map, the trainer card and ty
 
 ![The THEME pick-list in Settings with the three looks](shots/settings-theme.png)
 
+## My look
+
+`MY LOOK` (in Settings, under `THEME`) puts your own pictures and themes in Ropeaway, as on Windows:
+
+- **`APP BACKGROUND`**: a picture behind Home, its menus and Settings. `CHOOSE A PICTURE` picks one from your device; `REMOVE PICTURE` takes it away.
+- **`COMPANION BACKGROUND`**: a picture behind the companion's tabs while you play. `DEFAULT` is the game's own backdrop, `PICTURE` one you chose for it, and `SAME AS APP` the app's picture there too.
+
+PNG, JPEG, GIF and BMP pictures work, from 16 pixels a side up to 8192, and up to 40 MB. The app keeps its own copy, so the file you picked can move or go. Each picture fills its place, cut to its shape from the middle, and in `DARK MODE` it shows a little darker so the windows over it stay easy to read.
+
+`MY THEMES` makes themes of your own, which then sit in the `THEME` list after the three looks:
+
+- **`CREATE A THEME`** starts one named `MY THEME` in the colour of the theme you're wearing, wears it, and opens it.
+- **`ADD A THEME`** takes a theme file someone shared (a `.json` file of up to 16 KB), checks it, keeps it and wears it. Files from the Windows version work here too.
+- Each theme of yours has a row (`WORN` on the one you're wearing). Open it for `COLOR`, `WINDOW TINT` (how much the windows take the colour), `WEAR IT`, `EXPORT` (saves its file to share it or take it to Windows) and `DELETE THEME`.
+
+You can keep 7 themes of your own. Home and the other Ropeaway pages keep the look you made the theme from; the windows and the companion take its colour. `MY FONTS` has `FONT TYPE` (see [Font type](#font-type)); your own font files aren't on Android yet.
+
 ## FPS / CPU
 
 `FPS / CPU` shows a small readout in the game's top-left corner: how many frames the game ran in the last second and how much of the CPU Ropeaway is using. It should read about 60 at normal speed.

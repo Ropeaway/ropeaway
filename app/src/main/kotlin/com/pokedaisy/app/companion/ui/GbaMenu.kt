@@ -1029,6 +1029,11 @@ fun OptionConfirm(
 /** A game's party-menu background, pixel-scaled to fill (see [rememberGameBackground]). */
 @Composable
 fun GameBackdrop(game: GameKind, modifier: Modifier = Modifier.fillMaxSize()) {
+    // MY LOOK > COMPANION BACKGROUND: the player's own picture instead of the game's.
+    com.pokedaisy.app.companion.ui.look.LookPictures.companionPicture?.let {
+        com.pokedaisy.app.companion.ui.look.LookPicture(it, modifier)
+        return
+    }
     // Dark mode: the game's art at night, under a blue-black scrim (Gen 1's white nearly all the way).
     val scrim = OptionColors.backdropScrim.let { if (it > 0f && game.isGameBoyGame) 0.9f else it }
     // THEME: the art multiplied by the theme's wash first (its darks stay, its lights take the colour).
@@ -1089,6 +1094,11 @@ fun AppBackdrop(
     logos: Boolean = false,
 ) {
     if (!OptionColors.inGame) {
+        // MY LOOK > APP BACKGROUND: the player's own picture behind the menus.
+        com.pokedaisy.app.companion.ui.look.LookPictures.app?.let {
+            com.pokedaisy.app.companion.ui.look.LookPicture(it)
+            return
+        }
         DaisyBackdrop(logos)
         return
     }
