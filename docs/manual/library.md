@@ -97,6 +97,7 @@ Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTI
 | `LINK PLAY` | Runs two to four GBA games joined as if by a link cable, to trade and battle between them (see [Link play](link-play.md)). |
 | `SAVE EDITOR` | Opens a game's save: rearrange the PC, change the bag, money and moves (see [Save editor and save trades](save-trade.md)). |
 | `TRADE SAVES` | Trades Pokémon between two of your games' save files (see [Save editor and save trades](save-trade.md)). |
+| `COLLECTION` | Lists every Pokémon in all your saves in one place, to find one by name, game or shininess (see [Collection](save-trade.md#collection)). |
 
 A green dot on `TOOLS` means one of them is new. `BACK` on the tools takes you back to your games.
 

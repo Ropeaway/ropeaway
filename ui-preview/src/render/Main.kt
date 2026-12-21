@@ -2741,6 +2741,9 @@ fun main(args: Array<String>) {
         Shot("library-tools-open", tw, th, td, activity { platformLibrary(); LibraryActivity().apply { toolsOpen = true } }),
         Shot("library-tools-phone", 1080, 2400, 2.625f, activity { platformLibrary(); LibraryActivity() }),
         Shot("library-tools-phone-open", 1080, 2400, 2.625f, activity { platformLibrary(); LibraryActivity().apply { toolsOpen = true } }),
+        // TOOLS > COLLECTION (the activity reads real saves): every Pokemon in two saves, one picked.
+        Shot("collection", tw, th, td, { { previewCollection() } }),
+        Shot("collection-phone", 1080, 2400, 2.625f, { { previewCollection() } }),
         // LINK PLAY's setup list (LinkActivity can't render here): one game picked, ADD A GAME as a button under it.
         Shot("link-slots", tw, th, td, {
             {
@@ -4092,4 +4095,25 @@ fun previewWeekly() {
         com.pokedaisy.app.companion.Weekly.Challenge("c", "Underdog", W.BOSSES, 2, cap = 25, state = W.FAILED, progress = 1, why = "A partner reached Lv 26"),
         com.pokedaisy.app.companion.Weekly.Challenge("d", "Speed run", W.BADGES, 2, hours = 3),
     ))
+}
+
+
+@androidx.compose.runtime.Composable
+private fun previewCollection() {
+    fun it(src: Int, box: Int, slot: Int, n: Int, lv: Int, name: String, nick: String = "", shiny: Boolean = false) =
+        com.pokedaisy.app.companion.data.save.SaveCollection.Item(src, box, slot, n, n, lv, shiny, false, nick, name)
+    val items = listOf(
+        it(0, -1, 0, 4, 52, "EMBERPUP", "BLAZE"), it(0, -1, 1, 16, 47, "GALEFINCH"), it(0, -1, 2, 25, 49, "VOLTMOUSE", "ZIPPY", shiny = true),
+        it(0, 0, 0, 74, 31, "PEBBLON"), it(0, 0, 1, 1, 12, "SPROUTLING"), it(0, 1, 4, 129, 20, "BUBBLEFIN"),
+        it(1, -1, 0, 7, 61, "BUBBLEFIN", "TIDE"), it(1, -1, 1, 92, 58, "WISPLET", shiny = true), it(1, 0, 3, 43, 22, "THORNLET"),
+        it(1, 2, 7, 49, 35, "MOTHWICK"), it(1, 3, 0, 95, 44, "CRAGMAW"),
+    )
+    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+        com.pokedaisy.app.companion.ui.AppBackdrop()
+        val m = com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()
+        com.pokedaisy.app.companion.ui.CollectionScreen(
+            items, listOf("Pokémon FireRed", "Pokémon Emerald"), m, onBack = {}, onOpen = {},
+            modifier = androidx.compose.ui.Modifier.padding(16.dp),
+        )
+    }
 }

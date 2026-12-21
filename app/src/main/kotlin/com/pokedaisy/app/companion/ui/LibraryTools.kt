@@ -353,6 +353,29 @@ internal object ToolIcons {
         ),
     )
 
+    /** COLLECTION: four capture balls on a shelf, one gold (a shiny). */
+    private val collection = TabIcons.TabIcon(
+        listOf(
+            "................",
+            "..kkkk....kkkk..",
+            ".krrrrk..kyyyyk.",
+            "kkkwkkkkkkkwkkkk",
+            ".kwwwwk..kwwwwk.",
+            "..kkkk....kkkk..",
+            "................",
+            "..kkkk....kkkk..",
+            ".krrrrk..krrrrk.",
+            "kkkwkkkkkkkwkkkk",
+            ".kwwwwk..kwwwwk.",
+            "..kkkk....kkkk..",
+            "................",
+            "kkkkkkkkkkkkkkkk",
+            "kbbbbbbbbbbbbbbk",
+            "kkkkkkkkkkkkkkkk",
+        ),
+        mapOf('k' to OUTLINE, 'w' to WHITE, 'r' to Color(0xFFE04848), 'y' to Color(0xFFF0B84A), 'b' to Color(0xFF9A6A3A)),
+    )
+
     fun of(id: String): TabIcons.TabIcon? = when (id) {
         "ORDER" -> playOrders
         "IMPORT" -> importSaves
@@ -360,6 +383,7 @@ internal object ToolIcons {
         "LINK" -> link
         "EDIT" -> edit
         "TRADE" -> trade
+        "COLLECTION" -> collection
         else -> null
     }
 

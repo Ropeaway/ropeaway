@@ -30,6 +30,7 @@ import com.pokedaisy.app.companion.data.save.TradeSide
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.ui.AppBackdrop
+import com.pokedaisy.app.companion.ui.CollectionScreen
 import com.pokedaisy.app.companion.ui.GbaText
 import com.pokedaisy.app.companion.ui.OptionColors
 import com.pokedaisy.app.companion.ui.MonIconLoader
@@ -83,6 +84,8 @@ class SaveEditorActivity : ComponentActivity() {
         /** A 3DS game's save ([Save3dsEditor]); [bytes] is the file as read. */
         class Ready3ds(val state: Save3dsState, val bytes: ByteArray) : Page()
         class Trade(val state: TradeState, val a: Opened, val b: Opened) : Page()
+        /** TOOLS > COLLECTION: every Pokemon in [games]' saves. */
+        class Collection(val items: List<com.pokedaisy.app.companion.data.save.SaveCollection.Item>, val games: List<Pair<File, String>>) : Page()
     }
 
     private lateinit var prefs: Prefs
@@ -112,6 +115,10 @@ class SaveEditorActivity : ComponentActivity() {
             Presets.import(copy, Presets.folder(filesDir)).also { dir.deleteRecursively() }
         }) { msg -> ready.state.version++; ready.state.say(tk("IMPORT SETS"), msg) }
     }
+    /** TOOLS > COLLECTION: the list first; OPEN shows a game's save, and BACK from there comes back to the list. */
+    private var collection: Page.Collection? = null
+    /** COLLECTION's OPEN: the Pokemon (box, slot) EDIT SAVE opens on once the save is read. */
+    private var openOn: Pair<Int, Int>? = null
     /** Icons per ROM path, once loaded (absent = none for that ROM). */
     private val icons = mutableStateMapOf<String, MonIconLoader>()
 
@@ -122,11 +129,13 @@ class SaveEditorActivity : ComponentActivity() {
         val path = intent?.getStringExtra(EXTRA_ROM)
         tradeOnly = path == null && intent?.getBooleanExtra(EXTRA_TRADE, false) == true
         val pick = path == null && intent?.getBooleanExtra(EXTRA_PICK, false) == true
-        if (path == null && !tradeOnly && !pick) { finish(); return }
+        val coll = path == null && intent?.getBooleanExtra(EXTRA_COLLECTION, false) == true
+        if (path == null && !tradeOnly && !pick && !coll) { finish(); return }
         setContent { AppTheme { com.pokedaisy.app.companion.ui.CompactTextOnSmallWindows { Root() } } }
         when {
             path != null -> openGame(File(path))
             tradeOnly -> pickFirst()
+            coll -> gatherCollection()
             else -> pickToEdit()
         }
     }
@@ -141,6 +150,65 @@ class SaveEditorActivity : ComponentActivity() {
                 else editPick = list
             }
         }.start()
+    }
+
+    /**
+     * COLLECTION: every GBA or DS save the editor can read, opened read only, its party then each box's Pokemon taken
+     * (Bad Eggs left out), the editor closed again. Off the UI thread.
+     */
+    private fun gatherCollection() {
+        page = Page.Loading
+        Thread {
+            val games = readableGames().filter { !N3dsCart.isCartName(it.first) }
+            val read = ArrayList<Pair<File, String>>()
+            val items = ArrayList<com.pokedaisy.app.companion.data.save.SaveCollection.Item>()
+            if (SaveEdit.available) for ((rom, name) in games) {
+                if (RomIdentity.isGameBoy(rom)) continue
+                val save = SavesLocation.saveFor(this, prefs, rom)
+                val game = RomArchive.playable(rom, cacheDir) ?: continue
+                val e = (runCatching { SaveEdit.open(save, game) }.getOrNull() as? SaveEditOpen.Ok)?.editor ?: continue
+                val source = read.size
+                read += rom to name
+                runCatching {
+                    val places = (0 until SaveEditor.PARTY_SLOTS).map { SaveEditor.PARTY to it } +
+                        (0 until e.boxes).flatMap { b -> (0 until e.boxSlots).map { b to it } }
+                    for ((box, slot) in places) {
+                        val mon = e.mon(box, slot) ?: continue
+                        if (mon.species <= 0) continue
+                        val species = e.speciesNames.getOrNull(mon.species).orEmpty()
+                        if (species.equals("BAD EGG", ignoreCase = true)) continue
+                        items += com.pokedaisy.app.companion.data.save.SaveCollection.Item(
+                            source, box, slot, mon.species, e.national(mon.species), mon.level, mon.shiny, mon.egg,
+                            mon.nick, species,
+                        )
+                    }
+                }
+                e.close()
+            }
+            runOnUiThread {
+                val c = Page.Collection(items, read)
+                collection = c
+                page = c
+            }
+        }.start()
+    }
+
+    /** COLLECTION's OPEN: [item]'s save in the editor, on that Pokemon. */
+    private fun openFromCollection(item: com.pokedaisy.app.companion.data.save.SaveCollection.Item) {
+        val c = collection ?: return
+        val rom = c.games.getOrNull(item.source)?.first ?: return
+        openOn = item.box to item.slot
+        openGame(rom)
+    }
+
+    /** Leaving a page: COLLECTION's list again when it's under it, otherwise the activity closes. */
+    private fun leave() {
+        val c = collection
+        if (c != null && page !== c) {
+            (page as? Page.ReadyEdit)?.state?.editor?.close()
+            gameName = ""
+            page = c
+        } else finish()
     }
 
     /** TRADE SAVES: [f]'s save read as the trade's first side, then the other game's pick-list. */
@@ -219,7 +287,15 @@ class SaveEditorActivity : ComponentActivity() {
                 is Opened -> Page.Ready(PcBoxesState(Gen3SaveEditor(o.file)), o)
                 else -> Page.Message(o as String)
             }
-            runOnUiThread { page = next }
+            runOnUiThread {
+                openOn?.let { (box, slot) ->
+                    (next as? Page.ReadyEdit)?.state?.let { st ->
+                        st.editor.mon(box, slot)?.let { mon -> st.draft = mon; st.was = mon; st.open(EditSaveState.Page.Mon(box, slot, -1)) }
+                    }
+                }
+                openOn = null
+                page = next
+            }
             loadIcons(rom)
             // PRESETS' sets read once, off the UI thread, before a Pokemon asks for them.
             Presets.all(Presets.folder(filesDir))
@@ -448,7 +524,7 @@ class SaveEditorActivity : ComponentActivity() {
                 )
             }
             is Page.ReadyEdit -> EditSaveScreen(
-                p.state, gameName, m, saving, onSave = { saveEdit(p) }, onUndoAll = { load() }, onLeave = { finish() },
+                p.state, gameName, m, saving, onSave = { saveEdit(p) }, onUndoAll = { load() }, onLeave = { leave() },
                 onImportSets = { pickSets.launch(arrayOf("*/*")) },
                 onTrade = if (p.state.editor.generation == 3 && SaveFileEdits.formatFor(rom) != null) ({ pickPartner() }) else null,
             )
@@ -456,7 +532,14 @@ class SaveEditorActivity : ComponentActivity() {
                 p.state, gameName, m, saving, onSave = { save3ds(p) }, onLeave = { finish() },
                 onRefused = { Toast.makeText(this, it, Toast.LENGTH_LONG).show() },
             )
-            Page.Loading -> MessagePage(tr("Reading the save…"), m)
+            is Page.Collection -> {
+                BackHandler { finish() }
+                Box(Modifier.fillMaxSize()) {
+                    AppBackdrop()
+                    CollectionScreen(p.items, p.games.map { it.second }, m, onBack = { finish() }, onOpen = { openFromCollection(it) }, modifier = Modifier.padding(16.dp))
+                }
+            }
+            Page.Loading -> MessagePage(if (collection == null && intent?.getBooleanExtra(EXTRA_COLLECTION, false) == true) tr("Reading your saves…") else tr("Reading the save…"), m)
             Page.Picking -> MessagePage("", m)
             is Page.Message -> MessagePage(p.text, m)
         }
@@ -486,11 +569,11 @@ class SaveEditorActivity : ComponentActivity() {
 
     @Composable
     private fun MessagePage(text: String, m: com.pokedaisy.app.companion.ui.GbaTextMetrics) {
-        BackHandler { finish() }
+        BackHandler { leave() }
         Box(Modifier.fillMaxSize()) {
             AppBackdrop()
             Column(Modifier.fillMaxSize().padding(16.dp)) {
-                OptionTitleWindow(if (tradeOnly) tk("TRADE SAVES") else tk("SAVE EDITOR"), m, trailing = gameName, onBack = { finish() })
+                OptionTitleWindow(if (tradeOnly) tk("TRADE SAVES") else tk("SAVE EDITOR"), m, trailing = gameName, onBack = { leave() })
                 Spacer(Modifier.height(m.u * 4))
                 // A pick-list over it (Picking): the title alone.
                 if (text.isNotEmpty()) OptionListWindow(m, Modifier.fillMaxWidth()) {
@@ -506,5 +589,7 @@ class SaveEditorActivity : ComponentActivity() {
         const val EXTRA_TRADE = "trade"
         /** TOOLS > SAVE EDITOR: no [EXTRA_ROM], the game picked first. */
         const val EXTRA_PICK = "pick"
+        /** TOOLS > COLLECTION: every Pokemon in the saves the editor reads, then a save opened from the list. */
+        const val EXTRA_COLLECTION = "collection"
     }
 }

@@ -443,6 +443,9 @@ object NewFeatures {
     /** SHADERS > COLORS: OLED, BACKLIT and VBA beside the GBA's own (was GBA COLORS; the desktop's COLORS). */
     const val SCREEN_COLORS = "screencolors"
 
+    /** TOOLS > COLLECTION: every Pokemon in the saves the editor reads, in one list (the desktop's PD_NEW_COLLECTION). */
+    const val COLLECTION = "collection"
+
     /** SETTINGS > CUSTOMIZE: the look, one question a page (the desktop's PD_NEW_CUSTOMIZE). */
     const val CUSTOMIZE = "customize"
 
@@ -543,6 +546,7 @@ object NewFeatures {
         JOURNEY,
         WEEKLY,
         SCREEN_COLORS,
+        COLLECTION,
         CLEAN_FONT,
         RUMBLE,
         FOLLOWER_FALLBACK,
