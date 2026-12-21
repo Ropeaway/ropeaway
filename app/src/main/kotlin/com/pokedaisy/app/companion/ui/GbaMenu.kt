@@ -1095,7 +1095,7 @@ fun AppBackdrop(
 ) {
     if (!OptionColors.inGame) {
         // MY LOOK > APP BACKGROUND: the player's own picture behind the menus.
-        com.pokedaisy.app.companion.ui.look.LookPictures.app?.let {
+        com.pokedaisy.app.companion.ui.look.LookPictures.appPicture?.let {
             com.pokedaisy.app.companion.ui.look.LookPicture(it)
             return
         }

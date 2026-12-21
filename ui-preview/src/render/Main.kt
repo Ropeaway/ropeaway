@@ -2639,6 +2639,14 @@ fun main(args: Array<String>) {
             com.pokedaisy.app.companion.ui.theme.MyThemes.create(0x3D6FE0, 30)
             SettingsActivity().apply { previewScreen("MY_LOOK") }
         })) { onAllNodesWithText("My themes", ignoreCase = true).onFirst().performClick() },
+        Shot("rope-page-customize", 1920, 1200, 2f, activity {
+            Prefs(android.content.Context()).appTheme = 31
+            SettingsActivity().apply { previewCustomize(0) }
+        }),
+        Shot("rope-page-customize-allset", 1920, 1200, 2f, activity {
+            Prefs(android.content.Context()).appTheme = 31
+            SettingsActivity().apply { previewCustomize(6, wasTheme = 30) }
+        }),
         Shot("rope-home-mylook-1920x1200", 1920, 1200, 2f, withLookPictures(0, ropeHome(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER))),
         Shot("$g-party-mylook", bw, bh, bd, withLookPictures(2) { companion("PARTY")() }),
         Shot("rope-page-shaders", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("SHADERS") } }),

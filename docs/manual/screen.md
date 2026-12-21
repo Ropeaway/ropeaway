@@ -3,7 +3,7 @@ title: Screen, aspect and shaders
 summary: Change how the game sits on the top screen and how it looks, from widescreen EXPAND to LCD and CRT filters, frames, themes and dark mode.
 section: player
 order: 3
-keywords: [crt filter, filter, filters, ds resolution, internal resolution, upscaling, hd, sharper 3d, jagged, lag, slow device, input delay, light companion, widescreen, fullscreen, 16:9, 3:2, ratio, bezel, border, frame, crt, lcd, scanlines, xbrz, scalefx, upscale, unlit, backlight, pixel transparency, night, appearance, framerate, fps, performance, graphics, look, theme, themes, colour scheme, color scheme, skin, sticker, handheld, night trail]
+keywords: [customize, customise, personalize, make it yours, walkthrough, all set, undo all, keep it, crt filter, filter, filters, ds resolution, internal resolution, upscaling, hd, sharper 3d, jagged, lag, slow device, input delay, light companion, widescreen, fullscreen, 16:9, 3:2, ratio, bezel, border, frame, crt, lcd, scanlines, xbrz, scalefx, upscale, unlit, backlight, pixel transparency, night, appearance, framerate, fps, performance, graphics, look, theme, themes, colour scheme, color scheme, skin, sticker, handheld, night trail]
 ---
 
 The top screen is wider than a GBA, so there's a choice to make about the space around the game. You can keep the GBA's own shape, stretch it, or let Ropeaway draw more of the world into the gaps. On top of that you can run the picture through a filter, put a frame around it and give the app's windows a theme or a dark look.
@@ -231,7 +231,7 @@ The game's own art stays as it is: party slots, the map, the trainer card and ty
 
 `MY LOOK` (in Settings, under `THEME`) puts your own pictures and themes in Ropeaway, as on Windows:
 
-- **`APP BACKGROUND`**: a picture behind Home, its menus and Settings. `CHOOSE A PICTURE` picks one from your device; `REMOVE PICTURE` takes it away.
+- **`APP BACKGROUND`**: a picture behind Home, its menus and Settings. `CHOOSE A PICTURE` picks one from your device; `REMOVE PICTURE` takes it away. `DEFAULT` hides it and `PICTURE` shows it again, so you can keep a picture without wearing it.
 - **`COMPANION BACKGROUND`**: a picture behind the companion's tabs while you play. `DEFAULT` is the game's own backdrop, `PICTURE` one you chose for it, and `SAME AS APP` the app's picture there too.
 
 PNG, JPEG, GIF and BMP pictures work, from 16 pixels a side up to 8192, and up to 40 MB. The app keeps its own copy, so the file you picked can move or go. Each picture fills its place, cut to its shape from the middle, and in `DARK MODE` it shows a little darker so the windows over it stay easy to read.
@@ -243,6 +243,21 @@ PNG, JPEG, GIF and BMP pictures work, from 16 pixels a side up to 8192, and up t
 - Each theme of yours has a row (`WORN` on the one you're wearing). Open it for `COLOR`, `WINDOW TINT` (how much the windows take the colour), `WEAR IT`, `EXPORT` (saves its file to share it or take it to Windows) and `DELETE THEME`.
 
 You can keep 7 themes of your own. Home and the other Ropeaway pages keep the look you made the theme from; the windows and the companion take its colour. `MY FONTS` has `FONT TYPE` (see [Font type](#font-type)); your own font files aren't on Android yet.
+
+## Customize
+
+`CUSTOMIZE` (in Settings, under `THEME`) walks you through how Ropeaway looks, one question a page, as on Windows. Each page shows its choices with `ON` beside the one you have, and every pick shows at once, so you see it before you go on. `NEXT` moves to the next page, and B steps back.
+
+1. `THEME`: the three looks and any themes of your own.
+2. `DARK MODE`.
+3. `FONT TYPE`: the pixel letters or `CLEAN`.
+4. `MENU SCALE`: how big Home and the menus are.
+5. `APP BACKGROUND`: none, your picture, or a new one.
+6. `COMPANION BACKGROUND`: the game's own, your picture, or the app's.
+
+The last page, `ALL SET`, lists what you changed, each with what it was. `KEEP IT` keeps it all; `UNDO ALL` puts everything back as it was when you started.
+
+![CUSTOMIZE's first page and ALL SET](shots/android-customize.png)
 
 ## FPS / CPU
 
