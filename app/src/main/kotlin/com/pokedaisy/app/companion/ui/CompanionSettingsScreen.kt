@@ -56,7 +56,7 @@ internal val STATUS_BAR_PLACES = listOf(tk("OFF"), tk("GAME"), tk("COMPANION"))
 
 internal fun statusBarLabel(on: Boolean, onCompanion: Boolean) = STATUS_BAR_PLACES[if (!on) 0 else if (onCompanion) 2 else 1]
 
-internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), CHEATS(tk("CHEATS")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")), POWER(tk("EDIT PROFILES")), OVERWORLD(tk("OVERWORLD DETAILS")), BATTLE(tk("BATTLE DETAILS")), CARDS(tk("CARD PLACES")) }
+internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), HOME_TAB(tk("HOME TAB")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), CHEATS(tk("CHEATS")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")), POWER(tk("EDIT PROFILES")), OVERWORLD(tk("OVERWORLD DETAILS")), BATTLE(tk("BATTLE DETAILS")), CARDS(tk("CARD PLACES")) }
 
 /** Where BACK from a page goes: SHADERS opens from DISPLAY OPTIONS, the rest from HOME. */
 internal val Page.parent: Page get() = if (this == Page.SHADERS) Page.DISPLAY else Page.HOME
@@ -191,6 +191,7 @@ fun CompanionSettingsScreen(
                             tick++
                         }
                     } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
+                    Page.HOME_TAB -> homeTabRows(settings, availableTabs, { tick++ }) { selector = it } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     // Every game's buttons, then the game running's own group (TO COMPANION only with two screens).
                     Page.BUTTONS -> GbaControls.Group.entries.filter { it == GbaControls.Group.ALL || settings.buttonGroup.let { g -> g == null || g == it } }.flatMap { group ->
                         val btns = GbaControls.Btn.entries.filter {
@@ -479,6 +480,63 @@ class SettingsUiState(initialPage: String? = null, initialRow: String? = null) {
 }
 
 /** How many chips the player's pick puts in this game's tab bar. */
+private fun homeTabRows(s: CompanionSettings, available: List<String>, changed: () -> Unit, select: (Selector) -> Unit): List<SettingRow> {
+    val home = com.pokedaisy.app.companion.HomeTab
+    val on = home.cards(s.homeCards)
+    val order = on + com.pokedaisy.app.companion.HomeCard.entries.filter { it !in on }
+    val cards = order.map { card ->
+        val shown = card in on
+        SettingRow(card.label, if (shown) tk("SHOWN") else tk("HIDDEN"), subtitle = when (card) {
+            com.pokedaisy.app.companion.HomeCard.PARTY -> "Tap a POKéMON for its summary"
+            com.pokedaisy.app.companion.HomeCard.MAP -> "The map round you and where you are"
+            com.pokedaisy.app.companion.HomeCard.TRAINER -> "Play time, badges, the POKéDEX"
+        }) {
+            val ids = on.map { it.id }
+            val options = listOfNotNull(
+                if (shown) tk("HIDE") else tk("SHOW"),
+                tk("MOVE UP").takeIf { shown && ids.indexOf(card.id) > 0 },
+                tk("MOVE DOWN").takeIf { shown && ids.indexOf(card.id) < ids.size - 1 },
+            )
+            select(Selector(card.label, options, "") { pick ->
+                s.setHomeCards(when (pick) {
+                    tk("MOVE UP") -> home.move(ids, card.id, -1)
+                    tk("MOVE DOWN") -> home.move(ids, card.id, 1)
+                    else -> home.toggle(ids, card.id)
+                })
+                changed()
+            })
+        }
+    }
+    val places = home.places(s.homeShortcuts)
+    // The actions by their English names (the rows translate them), the tabs by the game's own words.
+    val actions = com.pokedaisy.app.companion.QuickAction.entries.filter { (s.quickActions as? QuickActions)?.offered(it) == true }
+    val label = { id: String -> home.actionOf(id)?.label ?: companionTabLabel(id) }
+    val shortcuts = places.mapIndexed { i, id ->
+        val action = home.actionOf(id)
+        val here = if (action != null) action in actions else id in available
+        SettingRow(
+            tr("SHORTCUT {0}", i + 1), if (id.isEmpty()) tk("EMPTY") else if (here) label(id) else tk("N/A")
+        ) {
+            // Mystery Dungeon's own tabs only where the game has them, as in TAB BAR; the actions this device's quick menu has.
+            val labels = home.shortcutTargets.filter { t ->
+                home.actionOf(t)?.let { it in actions } ?: ((t != "DUNGEON" && t != "JOBS") || t in available)
+            }.associateBy(label)
+            select(Selector(
+                tr("SHORTCUT {0}", i + 1), listOf(tk("EMPTY")) + labels.keys, if (id.isEmpty()) tk("EMPTY") else label(id),
+            ) { pick ->
+                val to = labels[pick].orEmpty()
+                // One already in another place moves here (each once).
+                s.setHomeShortcuts(places.mapIndexed { j, old -> if (j == i) to else if (to.isNotEmpty() && old == to) "" else old })
+                changed()
+            })
+        }
+    }
+    return listOf(groupTitle(tk("CARDS"))) + cards + listOf(groupTitle(tk("SHORTCUTS"))) + shortcuts +
+        SettingRow(tk("RESET TO DEFAULTS"), null) {
+            s.setHomeCards(home.DEFAULT_CARDS); s.setHomeShortcuts(home.DEFAULT_SHORTCUTS); changed()
+        }
+}
+
 private fun barCount(s: CompanionSettings, available: List<String>) = s.companionTabs.count { it in available }
 
 /** Saves [tabs] in [COMPANION_TABS] order and tells the tab bar. */
@@ -1310,6 +1368,10 @@ private fun homeRows(
             labelBadge = NewFeatures.badge(NewFeatures.BATTLE_FOCUS),
         ) { s.setBattleFocus(!s.battleFocus); changed() },
         SettingRow(tk("TAB BAR"), tr("{0} TABS", barTabs), labelBadge = NewFeatures.badge(NewFeatures.MORE_TAB) ?: NewFeatures.badge(NewFeatures.BOXES_TAB) ?: NewFeatures.badge(NewFeatures.SHINY_HUNT) ?: NewFeatures.badge(NewFeatures.MISSIONS), opensPage = true, subtitle = "Which tabs sit next to the gear") { navigate(Page.TABS) },
+        SettingRow(
+            tk("HOME TAB"), tr("{0} CARDS", com.pokedaisy.app.companion.HomeTab.cards(s.homeCards).size), opensPage = true,
+            labelBadge = NewFeatures.badge(NewFeatures.HOME_TAB), subtitle = "Its cards and shortcuts",
+        ) { navigate(Page.HOME_TAB) },
         // The game's menu click on every companion button.
         SettingRow(tk("CLICK SOUND"), onOff(s.clickSound)) { s.setClickSound(!s.clickSound); changed() },
         // Small on / off preferences: the icons' bounce, the map cursor's blink, tab slides, the battle jump.

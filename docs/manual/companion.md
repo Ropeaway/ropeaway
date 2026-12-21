@@ -3,7 +3,7 @@ title: The companion at a glance
 summary: What the bottom screen shows, how the tab bar works, and what the companion's SETTINGS tab holds.
 section: companion
 order: 1
-keywords: [bottom screen, second screen, tabs, tab bar, overview, back button, click, sound, language, translation, close, restart, reset, gear, more, apps, hidden tabs, extra tabs, grid, player look, hero, heroine, protagonist, character, outfit, costume, skin, sprite, play as, tips, hints, feature tips, popup, power profile, battery saver, battery life, docked, tv]
+keywords: [home, home tab, home screen, cards, shortcuts, bottom screen, second screen, tabs, tab bar, overview, back button, click, sound, language, translation, close, restart, reset, gear, more, apps, hidden tabs, extra tabs, grid, player look, hero, heroine, protagonist, character, outfit, costume, skin, sprite, play as, tips, hints, feature tips, popup, power profile, battery saver, battery life, docked, tv]
 ---
 
 The companion is everything on the bottom screen while a game runs. It reads your game as you play, so your party, bag, location and battles are always up to date without opening a single menu on the top screen. It's drawn in the game's own menu style: FireRed's party screen in FireRed, Emerald's in Emerald, and each supported hack's own look where it has one.
@@ -16,6 +16,7 @@ Along the bottom of the companion is a row of tabs, with `MORE` (a grid of nine 
 
 | Tab | What it shows |
 | --- | --- |
+| `HOME` | The things you check most on one page (below). |
 | `PARTY` | Your team, and a full summary for each Pokémon. See [Party and summaries](party.md). |
 | `DEX` | Your Pokédex with seen and caught marks. See [Pokédex](dex.md). |
 | `MAP` | The region map with you on it. See [Map](map.md). |
@@ -25,6 +26,20 @@ Along the bottom of the companion is a row of tabs, with `MORE` (a grid of nine 
 A few more are off the bar to begin with and wait under `MORE`: `BOXES` (your [PC boxes](boxes.md), FireRed for now), `CARD` (your [trainer card](trainer-card.md)), `STATES` (save states) and `CHEEVOS` ([RetroAchievements](achievements.md)). So does `NUZLOCKE`, where you can turn on [Nuzlocke](nuzlocke.md) tracking for a game.
 
 Some tabs only appear when the game has what they need. `DEX` needs the game's Pokédex data and `GUIDE` needs a guide for that game, so a game without them has fewer tabs. The bag tab also takes the game's own word for it: `PACK` in Gold, Silver, Crystal, Crystal Clear and Prism, `CUBE` in Unbound, `INVENTORY` in R.O.W.E., `POCKETS` in Super Mariomon, `BAG` everywhere else.
+
+### The HOME tab
+
+`HOME` is the first tab, the house at the start of the bar, and the companion opens on it. It puts the things you check most on one page:
+
+- Along the top, a bar with your game's name and the place you're in on the left, and your money and the time on the right.
+- `PARTY`: your six, with each one's level and HP. Tap one to open its summary.
+- `MAP`: the region with you on it. Tap it to open `MAP`.
+- `TRAINER`: your play time, your badges and how many you've caught. Tap it to open your trainer card.
+- Along the bottom, shortcuts: QUICK MENU actions such as the PC, wild encounters and fast forward, and tabs that aren't on the bar. The last tile, `EDIT`, takes you to the page that picks them.
+
+HOME fits itself to the companion's size, on a phone, a tablet or a second screen. Nothing scrolls: a card that doesn't fit is left out until there's room.
+
+To choose what HOME shows, open SETTINGS and tap `HOME TAB` in the COMPANION group, under `TAB BAR`. Under `CARDS`, tap a card to switch it between `SHOWN` and `HIDDEN`, and move it up or down. Under `SHORTCUTS`, pick what each place opens. `RESET TO DEFAULTS` puts it all back. Your choice is shared by every game. Don't want HOME? Hide it in `TAB BAR` like any other tab, and the companion opens on `PARTY` instead.
 
 ### Before you're in the game
 

@@ -657,6 +657,15 @@ interface CompanionSettings {
     val companionTabs: List<String>
     fun setCompanionTabs(tabs: List<String>)
 
+    /** SETTINGS > HOME TAB: the HOME tab's cards in order and its shortcuts by place ([HomeTab]; [Prefs.homeCards]). */
+    val homeCards: List<String> get() = HomeTab.DEFAULT_CARDS
+    fun setHomeCards(cards: List<String>) {}
+    val homeShortcuts: List<String> get() = HomeTab.DEFAULT_SHORTCUTS
+    fun setHomeShortcuts(places: List<String>) {}
+    /** The QUICK MENU's actions (a [com.pokedaisy.app.companion.ui.QuickActions]; this module can't name the type), for
+     * HOME's shortcuts that are one; null = they're drawn only. */
+    val quickActions: Any? get() = null
+
     /** Whether the GUIDE's "written with AI help" notice was accepted for [game]
      * (a [com.pokedaisy.app.companion.data.GameKind] name). */
     fun guideNoticeAccepted(game: String): Boolean
@@ -688,8 +697,9 @@ interface CompanionSettings {
  * battle runs) and SETTINGS (the way to the hidden ones) are always there.
  * CARD (the TRAINER CARD) and ACHIEVEMENTS (RetroAchievements) start off the
  * bar, under the MORE tab. */
-val COMPANION_TABS = listOf("PARTY", "DEX", "MAP", "ITEMS", "BOXES", "GUIDE", "MISSIONS", "NUZLOCKE", "HUNT", "CARD", "STATES", "ACHIEVEMENTS")
-val DEFAULT_COMPANION_TABS = listOf("PARTY", "DEX", "MAP", "ITEMS", "GUIDE")
+val COMPANION_TABS = listOf(HomeTab.ID, "PARTY", "DEX", "MAP", "ITEMS", "BOXES", "GUIDE", "MISSIONS", "NUZLOCKE", "HUNT", "CARD", "STATES", "ACHIEVEMENTS")
+/** HOME took GUIDE's place on the bar (GUIDE is under MORE and one of HOME's shortcuts), as on the desktop. */
+val DEFAULT_COMPANION_TABS = listOf(HomeTab.ID, "PARTY", "DEX", "MAP", "ITEMS")
 
 /** Tabs next to SETTINGS: six chips in all is as many as fit. During a
  * battle BATTLE takes the last chosen tab's place. */

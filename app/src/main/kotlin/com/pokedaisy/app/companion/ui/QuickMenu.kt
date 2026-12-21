@@ -820,7 +820,7 @@ private val SLASH_COLORS = mapOf('K' to Color(0xFF301010), 'R' to Color(0xFFE838
 
 /** The game's own art where there is some (the bag's item icons, the Pokémon that would FLY), pixel art otherwise. */
 @Composable
-private fun QuickIcon(action: QuickAction, s: SnapshotView, actions: QuickActions, size: Dp) {
+internal fun QuickIcon(action: QuickAction, s: SnapshotView, actions: QuickActions, size: Dp) {
     @Composable
     fun item(ids: List<Int>) = ItemIcon(spriteAsset("items", KeyItems.firstIn(s.items, ids) ?: ids.first()), size)
     when (action) {

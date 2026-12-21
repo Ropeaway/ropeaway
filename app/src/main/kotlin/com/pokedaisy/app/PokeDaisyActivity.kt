@@ -412,7 +412,12 @@ class PokeDaisyActivity : Activity() {
     private var mainCompanion: View? = null
     private var mainCompanionOwner: ComposeHostOwner? = null
     /** The companion a swap opens on: SETTINGS when the swap came from there. */
-    private var companionStartTab = "PARTY"
+    /** The tab the companion opens on: HOME where it's on the bar (the default, as on the desktop), else PARTY; SETTINGS
+     * when a page of it asked. */
+    private var companionStartPick: String? = null
+    private var companionStartTab: String
+        get() = companionStartPick ?: if (com.pokedaisy.app.companion.HomeTab.ID in Prefs(this).companionTabs) com.pokedaisy.app.companion.HomeTab.ID else "PARTY"
+        set(v) { companionStartPick = v }
     /** ...and SETTINGS' row it opens on (SWAP SCREENS after a swap), the same one time. */
     private var companionStartRow: String? = null
 
@@ -2786,6 +2791,11 @@ class PokeDaisyActivity : Activity() {
         override fun setCompanionTabs(tabs: List<String>) {
             Prefs(this@PokeDaisyActivity).companionTabs = tabs
         }
+        override val homeCards get() = Prefs(this@PokeDaisyActivity).homeCards
+        override fun setHomeCards(cards: List<String>) { Prefs(this@PokeDaisyActivity).homeCards = cards }
+        override val homeShortcuts get() = Prefs(this@PokeDaisyActivity).homeShortcuts
+        override fun setHomeShortcuts(places: List<String>) { Prefs(this@PokeDaisyActivity).homeShortcuts = places }
+        override val quickActions get() = this@PokeDaisyActivity.quickActions
         override fun guideNoticeAccepted(game: String) = Prefs(this@PokeDaisyActivity).guideNoticeAccepted(game)
         override fun acceptGuideNotice(game: String) = Prefs(this@PokeDaisyActivity).acceptGuideNotice(game)
         override val coopEnabled get() = coopOn

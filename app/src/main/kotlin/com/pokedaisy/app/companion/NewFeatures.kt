@@ -415,6 +415,10 @@ object NewFeatures {
      * the desktop's PD_NEW_MISSIONS, "missions"). Its row is SETTINGS > TAB BAR's. */
     const val MISSIONS = "missions"
 
+    /** The HOME tab and SETTINGS > HOME TAB: cards and shortcuts in one place ([com.pokedaisy.app.companion.HomeTab]; the
+     * desktop's PD_NEW_HOME, "home"). */
+    const val HOME_TAB = "home"
+
     /** The HUNT tab: SHINY HUNT's counter, odds and earlier hunts ([com.pokedaisy.app.companion.ShinyHunts]; the desktop's
      * PD_NEW_SHINY_HUNT). Its row is SETTINGS > TAB BAR's. */
     const val SHINY_HUNT = "shinyhunt"
@@ -504,6 +508,7 @@ object NewFeatures {
         SLOW_MOTION,
         LEVEL_UP_ALL,
         MISSIONS,
+        HOME_TAB,
         SHINY_HUNT,
         CLEAN_FONT,
         RUMBLE,
