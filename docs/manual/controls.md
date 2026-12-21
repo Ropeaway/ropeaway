@@ -87,7 +87,8 @@ When SELECT or START is part of a chord, the game gets it when you let go rather
 | `FF FASTER` | Raises the fast-forward speed one step (`FF SPEED`: 1.5x, 2x, 3x up to 10x, then max) | SELECT + Right | Page Up |
 | `FF SLOWER` | Lowers the fast-forward speed one step | SELECT + Left | Page Down |
 | `SPEED CYCLE` | Steps the game speed through 1x, 1.5x, 2x, 3x and 4x | | = |
-| `SLOWMO HOLD` | Half speed while held | | minus |
+| `SLOWMO HOLD` | Slow motion while held, at `SLOW SPEED` | | minus |
+| `SLOW TOGGLE` | Slow motion on until you press it again | | |
 | `REWIND HOLD` | Plays the last moments backwards (needs `REWIND` on) | | R |
 | `ZOOM` | Steps the zoom (needs `ASPECT` set to `EXPAND`) | | C |
 | `ZOOM TOGGLE` | Zooms in to the level you used last, or back out to 1x (needs `ASPECT` set to `EXPAND`) | L2, SELECT + R3 | |

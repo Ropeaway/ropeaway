@@ -80,6 +80,8 @@ class TelemetrySampler {
         private set
     // The ROM hashed as retail FireRed / Emerald.
     private var retailHash = false
+    /** A retail Gen 3 cart (or a randomizer of one) read on its own config: SKIP ANIMATIONS knows its options word. */
+    private var retailOptions = false
     // Retail FireRed / Emerald with a randomizer's data (RandomizedRetail): read as retail, with its own tables.
     private var randomizedRom: RandomizedRetailRom? = null
     private var randomizedText: HackText? = null
@@ -476,6 +478,7 @@ class TelemetrySampler {
     }
 
     private fun detect(reader: MemoryReader) {
+        retailOptions = false
         when (runCatching { MgbaCore.pkPlatform() }.getOrDefault(0)) {
             MgbaCore.PLATFORM_GB -> return detectGameBoy()
             MgbaCore.PLATFORM_NDS -> return detectDs()
@@ -483,6 +486,7 @@ class TelemetrySampler {
         val code = runCatching { MgbaCore.pkRomCode() }.getOrNull().orEmpty()
         val size = runCatching { MgbaCore.pkRomSize() }.getOrDefault(0L)
         romSha1 = null
+        retailOptions = false
         retailEngine = null
         desktopRom = null
         desktopRomText = null
@@ -510,6 +514,7 @@ class TelemetrySampler {
                     val retail = hash in ShinyOdds.RETAIL_SHA1S
                     nativeCfg = withCheckedTables(reader, cfg).let { if (retail) it.copy(shinyBelow = 8) else it.copy(pokemonStoragePtr = 0) }
                     ramVerified = true
+                    retailOptions = true
                 }
             }
             return
@@ -774,6 +779,7 @@ class TelemetrySampler {
         // off captures: every box record's checksum held). LeafGreen's is set where the other retail games are detected.
         nativeCfg = withCheckedTables(reader, cfg).copy(shinyBelow = 8, pokemonStoragePtr = cfg.saveBlock2Ptr + 4)
         ramVerified = true
+        retailOptions = true
         randomizedText = randomizedRom?.let { runCatching { RandomizedRetail.read(reader, it) }.getOrNull() }
         if (randomizedRom != null && randomizedText == null) {
             // Its tables didn't read: retail's would be wrong, so nothing at all.
@@ -971,6 +977,12 @@ class TelemetrySampler {
         get() = (nativeCfg ?: unboundCfg.takeIf { kind == GameKind.UNBOUND })?.takeIf { it.shinyBelow > 0 && beMatch == null }
             ?.let { ShinyOdds.targetFor(it, fireRedFamily = fireRedEngine, plaintext = romSha1 in ShinyOdds.PLAINTEXT_SHA1S,
                 national = romSha1 in ShinyOdds.NATIONAL_SHA1S) }
+
+    /** SKIP ANIMATIONS' SaveBlock2 ([BattleScene]): retail Ruby, Sapphire, FireRed, LeafGreen and Emerald only (a hack
+     * may have moved the options), as the desktop's battle_scene_fits; null for every other game. */
+    val knownBattleScene: BattleScene.Target?
+        get() = nativeCfg?.takeIf { retailOptions && beMatch == null && it.saveBlock2Ptr != 0L }
+            ?.let { BattleScene.Target(it.saveBlock2Ptr, it.staticSaveBlocks) }
 
     /** The detected game's own USE / GIVE / TAKE tables when its config has them (Recharged Emerald), or null. */
     val knownFieldItems: FieldItemFns?
