@@ -129,9 +129,8 @@ the fork's README.
   each choice shown as you move to it, with `SEE BEFORE`, `ALL SET` and
   `UNDO ALL` (see [Windows](windows.md#customize)).
 - **Looks**: RetroArch shader presets, `SUBPIXEL` and `OLED` colours.
-- **Games**: the companion in more DS ROM hacks, in French, Italian, Spanish
-  and other language carts, the Explorers games' whole Mystery Dungeon
-  companion, and `NATIVE 3DS`.
+- **Games**: the `BATTLE` tab in Boundless Black 2, Moon Black 2's own
+  evolutions read from the cart, and `NATIVE 3DS`.
 - **More**: `THIS GAME ONLY` (settings per game),
   ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
   and the quick menu's `ACTIONS`
