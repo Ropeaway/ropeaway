@@ -20,7 +20,7 @@ the fork's README.
   Redux builds, Moon Black 2, Boundless Black 2, Renegade Platinum and Origin HeartGold (`HERE`,
   `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`), and HeartFelt Gold's (`HERE`,
   `NEXT BOSS` and `EVOLUTIONS`), read from your cart.
-- **The companion's tabs**: `PARTY`, `BAG`, `MAP`, `GUIDE`, the Pokedex,
+- **The companion's tabs**: `HOME` (with `HOME TAB`), `PARTY`, `BAG`, `MAP`, `GUIDE`, the Pokedex,
   `BATTLE` (with `INFO`, `SUGGESTIONS`, `ONE-TAP MOVES`, `FOE IVS`' `STATS`, `BATTLE INFO`, `BATTLE VIEW` and `BATTLE FOCUS`), the `TRAINER CARD`,
   `BOXES`, `STATES` and `SETTINGS`, with `TAB BAR` and `MORE`. A GBA game's
   Pokedex page shows each Pokemon's `EGG GROUP` beside its `ABILITY`, and on a
@@ -120,8 +120,7 @@ the fork's README.
 
 ## Only on the desktop
 
-- **Companion tabs**: `HOME` (with `HOME TAB`), and
-  `HALL OF FAME`, `JOURNEY` and `WEEKLY CHALLENGES`.
+- **Companion tabs**: `HALL OF FAME`, `JOURNEY` and `WEEKLY CHALLENGES`.
 - **My look**: your own pictures for `APP BACKGROUND`, `COMPANION BACKGROUND`
   and the `SIDE BARS` beside the game, your own themes (`CREATE A THEME`,
   `ADD A THEME`; see [Windows](windows.md#my-themes)) and your own fonts
