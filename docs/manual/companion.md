@@ -140,6 +140,8 @@ With `FOLLOWER` on, the first Pokémon in your party walks a step behind you on 
 
 Its sprite comes from a game whose Pokémon follow you (Heart and Soul, R.O.W.E., Recharged Yellow or Emerald Seaglass), like the Pokémon you can wear with `PLAYER LOOK`, so the row shows `N/A` until one of those has been played here or is in your library. It's off to start with, and games whose Pokémon already follow you don't have it.
 
+The Pokémon that walks behind you is the one your game names, even in a hack that numbers its dex its own way, like Light Platinum or Glazed. A creature that only that hack has, or one from a later generation, has no sprite here, so then nothing walks behind you.
+
 ### DAY AND NIGHT
 
 With `DAY AND NIGHT` on, the map follows your device's clock: a soft pink at dawn, the game's own colours by day, an orange glow at dusk and a deep blue at night. Only the outdoors changes, and only while you walk around: text boxes and menus keep their colours, buildings stay lit, and battles look as they always do. It eases in and out as you go between them.
