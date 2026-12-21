@@ -9206,6 +9206,39 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   second_close();
   play_run_end(path, startedAt, maxFrames);
 }
+// Ruby and Sapphire (Light Platinum too) have no bag icons of their own: borrow a retail Emerald's / FireRed's /
+// LeafGreen's from the game list, once a session (pd_item_icons_borrow). Plain .gba files only.
+static void borrow_item_icons(const char *root, const struct pd_game *g) {
+  if (!pd_item_icons_need_borrow(g) || pd_item_icons_borrowed())
+    return;
+  struct rom_list l = {0};
+  rom_list_load(&l, root, false);
+  for (int i = 0; i < l.count && !pd_item_icons_borrowed(); i++) {
+    size_t n = strlen(l.paths[i]);
+    if (n < 4 || strcasecmp(l.paths[i] + n - 4, ".gba"))
+      continue;
+    FILE *f = fopen(l.paths[i], "rb");
+    if (!f)
+      continue;
+    uint8_t head[0xC0];
+    if (fread(head, 1, sizeof head, f) == sizeof head) {
+      char code[5] = {0};
+      memcpy(code, head + 0xAC, 4);
+      if (pd_retail_item_icon_table(code, head[0xBC]) && fseek(f, 0, SEEK_END) == 0) {
+        long len = ftell(f);
+        uint8_t *rom = len > 0 && len <= 0x2000000 ? malloc((size_t)len) : NULL;
+        if (rom && fseek(f, 0, SEEK_SET) == 0 && fread(rom, 1, (size_t)len, f) == (size_t)len) {
+          int got = pd_item_icons_borrow(rom, (size_t)len);
+          fprintf(stderr, "item icons: %d from %s\n", got, l.labels[i]);
+        }
+        free(rom);
+      }
+    }
+    fclose(f);
+  }
+  rom_list_free(&l);
+}
+
 static void run_game_in(const char *path, int maxFrames, const char *shot) {
   layout_end(); // the last game's levels (layout_begin starts this one's)
   bool cameBySwitch = switchedIn;
@@ -9489,6 +9522,8 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
           game.unsupported ? " - " : "", game.unsupported ? game.unsupported : "");
   if (c->platform(c) == mPLATFORM_GBA)
     pd_romart_scan(&game);
+  if (c->platform(c) == mPLATFORM_GBA)
+    borrow_item_icons(root, &game);
   char config[1024];
   snprintf(config, sizeof config, "%s/settings.ini", root);
   struct pd_settings settings;

@@ -27,7 +27,7 @@ object RomArt {
     const val DIR = "rom-art"
 
     /** Bump when [OUTPUTS] grows, so ROMs scanned before get scanned again. */
-    private const val SCAN_VERSION = 29
+    private const val SCAN_VERSION = 30
 
     /** Bumped whenever new art lands on disk, so loaders can retry. */
     val updates: StateFlow<Int> get() = _updates
@@ -57,16 +57,21 @@ object RomArt {
     fun prefetch(filesDir: File, romKey: String, rom: File) {
         val dir = dir(filesDir)
         val marker = File(dir, "scanned/v$SCAN_VERSION-$romKey")
-        if (marker.isFile || running || OUTPUTS.all { File(dir, it).isFile }) return
+        if (marker.isFile || running || (OUTPUTS.all { File(dir, it).isFile } && ItemIconArt.present(dir))) return
         running = true
         Thread({
             try {
                 val t0 = System.nanoTime()
-                val wrote = extractTo(readChunked(rom), dir)
+                val bytes = readChunked(rom)
+                val wrote = extractTo(bytes, dir)
+                // A retail Emerald / FireRed / LeafGreen also gives the bag icons Ruby and Sapphire lack (ItemIconArt).
+                val icons = if (ItemIconArt.present(dir)) 0 else ItemIconArt.extractTo(bytes, dir)
                 marker.parentFile?.mkdirs()
                 marker.writeText(wrote.joinToString("\n"))
-                android.util.Log.i("pokedaisy", "RomArt: ${wrote.size} new files from ${rom.name} in ${(System.nanoTime() - t0) / 1_000_000} ms")
-                if (wrote.isNotEmpty()) _updates.value++
+                android.util.Log.i("pokedaisy", "RomArt: ${wrote.size} new files from ${rom.name} in ${(System.nanoTime() - t0) / 1_000_000} ms, $icons item icons")
+                if (wrote.isNotEmpty() || icons > 0) _updates.value++
+                // The bag's icons load again on DecompIconSource's generation (after the bump above clears their misses).
+                if (icons > 0) DecompIconSource.iconsChanged()
             } catch (t: Throwable) {
                 android.util.Log.w("pokedaisy", "RomArt: scan failed", t)
             } finally {
