@@ -1116,6 +1116,12 @@ private fun homeRows(
         // conversation, sign, menu or picture over the field pulls the zoom in (battles always do).
         SettingRow(tk("AUTO ZOOM IN"), onOff(s.expandZoomOnText)) { s.setExpandZoomOnText(!s.expandZoomOnText); changed() }
             .takeIf { s.wideInUse },
+        // EXPAND only, GBA games: zoomed out, the game's START menu at the screen's edge, bigger.
+        SettingRow(
+            tk("MENU ON THE SIDE"), onOff(s.expandSideMenu), subtitle = "Zoomed out, the START menu sits at the edge",
+            labelBadge = NewFeatures.badge(NewFeatures.SIDE_MENU),
+        ) { s.setExpandSideMenu(!s.expandSideMenu); changed() }
+            .takeIf { s.sideMenuShown },
         // EXPAND only, on a game WIDE knows: the right stick moves the view.
         SettingRow(
             tk("LOOK AROUND"), onOff(s.lookAround), subtitle = "The right stick moves the view",

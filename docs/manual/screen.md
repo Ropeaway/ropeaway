@@ -16,7 +16,7 @@ Settings shows a screen row only where it does something, so a row you see alway
 
 In a game's own companion `SETTINGS`:
 
-- `ZOOM`, `AUTO ZOOM IN` and `LOOK AROUND` show only while `EXPAND` is really in use. On a game `EXPAND` doesn't know, the game plays as `ORIGINAL` and these rows stay hidden.
+- `ZOOM`, `AUTO ZOOM IN`, `MENU ON THE SIDE` and `LOOK AROUND` show only while `EXPAND` is really in use (`MENU ON THE SIDE` in GBA games). On a game `EXPAND` doesn't know, the game plays as `ORIGINAL` and these rows stay hidden.
 - `OVERLAY` shows only where the frame is drawn: not on a phone held upright, not with `EXPAND` in use, and not on a DS game's layouts, which draw the game's own backdrop round it.
 - `SMOOTHING` isn't offered for a DS game drawn at `2x` and up (see [DS resolution](#ds-resolution-sharper-3d)).
 - `WING ROOM` shows while the wings can be beside the game: one screen held sideways, a Game Boy or GBA game, no fold or skin. A DS game shows it with a `DS LAYOUT` that has wings.
@@ -66,6 +66,8 @@ In a game that doesn't support it yet, `EXPAND` shows as `ORIGINAL` and the comp
 ### Zoom and looking around
 
 With `EXPAND` on, the `ZOOM` hotkey steps the view out so you see further around you. On a controller, `SELECT` + Up and `SELECT` + Down zoom in and out and L2 (or `SELECT` + R3) jumps between your zoom and 1x; on a keyboard `C` steps it. You can move these to any button under `HOTKEYS` (see [Controls](controls.md)). No controller? Pick the zoom from a list in the companion's Settings: `ZOOM`, in the `SCREEN` group, while a game is running. Battles, conversations and menus ease back in by themselves, so text is never tiny. Each game keeps the zoom you picked: open it again and, once you're back on the field, the view eases out to it. If you'd rather keep your zoom through conversations and signs, turn `AUTO ZOOM IN` off in Settings; battles and the game's menu screens, like the party, the bag or the Pokédex, still ease in.
+
+Zoomed out in a GBA game, the game's START menu would sit small in the middle of the screen, because the game draws it at the edge of its own, smaller picture. With `MENU ON THE SIDE` on (the default), it moves to the right edge of your screen instead, drawn bigger, and you see the map where it was. The view stays zoomed out while the menu is open. Turn it off in Settings, in the `SCREEN` group under `AUTO ZOOM IN`, to keep the menu where the game puts it. The game's other boxes, like the save question, stay where the game draws them.
 
 The **right stick** looks around (turn off `LOOK AROUND` in the `SCREEN` group if you'd rather it didn't). Push it and the view moves; let go and it stays put until you walk, then glides back to you. Hold it while you walk and the camera looks ahead in that direction, keeping your character on screen.
 

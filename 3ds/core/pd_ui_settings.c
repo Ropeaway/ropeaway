@@ -1083,6 +1083,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             zoom_row(ui, c, ix, &y, iw, host, st);
             if (st->aspect == PD_ASPECT_ZOOM_OUT)
                 setting(ui, c, ix, &y, iw, SETTING_AUTO_ZOOM, "AUTO ZOOM IN", on_off(st->autoZoom));
+            if (st->aspect != PD_ASPECT_ORIGINAL && host->hasSideMenu) { // the START menu at the screen's edge
+                int ry = y;
+                setting(ui, c, ix, &y, iw, SETTING_SIDE_MENU, "MENU ON THE SIDE", on_off(st->sideMenu));
+                if (host->newWide >> (PD_NEW_SIDE_MENU - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "MENU ON THE SIDE");
+            }
             if (host->hasLookAround && st->aspect != PD_ASPECT_ORIGINAL)
                 setting(ui, c, ix, &y, iw, SETTING_LOOK_AROUND, "LOOK AROUND", on_off(st->lookAround));
         } else {
@@ -1396,6 +1401,11 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             // ZOOM OUT has anything to step back from.
             if (st->aspect == PD_ASPECT_ZOOM_OUT)
                 setting(ui, c, ix, &y, iw, SETTING_AUTO_ZOOM, "AUTO ZOOM IN", st->autoZoom ? "ON" : "OFF");
+            if (st->aspect != PD_ASPECT_ORIGINAL && host->hasSideMenu) {
+                int ry = y;
+                setting(ui, c, ix, &y, iw, SETTING_SIDE_MENU, "MENU ON THE SIDE", st->sideMenu ? "ON" : "OFF");
+                if (host->newWide >> (PD_NEW_SIDE_MENU - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "MENU ON THE SIDE");
+            }
             if (host->hasLookAround && st->aspect != PD_ASPECT_ORIGINAL)
                 setting(ui, c, ix, &y, iw, SETTING_LOOK_AROUND, "LOOK AROUND", st->lookAround ? "ON" : "OFF");
         } else {

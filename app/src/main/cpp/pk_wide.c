@@ -1324,10 +1324,14 @@ static void mapSpan(const struct Snap* s, int mx, int my, int n, int enabled, ui
     }
 }
 
+static int sideX, sideY, sideW, sideH;   // MENU ON THE SIDE: the START menu's box in the frame (below)
+static bool sideFill;                    // ... being drawn over with the map: screen sprites inside it are its own
+
 struct Piece {
     int x, y, w, h, tile, prio, pal, mode;   // mode: OAM objMode (0 normal, 1 semi-transparent, 2 OBJ window)
     bool hflip, vflip;
     bool copy;                               // a weather sprite repeated past the screen: margins only
+    bool world;                              // placed in the world (an object, an effect on the map), not the screen
     int rot, mat;                            // OAM affine mode (0 none, 1 affine, 3 double-size) and matrix
 };
 
@@ -1402,7 +1406,7 @@ static int buildPieces(const struct Snap* s, struct Piece* out) {
         }
         struct Piece base = { .tile = (int) (a2 & 0x3FF), .prio = (int) ((a2 >> 10) & 3), .pal = (int) (a2 >> 12),
                               .mode = (int) ((a0 >> 10) & 3), .hflip = !(rot & 1) && (a1 & 0x1000), .vflip = !(rot & 1) && (a1 & 0x2000),
-                              .copy = false, .rot = rot, .mat = (int) ((a1 >> 9) & 31) };
+                              .copy = false, .world = world, .rot = rot, .mat = (int) ((a1 >> 9) & 31) };
         uint32_t tables = (uint32_t) sp[0x18] | (uint32_t) sp[0x19] << 8 | (uint32_t) sp[0x1A] << 16 | (uint32_t) sp[0x1B] << 24;
         int mode = sp[0x42] >> 6;
         uint32_t table = tables && mode ? tables + 8 * (uint32_t) (sp[0x42] & 0x3F) : 0;
@@ -1912,6 +1916,8 @@ static void drawObjects(const struct Snap* s, int cx, int cy, int x0, int y0, in
         if (p[i].x + bw <= x0 || p[i].x >= x1 || p[i].y + bh <= y0 || p[i].y >= y1) continue;
         // Wholly on the frame: nothing of it reaches the margins (Route 113's ash is dozens of these, a 3DS's whole frame).
         if (frameTaken && p[i].x >= 0 && p[i].y >= 0 && p[i].x + bw <= PK_WIDE_W && p[i].y + bh <= PK_WIDE_H) continue;
+        if (sideFill && !p[i].world && p[i].x >= sideX && p[i].y >= sideY && p[i].x + bw <= sideX + sideW &&
+            p[i].y + bh <= sideY + sideH) continue;   // the START menu's own cursor: it goes with the box
         int m = p[i].mat;   // an affine sprite's matrix: the frame's OAM affineParams from entry 4 * m
         int pa = (int16_t) oam[(4 * m) * 4 + 3], pb = (int16_t) oam[(4 * m + 1) * 4 + 3];
         int pc = (int16_t) oam[(4 * m + 2) * 4 + 3], pd = (int16_t) oam[(4 * m + 3) * 4 + 3];
@@ -3426,6 +3432,75 @@ static bool effectsUp(void) {
     return false;
 }
 
+// --- the START menu to the side --------------------------------------------------------------------
+//
+// Zoomed out, the game still draws its START menu at its own 240 x 160 screen's right edge, which now sits in the
+// middle of the window: a small box floating over the map. MENU ON THE SIDE finds that box on BG0 (a block of window
+// tiles flush with the right edge, starting at the top, nothing beside it), fills its spot with the map under it and
+// draws it again at the window's edge, as big as whole pixels allow. The camera stays out while it's up (the box would
+// otherwise read as a text box: AUTO ZOOM IN).
+
+#define SIDE_ROOM 24   // GBA px of window past the frame's edge it needs (less: left where the game put it)
+static int sideMenuMode;            // PK_WIDE_SIDE_MENU_*
+static bool sideUp;                 // the last frame has the START menu box (sideX.., frame pixels)
+static int sideDrawn;               // its scale in the last window drawn (0 = left where it was)
+
+void pk_wide_side_menu(int mode) { sideMenuMode = mode == PK_WIDE_SIDE_MENU_RIGHT || mode == PK_WIDE_SIDE_MENU_LEFT ? mode : 0; }
+int pk_wide_side_menu_drawn(void) { return gbGame ? 0 : sideDrawn; }
+
+/** BG0 shows an opaque pixel at frame (x, y): its tile's pixel isn't colour 0 and the windows let BG0 through there. */
+static bool bg0Shows(int x, int y) {
+    int pal;
+    return (windowLayers(x, y) & 1) && bgPixel(0, x, y, &pal);
+}
+
+/** The START menu box on BG0, in frame pixels: window tiles in a block down the right edge (column 29, or 28) from the top
+ * rows, 4-14 tiles wide, at least 4 tall, nothing on BG0 beside it. How far down it goes is read from the pixels down its middle (Emerald
+ * keeps the window's tiles to the bottom of the screen, windowed out under the box). A text box, the SAVE screen's YES / NO
+ * (lower down), Unbound's full-width START bars never pass. */
+static bool sideMenuBox(void) {
+    uint16_t cnt = io(0x08);
+    if (!(io(0) & 0x100) || (cnt >> 14) || (io(0x10) & 7) || (io(0x12) & 7)) return false;
+    const uint8_t* vram = (const uint8_t*) G->video.vram;
+    uint32_t scr = ((cnt >> 8) & 31) * 0x800u;
+    int hx = (io(0x10) & 0x1FF) >> 3, vy = (io(0x12) & 0x1FF) >> 3;
+    bool t[20][30];
+    for (int ty = 0; ty < 20; ty++)
+        for (int tx = 0; tx < 30; tx++)
+            t[ty][tx] = (le16(vram + scr + 2 * (uint32_t) (((vy + ty) & 31) * 32 + ((hx + tx) & 31))) & 0x3FF) != 0;
+    for (int r = 29; r >= 28; r--) {
+        int top = -1;
+        for (int y = 0; y < 4 && top < 0; y++)
+            if (t[y][r]) top = y;
+        if (top < 0) continue;
+        int l = r;
+        while (l > 0 && t[top][l - 1]) l--;
+        int w = r - l + 1;
+        if (w < 4 || w > 14) return false;
+        // Down the box's middle: its first opaque pixel and the last of that run.
+        int xm = (l + r + 1) * 4, y0 = top * 8, y1;
+        while (y0 < top * 8 + 8 && !bg0Shows(xm, y0)) y0++;
+        if (y0 >= top * 8 + 8) return false;
+        for (y1 = y0; y1 + 1 < PK_WIDE_H && bg0Shows(xm, y1 + 1); y1++) {}
+        int h = y1 - y0 + 1;
+        if (h < 32) return false;
+        for (int ty = y0 >> 3; ty <= y1 >> 3; ty++)
+            for (int x = l - 1; x <= r + 1; x++) {
+                if (x < 0 || x >= 30) continue;
+                if (x < l || x > r ? t[ty][x] : !t[ty][x]) return false;   // full inside, empty either side
+            }
+        if (top > 0)
+            for (int x = l; x <= r; x++)
+                if (t[top - 1][x]) return false;   // nothing on top of it
+        sideX = l * 8;
+        sideY = y0;
+        sideW = w * 8;
+        sideH = h;
+        return true;
+    }
+    return false;
+}
+
 // --- transitions -------------------------------------------------------------------------------------
 //
 // pk_wide_scene() says what the game is doing a frame early, so ZOOM's pull-in to 1x is one motion started before
@@ -3830,6 +3905,51 @@ struct FullView {
     uint32_t alpha;
 };
 
+/** MENU ON THE SIDE: the START menu's spot in the window gets the map under it (the rebuild of those frame pixels, sprites
+ * and all), and the box goes again at the window's chosen edge, centred top to bottom, scaled by whole pixels to at most
+ * nine tenths of its height. Only the box's own pixels move (BG0 opaque, and the cursor sprite over them): a frame's
+ * rounded corners show the map there. */
+static uint32_t sideBuf[PK_WIDE_H * PK_WIDE_W];
+
+static void sideMenuDraw(const struct FullView* f) {
+    struct PkWideView v = f->v;
+    bool right = sideMenuMode == PK_WIDE_SIDE_MENU_RIGHT;
+    int room = right ? v.x + v.w - PK_WIDE_W : -v.x;
+    if (room < SIDE_ROOM) return;
+    int k = (v.h * 9 / 10) / sideH;
+    if (k > 4) k = 4;
+    if (k < 1) k = 1;
+    int dw = sideW * k, dh = sideH * k, pad = v.w / 40 > 4 ? v.w / 40 : 4;
+    if (dw + pad > v.w || dh > v.h) return;
+    int dx = right ? v.w - pad - dw : pad, dy = (v.h - dh) / 2;
+    // Where the game drew it: the map again.
+    sideFill = true;
+    drawRegion(&snaps[f->bestSnap], f->bestCx, f->bestCy, f->bestH, f->bestV, sideX, sideY, sideX + sideW, sideY + sideH,
+               false, sideBuf, sideW, f->alpha);
+    sideFill = false;
+    // Which of the box's pixels are its own (BG0 opaque there: windows can strip the frame's layer tags).
+    static uint8_t own[PK_WIDE_H][PK_WIDE_W];
+    for (int j = 0; j < sideH; j++)
+        for (int i = 0; i < sideW; i++) own[j][i] = bg0Shows(sideX + i, sideY + j);
+    for (int j = 0; j < sideH; j++) {
+        int oy = sideY + j - v.y;
+        if (oy < 0 || oy >= v.h) continue;
+        for (int i = 0; i < sideW; i++) {
+            int ox = sideX + i - v.x;
+            if (ox >= 0 && ox < v.w) f->out[oy * v.w + ox] = sideBuf[j * sideW + i];
+        }
+    }
+    // The box at the edge.
+    for (int j = 0; j < dh; j++) {
+        const uint32_t* src = f->frame + (sideY + j / k) * PK_WIDE_W + sideX;
+        uint32_t* row = f->out + (dy + j) * v.w + dx;
+        const uint8_t* mine = own[j / k];
+        for (int i = 0; i < dw; i++)
+            if (mine[i / k]) row[i] = src[i / k];
+    }
+    sideDrawn = k;
+}
+
 static void fullDraw(const struct FullView* f) {
     const uint32_t* frame = f->frame;
     uint32_t* out = f->out;
@@ -3932,6 +4052,8 @@ static void fullDraw(const struct FullView* f) {
             i += n - 1;
         }
     }
+    sideDrawn = 0;
+    if (sideUp && valid && !overlay && !overlayDim && !holeLeft && mix >= 256) sideMenuDraw(f);
     PW_MARK(pw5);
     PW_ADD(3, pw4, pw5);
     PW_REPORT();
@@ -4049,7 +4171,8 @@ static int viewInner(struct mCore* core, const uint32_t* frame, uint32_t* out, s
     // SoulGold's item description over its message box, a trainer's mugshot sliding in (GitHub #100) - and its
     // pixels carry no layer tags there (it keeps the window registers on), so the dim darkened the windows too.
     bool overlay = valid && mapPreviews && !transition && overlayUp();
-    lastClose = !valid || transition || overlay || (locked && (textUp() || effectsUp()));
+    sideUp = sideMenuMode && valid && !transition && !overlay && sideMenuBox();
+    lastClose = !valid || transition || overlay || (!sideUp && locked && (textUp() || effectsUp()));
     // Between two maps (a door, a connection building) the screen is black for a few frames with no map to check:
     // the camera holds through it (it used to pull in to 1x and zoom back out on the other side).
     bool fade = !valid && !battle && fadedFrame(frame);   // (a black frame can pass as a menu screen: still a fade)

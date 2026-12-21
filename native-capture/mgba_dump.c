@@ -45,6 +45,7 @@
 //                        (0, 0); up to 800x800): ZOOM and the look-around, e.g. -200 -100 640 360
 //   widefuzz N SEED    - N frames of random windows and random bytes / pointers written over the RAM
 //                        WIDE reads: it must never crash (an ASan build reports any bad read)
+//   sidemenu 0|1|2     - MENU ON THE SIDE: the START menu drawn at the window's right (1) / left (2) edge, 0 off
 //   wideinfo [lines]   - print the last frame's mode, score, torn and close (ZOOM steps in) flags
 //   wideshot FILE      - write the last wide frame (the window) as a PPM
 //   widecentre FILE    - write the last rebuild of the middle 240x160 (widecheck on) as a PPM
@@ -1791,6 +1792,10 @@ int main(int argc, char** argv) {
             if (v.w > PK_WIDE_MAX_VIEW_W) v.w = PK_WIDE_MAX_VIEW_W;
             if (v.h > PK_WIDE_MAX_VIEW_H) v.h = PK_WIDE_MAX_VIEW_H;
             if (v.w > 0 && v.h > 0) wideView = v;
+        } else if (!strcmp(cmd, "sidemenu")) {
+            // sidemenu 0|1|2: MENU ON THE SIDE off / right / left (pk_wide_side_menu)
+            sscanf(line, "%*s %d", &n);
+            pk_wide_side_menu(n);
         } else if (!strcmp(cmd, "wideskip")) {
             // wideskip N: fast-forward's way from now on - only every Nth frame drawn, the others noted (0 / 1: all drawn).
             sscanf(line, "%*s %d", &n);
@@ -1840,9 +1845,9 @@ int main(int argc, char** argv) {
             }
         } else if (!strcmp(cmd, "wideinfo")) {
             // How the last frame went: its mode (0 glow, 1 map, 2 battle), tilemap score (0..1000, -1 untried), torn.
-            printf("wideinfo: frame %u mode %d score %d torn %d close %d scene %d battle %d\n", core->frameCounter(core),
+            printf("wideinfo: frame %u mode %d score %d torn %d close %d scene %d battle %d side %d\n", core->frameCounter(core),
                    pk_wide_last_mode(), pk_wide_last_score(), pk_wide_last_torn(), pk_wide_wants_close(), pk_wide_scene(),
-                   pk_wide_last_battle_ways());
+                   pk_wide_last_battle_ways(), pk_wide_side_menu_drawn());
             if (gbGame) {   // and the Game Boy's registers as the frame ended
                 const uint8_t* io = ((struct GB*) core->board)->memory.io;
                 printf("wideinfo: lcdc %02x scx %d scy %d wx %d wy %d\n", io[GB_REG_LCDC], io[GB_REG_SCX], io[GB_REG_SCY],

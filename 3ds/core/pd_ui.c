@@ -1039,6 +1039,9 @@ static void act(struct pd_ui* ui, int id) {
     } else if (id == HIT_SETTING + SETTING_AUTO_ZOOM) {
         ui->settings->autoZoom = !ui->settings->autoZoom;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_SIDE_MENU) {
+        ui->settings->sideMenu = !ui->settings->sideMenu;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_LOOK_AROUND) {
         ui->settings->lookAround = !ui->settings->lookAround;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
