@@ -1516,6 +1516,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   game's text box and letters, from your own copy of it (the game you start, or one in the game list), written into
   the running ROM in memory (`linux/text_look.c`, the app's `TextLook.kt`; `DATA/rom-art/look/text/`). Each game keeps
   its own pick (`rom-art/look/picks.txt`). The row shows once the other game's look is kept.
+- **OVERLAY on the desktop**: `SETTINGS` > `SCREEN` > `OVERLAY` frames a Game Boy or GBA game as the app does: the
+  built-in `STICKER` and `BEZEL` (drawn at the game's pixel size, the game at a whole scale) or your own RetroArch
+  `.cfg` / PNG, added from the page or dropped on the window and kept in `DATA/overlays/` (`linux/overlay.c`, the
+  app's `Overlays.kt`). Not with `EXPAND` or beside the companion's panels.
 - **CRASH REPORTS on the desktop**: `SETTINGS` > `APP` > `CRASH REPORTS` (off until turned on). A crash writes
   `DATA/crash.txt` (version, system, the crash and where, as module + offset, the game, the last steps) from a
   crash handler (`linux/crash_report.c`); nothing is sent. The next start offers `Copy and open a bug page`, and

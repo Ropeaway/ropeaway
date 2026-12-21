@@ -195,6 +195,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->shader = 0;
     s->shaderPreset[0] = 0;
     s->font[0] = 0;
+    s->overlay[0] = 0;
     s->colors = 0;
     s->dimCompanion = false;
     s->reduceMotion = false;
@@ -498,6 +499,13 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
         else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
         else if (!strcmp(key, "crashreports")) s->crashReports = atoi(value) != 0;
+        else if (!strcmp(key, "overlay")) {
+            size_t n = strcspn(value, "\r\n");
+            if (n < sizeof s->overlay && !memchr(value, '/', n) && !memchr(value, '\\', n) && !strstr(value, "..")) {
+                memcpy(s->overlay, value, n);
+                s->overlay[n] = 0;
+            }
+        }
         else if (!strcmp(key, "datapacks")) s->dataPacks = atoi(value) != 0;
         else if (!strcmp(key, "safetynet")) int_in(value, -1, 1, &s->safetyNet);
         else if (!strcmp(key, "autosave")) s->autosave = atoi(value) != 0;
@@ -678,6 +686,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "docked=%d\nuisizetv=%d\ntvsafe=%d\nmenuscale=%d\n", s->docked, s->uiSizeDocked, s->tvSafe, s->menuScale);
     fprintf(f, "discord=%d\nchallenges=%d\n", s->discord, s->challenges ? 1 : 0);
     fprintf(f, "crashreports=%d\n", s->crashReports ? 1 : 0);
+    fprintf(f, "overlay=%s\n", s->overlay);
     fprintf(f, "datapacks=%d\n", s->dataPacks ? 1 : 0);
     fprintf(f, "bezel=%d\nbezelslots=%d,%d,%d,%d,%d,%d\n", s->bezelStyle, s->bezelSlots[0], s->bezelSlots[1],
             s->bezelSlots[2], s->bezelSlots[3], s->bezelSlots[4], s->bezelSlots[5]);

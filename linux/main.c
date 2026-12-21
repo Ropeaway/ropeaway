@@ -74,6 +74,8 @@
 #include "setup_doctor.h"
 #include "bug_report.h"
 #include "crash_report.h"
+#include "overlay.h"
+#include "../third_party/stb/stb_image.h" // overlay pictures (the implementation is boxart.c's)
 #include "ra.h"
 #include "game_look.h"
 #include "screen_filter.h"
@@ -3556,6 +3558,129 @@ static void side_bars(int ow, int oh) {
     SDL_RenderCopy(renderer, tex[i], &src, &room[i]);
   }
 }
+/* OVERLAY (SETTINGS > SCREEN > OVERLAY, overlay.h): a frame round a GB / GBA game, the built-in STICKER or BEZEL or
+ * the player's own RetroArch overlay. Its picture is made (or read) once and kept until the setting, the window's
+ * size or the game's size changes. Not with EXPAND or beside the companion's panels, as in the app. */
+static char gameOverlay[104];
+static struct {
+  char key[104];
+  int ow, oh, gw, gh;
+  SDL_Texture *tex;
+  int w, h, scale; // the picture, at SCALE view pixels a pixel (built-in frames), 0: fitted
+  bool hasWindow;
+  struct overlay_vp window;
+} frameOv;
+static bool frameOvOnTop; // this frame's overlay goes over the game (it has a window); its box in frameOvBox
+static SDL_Rect frameOvBox;
+static bool frameOvDrawn; // this frame drew one: the bezel bars stay away
+static void frame_overlay_drop(void) {
+  if (frameOv.tex)
+    SDL_DestroyTexture(frameOv.tex);
+  frameOv.tex = NULL;
+  frameOv.key[0] = 0;
+}
+/* The user overlay's layer closest to the view's shape, as ARGB (malloc'd). */
+static uint32_t *frame_overlay_read(const char *id, int ow, int oh, int *w, int *h, bool *hasWindow,
+                                    struct overlay_vp *window) {
+  struct overlay_entry *e = malloc(sizeof *e);
+  if (!e)
+    return NULL;
+  uint32_t *argb = NULL;
+  if (overlay_get(root, id, e)) {
+    int best = 0;
+    float want = (float)ow / (float)oh, bestOff = 1e9f;
+    for (int i = 0; i < e->layers; i++) {
+      if (e->layer[i].w <= 0 || e->layer[i].h <= 0)
+        continue;
+      float off = fabsf((float)e->layer[i].w / (float)e->layer[i].h - want);
+      if (off < bestOff) {
+        bestOff = off;
+        best = i;
+      }
+    }
+    const struct overlay_layer *l = &e->layer[best];
+    int comp = 0;
+    unsigned char *px = stbi_load(l->image, w, h, &comp, 4);
+    if (px) {
+      argb = malloc((size_t)*w * (size_t)*h * 4);
+      if (argb)
+        for (size_t i = 0; i < (size_t)*w * (size_t)*h; i++)
+          argb[i] = (uint32_t)px[i * 4 + 3] << 24 | (uint32_t)px[i * 4] << 16 | (uint32_t)px[i * 4 + 1] << 8 |
+                    px[i * 4 + 2];
+      stbi_image_free(px);
+      *hasWindow = l->hasViewport;
+      if (l->hasViewport)
+        *window = l->viewport;
+      else if (argb)
+        *hasWindow = overlay_window_find(argb, *w, *h, window);
+    }
+  }
+  free(e);
+  return argb;
+}
+/* Sets up this frame's overlay and the game's rectangle in it; false: none (lastGameRect as it was). */
+static bool frame_overlay_place(int ow, int oh, int gw, int gh) {
+  frameOvDrawn = false;
+  if (!gameOverlay[0]) {
+    if (frameOv.tex)
+      frame_overlay_drop();
+    return false;
+  }
+  if (!frameOv.tex || strcmp(frameOv.key, gameOverlay) || frameOv.ow != ow || frameOv.oh != oh || frameOv.gw != gw ||
+      frameOv.gh != gh) {
+    frame_overlay_drop();
+    uint32_t *argb = NULL;
+    int w = 0, h = 0, scale = 0;
+    bool hasWindow = false;
+    struct overlay_vp window = {0, 0, 1, 1};
+    if (!strcmp(gameOverlay, "STICKER") || !strcmp(gameOverlay, "BEZEL")) {
+      struct overlay_frame f;
+      if (overlay_builtin(!strcmp(gameOverlay, "STICKER") ? OVERLAY_STICKER : OVERLAY_BEZEL, ow, oh, gw, gh, &f)) {
+        argb = f.argb;
+        w = f.w;
+        h = f.h;
+        scale = f.scale;
+        hasWindow = true;
+        window = f.window;
+      }
+    } else if (!strncmp(gameOverlay, "user:", 5))
+      argb = frame_overlay_read(gameOverlay + 5, ow, oh, &w, &h, &hasWindow, &window);
+    // Kept even when it failed (no texture): the same key isn't read again every frame.
+    snprintf(frameOv.key, sizeof frameOv.key, "%s", gameOverlay);
+    frameOv.ow = ow;
+    frameOv.oh = oh;
+    frameOv.gw = gw;
+    frameOv.gh = gh;
+    if (argb) {
+      frameOv.tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
+      if (frameOv.tex) {
+        SDL_UpdateTexture(frameOv.tex, NULL, argb, w * 4);
+        SDL_SetTextureBlendMode(frameOv.tex, SDL_BLENDMODE_BLEND);
+        // Built-in frames are pixel art: kept sharp; the player's pictures are smoothed when scaled.
+        SDL_SetTextureScaleMode(frameOv.tex, scale ? SDL_ScaleModeNearest : SDL_ScaleModeLinear);
+      }
+      free(argb);
+    }
+    frameOv.w = w;
+    frameOv.h = h;
+    frameOv.scale = scale;
+    frameOv.hasWindow = hasWindow;
+    frameOv.window = window;
+  }
+  if (!frameOv.tex)
+    return false;
+  struct overlay_box ob, gb;
+  frameOvOnTop = overlay_layout(ow, oh, frameOv.w, frameOv.h, frameOv.hasWindow ? &frameOv.window : NULL, gw, gh,
+                                gameScaling == PD_SCALE_STRETCH, frameOv.scale, &ob, &gb);
+  frameOvBox = (SDL_Rect){(int)lroundf(ob.x), (int)lroundf(ob.y), (int)lroundf(ob.w), (int)lroundf(ob.h)};
+  lastGameRect = (SDL_Rect){(int)lroundf(gb.x), (int)lroundf(gb.y), (int)lroundf(gb.w), (int)lroundf(gb.h)};
+  frameOvDrawn = true;
+  return true;
+}
+static void frame_overlay_draw(bool top) {
+  if (frameOvDrawn && frameOvOnTop == top)
+    SDL_RenderCopy(renderer, frameOv.tex, NULL, &frameOvBox);
+}
 static bool render_game(unsigned gw, unsigned gh) {
   canvasAt.w = 0; // only the game: nothing to tap until a canvas goes over it
   int ow, oh;
@@ -3587,6 +3712,9 @@ static bool render_game(unsigned gw, unsigned gh) {
     lastGameRect = sdl_rect(gameView->game);
   wideBoxW = placed ? gameView->game.w : 0;
   wideBoxH = placed ? gameView->game.h : 0;
+  bool framed = !placed && !wideReady && frame_overlay_place(ow, oh, (int)gw, (int)gh);
+  if (!framed)
+    frameOvDrawn = false;
   // The textures take mGBA's pixels as they are (XBGR: SDL's BGR888).
   if (SDL_UpdateTexture(gameTexture, &(SDL_Rect){0, 0, (int)gw, (int)gh}, video, 256 * 4) < 0) {
     notice(SDL_GetError());
@@ -3614,7 +3742,10 @@ static bool render_game(unsigned gw, unsigned gh) {
   }
   set_color(pocket_backdrop_for(background).outside, 255);
   SDL_RenderClear(renderer);
-  side_bars(ow, oh);
+  if (framed)
+    frame_overlay_draw(false); // a picture without a window: behind the game
+  else
+    side_bars(ow, oh);
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
   if (pocket_shader_active()) {
     // SHADER / COLORS: a filtered copy of the same pixels (shader.cpp), drawn into the same rectangle.
@@ -3628,6 +3759,7 @@ static bool render_game(unsigned gw, unsigned gh) {
     }
     render_unlit(&lastGameRect, wide ? wideFrame : video, wide ? (int)gw : 256, (int)gw, (int)gh);
     render_game_filter(&lastGameRect, (int)gw, (int)gh);
+    frame_overlay_draw(true);
     return true;
   }
   SDL_Rect src = {0, 0, (int)gw, (int)gh};
@@ -3640,6 +3772,7 @@ static bool render_game(unsigned gw, unsigned gh) {
   render_unlit(&lastGameRect, drawn == wideTexture ? wideFrame : video, drawn == wideTexture ? (int)gw : 256, (int)gw,
                (int)gh);
   render_game_filter(&lastGameRect, (int)gw, (int)gh);
+  frame_overlay_draw(true); // a frame with a window: over the game, its see-through middle showing it
   return true;
 }
 /* WILD's badge: this map's wild species not caught yet (FieldHud's hudWild); -1 = the game has no wild tables. */
@@ -5265,7 +5398,7 @@ static void present_bars_game(const struct pd_game *g, const struct pd_snapshot 
   int ow, oh;
   SDL_GetRendererOutputSize(renderer, &ow, &oh);
   int above = lastGameRect.y, below = oh - lastGameRect.y - lastGameRect.h;
-  if (above >= BEZEL_MIN_ROOM && below >= BEZEL_MIN_ROOM && lastGameRect.x <= 0 + ow / 8) {
+  if (!frameOvDrawn && above >= BEZEL_MIN_ROOM && below >= BEZEL_MIN_ROOM && lastGameRect.x <= 0 + ow / 8) {
     draw_panel(PANEL_TOP, (struct view_rect){0, 0, ow, above}, g, s, battle);
     draw_panel(PANEL_BOTTOM, (struct view_rect){0, oh - below, ow, below}, g, s, battle);
   }
@@ -10489,6 +10622,8 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     host.lookPictures = my_look_pictures(root);
     pd_look_picture = my_look_companion(root, &settings);
     sideBars = settings.sideBars;
+    if (strcmp(gameOverlay, settings.overlay))
+      snprintf(gameOverlay, sizeof gameOverlay, "%s", settings.overlay);
     sideBarPic[0] = my_look_bar(root, &settings, false);
     sideBarPic[1] = my_look_bar(root, &settings, true);
     hkGame = !companion && !autosaveAsk && !repelAsk.asking; // HOTKEYS' keys and combos: over the game and the QUICK MENU, not the companion's pages
@@ -14509,6 +14644,7 @@ enum {
   ROW_LANGUAGE,
   ROW_BACKUP_KEEP,
   ROW_SCREEN_LAYOUT,
+  ROW_OVERLAY,
   ROW_LIST_TOP,
   ROW_LIST_BOTTOM,
   ROW_LIST_WING,
@@ -15121,6 +15257,133 @@ static void my_theme_take(struct pd_settings *st, const char *ini, const char *f
   const struct my_theme *t = my_themes_find(id);
   snprintf(line, sizeof line, "Theme added and worn: %s", t ? t->spec.name : "");
   notice(line);
+}
+/* SETTINGS > SCREEN > OVERLAY (overlay.h): NONE, the two built-in frames, the player's own overlays (a RetroArch .cfg
+ * with its PNGs, or one PNG; added with ADD AN OVERLAY or dropped on the window) and REMOVE for each. */
+static void overlay_take(const char *ini, const char *file) {
+  char id[96], why[200];
+  if (!overlay_import(root, file, id, sizeof id, why, sizeof why)) {
+    notice(why);
+    return;
+  }
+  struct pd_settings st;
+  pd_settings_load(&st, ini);
+  snprintf(st.overlay, sizeof st.overlay, "user:%s", id);
+  settings_store(&st, ini);
+  notice("Overlay added and worn");
+}
+static void overlay_screen(void) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  int selected = -1;
+  enum { OV_NONE = 1, OV_STICKER, OV_BEZEL, OV_ADD, OV_USER = 100 };
+  static struct overlay_entry list[OVERLAY_MAX];
+  while (running) {
+    struct pd_settings st;
+    pd_settings_load(&st, ini);
+    int count = overlay_list(root, list, OVERLAY_MAX);
+    static char rows[OVERLAY_MAX + 8][160];
+    const char *items[OVERLAY_MAX + 8];
+    int ids[OVERLAY_MAX + 8], n = 0;
+#define ROW(id, ...)                                                                                                   \
+  do {                                                                                                                 \
+    snprintf(rows[n], sizeof rows[n], __VA_ARGS__);                                                                    \
+    ids[n++] = (id);                                                                                                   \
+  } while (0)
+    ROW(0, PD_MENU_GROUP "FRAMES");
+    ROW(OV_NONE, "NONE%s", !st.overlay[0] ? "\tWORN" : "");
+    ROW(OV_STICKER, "STICKER%s", !strcmp(st.overlay, "STICKER") ? "\tWORN" : "");
+    ROW(OV_BEZEL, "BEZEL%s", !strcmp(st.overlay, "BEZEL") ? "\tWORN" : "");
+    ROW(0, PD_MENU_GROUP "YOUR OVERLAYS");
+    for (int i = 0; i < count; i++) {
+      char name[96];
+      snprintf(name, sizeof name, "%s", list[i].name);
+      for (char *c = name; *c; c++)
+        *c = (char)toupper((unsigned char)*c);
+      bool worn = !strncmp(st.overlay, "user:", 5) && !strcmp(st.overlay + 5, list[i].id);
+      ROW(OV_USER + i, "%s\t%s", name, worn ? "WORN" : "REMOVE WITH X");
+    }
+    if (!count)
+      ROW(0, PD_MENU_MUTED "NONE ADDED YET");
+    ROW(OV_ADD, "ADD AN OVERLAY");
+#undef ROW
+    for (int i = 0; i < n; i++)
+      items[i] = rows[i];
+    struct pd_menu m;
+    pd_menu_init(&m, "OVERLAY", items, n);
+    m.hint = "A FRAME ROUND A GAME BOY OR GBA GAME. YOURS: A RETROARCH .CFG WITH ITS PNGS, OR ONE PNG WITH A "
+             "SEE-THROUGH SCREEN. DROP ONE ON THE WINDOW TO ADD IT";
+    if (selected >= 0 && selected < n && pd_menu_pickable(&m, selected))
+      m.selected = selected;
+    else if (!pd_menu_pickable(&m, m.selected))
+      pd_menu_move(&m, 1);
+    int pick = -1;
+    bool back = false, removeIt = false;
+    while (running && pick < 0 && !back) {
+      events();
+      repeat_directions();
+      menu_script();
+      if (down(B) || down(MENU))
+        back = true;
+      if (down(UP))
+        pd_menu_move(&m, -1);
+      if (down(DOWN))
+        pd_menu_move(&m, 1);
+      if (down(A) && pd_menu_pickable(&m, m.selected))
+        pick = m.selected;
+      if (down(X) && ids[m.selected] >= OV_USER) {
+        pick = m.selected;
+        removeIt = true;
+      }
+      int tapped = menu_taps(&m);
+      if (tapped >= 0)
+        pick = tapped;
+      if (droppedFile) {
+        // A .cfg or a PNG dropped on the window: ADD AN OVERLAY.
+        char file[POCKET_FOLDER_MAX];
+        snprintf(file, sizeof file, "%s", droppedFile);
+        free(droppedFile);
+        droppedFile = NULL;
+        overlay_take(ini, file);
+        break;
+      }
+      if (menu_page_frame(&m))
+        return;
+    }
+    selected = m.selected;
+    if (!running || back)
+      return;
+    if (pick < 0)
+      continue; // a dropped file: the rows again
+    int id = ids[pick];
+    if (id == OV_ADD) {
+      char file[POCKET_FOLDER_MAX];
+      if (browse_path(file, sizeof file, ".cfg|.png", "PICK AN OVERLAY"))
+        overlay_take(ini, file);
+      continue;
+    }
+    if (id >= OV_USER && removeIt) {
+      const struct overlay_entry *e = &list[id - OV_USER];
+      bool worn = !strncmp(st.overlay, "user:", 5) && !strcmp(st.overlay + 5, e->id);
+      if (!overlay_remove(root, e->id)) {
+        notice("Couldn't remove that overlay");
+        continue;
+      }
+      if (worn) {
+        st.overlay[0] = 0;
+        settings_store(&st, ini);
+      }
+      notice("Overlay removed");
+      continue;
+    }
+    if (id == OV_NONE)
+      st.overlay[0] = 0;
+    else if (id == OV_STICKER || id == OV_BEZEL)
+      snprintf(st.overlay, sizeof st.overlay, "%s", id == OV_STICKER ? "STICKER" : "BEZEL");
+    else if (id >= OV_USER)
+      snprintf(st.overlay, sizeof st.overlay, "user:%s", list[id - OV_USER].id);
+    settings_store(&st, ini);
+  }
 }
 static void my_look_screen(void) {
   char ini[1100];
@@ -16315,6 +16578,11 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_MY_LOOK, "%sMY LOOK" PD_MENU_PAGE, menu_new(PD_NEW_MY_LOOK) ? PD_MENU_NEW : "");
       ROW(ROW_DISPLAY, "DISPLAY OPTIONS" PD_MENU_PAGE);
       ROW(ROW_SCREEN_LAYOUT, "LAYOUT" PD_MENU_PAGE);
+      {
+        char ovName[96];
+        ROW(ROW_OVERLAY, "%sOVERLAY	%s" PD_MENU_PAGE, menu_new(PD_NEW_OVERLAY) ? PD_MENU_NEW : "",
+            overlay_label(root, st.overlay, ovName, sizeof ovName));
+      }
       ROW(0, PD_MENU_GROUP "BY CONSOLE");
       {
         const char *tag = menu_new(PD_NEW_BY_CONSOLE) ? PD_MENU_NEW : "";
@@ -17595,6 +17863,10 @@ static int settings_page_in(bool *foldersChanged) {
         st.bezelStyle = b;
       break;
     }
+    case ROW_OVERLAY:
+      overlay_screen();
+      save = false;
+      break;
     case ROW_SCREEN_LAYOUT:
       homeRow = pick;
       page = PAGE_SET_BEZEL;

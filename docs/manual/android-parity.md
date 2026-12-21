@@ -142,7 +142,7 @@ the fork's README.
   Android app either (see [Windows](windows.md#nintendo-3ds-games)).
 - The `BATTLE` tab in Boundless Black 2, which isn't in the Android app either.
 - `PLAYER LOOK`'s Pokémon picks (walking as one of your party). The heroes and `RIVAL LOOK` are in.
-- `OVERLAY` frames and touch control skins.
+- Touch control skins (the desktop has no touch controls).
 - Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
 - `SHADER` and `COLORS` on the sharper `DS RESOLUTION` picture.

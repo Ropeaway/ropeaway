@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1048] = {
+const struct pd_tr_entry pd_tr_table[1049] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -121,6 +121,7 @@ const struct pd_tr_entry pd_tr_table[1048] = {
     { "BEST", { "BEST", "TOP", "TOP", "TOP", "MEJOR", "MELHOR", "MELHOR" } },
     { "BEST: %s (%s)", { "BEST: %s (%s)", "MEILLEUR : %s (%s)", "BESTER: %s (%s)", "MIGLIORE: %s (%s)", "MEJOR: %s (%s)", "MELHOR: %s (%s)", "MELHOR: %s (%s)" } },
     { "BEST: nobody can hurt it", { "BEST: nobody can hurt it", "MEILLEUR : personne ne peut le blesser", "BESTER: niemand kann ihm schaden", "MIGLIORE: nessuno può ferirlo", "MEJOR: nadie puede dañarlo", "MELHOR: ninguém consegue feri-lo", "MELHOR: ninguém o consegue ferir" } },
+    { "BEZEL", { "BEZEL", "CADRE", "RAHMEN", "CORNICE", "MARCO", "BORDA", "BORDA" } },
     { "BIKE", { "BIKE", "VÉLO", "RAD", "BICI", "BICI", "BICICLETA", "BICICLETA" } },
     { "BIKE SPEED", { "BIKE SPEED", "VITESSE VÉLO", "RADTEMPO", "VELOCITÀ BICI", "VEL. BICI", "VEL. BICICLETA", "VEL. BICICLETA" } },
     { "BLACK", { "BLACK", "NOIR", "SCHWARZ", "NERO", "NEGRO", "PRETO", "PRETO" } },
@@ -1052,4 +1053,4 @@ const struct pd_tr_entry pd_tr_table[1048] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1048;
+const int pd_tr_table_count = 1049;
