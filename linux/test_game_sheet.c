@@ -121,6 +121,45 @@ int main(void) {
         assert(pd_png_write(path, W, H, rgb));
         free(rgb);
       }
+      // The update's question (main.c's update_prompt): three answers (the first, the accent, on the right), then
+      // the download with no answers and a rope, then one OK. Every answer on the card and found by a tap.
+      static const char *const UPDATE_NOW[] = {"Update now", "Later", "Skip this version"}, *const OK[] = {"OK"};
+      static const struct {
+        const char *name, *title, *body;
+        const char *const *answer;
+        int n;
+      } UPDATE[] = {
+          {"available", "Update available", "Ropeaway 0.5.0 is out. You have 0.4.96.", UPDATE_NOW, 3},
+          {"downloading", "Update available", "Downloading Ropeaway 0.5.0...", NULL, 0},
+          {"ready", "Update ready", "Ropeaway 0.5.0 goes in when you close Ropeaway. Your saves and settings stay.", OK, 1},
+      };
+      for (int k = 0; k < 3; k++) {
+        SDL_SetRenderDrawColor(r, (l.page >> 16) & 255, (l.page >> 8) & 255, l.page & 255, 255);
+        SDL_RenderClear(r);
+        memset(&s, 0, sizeof s);
+        s.askSelected = UPDATE[k].n ? 0 : -1;
+        game_sheet_choice(u, &l, W, H, &s, UPDATE[k].title, UPDATE[k].body, UPDATE[k].answer, UPDATE[k].n, !UPDATE[k].n,
+                          700);
+        SDL_RenderPresent(r);
+        assert(s.hitCount == UPDATE[k].n);
+        for (int i = 0; i < s.hitCount; i++) {
+          const SDL_FRect *b = &s.hits[i].r;
+          assert(b->x >= 0 && b->y >= 0 && b->x + b->w <= W && b->y + b->h <= H && s.hits[i].kind == 1);
+          assert(game_sheet_hit(&s, b->x + 3, b->y + 3, &kind) == i && kind == 1);
+          if (i)
+            assert(b->x + b->w < s.hits[i - 1].r.x); // leftward from the accent, apart
+        }
+        if (shots) {
+          char path[512];
+          snprintf(path, sizeof path, "%s/update-%s-%s-%dx%d.png", shots, UPDATE[k].name, app_theme_name(THEMES[t]), W,
+                   H);
+          uint32_t *rgb = malloc((size_t)W * H * 4);
+          for (int i = 0; i < W * H; i++)
+            rgb[i] = ((uint32_t *)sf->pixels)[i] & 0xFFFFFF;
+          assert(pd_png_write(path, W, H, rgb));
+          free(rgb);
+        }
+      }
       // ABOUT: the card, its credits and notices (no logo here).
       SDL_SetRenderDrawColor(r, 88, 168, 72, 255);
       SDL_RenderClear(r);

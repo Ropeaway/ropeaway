@@ -702,6 +702,10 @@ shortcuts keep working. If yours was installed before 1.18.2, its
 - **`SKIP THIS VERSION`** doesn't ask about that release again, only a newer
   one.
 
+The question is a card in your app look over the game list. Pick an answer
+with the D-pad (left, right, up or down) and `A`, or click it. While the update
+downloads, a rope runs along the foot of the card.
+
 On Linux `UPDATE NOW` reads `OPEN DOWNLOAD PAGE` and opens the release in your
 browser. To stop looking for updates, turn `CHECK FOR UPDATES` off in the
 companion's `SETTINGS`.

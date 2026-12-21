@@ -3062,6 +3062,12 @@ static struct ukit *homeKit;
 static struct uk_look homeLook;
 static bool homeCarts; // SHELF LOOK: CARTRIDGES (read with the look, home_on)
 static void home_case(char *s, bool words);
+/* The update's question in the new looks: drawn on the UI kit over HOME by home_present (game_sheet_choice). */
+static bool updateKit;
+static struct game_sheet updateSheet;
+static char updateTitle[64], updateBody[200], updateAnswer[3][48];
+static int updateAnswers;
+static bool updateBusy;
 static void home_present(void) {
   SDL_RenderSetLogicalSize(renderer, 0, 0);
   SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
@@ -3076,6 +3082,11 @@ static void home_present(void) {
   if (homeKit) {
     homeShown->carts = homeCarts;
     home_draw(homeKit, &homeLook, ow, oh, homeShown);
+    if (updateKit) {
+      const char *answer[3] = {updateAnswer[0], updateAnswer[1], updateAnswer[2]};
+      game_sheet_choice(homeKit, &homeLook, ow, oh, &updateSheet, updateTitle, updateBody, answer, updateAnswers,
+                        updateBusy, SDL_GetTicks());
+    }
     if (SDL_GetTicks() < messageUntil) { // a notice: a card along the bottom
       float em = uk_em(ow, oh), px = 0.9f * em;
       float tw = uk_text_width(homeKit, homeLook.face, true, px, message), w = tw + 2.4f * em, h = 2.2f * em;
@@ -18125,7 +18136,7 @@ static int settings_page_in(bool *foldersChanged) {
   }
   return -1;
 }
-static bool update_prompt(void) {
+static bool update_prompt(bool kit) {
   enum updater_state st = updater_state();
   if (st != UPDATER_AVAILABLE && st != UPDATER_DOWNLOADING &&
       !((st == UPDATER_READY || st == UPDATER_FAILED) && !updateDone))
@@ -18140,13 +18151,26 @@ static bool update_prompt(void) {
       updateSel = (updateSel + rowCount - 1) % rowCount;
     if (down(DOWN))
       updateSel = (updateSel + 1) % rowCount;
+    if (kit && down(LEFT)) // the answers run right to left: the first (the accent) on the right
+      updateSel = (updateSel + 1) % rowCount;
+    if (kit && down(RIGHT))
+      updateSel = (updateSel + rowCount - 1) % rowCount;
     if (updateSel >= rowCount)
       updateSel = 0;
+  }
+  bool tapped = false;
+  if (kit) { // a click or a tap on an answer (where the last frame drew them)
+    for (int i = 0; i < tapCount; i++) {
+      int kind, at = taps[i].down ? -1 : game_sheet_hit(&updateSheet, (float)taps[i].x, (float)taps[i].y, &kind);
+      if (at >= 0 && kind == 1 && at < rowCount)
+        updateSel = at, tapped = true;
+    }
+    tapCount = 0;
   }
   // POCKET_UPDATE_ACCEPT=1 picks UPDATE NOW by itself (a headless check of the download and install).
   if (st == UPDATER_AVAILABLE && getenv("POCKET_UPDATE_ACCEPT") && install) {
     updater_download();
-  } else if (st == UPDATER_AVAILABLE && down(A)) {
+  } else if (st == UPDATER_AVAILABLE && (down(A) || tapped)) {
     if (updateSel == 0)
       install ? updater_download() : updater_open_page();
     else if (updateSel == 1)
@@ -18156,8 +18180,34 @@ static bool update_prompt(void) {
     updateSel = 0;
   } else if (st == UPDATER_AVAILABLE && down(B)) {
     updater_later();
-  } else if ((st == UPDATER_READY || st == UPDATER_FAILED) && (down(A) || down(B))) {
+  } else if ((st == UPDATER_READY || st == UPDATER_FAILED) && (down(A) || down(B) || tapped)) {
     updateDone = true;
+  }
+  if (kit) { // the words for game_sheet_choice, in sentence case
+    st = updater_state(); // UPDATE NOW starts the download this frame
+    rowCount = st == UPDATER_AVAILABLE ? 3 : st == UPDATER_DOWNLOADING ? 0 : 1;
+    snprintf(updateTitle, sizeof updateTitle, "%s",
+             pd_tr(st == UPDATER_READY ? "UPDATE READY" : st == UPDATER_FAILED ? "UPDATE FAILED" : "UPDATE AVAILABLE"));
+    settings_view_case(updateTitle, false);
+    if (st == UPDATER_AVAILABLE)
+      snprintf(updateBody, sizeof updateBody, PRODUCT_NAME " %s is out. You have %s.", updater_latest(),
+               updater_current());
+    else if (st == UPDATER_DOWNLOADING)
+      snprintf(updateBody, sizeof updateBody, "Downloading " PRODUCT_NAME " %s...", updater_latest());
+    else if (st == UPDATER_READY)
+      snprintf(updateBody, sizeof updateBody,
+               PRODUCT_NAME " %s goes in when you close " PRODUCT_NAME ". Your saves and settings stay.", updater_latest());
+    else
+      snprintf(updateBody, sizeof updateBody, "The download didn't work. " PRODUCT_NAME " asks again next time.");
+    for (int i = 0; i < rowCount; i++) {
+      snprintf(updateAnswer[i], sizeof updateAnswer[i], "%s",
+               pd_tr(st != UPDATER_AVAILABLE ? "OK" : i == 0 ? rows[0] : rows[i]));
+      settings_view_case(updateAnswer[i], false);
+    }
+    updateAnswers = rowCount;
+    updateBusy = st == UPDATER_DOWNLOADING;
+    updateSheet.askSelected = rowCount ? updateSel : -1;
+    return true;
   }
   struct pd_canvas *c = &canvas;
   pd_dim(c, 0xC0);
@@ -26149,10 +26199,18 @@ static void library_screen(void) {
       home_tabs(&home.m, grid);
     } else
       game_grid_draw(grid, &canvas);
-    if (update_prompt()) {
-      gridModal = true; // the dialog over a dimmed grid, not the box art over the dialog
-      bool quit = library_frame(&lib);
-      gridModal = false;
+    if (update_prompt(homeOn)) {
+      bool quit;
+      if (homeOn) { // the new looks: the question on the kit, over HOME as it stands
+        home_hero(&home, &lib);
+        updateKit = true;
+        quit = home_frame(&home);
+        updateKit = false;
+      } else {
+        gridModal = true; // the dialog over a dimmed grid, not the box art over the dialog
+        quit = library_frame(&lib);
+        gridModal = false;
+      }
       if (quit)
         break;
       continue;
