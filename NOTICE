@@ -174,11 +174,12 @@ The app shows every license below in full under Settings > LICENSES.
 - PixelMplus10 (app/src/main/assets/fonts/PixelMplusJP.ttf; website/public/fonts/PixelMplusJP-site.ttf:
   the website's Japanese), by itouhiro, M+ FONT LICENSE (app/src/main/assets/fonts/LICENSE-PixelMplus.txt);
   cut to Japanese and rescaled by scripts/gen_jp_font.py, cut again to the site's characters by
-  website/scripts/gen_site_jp_font.py.
+  website/scripts/gen_site_jp_font.py; the menus' letters drawn into 3ds/core/pd_font_gen.c by 3ds/tools/gen_font.py.
 - Galmuri9 (app/src/main/assets/fonts/GalmuriKO.ttf; website/public/fonts/GalmuriKO-site.ttf: the website's
   Korean), Copyright (c) 2019-2025 Lee Minseo (https://github.com/quiple/galmuri), SIL Open Font License 1.1
   (app/src/main/assets/fonts/LICENSE-Galmuri.txt); cut to Hangul and rescaled by scripts/gen_ko_font.py, cut
-  again to the site's characters by website/scripts/gen_site_ko_font.py.
+  again to the site's characters by website/scripts/gen_site_ko_font.py; the menus' letters drawn into
+  3ds/core/pd_font_gen.c by 3ds/tools/gen_font.py.
 - Silkscreen Bold (third_party/fonts/silkscreen; drawn into 3ds/core/pd_font_faces_gen.c by
   3ds/tools/gen_font_faces.py: the desktop wings' headings), Copyright 2001 The Silkscreen Project Authors
   (Jason Kottke), SIL Open Font License 1.1 (third_party/fonts/silkscreen/OFL.txt). The wings' numbers are

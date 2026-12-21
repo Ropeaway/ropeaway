@@ -143,8 +143,6 @@ the fork's README.
 - The `BATTLE` tab in Boundless Black 2, which isn't in the Android app either.
 - `PLAYER LOOK`'s Pokémon picks (walking as one of your party). The heroes and `RIVAL LOOK` are in.
 - Touch control skins (the desktop has no touch controls).
-- Japanese and Korean menus (their letters aren't in the
-  desktop's fonts yet).
 - `SHADER` and `COLORS` on the sharper `DS RESOLUTION` picture.
 - The item descriptions in Red Rescue Team's `ITEMS`.
 

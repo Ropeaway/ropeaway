@@ -26490,6 +26490,8 @@ static int system_language(void) {
     else if (!SDL_strncasecmp(code, "de", 2)) found = PD_LANG_DE;
     else if (!SDL_strncasecmp(code, "it", 2)) found = PD_LANG_IT;
     else if (!SDL_strncasecmp(code, "es", 2)) found = PD_LANG_ES;
+    else if (!SDL_strncasecmp(code, "ja", 2)) found = PD_LANG_JA;
+    else if (!SDL_strncasecmp(code, "ko", 2)) found = PD_LANG_KO;
     else if (!SDL_strncasecmp(code, "pt", 2)) found = l->country && !SDL_strcasecmp(l->country, "BR") ? PD_LANG_BR : PD_LANG_PT;
     if (found >= 0) {
       lang = found;

@@ -161,6 +161,15 @@ const struct pd_glyph* pd_font_glyph(uint32_t cp) {
     for (int i = 95; i < pd_font_glyph_count; i++) {
         if (pd_font_glyphs[i].codepoint == cp) return &pd_font_glyphs[i];
     }
+    if (cp >= 0x3000) {
+        int lo = 0, hi = pd_font_cjk_count - 1;
+        while (lo <= hi) {
+            int mid = (lo + hi) / 2;
+            if (pd_font_cjk[mid].codepoint == cp) return &pd_font_cjk[mid];
+            if (pd_font_cjk[mid].codepoint < cp) lo = mid + 1;
+            else hi = mid - 1;
+        }
+    }
     for (size_t i = 0; i < sizeof prompt_glyphs / sizeof prompt_glyphs[0]; i++)
         if (prompt_glyphs[i].codepoint == cp) return &prompt_glyphs[i];
     return &pd_font_glyphs['?' - 32];

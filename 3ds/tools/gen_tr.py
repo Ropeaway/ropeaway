@@ -4,9 +4,9 @@
 The app's companion/i18n/Tr*.kt are the source of truth (upstream's: the fork keeps their lines in 3ds/tools/tr_app.txt,
 taken from each release it ports); 3ds/tools/tr_3ds.txt adds the lines only the 3DS / Linux
 menus have, in the same `"ENGLISH" to Tr(ja = ..., ..., ko = ...)` form (so a line can move into the app's tables as
-is). Only keys the 3DS / Linux code has as a C string literal are written. Japanese and Korean are left out until
-their glyphs are in the 3DS's fonts (pd_font_gen.c): every other translation must draw with those fonts, else this
-fails and names the letters.
+is). Only keys the 3DS / Linux code has as a C string literal are written. Japanese and Korean (which tr_app.txt
+leaves out) come from the app's own Tr*.kt in this repo where they have the key, else stay English; their letters are
+gen_font.py's CJK. Every translation must draw with the fonts (pd_font_gen.c), else this fails and names the letters.
 
     python3 3ds/tools/gen_tr.py            write pd_tr_gen.c
     python3 3ds/tools/gen_tr.py --check    fail if pd_tr_gen.c is stale
@@ -21,12 +21,15 @@ APP_TR = os.path.join(ROOT, "3ds/tools/tr_app.txt")
 OWN = os.path.join(ROOT, "3ds/tools/tr_3ds.txt")
 OUT = os.path.join(ROOT, "3ds/core/pd_tr_gen.c")
 FONT = os.path.join(ROOT, "3ds/tools/gen_font.py")
+# The app's own tables: Japanese and Korean for the keys they have.
+APP_KT = os.path.join(ROOT, "app/src/main/kotlin/com/pokedaisy/app")
 # Where the menus' code is (a key counts when one of these files has it as a literal).
 CODE_DIRS = ["3ds/core", "3ds/ctr", "3ds/desktop", "linux", "linux/n3ds", "libretro"]
 # The menus proper, for --missing (the rest of the code has literals that aren't drawn).
 MENU_FILES = re.compile(r"3ds/core/pd_(ui|library|settings|menu|tr)[\w]*\.c$|3ds/ctr/main\.c$|3ds/desktop/pd_preview\.c$")
 
-LANGS = ["fr", "de", "it", "es", "br", "pt"]  # pd_tr.h's enum pd_lang after EN
+LANGS = ["fr", "de", "it", "es", "br", "pt", "ja", "ko"]  # pd_tr.h's enum pd_lang after EN
+OPTIONAL = {"ja", "ko"}  # English where no table has them
 STR = r'"((?:[^"\\]|\\.)*)"'
 # `"KEY" to Tr(ja = "...", fr = "...", ...)`: the app's lines name all eight; tr_3ds.txt may leave ja / ko out.
 ENTRY = re.compile(STR + r'\s+to\s+Tr\(((?:\s*\w+\s*=\s*' + STR + r'\s*,?)+)\s*\)')
@@ -48,10 +51,30 @@ def entries(path):
     for m in ENTRY.finditer(text):
         key = unescape(m.group(1))
         args = {a.group(1): unescape(a.group(2)) for a in ARG.finditer(m.group(2))}
-        missing = [lang for lang in LANGS if lang not in args]
+        missing = [lang for lang in LANGS if lang not in args and lang not in OPTIONAL]
         if missing:
             sys.exit(f"{os.path.relpath(path, ROOT)}: {key!r} has no {', '.join(missing)}")
-        out[key] = {lang: args[lang] for lang in LANGS}
+        out[key] = {lang: args[lang] for lang in LANGS if lang in args}
+    return out
+
+
+def app_cjk():
+    """Japanese and Korean by key, from the app's Tr*.kt (the first file that has a key wins)."""
+    out = {}
+    for base, _, names in sorted(os.walk(APP_KT)):
+        for name in sorted(names):
+            if not name.endswith(".kt"):
+                continue
+            with open(os.path.join(base, name), encoding="utf-8") as f:
+                text = f.read()
+            if " to Tr(" not in text:
+                continue
+            for m in ENTRY.finditer(text):
+                key = unescape(m.group(1))
+                args = {a.group(1): unescape(a.group(2)) for a in ARG.finditer(m.group(2))}
+                got = {lang: args[lang] for lang in OPTIONAL if lang in args}
+                if got and key not in out:
+                    out[key] = got
     return out
 
 
@@ -64,6 +87,11 @@ def tables():
     if clash:
         sys.exit("tr_3ds.txt repeats keys the app's tables already have - keep the app's: " + ", ".join(map(repr, clash)))
     table.update(own)
+    cjk = app_cjk()
+    for key, langs in table.items():
+        for lang in OPTIONAL:
+            if lang not in langs and lang in cjk.get(key, {}):
+                langs[lang] = cjk[key][lang]
     return table
 
 
@@ -102,7 +130,9 @@ def font_chars():
     extra = "".join(re.findall(r'"([^"]*)"', re.search(r"^EXTRA = (.*)$", text, re.M).group(1)))
     glyphs = re.search(r"^PIXEL_GLYPHS = \{(.*?)^\}", text, re.M | re.S)
     drawn = "".join(re.findall(r'^\s*"(.)":', glyphs.group(1), re.M)) if glyphs else ""
-    return set(chr(c) for c in range(32, 127)) | set(extra) | set(drawn)
+    cjk = re.search(r'^CJK = \(\n(.*?)^\)', text, re.M | re.S)
+    cjk = "".join(re.findall(r'"([^"]*)"', cjk.group(1))) if cjk else ""
+    return set(chr(c) for c in range(32, 127)) | set(extra) | set(drawn) | set(cjk)
 
 
 def c_str(s):
@@ -118,6 +148,8 @@ def build():
     for key in used:
         want = sorted(PH.findall(key))
         for lang in LANGS:
+            if lang not in table[key]:
+                continue  # Japanese / Korean the tables don't have: the English
             s = table[key][lang]
             if not s.strip():
                 errors.append(f"{key!r}: empty {lang}")
@@ -140,7 +172,7 @@ def build():
     ]
     for key in keys:
         en = key.split("|", 1)[0]
-        texts = [en] + [table[key][lang] for lang in LANGS]
+        texts = [en] + [table[key].get(lang, en) for lang in LANGS]
         # A translation equal to the English (AUTO, OK) is NULL: the English is drawn.
         parts = [c_str(texts[0])] + ["NULL" if t == en else c_str(t) for t in texts[1:]]
         out.append(f"    {{ {c_str(key)}, {{ {', '.join(parts)} }} }},")

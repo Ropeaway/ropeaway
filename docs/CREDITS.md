@@ -211,7 +211,8 @@ and the download carries the license texts in its `licenses` folder.
 - **Credit to Sean Barrett** for stb_image and stb_truetype (MIT or public domain): box art, MY LOOK pictures and fonts.
 - **Credit to the fonts' designers**: Pixel Operator (Jayvee Enaguas), Atkinson Hyperlegible (Braille Institute), PixelMplus10 (itouhiro),
   Galmuri9 (Lee Minseo) and Silkscreen (Jason Kottke); Fredoka, Outfit and Pixelify Sans (their project authors, SIL
-  OFL 1.1) for the new looks' HOME screen.
+  OFL 1.1) for the new looks' HOME screen. PixelMplus10 and Galmuri9 also draw the desktop's Japanese and Korean menus
+  (rasterized into `3ds/core/pd_font_gen.c` by `3ds/tools/gen_font.py`).
 - **Credit to Bernstein, van Gastel, Janssen, Lange, Schwabe and Smetsers** for [TweetNaCl](https://tweetnacl.cr.yp.to)
   (public domain): the layout of the desktop's Ed25519 check (`3ds/core/pd_ed25519.c`), and **RFC 8032**'s reference code
   for the Android app's (`Ed25519.kt`), which DATA PACKS' signatures go through; and the X25519 of the desktop's

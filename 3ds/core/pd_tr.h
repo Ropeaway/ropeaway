@@ -12,8 +12,8 @@
 
 #include <stddef.h>
 
-// The languages, in the app's AppLanguage order less Japanese / Korean (their glyphs aren't in the 3DS's fonts yet).
-enum pd_lang { PD_LANG_EN, PD_LANG_FR, PD_LANG_DE, PD_LANG_IT, PD_LANG_ES, PD_LANG_BR, PD_LANG_PT, PD_LANGS };
+// The languages: the app's AppLanguage, Japanese and Korean last (added after the others; the settings file keeps codes).
+enum pd_lang { PD_LANG_EN, PD_LANG_FR, PD_LANG_DE, PD_LANG_IT, PD_LANG_ES, PD_LANG_BR, PD_LANG_PT, PD_LANG_JA, PD_LANG_KO, PD_LANGS };
 
 // LANGUAGE's setting: PD_LANG_AUTO, else an enum pd_lang.
 #define PD_LANG_AUTO (-1)
@@ -36,7 +36,8 @@ void pd_tr_apply(int setting, char gameLetter);
 // only a host that calls it (the desktop, which has LANGUAGE) ever leaves English: the 3DS and libretro hosts stay as
 // they were.
 void pd_tr_set_system(int lang);
-// The language for a header letter ('F' French, 'D' German, 'I' Italian, 'S' Spanish, 'E' English), -1 = none of these.
+// The language for a header letter ('F' French, 'D' German, 'I' Italian, 'S' Spanish, 'E' English, 'J' Japanese,
+// 'K' Korean), -1 = none of these.
 int pd_lang_of_letter(char letter);
 
 // The desktop previews' PD_PREVIEW_LANG: this language whatever the setting (-1 = off).

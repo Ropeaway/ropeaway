@@ -1719,13 +1719,14 @@ Steam Deck's Game Mode, it goes full screen by itself. See
 ### Language
 
 `LANGUAGE` (in `SETTINGS`, `APP`, in the game list and in the companion) puts
-the menus in French, German, Italian, Spanish or Portuguese, with Brazil's and
-Portugal's Portuguese as two choices. Each language is listed in its own words,
+the menus in French, German, Italian, Spanish, Portuguese (Brazil's and
+Portugal's as two choices), Japanese or Korean. Each language is listed in its own words,
 so you can find yours whatever the menus are in, and the menus switch as soon
 as you pick it.
 
 It starts on `AUTO`. In a game, `AUTO` follows the game's language: a German
-cart puts the menus in German. In the game list, and in a game whose language
+cart puts the menus in German, and a Japanese or Korean cart in Japanese or
+Korean. In the game list, and in a game whose language
 the menus don't have, it follows your computer's language, and English when the
 menus don't have that one either. No game came out in Portuguese, so with your
 computer set to Portuguese, `AUTO` shows Portuguese over an English game too.
@@ -1733,8 +1734,8 @@ computer set to Portuguese, `AUTO` shows Portuguese over an English game too.
 The words are the Android app's. The rows only the desktop has (the shaders,
 `DOCKED`, the box art rows and the like) stay in English for now, and the
 names from your game (its Pokemon, moves, items and places) are always in the
-game's own language. Japanese and Korean aren't in the list yet, since the
-desktop's fonts don't have their letters.
+game's own language. In Japanese and Korean, the words the Android app's
+tables don't have yet stay in English too.
 
 ## Companion views
 

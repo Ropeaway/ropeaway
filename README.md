@@ -1245,8 +1245,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   a picker for `COMPANION VIEW` and `DS LAYOUT` that draws every choice, from the companion or the game list.
 - **LANGUAGE** on the desktop host (`SETTINGS` > `APP`, in the game list and the companion): the Android app's
   translations of the companion and the menus in French, German, Italian, Spanish and Brazil's and Portugal's
-  Portuguese. `AUTO` follows the game's language, else the computer's. Rows only the desktop has stay in English for
-  now, and Japanese and Korean wait for their letters in the fonts.
+  Portuguese, and Japanese and Korean (their letters drawn from the app's PixelMplus and Galmuri, `3ds/tools/gen_font.py`;
+  the lines the app's tables have in them, about 750 each). `AUTO` follows the game's language (a Japanese or Korean
+  cart too), else the computer's. Rows only the desktop has stay in English for now.
 - **Game grid with box art** on the desktop host: the game list is a grid of box art (libretro thumbnails, then
   SteamGridDB with your own key; your own picture wins), each game with its system, `ORIGINAL` / `ROM HACK` and its
   version; `GAME FOLDERS` and `SETTINGS` in a slim top bar; `CHOOSE BOX ART` (a picker over every cover found, see below) and
@@ -1517,6 +1518,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   game's text box and letters, from your own copy of it (the game you start, or one in the game list), written into
   the running ROM in memory (`linux/text_look.c`, the app's `TextLook.kt`; `DATA/rom-art/look/text/`). Each game keeps
   its own pick (`rom-art/look/picks.txt`). The row shows once the other game's look is kept.
+- **Japanese and Korean menus on the desktop**: `LANGUAGE` lists `日本語` and `한국어`. The companion's words come from
+  the Android app's tables; the letters are the app's own Japanese and Korean pixel fonts, drawn on the same grid as
+  the rest (also in the new looks' pages, where their fonts lack them).
 - **OVERLAY on the desktop**: `SETTINGS` > `SCREEN` > `OVERLAY` frames a Game Boy or GBA game as the app does: the
   built-in `STICKER` and `BEZEL` (drawn at the game's pixel size, the game at a whole scale) or your own RetroArch
   `.cfg` / PNG, added from the page or dropped on the window and kept in `DATA/overlays/` (`linux/overlay.c`, the
