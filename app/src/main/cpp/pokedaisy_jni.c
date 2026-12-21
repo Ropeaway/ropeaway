@@ -594,6 +594,12 @@ Java_com_pokedaisy_app_MgbaCore_pkFieldState(JNIEnv* env, jobject thiz, jboolean
     return g.core && pk_is_gba(g.core) ? pk_field_state(g.core, runIndoors, wildKeep) : 0;
 }
 
+// SHINY ODDS in a DS game (nds/pk_nds_shiny.h): this frame's search for a new wild foe. Emu thread, between frames.
+JNIEXPORT jint JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsShiny(JNIEnv* env, jobject thiz, jint odds, jint gen, jint otId, jint partyAddr) {
+    return pk_nds_active() ? pk_nds_shiny(odds, gen, (uint32_t) otId, (uint32_t) partyAddr) : 0;
+}
+
 // PLAYER LOOK: the player's sprite set up again from its graphics record (after the look changed, or a state loaded).
 JNIEXPORT jboolean JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkLookRefresh(JNIEnv* env, jobject thiz, jbyteArray pal) {

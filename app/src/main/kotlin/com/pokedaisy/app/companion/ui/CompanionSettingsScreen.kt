@@ -1103,7 +1103,7 @@ private fun homeRows(
         // A new wild foe made shiny at these odds before its battle draws it (ShinyOdds.kt; the versions it knows by hash).
         SettingRow(
             tk("SHINY ODDS"), if (s.shinyOddsSupported) shinyOddsLabel(s.shinyOdds) else tk("N/A"),
-            enabled = s.shinyOddsSupported, labelBadge = NewFeatures.badge(NewFeatures.SHINY_ODDS),
+            enabled = s.shinyOddsSupported, labelBadge = NewFeatures.badge(NewFeatures.SHINY_ODDS) ?: NewFeatures.badge(NewFeatures.DS_SHINY_ODDS),
             subtitle = if (s.shinyOddsSupported) null else NaReasons.SHINY,
         ) {
             if (s.shinyOddsSupported) {

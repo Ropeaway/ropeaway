@@ -290,6 +290,7 @@ bool read_party(const Ram& ram,uint32_t addr,DsCompanion& out){
   const auto* head=ram.at(addr,8);
   if(!head||u32(head)>6||u32(head+4)>u32(head))return false;
   const size_t size=ds_unova(out.game)?unova_monSize:monSize;
+  out.partyAddr=addr;
   for(uint32_t i=0;i<u32(head+4);++i){
     const auto* record=ram.at(addr+8+i*size,size);
     DsMon mon;
@@ -398,6 +399,7 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
     const auto* trainer=ram.at(body+johto_trainerOff,johto_kantoBadgesOff+1);
     if(!trainer||!read_party(ram,body+johto_partyOff,out)||
        !read_bag(ram,body+johto_bagOff,lay.pockets,lay.pocketCount,out))return {};
+    out.trainerId=u32(trainer+0x10);
     out.trainer=text(trainer,8);out.money=u32(trainer+20);
     out.badges=trainer[26]|(trainer[johto_kantoBadgesOff]<<8);out.playerGender=trainer[24];
     if(const auto* t=ram.at(body+johto_trainerOff+0x22,3)){out.playHours=t[0]|t[1]<<8;out.playMinutes=t[2];}
@@ -440,6 +442,7 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
     if(!ram.at(save,sequel?0x26000:0x24000))return out;
     const auto* trainer=ram.at(save+unova_trainerOff,0x28);
     if(!trainer||!read_party(ram,save+unova_partyOff,out)||!read_bag(ram,save+unova_bagOff,unovaPockets,out))return {};
+    out.trainerId=u32(trainer+0x14);
     out.trainer=utf16_text(trainer+4,8);out.money=ram.word(save+(sequel?0x21100:unova_moneyOff));
     out.badges=ram.word(save+(sequel?0x21104:unova_badgesOff))&255;
     out.playerGender=trainer[0x21];out.map=ram.word(save+unova_locationOff+4)&0xffff;
@@ -504,6 +507,7 @@ DsCompanion read_diamond(const Ram& ram){
   const uint32_t base=save+bodyOff;
   if(!read_party(ram,base+partyOff,out))return {};
   const auto* trainer=ram.at(base+trainerOff,32);if(!trainer)return {};
+  out.trainerId=u32(trainer+0x10);
   out.trainer=text(trainer,8);out.money=u32(trainer+20);out.badges=trainer[26];out.playerGender=trainer[24];
   out.gameCleared=trainer[29]&1;
   if(const auto* t=ram.at(base+trainerOff+0x22,3)){out.playHours=t[0]|t[1]<<8;out.playMinutes=t[2];}
@@ -552,7 +556,7 @@ DsCompanion ds_read_companion(const uint8_t* ram,size_t size,DsGame game) {
   const uint8_t* ptr=at(port_save(pd_ds_data::saveDataPtr),4);if(!ptr)return out;
   uint32_t base=u32(ptr);if(base<0x02000000 || base>=0x023e0000)return out;base+=pd_ds_data::bodyOff;
   if(!read_party(memory,base+pd_ds_data::partyOff,out))return {};
-  auto trainer=at(base+pd_ds_data::trainerOff,28);if(!trainer)return {};out.trainer=text(trainer,8);out.money=u32(trainer+20);out.badges=trainer[26];
+  auto trainer=at(base+pd_ds_data::trainerOff,28);if(!trainer)return {};out.trainerId=u32(trainer+0x10);out.trainer=text(trainer,8);out.money=u32(trainer+20);out.badges=trainer[26];
   if(const auto* t=at(base+pd_ds_data::trainerOff+0x22,3)){out.playHours=t[0]|t[1]<<8;out.playMinutes=t[2];}
   auto loc=at(base+pd_ds_data::locationOff,4);if(loc)out.map=u32(loc);
   if(!read_bag(memory,base+pd_ds_data::bagOff,pd_ds_data::pockets,out))return {};

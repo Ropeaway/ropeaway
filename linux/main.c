@@ -6370,6 +6370,9 @@ extern bool pd_ds_second_screen, pd_ds_second_screen_new;
 extern void (*pd_ds_second_screen_saved)(bool);
 extern bool pd_ds_autosave, pd_ds_autosave_new;
 extern void (*pd_ds_autosave_saved)(bool);
+extern int pd_ds_shiny_odds;
+extern void (*pd_ds_shiny_odds_saved)(int);
+extern bool pd_ds_shiny_odds_new;
 /* CHEATS' master switch flipped on a DS game's page: kept in settings.ini, as the GBA companion keeps it. */
 static void ds_cheats_saved(bool on) {
   char cfg[1100];
@@ -6403,6 +6406,17 @@ static void ds_second_screen_saved(bool on) {
   pd_settings_load(&st, cfg);
   if (st.secondScreen != on) {
     st.secondScreen = on;
+    settings_store(&st, cfg);
+  }
+}
+/* SHINY ODDS picked on a DS game's SET page: kept in settings.ini, the same setting as the GBA games'. */
+static void ds_shiny_odds_saved(int odds) {
+  char cfg[1100];
+  struct pd_settings st;
+  snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
+  pd_settings_load(&st, cfg);
+  if (st.shinyOdds != odds) {
+    st.shinyOdds = odds;
     settings_store(&st, cfg);
   }
 }
@@ -9906,6 +9920,8 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       pd_ds_second_screen_saved = ds_second_screen_saved;
       pd_ds_autosave = st.autosave; // AUTOSAVE: DS games keep one after each big moment too
       pd_ds_autosave_saved = ds_autosave_saved;
+      pd_ds_shiny_odds = st.shinyOdds; // SHINY ODDS: DS games' wild foes too
+      pd_ds_shiny_odds_saved = ds_shiny_odds_saved;
       char newIni[1100];
       snprintf(newIni, sizeof newIni, "%s/new.ini", root);
       unsigned long long dsNew = pd_new_tags(newIni, (long long)time(NULL));
@@ -9913,6 +9929,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       pd_ds_second_screen_new = (dsNew >> PD_NEW_SECOND_SCREEN_DS) & 1;
       pd_ds_autosave_new = (dsNew >> PD_NEW_AUTOSAVE) & 1;
       pd_ds_cheevos_new = menu_new(PD_NEW_DS_CHEEVOS); // CHEEVOS' tile under MORE
+      pd_ds_shiny_odds_new = menu_new(PD_NEW_DS_SHINY_ODDS);
     }
     pd_look_picture = NULL; // MY LOOK: DS games keep their own look for now
     // SYNC FOLDER: the synced save asked about before the game opens, this one sent after it closes.

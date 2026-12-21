@@ -35,7 +35,7 @@ add_custom_command(OUTPUT ${pd_ds_guide}
 add_library(pd_ds_backend STATIC dsperate/frontend.cpp dsperate/companion.cpp dsperate/map_art.cpp dsperate/save_edit_ds.cpp ${pd_ds_core_sources}
   dsperate/party_view.cpp dsperate/bag_view.cpp dsperate/dex_view.cpp dsperate/guide_view.cpp dsperate/map_view.cpp
   dsperate/second_screen_ds.cpp libretro-ds/companion_ui.cpp libretro-ds/battle_strip.cpp ${pd_ds_guide}
-  ../app/src/main/cpp/nds/pk_nds_field.cpp)
+  ../app/src/main/cpp/nds/pk_nds_field.cpp ../app/src/main/cpp/nds/pk_nds_shiny.cpp)
 target_compile_definitions(pd_ds_backend PRIVATE PD_DS_DESKTOP)
 target_include_directories(pd_ds_backend PUBLIC dsperate PRIVATE ../app/src/main/cpp/nds ../3ds/desktop libretro-ds ${CMAKE_CURRENT_BINARY_DIR}/ds-gen)
 target_link_libraries(pd_ds_backend PUBLIC ${pd_ds_core_target} pd_linux_common)
@@ -64,6 +64,13 @@ if(BUILD_TESTING)
     target_link_options(linux-ds-pieces-test PRIVATE -static)
   endif()
   add_test(NAME ds-pieces COMMAND linux-ds-pieces-test)
+  add_executable(linux-ds-shiny-test dsperate/test_shiny.cpp ../app/src/main/cpp/nds/pk_nds_shiny.cpp)
+  target_include_directories(linux-ds-shiny-test PRIVATE ../app/src/main/cpp/nds)
+  target_compile_options(linux-ds-shiny-test PRIVATE -UNDEBUG -Wall -Wextra)
+  if(WIN32)
+    target_link_options(linux-ds-shiny-test PRIVATE -static)
+  endif()
+  add_test(NAME ds-shiny-odds COMMAND linux-ds-shiny-test)
   add_executable(linux-ds-cheevos-test dsperate/test_cheevos.cpp dsperate/test_cheevos_ui.c ../3ds/desktop/pd_png.c)
   target_include_directories(linux-ds-cheevos-test PRIVATE dsperate libretro-ds ../3ds/desktop ../app/src/main/cpp/nds)
   target_compile_options(linux-ds-cheevos-test PRIVATE -UNDEBUG)

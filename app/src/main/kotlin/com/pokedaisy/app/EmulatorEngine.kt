@@ -178,6 +178,11 @@ class EmulatorEngine(
     @Volatile var shinyOdds = com.pokedaisy.app.companion.data.ShinyOdds.NORMAL
 
     @Volatile private var shinyTarget: com.pokedaisy.app.companion.data.ShinyOdds.Target? = null
+    /** SHINY ODDS in a DS game: the save's player ID and party, looked up every half second and handed to the native
+     * search (nds/pk_nds_shiny.h) each frame; null = not a DS game it works in. */
+    @Volatile var dsShinyTarget: com.pokedaisy.app.companion.data.ShinyOdds.DsTarget? = null
+    private var dsShinySave: Pair<Long, Long>? = null
+    private var dsShinyAge = 0
 
     /** SKIP ANIMATIONS ([com.pokedaisy.app.companion.data.BattleScene]): the game's own BATTLE SCENE kept OFF while it's on,
      * looked at twice a second; turned off, the scene this run switched off goes back ON (one the player set OFF in the
@@ -1529,6 +1534,19 @@ class EmulatorEngine(
                         val n = r.tick(shinyOdds, InProcessReader::readCoreMemory, MgbaCore::pkWriteBytes)
                         if (n > 0) Log.i("pokedaisy", "shiny odds: foe made shiny (1 in $shinyOdds)")
                     }.onFailure { Log.w("pokedaisy", "shiny odds failed", it) }
+                }
+                // SHINY ODDS in a DS game: the native search for a new wild foe's party (every few frames).
+                if (!gba) dsShinyTarget?.takeIf { shinyOdds < com.pokedaisy.app.companion.data.ShinyOdds.NORMAL }?.let { t ->
+                    runCatching {
+                        if (dsShinyAge-- <= 0) {
+                            dsShinySave = t.resolve(InProcessReader::readCoreMemory)
+                            dsShinyAge = 30
+                        }
+                        dsShinySave?.let { (party, ot) ->
+                            if (MgbaCore.pkNdsShiny(shinyOdds, t.gen, ot.toInt(), party.toInt()) > 0)
+                                Log.i("pokedaisy", "shiny odds: DS foe made shiny (1 in $shinyOdds)")
+                        }
+                    }.onFailure { Log.w("pokedaisy", "DS shiny odds failed", it) }
                 }
                 // WILD PIN: out on the frame its wild battle starts (the foe is made by then); a trainer's battle keeps it.
                 if (gba) {
