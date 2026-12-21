@@ -105,8 +105,9 @@ enum pd_new_feature {
     PD_NEW_PLAYER_LOOK, // a FireRed / LeafGreen / Emerald / Ruby / Sapphire game's MAKEOVER > PLAYER LOOK on the desktop (player_look.h)
     PD_NEW_TEXT_LOOK,   // a FireRed / LeafGreen / Emerald game's SETTINGS > MAKEOVER > TEXT LOOK on the desktop (text_look.h)
     PD_NEW_FOLLOWER,    // a GBA game's SETTINGS > MAKEOVER > FOLLOWER on the desktop (linux/follower.h)
-    PD_NEW_WING_CARDS,
-    PD_NEW_CRASH_REPORTS, // the desktop's SETTINGS > APP > CRASH REPORTS: a crash's report offered at the next start (crash_report.h)  // OVERWORLD DETAILS' QUICK SET and its new cards: NEXT LEADER, WEAK TO, DEX (pd_overworld.c)
+    PD_NEW_WING_CARDS,  // OVERWORLD DETAILS' QUICK SET and its new cards: NEXT LEADER, WEAK TO, DEX (pd_overworld.c)
+    PD_NEW_CRASH_REPORTS, // the desktop's SETTINGS > APP > CRASH REPORTS: a crash's report offered at the next start (crash_report.h)
+    PD_NEW_OVERLAY,       // the desktop's SETTINGS > SCREEN > OVERLAY: a frame round a GB / GBA game (linux/overlay.h)
     PD_NEW_COUNT
 };
 

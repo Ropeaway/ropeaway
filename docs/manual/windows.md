@@ -2459,6 +2459,33 @@ These rows in the companion's `SETTINGS` change how the game looks:
 
 DS games have the same rows in the companion's `SETTINGS` (the gear tab).
 
+### Overlay: a frame around the game
+
+`SETTINGS` > `SCREEN` > `OVERLAY` draws a frame around a Game Boy or GBA game, in
+the room the window leaves, as the Android app does (see
+[Screen and display](screen.md#overlay-a-frame-around-the-game)). Pick one:
+
+- `NONE`: no frame (what you had before).
+- `STICKER`: the look's sage with a soft dot grid, and a cream card with an ink
+  outline round the screen.
+- `BEZEL`: a plain dark surround.
+
+The two built-in frames are drawn at the game's own pixel size, with the game at
+a whole-number scale inside, so they stay crisp.
+
+You can also bring your own RetroArch overlays. Pick `ADD AN OVERLAY` and choose a
+RetroArch `.cfg` (its PNG pictures must be beside it) or a single PNG, or drop
+one on the window while the page is open. Unzip a pack first. The game goes where
+the `.cfg` says, or into the see-through part of the PNG; a PNG with no
+see-through part goes behind the game. A pack with landscape and portrait
+pictures uses the one closest to the window's shape. Your overlays are kept in
+the data folder's `overlays` folder and listed under `YOUR OVERLAYS`: pick one to
+wear it, or press `X` on it to remove it.
+
+The frame isn't drawn while `EXPAND` is in use or while the companion's panels
+sit beside the game (the game has no room of its own there), and it takes the
+place of `SIDE BARS` and the bars above and below the game while it's on.
+
 ## Mystery Dungeon
 
 Pokémon Mystery Dungeon: Red Rescue Team (the US and European carts) and, on
