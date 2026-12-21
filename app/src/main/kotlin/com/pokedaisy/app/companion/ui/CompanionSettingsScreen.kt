@@ -176,7 +176,7 @@ fun CompanionSettingsScreen(
                         if (id !in availableTabs) return@map SettingRow(companionTabLabel(id), tk("N/A"), subtitle = NaReasons.TAB) {}
                         SettingRow(
                             companionTabLabel(id), if (shown) tk("SHOWN") else tk("HIDDEN"),
-                            labelBadge = when (id) { "BOXES" -> NewFeatures.badge(NewFeatures.BOXES_TAB); "HUNT" -> NewFeatures.badge(NewFeatures.SHINY_HUNT); "MISSIONS" -> NewFeatures.badge(NewFeatures.MISSIONS); "FAME" -> NewFeatures.badge(NewFeatures.FAME); "JOURNEY" -> NewFeatures.badge(NewFeatures.JOURNEY); else -> null },
+                            labelBadge = when (id) { "BOXES" -> NewFeatures.badge(NewFeatures.BOXES_TAB); "HUNT" -> NewFeatures.badge(NewFeatures.SHINY_HUNT); "MISSIONS" -> NewFeatures.badge(NewFeatures.MISSIONS); "FAME" -> NewFeatures.badge(NewFeatures.FAME); "JOURNEY" -> NewFeatures.badge(NewFeatures.JOURNEY); "WEEKLY" -> NewFeatures.badge(NewFeatures.WEEKLY); else -> null },
                         ) {
                             val now = settings.companionTabs
                             when {
@@ -1422,6 +1422,11 @@ private fun homeRows(
             tk("RECAP ON START"), onOff(s.recapOnStart),
             labelBadge = NewFeatures.badge(NewFeatures.RECAP),
         ) { s.setRecapOnStart(!s.recapOnStart); changed() },
+        // WEEKLY CHALLENGES: the WEEKLY tab and its download (Weekly.kt), as on the desktop.
+        SettingRow(
+            tk("WEEKLY CHALLENGES"), onOff(s.weeklyChallenges),
+            labelBadge = NewFeatures.badge(NewFeatures.WEEKLY),
+        ) { s.setWeeklyChallenges(!s.weeklyChallenges); changed() },
         // AUTO: the ROM's own language. Applies at once, both screens.
         SettingRow("LANGUAGE", L10n.settingLabel(s.appLanguage)) {
             val opts = L10n.options

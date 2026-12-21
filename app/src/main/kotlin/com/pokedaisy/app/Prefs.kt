@@ -536,6 +536,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getBoolean("recap_on_start", true)
         set(v) = p.edit().putBoolean("recap_on_start", v).apply()
 
+    /** APP > WEEKLY CHALLENGES (ON by default): the WEEKLY tab and its download ([com.pokedaisy.app.companion.Weekly]). */
+    var weeklyChallenges: Boolean
+        get() = p.getBoolean("weekly_challenges", true)
+        set(v) = p.edit().putBoolean("weekly_challenges", v).apply()
+
     /** When the game [romKey] was last played (epoch ms, its last pause), 0 = never. */
     fun lastPlayedFor(romKey: String): Long = p.getLong("last_played_$romKey", 0L)
     fun setLastPlayedFor(romKey: String, at: Long) = p.edit().putLong("last_played_$romKey", at).apply()

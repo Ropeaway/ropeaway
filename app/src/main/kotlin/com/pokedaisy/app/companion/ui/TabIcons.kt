@@ -305,6 +305,17 @@ internal object TabIcons {
         mapOf('k' to OUTLINE, 'y' to Color(0xFFF8C830), 'W' to Color(0xFFFFF4C0), 'p' to Color(0xFFF070A8), 'b' to Color(0xFF58A8F0)),
     )
 
+    // WEEKLY: a calendar page with a ticked day.
+    val calendar = TabIcon(
+        listOf(
+            "................", "...k..k..k..k...", ".kkkkkkkkkkkkkk.", ".krrrrrrrrrrrrk.", ".krrrrrrrrrrrrk.",
+            ".kkkkkkkkkkkkkk.", ".kWWWWWWWWWWWWk.", ".kWllWllWllWllk.", ".kWWWWWWWWWWgWk.", ".kWllWllWllgglk.",
+            ".kWWWWWWWgWgWWk.", ".kWllWllWlgWWWk.", ".kWWWWWWWWWWWWk.", ".kkkkkkkkkkkkkk.", "................",
+            "................",
+        ),
+        mapOf('k' to OUTLINE, 'r' to Color(0xFFE83028), 'W' to Color(0xFFF8F8F0), 'l' to Color(0xFF8890A0), 'g' to Color(0xFF38B048)),
+    )
+
     // JOURNEY: a winding path with a flag at its end (the desktop's PD_TAB_JOURNEY_ART).
     val path = TabIcon(
         listOf(
@@ -364,6 +375,7 @@ internal object TabIcons {
         "HUNT" -> sparkles
         "FAME" -> cup
         "JOURNEY" -> path
+        "WEEKLY" -> calendar
         "MISSIONS" -> missions
         "CARD" -> card
         "STATES" -> states

@@ -437,6 +437,9 @@ object NewFeatures {
     /** The JOURNEY tab: the save's timeline ([com.pokedaisy.app.companion.Journey]; the desktop's PD_NEW_JOURNEY). */
     const val JOURNEY = "journey"
 
+    /** The WEEKLY tab: WEEKLY CHALLENGES ([com.pokedaisy.app.companion.Weekly]; the desktop's PD_NEW_CHALLENGES). */
+    const val WEEKLY = "weekly"
+
     /** SETTINGS > CUSTOMIZE: the look, one question a page (the desktop's PD_NEW_CUSTOMIZE). */
     const val CUSTOMIZE = "customize"
 
@@ -535,6 +538,7 @@ object NewFeatures {
         CUSTOMIZE,
         FAME,
         JOURNEY,
+        WEEKLY,
         CLEAN_FONT,
         RUMBLE,
         FOLLOWER_FALLBACK,

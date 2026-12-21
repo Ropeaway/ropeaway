@@ -200,6 +200,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "HOME TAB" to "home cards shortcuts dashboard start page party map trainer",
     "MISSIONS" to "missions quests quest log mission log side quests story objectives tasks",
     "NUZLOCKE" to "nuzlocke challenge hardcore run tracker encounter first catch per route area death dead faint permadeath graveyard dupes clause",
+    "WEEKLY" to "weekly challenges goals challenge start try again small party level cap play time",
     "JOURNEY" to "journey timeline log history diary story badges bosses catches first shiny fallen champion",
     "FAME" to "hall of fame champion completion percent progress every game trophy",
     "HUNT" to "shiny hunt counter encounters resets soft reset masuda odds chain phase",
