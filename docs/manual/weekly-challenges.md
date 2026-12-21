@@ -6,7 +6,7 @@ order: 6.8
 keywords: [weekly challenges, challenges, weekly, goals, challenge, start, try again, badges, catches, bosses, shinies, level cap, small party, play time]
 ---
 
-Each week the `WEEKLY` tab has a few small goals to play for on Windows and Linux, such as earning a badge with three partners at most, or catching five kinds you haven't caught before. Your own save is what counts: the companion checks it as you play, the same way the [JOURNEY](journey.md) tab notices badges, bosses, catches and shinies.
+Each week the `WEEKLY` tab has a few small goals to play for on Windows, Linux and Android, such as earning a badge with three partners at most, or catching five kinds you haven't caught before. Your own save is what counts: the companion checks it as you play, the same way the [JOURNEY](journey.md) tab notices badges, bosses, catches and shinies.
 
 ## Taking one on
 
@@ -31,10 +31,10 @@ Each game keeps its own progress, so you can take the same challenge on in two g
 
 ## Where they come from
 
-The week's challenges are one small text file that the app downloads in the background when it starts, at most every six hours. Nothing about you or your save is sent: it's the same as opening a web page. Without a connection, you get the week it last downloaded, and the tab says `NO CHALLENGES YET` if it never has.
+The week's challenges are one small text file that the app downloads in the background when it starts, at most every six hours. Nothing about you or your save is sent: it's the same as opening a web page. Without a connection, you get the week it last downloaded, and the tab says `NO CHALLENGES YET` if it never has. Windows, Linux and Android download the same file, so the week's challenges match.
 
 To switch it off, open `SETTINGS` > `APP` and set `WEEKLY CHALLENGES` to `OFF`. The tab goes away and nothing is downloaded.
 
 ## Where it's kept
 
-The downloaded file is `weekly.txt` in the `challenges` folder inside your data folder. Each game's progress is a text file beside it, named after the game file's checksum.
+The downloaded file is `weekly.txt` in the `challenges` folder inside your data folder (on Android, inside the app's own storage). Each game's progress is a text file beside it, named after the game file's checksum.

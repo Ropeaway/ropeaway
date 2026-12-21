@@ -306,6 +306,8 @@ fun CompanionScreen(
                 "FAME" -> com.pokedaisy.app.companion.Fame.records.value.isNotEmpty()
                 // JOURNEY: the save's timeline (Journey.kt); waits under MORE.
                 "JOURNEY" -> !snapshot.unsupported
+                // WEEKLY CHALLENGES: while SETTINGS > APP > WEEKLY CHALLENGES is on (Weekly.kt); waits under MORE.
+                "WEEKLY" -> !snapshot.unsupported && com.pokedaisy.app.companion.Weekly.enabled.value
                 else -> true
             }
         }
@@ -321,7 +323,7 @@ fun CompanionScreen(
         // Mystery Dungeon's STATES / ACHIEVEMENTS wait under MORE: its own tabs fill the bar.
         // SHINY HUNT with no hunt going waits under MORE too.
         val fillers = available.filter { (it != "NUZLOCKE" || com.pokedaisy.app.companion.Nuzlocke.on) &&
-            (it != "HUNT" || com.pokedaisy.app.companion.ShinyHunts.active != null) && it != "FAME" && it != "JOURNEY" && !(game.isPmd && it in PMD_UNDER_MORE) }
+            (it != "HUNT" || com.pokedaisy.app.companion.ShinyHunts.active != null) && it != "FAME" && it != "JOURNEY" && it != "WEEKLY" && !(game.isPmd && it in PMD_UNDER_MORE) }
         val picked = available.filter { it in chosenTabs }.take(room).let { c -> c + fillers.filter { it !in c }.take(room - c.size) }
         val bar = available.filter { it in picked }
         // The rest open from MORE, left of the gear (still tabs, just without a chip); no MORE chip with none.
@@ -788,6 +790,8 @@ fun CompanionScreen(
                                 onConfigure = { settingsUi.page = Page.TABS; openTab("SETTINGS") },
                                 usable = { !snapshot.unsupported || it == "ACHIEVEMENTS" },
                             )
+                        } else if (tab == "WEEKLY") {
+                            WeeklyScreen()
                         } else if (tab == "JOURNEY") {
                             JourneyScreen()
                         } else if (tab == "FAME") {
@@ -1075,6 +1079,7 @@ internal fun companionTabLabel(id: String): String = when (id) {
     "HUNT" -> tr("HUNT")
     "FAME" -> tr("FAME")
     "JOURNEY" -> tr("JOURNEY")
+    "WEEKLY" -> tr("WEEKLY")
     "CARD" -> tr("CARD")
     "BOXES" -> tr("BOXES")
     "STATES" -> tr("STATES")

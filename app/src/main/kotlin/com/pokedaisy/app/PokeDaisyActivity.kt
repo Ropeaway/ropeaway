@@ -2601,6 +2601,11 @@ class PokeDaisyActivity : Activity() {
         }
         override val tips get() = Prefs(this@PokeDaisyActivity).tips
         override val recapOnStart get() = Prefs(this@PokeDaisyActivity).recapOnStart
+        override val weeklyChallenges get() = Prefs(this@PokeDaisyActivity).weeklyChallenges
+        override fun setWeeklyChallenges(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).weeklyChallenges = on
+            com.pokedaisy.app.companion.Weekly.setEnabled(on)
+        }
         override val thisGameOnly: Boolean? get() = if (GameOnly.gameId != null) GameOnly.isOn() else null
         override fun setThisGameOnly(on: Boolean) = GameOnly.set(this@PokeDaisyActivity, on)
         override fun setRecapOnStart(on: Boolean) {
@@ -3160,6 +3165,8 @@ class PokeDaisyActivity : Activity() {
         com.pokedaisy.app.companion.Fame.begin(java.io.File(filesDir, "fame"), crc)
         // JOURNEY: this game's timeline (Journey.kt).
         com.pokedaisy.app.companion.Journey.begin(java.io.File(filesDir, "journey"), crc)
+        // WEEKLY CHALLENGES: this week's file (downloaded in the background when old) and this game's progress.
+        com.pokedaisy.app.companion.Weekly.begin(java.io.File(filesDir, "challenges"), crc, Prefs(this).weeklyChallenges)
         states = SaveStates(getExternalFilesDir(null) ?: filesDir, crc)
         val ffMusicCache = FfMusicCache(getExternalFilesDir(null) ?: filesDir, crc, gameBoy = RomIdentity.isGameBoy(r))
         // STEADY FF music: songs rendered on their own from this ROM, in the
@@ -3525,6 +3532,10 @@ class PokeDaisyActivity : Activity() {
                 huntSample(snap)
                 // JOURNEY: a line for each badge, boss, catch, shiny, fallen partner and the champion.
                 runCatching { com.pokedaisy.app.companion.Journey.onSample(snap) }
+                // WEEKLY CHALLENGES: progress from JOURNEY's lines; one that ends says so over the game.
+                runCatching { com.pokedaisy.app.companion.Weekly.onSample(snap) }.getOrNull()?.let { (c, done) ->
+                    runOnUiThread { showHud(if (done) tr("Challenge done: {0}", c.title) else tr("Challenge over: {0}", c.title), NUZLOCKE_NOTICE_MS) }
+                }
                 // HALL OF FAME: the record follows the save; becoming champion says so over the game.
                 if (runCatching { com.pokedaisy.app.companion.Fame.onSample(snap, com.pokedaisy.app.companion.data.activeGame.displayName()) }.getOrDefault(false)) {
                     runOnUiThread { showHud(tr("CHAMPION! This team is in your HALL OF FAME"), NUZLOCKE_NOTICE_MS) }
@@ -4244,7 +4255,7 @@ class PokeDaisyActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) { GameOnly.end(); com.pokedaisy.app.companion.Fame.end(); com.pokedaisy.app.companion.Journey.end() }
+        if (isFinishing) { GameOnly.end(); com.pokedaisy.app.companion.Fame.end(); com.pokedaisy.app.companion.Journey.end(); com.pokedaisy.app.companion.Weekly.end() }
         if (::touchControls.isInitialized) touchControls.releaseInputWindows()
         stopListeningForFold()
         samplerThread.shutdown()

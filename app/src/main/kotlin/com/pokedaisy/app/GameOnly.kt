@@ -78,7 +78,7 @@ object GameOnly {
     const val MAIN = "pokedaisy"
 
     private val SHARED = setOf(
-        "last_rom", "recent_roms", "app_language", "rumble", "auto_resume", "recap_on_start", "hotkeys_enabled",
+        "last_rom", "recent_roms", "app_language", "rumble", "auto_resume", "recap_on_start", "weekly_challenges", "hotkeys_enabled",
         "extra_save_dirs", "fold_seen", "ow_new_details_added", "opens_moved", "overworld_moved", "battle_moved",
         "auto_moved", "auto_moved_3", "saves_beside_game", "app_open_count", "play_millis", "favorite_roms", "hidden_roms",
         "seasonal_themes_shown", "theme_before_seasonal", "data_packs", "dual_screen_launcher", "launcher_swapped",

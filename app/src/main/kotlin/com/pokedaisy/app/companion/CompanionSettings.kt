@@ -479,6 +479,9 @@ interface CompanionSettings {
     fun setPowerValues(profile: PowerProfile, v: PowerValues) {}
     /** APP > RECAP ON START ([Recap]): WHERE WAS I? when a game comes back after a break. */
     val recapOnStart: Boolean get() = true
+    /** SETTINGS > APP > WEEKLY CHALLENGES: the WEEKLY tab and its download ([com.pokedaisy.app.companion.Weekly]). */
+    val weeklyChallenges: Boolean get() = com.pokedaisy.app.companion.Weekly.enabled.value
+    fun setWeeklyChallenges(on: Boolean) { com.pokedaisy.app.companion.Weekly.setEnabled(on) }
     fun setRecapOnStart(on: Boolean) {}
     /** APP > THIS GAME ONLY ([com.pokedaisy.app.GameOnly]): the running game's own settings; null outside a game (no row). */
     val thisGameOnly: Boolean? get() = null
@@ -700,7 +703,7 @@ interface CompanionSettings {
  * battle runs) and SETTINGS (the way to the hidden ones) are always there.
  * CARD (the TRAINER CARD) and ACHIEVEMENTS (RetroAchievements) start off the
  * bar, under the MORE tab. */
-val COMPANION_TABS = listOf(HomeTab.ID, "PARTY", "DEX", "MAP", "ITEMS", "BOXES", "GUIDE", "MISSIONS", "NUZLOCKE", "HUNT", "FAME", "JOURNEY", "CARD", "STATES", "ACHIEVEMENTS")
+val COMPANION_TABS = listOf(HomeTab.ID, "PARTY", "DEX", "MAP", "ITEMS", "BOXES", "GUIDE", "MISSIONS", "NUZLOCKE", "HUNT", "FAME", "JOURNEY", "WEEKLY", "CARD", "STATES", "ACHIEVEMENTS")
 /** HOME took GUIDE's place on the bar (GUIDE is under MORE and one of HOME's shortcuts), as on the desktop. */
 val DEFAULT_COMPANION_TABS = listOf(HomeTab.ID, "PARTY", "DEX", "MAP", "ITEMS")
 

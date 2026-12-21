@@ -2366,6 +2366,9 @@ fun main(args: Array<String>) {
             }
         }),
         // LEVEL UP ALL's pop-ups (Monomyth), over a stand-in game: who, how high, and the last check.
+        // WEEKLY CHALLENGES on Android: one done, one running, one ended early, one to START; none downloaded yet.
+        Shot("weekly-1920x1200", 1920, 1200, 2f, { previewWeekly(); companion("WEEKLY")() }),
+        Shot("weekly-none-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.Weekly.week.value = null; companion("WEEKLY")() }),
         // JOURNEY on Android: the timeline, BADGES kept, nothing yet.
         Shot("journey-1920x1200", 1920, 1200, 2f, { previewJourney(); companion("JOURNEY")() }),
         Shot("journey-empty-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.Journey.log.value = com.pokedaisy.app.companion.Journey.Log(); companion("JOURNEY")() }),
@@ -4076,4 +4079,17 @@ fun previewJourney() {
         e(6, 20, J.BADGE, "Second badge", "Cerulean City"),
         e(7, 5, J.CATCH, "Caught MOTHWICK", "Route 24"),
     ), primed = true)
+}
+
+
+/** WEEKLY CHALLENGES' preview week. */
+fun previewWeekly() {
+    val W = com.pokedaisy.app.companion.Weekly
+    val from = W.day("2026-12-21")
+    W.week.value = com.pokedaisy.app.companion.Weekly.Week("2026-12-21", from, from + 7 * 86400L, listOf(
+        com.pokedaisy.app.companion.Weekly.Challenge("a", "Small team", W.BADGES, 1, party = 3, state = W.DONE, progress = 1),
+        com.pokedaisy.app.companion.Weekly.Challenge("b", "Fresh faces", W.CATCHES, 5, state = W.ACTIVE, progress = 3),
+        com.pokedaisy.app.companion.Weekly.Challenge("c", "Underdog", W.BOSSES, 2, cap = 25, state = W.FAILED, progress = 1, why = "A partner reached Lv 26"),
+        com.pokedaisy.app.companion.Weekly.Challenge("d", "Speed run", W.BADGES, 2, hours = 3),
+    ))
 }

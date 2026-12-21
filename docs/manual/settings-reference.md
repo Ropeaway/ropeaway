@@ -308,6 +308,7 @@ The `DISPLAY OPTIONS` page:
 | `EDIT PROFILES` | a page | The same page: each profile's `FF LIMIT`, `DS RESOLUTION LIMIT`, `SHADERS` (`FULL` or `SIMPLE`) and `REDRAW` (`FULL` or `HALF`). | [The companion](companion.md#power-profiles), [Windows and Linux](windows.md#power-profiles) |
 | `THIS GAME ONLY` | **`OFF`**, `ON` | The game you're playing keeps its own settings; your other games keep your usual ones. | [The companion](companion.md#this-game-only) |
 | `RECAP ON START` | **`ON`**, `OFF` | Back in a game after an hour or more, a `WHERE WAS I?` card shows where you are, your party and the next boss. | [The companion](companion.md#where-was-i) |
+| `WEEKLY CHALLENGES` | **`ON`**, `OFF` | The `WEEKLY` tab and the download of this week's challenges. | [Weekly challenges](weekly-challenges.md) |
 | `LANGUAGE` | as on the top screen | The app's own text, on both screens at once. | [The companion](companion.md) |
 | `DISCORD` | | Opens PokeDaisy's Discord server on the main screen, as on the top screen. | [Troubleshooting](troubleshooting.md#how-do-i-report-a-bug-or-ask-for-a-game) |
 | `HELP` | a page | This manual, without the search box (the bottom screen has no keyboard). | [Welcome](welcome.md) |
