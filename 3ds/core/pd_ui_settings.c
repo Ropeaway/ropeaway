@@ -233,6 +233,21 @@ static void na_row(struct pd_canvas* c, int x, int* y, int w, const char* label,
     pd_text_fit(c, x + 8, pd_text_y(*y, REASON_H), w - 8, pd_tr(why), PD_MUTED, PD_MUTED_SHADOW);
     *y += REASON_H;
 }
+
+#define WHY_FOLLOWER "NEEDS A GAME WITH FOLLOWING POKéMON TOO"
+// MAKEOVER's FOLLOWER (and IF NO SPRITE under it while it's on): N/A until a game with following Pokémon gave sprites.
+static void follower_rows(struct pd_ui* ui, struct pd_canvas* c, int x, int* y, int w, const struct pd_host_info* host) {
+    if (!host->hasFollower) return;
+    const struct pd_settings* st = ui->settings;
+    if (!host->followerReady) {
+        na_row(c, x, y, w, "FOLLOWER", WHY_FOLLOWER);
+        return;
+    }
+    int ry = *y;
+    setting(ui, c, x, y, w, SETTING_FOLLOWER, "FOLLOWER", st->follower ? "ON" : "OFF");
+    if (host->newWide >> (PD_NEW_FOLLOWER - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, x, ry, "FOLLOWER");
+    if (st->follower) setting(ui, c, x, y, w, SETTING_FOLLOWER_HIGHEST, "IF NO SPRITE", st->followerHighest ? "HIGHEST LEVEL" : "NONE");
+}
 #define WHY_DAY_NIGHT "THIS GAME HAS ITS OWN DAY AND NIGHT"
 #define WHY_WILD "THIS GAME'S WILD SWITCH ISN'T FOUND"
 #define WHY_FIELD "YOUR STEPS AREN'T READ IN THIS GAME"
@@ -980,9 +995,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     y += 4;
 
     // MAKEOVER: fresh looks for the game, at the top as in the app; only in a game one of them works in.
-    if (host->hasDayNight) {
+    if (host->hasDayNight || host->hasFollower) {
         group(c, ix, &y, "MAKEOVER");
-        if (host->dayNightFits) setting(ui, c, ix, &y, iw, SETTING_DAY_NIGHT, "DAY AND NIGHT", on_off(st->dayNight));
+        follower_rows(ui, c, ix, &y, iw, host);
+        if (!host->hasDayNight) {
+        } else if (host->dayNightFits) setting(ui, c, ix, &y, iw, SETTING_DAY_NIGHT, "DAY AND NIGHT", on_off(st->dayNight));
         else na_row(c, ix, &y, iw, "DAY AND NIGHT", WHY_DAY_NIGHT);
     }
 
@@ -1349,9 +1366,11 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
 
     struct pd_settings* st = ui->settings;
     if (full) {
-        if (host->hasDayNight) {
+        if (host->hasDayNight || host->hasFollower) {
             group(c, ix, &y, "MAKEOVER");
-            if (host->dayNightFits) setting(ui, c, ix, &y, iw, SETTING_DAY_NIGHT, "DAY AND NIGHT", st->dayNight ? "ON" : "OFF");
+            follower_rows(ui, c, ix, &y, iw, host);
+            if (!host->hasDayNight) {
+            } else if (host->dayNightFits) setting(ui, c, ix, &y, iw, SETTING_DAY_NIGHT, "DAY AND NIGHT", st->dayNight ? "ON" : "OFF");
             else na_row(c, ix, &y, iw, "DAY AND NIGHT", WHY_DAY_NIGHT);
         }
         group(c, ix, &y, "FF / SPEED");

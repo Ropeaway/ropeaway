@@ -274,6 +274,8 @@ enum setting_row {
     SETTING_UNLIT,         // hasDisplayFilter: UNLIT SCREEN, under FILTER
     SETTING_CLICK_SOUND,   // hasClickSound: CLICK SOUND, under MUTE GAME
     SETTING_BATTLE_STYLE,  // BATTLE STYLE: GEN 4 / GEN 5, under ONE-TAP MOVES
+    SETTING_FOLLOWER,      // hasFollower: MAKEOVER's FOLLOWER
+    SETTING_FOLLOWER_HIGHEST, // ... and its IF NO SPRITE (HIGHEST LEVEL / NONE)
 };
 _Static_assert(SETTING_ASPECT_FOLLOW < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
