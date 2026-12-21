@@ -515,6 +515,37 @@ fun companion(
     content
 }
 
+/** The HUD's party summary open over a busy stand-in map (trees in rows, a path), in [look]. */
+fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook): () -> (@Composable () -> Unit) = {
+    previewCapture = com.pokedaisy.app.companion.KeyCapture()
+    val sv = snapshot()
+    val content: @Composable () -> Unit = {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
+                drawRect(androidx.compose.ui.graphics.Color(0xFF1E3A22))
+                val t = 48f
+                var y = 0f; var row = 0
+                while (y < size.height) {
+                    var x = if (row % 2 == 0) 0f else t / 2
+                    while (x < size.width) {
+                        drawCircle(androidx.compose.ui.graphics.Color(0xFF3E7A44), t * 0.42f, androidx.compose.ui.geometry.Offset(x + t / 2, y + t / 2))
+                        drawCircle(androidx.compose.ui.graphics.Color(0xFF6FB46A), t * 0.16f, androidx.compose.ui.geometry.Offset(x + t * 0.4f, y + t * 0.35f))
+                        x += t
+                    }
+                    y += t * 0.8f; row++
+                }
+                drawRect(androidx.compose.ui.graphics.Color(0xFFB0A27C), androidx.compose.ui.geometry.Offset(size.width * 0.58f, size.height * 0.1f),
+                    androidx.compose.ui.geometry.Size(size.width * 0.18f, size.height * 0.9f))
+            }
+            com.pokedaisy.app.companion.ui.FieldHud(
+                sv, shown = true, style = com.pokedaisy.app.companion.FieldHudStyle(look = look),
+                initialPanel = com.pokedaisy.app.companion.ui.FieldHudPanel.SUMMARY,
+            )
+        }
+    }
+    content
+}
+
 /**
  * USE / GIVE as retail FireRed rev 1 answers them (FieldItems.kt), for every game's preview - so each
  * BagPalette shows the row mark, though the app has it on FireRed rev 1 only so far. The lead holds
@@ -2509,6 +2540,10 @@ fun main(args: Array<String>) {
         Shot("rope-page-backups-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("BACKUPS") } }),
         Shot("rope-page-quick-menu", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("QUICK_MENU") } }),
         Shot("rope-page-hud-2560x1600", 2560, 1600, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("FIELD_HUD") } }),
+        // The PARTY summary over the game (the HUD's slot tapped), on a busy stand-in map: the GLASS looks' text has to read over it.
+        Shot("hud-summary-glass-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS)),
+        Shot("hud-summary-white-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.WHITE_GLASS)),
+        Shot("hud-summary-glass-1920x1200", 1920, 1200, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS)),
         Shot("rope-page-confirm", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("OVERLAYS"); previewRemoveAllOverlays() } }),
         Shot("rope-page-slider", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewGameVolume() } }),
         Shot("rope-page-slider-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewGameVolume() } }),
