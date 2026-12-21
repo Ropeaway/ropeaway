@@ -1231,6 +1231,20 @@ void pd_ui_bt_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd
                    const struct pd_battle_source* source, const int* details, int n);
 extern struct pd_ow_hit pd_ui_bt_hits[PD_BT_DETAIL_COUNT];
 extern int pd_ui_bt_hit_count;
+// BATTLE WINGS' battle boxes: MOVES is drawn as boxes tinted by each move's kind, with the newer games' words (SUPER
+// EFFECTIVE, EFFECTIVE, NOT VERY EFFECTIVE, NO EFFECT). A host that can work the game's battle menu (a GBA game's)
+// says before pd_ui_bt_wing what the game waits on (PD_BT_BOX_*) and where its cursor is (-1 unknown): MOVES then
+// shows FIGHT / BAG / POKEMON / RUN while it asks what to do, the cursor's box ringed, and each button's place lands in
+// pd_ui_bt_box_hits (the last wing drawn): ids 0 to 3 (the command, or the move as the game counts them) and
+// PD_BT_BOX_BACK.
+enum { PD_BT_BOX_NONE, PD_BT_BOX_ACTIONS, PD_BT_BOX_MOVES };
+#define PD_BT_BOX_BACK 4
+extern int pd_ui_bt_box_menu, pd_ui_bt_box_cursor;
+struct pd_ui_box_hit {
+    int id, x, y, w, h;
+};
+extern struct pd_ui_box_hit pd_ui_bt_box_hits[5];
+extern int pd_ui_bt_box_count;
 // The wing section a detail shows as (PD_OWD_CARD: BADGES and PLAY TIME), into OUT; returns how many (0: the party).
 int pd_ow_detail_sections(int detail, int* out);
 void pd_ui_strip(struct pd_canvas*, const char* left, const char* middle, const char* right);

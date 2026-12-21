@@ -1194,6 +1194,73 @@ static int draw_cards(struct pd_canvas* c, const struct wing* w, int ix, int y, 
     return y + NARROW_H - y0;
 }
 
+// --- BATTLE WINGS' battle boxes (pd_ui.h) ---
+int pd_ui_bt_box_menu = PD_BT_BOX_NONE, pd_ui_bt_box_cursor = -1;
+struct pd_ui_box_hit pd_ui_bt_box_hits[5];
+int pd_ui_bt_box_count;
+static bool boxStyle; // drawing BATTLE WINGS' MOVES: tinted boxes, the newer games' words
+
+// A kind's tint: its own colour, Normal's white (the player's pick: Normal white, Electric yellow, Fighting brown).
+static uint32_t box_tint(int type) {
+    if (type == 0) return 0xF4F2EA;
+    return ui_type_color(type);
+}
+
+// The newer games' words for what a move does to the foe, the longest that fits MAX_W: SUPER EFFECTIVE, then SUPER
+// EFF., then 2x (a narrow wing).
+static const char* box_word(int pct, int max_w, uint32_t* color, uint32_t* shadow) {
+    static const char* const WORDS[4][3] = {
+        {"SUPER EFFECTIVE", "SUPER EFF.", "2x"},
+        {"EFFECTIVE", "EFFECTIVE", "1x"},
+        {"NOT VERY EFFECTIVE", "NOT VERY EFF.", "1/2x"},
+        {"NO EFFECT", "NO EFFECT", "0x"},
+    };
+    int k = pct == 0 ? 3 : pct >= 200 ? 0 : pct < 100 ? 2 : 1;
+    *color = k == 0 ? PD_VALUE : k == 1 ? PD_LABEL : PD_MUTED;
+    *shadow = k == 0 ? PD_VALUE_SHADOW : k == 1 ? PD_LABEL_SHADOW : PD_MUTED_SHADOW;
+    for (int i = 0; i < 3; i++)
+        if (pd_text_width(pd_tr(WORDS[k][i])) <= max_w) return pd_tr(WORDS[k][i]);
+    return "";
+}
+
+// The game's cursor on a box: two pixels of the theme's accent round it, one pixel out.
+static void box_ring(struct pd_canvas* c, int x, int y, int w, int h) {
+    pd_fill(c, x - 3, y - 3, w + 6, 2, PD_VALUE);
+    pd_fill(c, x - 3, y + h + 1, w + 6, 2, PD_VALUE);
+    pd_fill(c, x - 3, y - 1, 2, h + 2, PD_VALUE);
+    pd_fill(c, x + w + 1, y - 1, 2, h + 2, PD_VALUE);
+}
+
+static void box_hit(int id, int x, int y, int w, int h) {
+    if (pd_ui_bt_box_count < 5) pd_ui_bt_box_hits[pd_ui_bt_box_count++] = (struct pd_ui_box_hit) {id, x, y, w, h};
+}
+
+// FIGHT / BAG / POKEMON / RUN, two by two, in the game's own order and colours (the same as the full screen panel's):
+// the cursor's ringed, RUN greyed in a trainer battle. Returns the height used.
+static int box_actions(struct pd_canvas* c, const struct pd_snapshot* s, int ix, int y, int iw, int h) {
+    static const char* const NAMES[4] = {"FIGHT", "BAG", "POKEMON", "RUN"};
+    static const uint32_t TOP[4] = {0xFF6A5A, 0xFFC35A, 0x7AD66A, 0x6AA8FF};
+    static const uint32_t LOW[4] = {0xE2412F, 0xEAA12A, 0x4CB43C, 0x3F7DE6};
+    int gap = 4, bw = (iw - gap) / 2, bh = (h - gap) / 2;
+    if (bh > 3 * LINE) bh = 3 * LINE;
+    if (bh < LINE + 4) bh = LINE + 4;
+    for (int i = 0; i < 4; i++) {
+        int x = ix + (i % 2) * (bw + gap), by = y + (i / 2) * (bh + gap);
+        bool off = i == 3 && s->isTrainer;
+        uint32_t top = off ? 0x8C8C94 : TOP[i], low = off ? 0x6C6C74 : LOW[i];
+        pd_round_rect(c, x, by, bw, bh, 3, low);
+        pd_round_rect(c, x, by, bw, bh / 2 + 1, 3, top);
+        pd_fill(c, x, by + bh / 2 - 2, bw, 3, top);
+        const char* name = pd_tr(NAMES[i]);
+        int tw = pd_text_width(name);
+        int tx = x + (bw - (tw < bw - 4 ? tw : bw - 4)) / 2;
+        pd_text_fit(c, tx, by + (bh - LINE) / 2, bw - 4, name, 0xFFFFFF, 0x202020);
+        if (pd_ui_bt_box_cursor == i) box_ring(c, x, by, bw, bh);
+        if (!off) box_hit(i, x, by, bw, bh);
+    }
+    return 2 * bh + gap;
+}
+
 // A move for the wing: name and PP; its kind and verdict; then (detail) its power and accuracy.
 static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, int y, int w, int h, int move, int pp,
                       const struct mon_view* foe, bool detail, const struct pd_battle_mon* atk,
@@ -1205,6 +1272,15 @@ static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, i
     pd_round_rect(c, x, y, w, h, 3, PD_LIST_FILL);
     if (!move) return;
     int ix = x + 5, iw = w - 10;
+    if (boxStyle) { // a battle box: a wash of the move's kind, its colour down the left edge
+        int t = move_type(d, move);
+        if (t >= 0 && t != PD_TYPE_NONE) {
+            pd_blend_round_rect(c, x, y, w, h, 3, box_tint(t), 70);
+            pd_round_rect(c, x, y, 3, h, 1, box_tint(t));
+        }
+        ix = x + 6;
+        iw = w - 11;
+    }
     if (h < 2 * LINE) { // a short wing: one line, the name and what it does to the foe (its PP for a status move)
         int ty1 = y + (h - LINE) / 2;
         const char* text = "";
@@ -1215,7 +1291,9 @@ static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, i
             color = dc;
             shadow = ds;
         } else if (move_power(d, move) && foe) {
-            verdict(pd_type_multiplier_pct(d->game, move_type(d, move), foe->type1, foe->type2), &text, &color, &shadow);
+            int pct = pd_type_multiplier_pct(d->game, move_type(d, move), foe->type1, foe->type2);
+            if (boxStyle) text = box_word(pct, iw / 2, &color, &shadow);
+            else verdict(pct, &text, &color, &shadow);
         } else {
             snprintf(ppText1, sizeof(ppText1), "PP %d", pp);
             text = ppText1;
@@ -1252,7 +1330,9 @@ static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, i
             shadow = PD_MUTED_SHADOW;
         }
     } else if (foe) {
-        verdict(pd_type_multiplier_pct(d->game, move_type(d, move), foe->type1, foe->type2), &text, &color, &shadow);
+        int pct = pd_type_multiplier_pct(d->game, move_type(d, move), foe->type1, foe->type2);
+        if (boxStyle) text = box_word(pct, ix + iw - vx - (hasDmg ? pd_text_width(dmg) + 6 : 0), &color, &shadow);
+        else verdict(pct, &text, &color, &shadow);
     }
     int dw = hasDmg ? pd_text_width(dmg) : 0;
     if (dw) pd_text_right(c, ix + iw, ty, dmg, dc, ds);
@@ -1288,9 +1368,13 @@ static int draw_moves(struct pd_canvas* c, const struct wing* w, int ix, int y, 
     if (cellH > full) cellH = full;
     bool detail = w->detail && cellH >= 3 * LINE + 2;
     if (cellH < 2 * LINE && cellH > MOVE_ROW_MIN) cellH = MOVE_ROW_MIN;
-    for (int i = 0; i < PD_NUM_MOVES && cellH >= MOVE_ROW_MIN; i++)
-        wing_move(c, w->d, ix, y + i * (cellH + MOVE_GAP), iw, cellH, w->you.moves[i], w->you.pp[i], w->foe, detail,
-                  w->youB, w->foeB);
+    for (int i = 0, k = 0; i < PD_NUM_MOVES && cellH >= MOVE_ROW_MIN; i++) {
+        int my = y + i * (cellH + MOVE_GAP);
+        wing_move(c, w->d, ix, my, iw, cellH, w->you.moves[i], w->you.pp[i], w->foe, detail, w->youB, w->foeB);
+        if (!boxStyle || !w->you.moves[i] || pd_ui_bt_box_menu != PD_BT_BOX_MOVES) continue;
+        if (pd_ui_bt_box_cursor == k) box_ring(c, ix, my, iw, cellH);
+        box_hit(k++, ix, my, iw, cellH);
+    }
     return PD_NUM_MOVES * cellH + (PD_NUM_MOVES - 1) * MOVE_GAP;
 }
 
@@ -1555,6 +1639,7 @@ void pd_ui_bt_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd
                    const struct pd_battle_source* source, const int* details, int n) {
     ui_game = g;
     pd_ui_bt_hit_count = 0;
+    pd_ui_bt_box_count = 0;
     const struct battle_data data = {g, source};
     int f = pd_title_box(c, 0, 0, c->w, c->h, PD_TITLE_FILL);
     int ix = f + 4, iy = f + 4, iw = c->w - 2 * (f + 4), bottom = c->h - f - 4;
@@ -1583,7 +1668,14 @@ void pd_ui_bt_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd
         }
         first = false;
         int y0 = y;
-        pd_text(c, ix, y, pd_tr(pd_bt_detail_name(d)), PD_VALUE, PD_VALUE_SHADOW);
+        bool asks = d == PD_BTD_MOVES && pd_ui_bt_box_menu == PD_BT_BOX_ACTIONS;
+        pd_text(c, ix, y, pd_tr(asks ? "YOUR TURN" : pd_bt_detail_name(d)), PD_VALUE, PD_VALUE_SHADOW);
+        if (d == PD_BTD_MOVES && pd_ui_bt_box_menu == PD_BT_BOX_MOVES) { // BACK to FIGHT / BAG / POKEMON / RUN
+            const char* back = pd_tr("BACK");
+            int bw = pd_text_width(back) + 6;
+            pill(c, ix + iw - bw, y - 1, back, 0x6C6C74);
+            box_hit(PD_BT_BOX_BACK, ix + iw - bw, y - 2, bw, BT_TITLE_H + 2);
+        }
         y += BT_TITLE_H;
         switch (d) {
         case PD_BTD_FOE:
@@ -1609,7 +1701,13 @@ void pd_ui_bt_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd
             }
             int give = bottom - y - others;
             if (give > h - BT_TITLE_H) give = h - BT_TITLE_H;
+            if (asks) {
+                y += box_actions(c, s, ix, y, iw, give);
+                break;
+            }
+            boxStyle = true;
             y += draw_moves(c, &w, ix, y, iw, give);
+            boxStyle = false;
             break;
         }
         case PD_BTD_SIDE:
