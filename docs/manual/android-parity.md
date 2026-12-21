@@ -1,6 +1,6 @@
 ---
 title: Desktop and Android compared
-summary: What the Windows and Linux version has from the Android app, what it does its own way, and what it doesn't have yet.
+summary: What the Windows and Linux version shares with the Android app, what it does its own way, what only it has, and what it doesn't have yet.
 section: help
 order: 92
 keywords: [android, desktop, windows, linux, parity, compare, comparison, differences, missing, not yet, same as android, feature list, what works]
@@ -20,7 +20,7 @@ the fork's README.
   Redux builds, Moon Black 2, Boundless Black 2, Renegade Platinum and Origin HeartGold (`HERE`,
   `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`), and HeartFelt Gold's (`HERE`,
   `NEXT BOSS` and `EVOLUTIONS`), read from your cart.
-- **The companion's tabs**: `HOME` (with `HOME TAB`), `PARTY`, `BAG`, `MAP`, `GUIDE`, the Pokedex,
+- **The companion's tabs**: `PARTY`, `BAG`, `MAP`, `GUIDE`, the Pokedex,
   `BATTLE` (with `INFO`, `SUGGESTIONS`, `ONE-TAP MOVES`, `FOE IVS`' `STATS`, `BATTLE INFO`, `BATTLE VIEW` and `BATTLE FOCUS`), the `TRAINER CARD`,
   `BOXES`, `STATES` and `SETTINGS`, with `TAB BAR` and `MORE`. A GBA game's
   Pokedex page shows each Pokemon's `EGG GROUP` beside its `ABILITY`, and on a
@@ -33,9 +33,7 @@ the fork's README.
 - **Speed**: `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `FF MODE`, and `SCENE SPEEDS`
   in Game Boy and GBA games.
 - **Gameplay**: `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`,
-  `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `WILD PIN`, `UNCAUGHT ALERT`, `SHINY ODDS`, `NUZLOCKE` (with its tab), the
-  [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), the
-  [mission log](missions.md) (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), playing
+  `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `WILD PIN`, `UNCAUGHT ALERT`, `SHINY ODDS`, `NUZLOCKE` (with its tab), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
 - **Battles**: the `BATTLE` tab's buttons press the game's own menus, and
@@ -44,15 +42,6 @@ the fork's README.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
 - **Look**: `THEME`, `DARK MODE` and `VIEW` (`RETRO` or `MODERN`; see
   [Windows](windows.md#view)).
-- **My look**: your own pictures for `APP BACKGROUND`, `COMPANION BACKGROUND`
-  and the `SIDE BARS` beside the game, your own themes (`CREATE A THEME`,
-  `ADD A THEME`, theme files shared with Android; see
-  [Windows](windows.md#my-themes)) and your own fonts (`ADD A FONT`, `FONT TYPE`;
-  see [Windows](windows.md#my-fonts)).
-- **Customize**: `CUSTOMIZE`, the walk through the look one page at a time,
-  each choice shown as you move to it, with `SEE BEFORE`, `ALL SET` and
-  `UNDO ALL`, and the last page of the first time setup (see
-  [Windows](windows.md#customize)).
 - **DS resolution**: `DS RESOLUTION`, a DS game's 3D drawn at `2x` to `8x`
   (see [Windows](windows.md#ds-resolution)).
 - **Mystery Dungeon**: Red Rescue Team's own companion, its `TEAM`,
@@ -122,37 +111,50 @@ the fork's README.
 
 ## Only on the desktop
 
-`RUMBLE`, `THIS GAME ONLY` (settings per game),
-ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
-the DS time of day and Berry Pots in the DS wings, the `DEX` tab in Modern Emerald, and the quick menu's `ACTIONS`
-page (on Android the actions are listed on the `QUICK MENU` page itself),
-and `SECOND SCREEN` (the companion's panels on a phone's browser, see
-[Second screen](windows.md#second-screen-the-companion-on-your-phone)).
+- **Companion tabs**: `HOME` (with `HOME TAB`), the [shiny hunt](shiny-hunt.md)
+  counter (its `HUNT` tab and the `HUD`'s count), the [mission log](missions.md)
+  (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), and
+  `HALL OF FAME`, `JOURNEY` and `WEEKLY CHALLENGES`.
+- **Gameplay**: `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `SKIP ANIMATIONS` and
+  `SLOW SPEED`.
+- **My look**: your own pictures for `APP BACKGROUND`, `COMPANION BACKGROUND`
+  and the `SIDE BARS` beside the game, your own themes (`CREATE A THEME`,
+  `ADD A THEME`; see [Windows](windows.md#my-themes)) and your own fonts
+  (`ADD A FONT`, `FONT TYPE`; see [Windows](windows.md#my-fonts)).
+- **Customize**: `CUSTOMIZE`, the walk through the look one page at a time,
+  each choice shown as you move to it, with `SEE BEFORE`, `ALL SET` and
+  `UNDO ALL` (see [Windows](windows.md#customize)).
+- **Looks**: RetroArch shader presets, `SUBPIXEL` and `OLED` colours.
+- **Games**: the companion in more DS ROM hacks, in French, Italian, Spanish
+  and other language carts, the Explorers games' whole Mystery Dungeon
+  companion, and `NATIVE 3DS`.
+- **More**: `RUMBLE`, `THIS GAME ONLY` (settings per game),
+  ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
+  the DS time of day and Berry Pots in the DS wings, the `DEX` tab in Modern Emerald, and the quick menu's `ACTIONS`
+  page (on Android the actions are listed on the `QUICK MENU` page itself),
+  and `SECOND SCREEN` (the companion's panels on a phone's browser, see
+  [Second screen](windows.md#second-screen-the-companion-on-your-phone)).
 
 ## Not in the desktop version yet
 
 - The `ACHIEVEMENTS` tab in DS games. DS games earn achievements, and a Game
   Boy or Game Boy Advance game's companion has the tab and the leaderboards (see
   [Windows](windows.md#retroachievements)).
-- Most of what Android has for 3DS games. A build with them plays the games
-  with both screens (see [Windows](windows.md#nintendo-3ds-games)); the
-  companion, the HUD, states, fast forward, `ZOOM` and the camera on the right
-  stick come next.
+- 3DS games' `DEX`, `MAP`, `GUIDE` and `BATTLE` tabs, which aren't in the
+  Android app either (see [Windows](windows.md#nintendo-3ds-games)).
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `OVERLAY` frames and touch control skins.
-- The rest of `MY LOOK`: a theme's page colour, glows and font, and moving GIF
-  pictures. `FONT TYPE`'s `SMOOTH`, `MODERN` and `SYSTEM` fonts and `FONT SIZE`
-  aren't on the desktop yet, and your own fonts are drawn in the app's pixels
-  rather than smooth. DS games don't show your pictures yet.
-- `CUSTOMIZE`'s `IN A GAME`, `TAB BAR`, `HOME` and `BATTLE` pages, its
-  `SAVE AS A THEME`, the question that offers it once after an update, and
-  opening it from a game's companion.
+- `BATTLE STYLE`, the look of the battle buttons.
+- `SHADERS`' `SMOOTHING` and `UNLIT SCREEN`.
+- `CLICK SOUND`, `HIDDEN GAMES`, covers and videos from ScreenScraper, and
+  crash reports.
+- The co-op partners and joined battles (the desktop has `LINK PLAY`).
+- `COLLECTION`'s `GRID` and `CARDS` views and `PAL PARK`.
 - Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
 - `DS RESOLUTION` together with `EXPAND` (the wider view is drawn at
   `ORIGINAL`), and `SHADER` and `COLORS` on the sharper picture.
-- The Explorers games' Mystery Dungeon companion, and the item descriptions
-  in Red Rescue Team's `ITEMS`.
+- The item descriptions in Red Rescue Team's `ITEMS`.
 
 If something you use on Android matters to you on a PC, ask for it on the
 fork's issues page.
