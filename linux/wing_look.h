@@ -1,6 +1,7 @@
 #pragma once
 /* BACKGROUND BLACK / DARK: the wings' windows in the theme's dark look with the card's near black as their fill, so a
- * wing reads as a dark card on the black round it, never a large light window. pocket_wing_look_begin swaps the
+ * wing reads as a dark card on the black round it, never a large light window. A look whose text is dark (an APP
+ * THEME's skin with light cards) gives way to the dark modern look, so the text stays light on that card. pocket_wing_look_begin swaps the
  * look in (keeping the old one in *was), pocket_wing_look_end puts it back. A Game Boy game's own windows stay. */
 #include "backdrop.h"
 #ifdef __cplusplus
@@ -18,6 +19,11 @@ struct pocket_wing_look {
   struct pd_look look;
 };
 
+/* How light a 0xRRGGBB colour is, 0..1. */
+static inline float pocket_wing_luma(uint32_t c) {
+  return (0.2126f * (c >> 16 & 0xFF) + 0.7152f * (c >> 8 & 0xFF) + 0.0722f * (c & 0xFF)) / 255;
+}
+
 static inline void pocket_wing_look_begin(int background, struct pocket_wing_look *w) {
   w->cur = pd_cur;
   w->dark = pd_dark;
@@ -28,6 +34,10 @@ static inline void pocket_wing_look_begin(int background, struct pocket_wing_loo
   for (int i = 0; i < pd_theme_count; i++)
     if (pd_cur == &pd_themes[i].look[0] || pd_cur == &pd_themes[i].look[1])
       dark = &pd_themes[i].look[1];
+  // A look that isn't a theme's (the APP THEME's skin) may keep dark ink in DARK MODE (STICKER's cream cards): on the
+  // near black card that ink can't be read, so the wing takes the dark modern look's text instead.
+  if (pocket_wing_luma(dark->label) < 0.5f)
+    dark = &pd_modern_looks[1];
   w->look = *dark;
   w->look.listFill = b.card;
   w->look.titleFill = b.card;
