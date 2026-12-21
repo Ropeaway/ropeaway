@@ -305,6 +305,17 @@ internal object TabIcons {
         mapOf('k' to OUTLINE, 'y' to Color(0xFFF8C830), 'W' to Color(0xFFFFF4C0), 'p' to Color(0xFFF070A8), 'b' to Color(0xFF58A8F0)),
     )
 
+    // FAME: a gold cup on a stand (the desktop's PD_TAB_FAME_ART).
+    val cup = TabIcon(
+        listOf(
+            "................", "...kkkkkkkkkk...", "..kkyyyyyyWykk..", ".kykyyyyyyWyk.k.", ".k.kyyyyyyyyk.k.",
+            ".k.kyyyyyyyyk.k.", "..kkyyyyyyyykk..", "....kyyyyyyk....", ".....kyyyyk.....", "......kyyk......",
+            "......kyyk......", ".....kddddk.....", "....kddddddk....", "....kkkkkkkk....", "................",
+            "................",
+        ),
+        mapOf('k' to OUTLINE, 'y' to Color(0xFFF8C830), 'W' to Color(0xFFFFF4C0), 'd' to Color(0xFF8A5A20)),
+    )
+
     // MISSIONS: a clipboard, its list ticked.
     val missions = TabIcon(
         listOf(
@@ -340,6 +351,7 @@ internal object TabIcons {
         "GUIDE" -> guide
         "NUZLOCKE" -> grave
         "HUNT" -> sparkles
+        "FAME" -> cup
         "MISSIONS" -> missions
         "CARD" -> card
         "STATES" -> states

@@ -700,7 +700,7 @@ interface CompanionSettings {
  * battle runs) and SETTINGS (the way to the hidden ones) are always there.
  * CARD (the TRAINER CARD) and ACHIEVEMENTS (RetroAchievements) start off the
  * bar, under the MORE tab. */
-val COMPANION_TABS = listOf(HomeTab.ID, "PARTY", "DEX", "MAP", "ITEMS", "BOXES", "GUIDE", "MISSIONS", "NUZLOCKE", "HUNT", "CARD", "STATES", "ACHIEVEMENTS")
+val COMPANION_TABS = listOf(HomeTab.ID, "PARTY", "DEX", "MAP", "ITEMS", "BOXES", "GUIDE", "MISSIONS", "NUZLOCKE", "HUNT", "FAME", "CARD", "STATES", "ACHIEVEMENTS")
 /** HOME took GUIDE's place on the bar (GUIDE is under MORE and one of HOME's shortcuts), as on the desktop. */
 val DEFAULT_COMPANION_TABS = listOf(HomeTab.ID, "PARTY", "DEX", "MAP", "ITEMS")
 
