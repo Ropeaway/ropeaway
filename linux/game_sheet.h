@@ -43,6 +43,12 @@ void game_sheet_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, st
  * asked before the GAME menu was ever opened (continue where you left off?), HINT along the foot. */
 void game_sheet_question(struct ukit *u, const struct uk_look *l, int ow, int oh, struct game_sheet *s,
                          const char *hint);
+/* A notice with up to three answers (the update's: Update now, Later, Skip this version), a card in the middle over
+ * the dimmed screen: TITLE, BODY (up to four lines), then the answers along the foot, ANSWER[0] (the accent) on the
+ * right and the rest leftward from it; s->askSelected picks one. N 0: no answers (BUSY: a rope runs along the foot,
+ * for work under way such as a download). Taps hit kind 1, a = the answer's index. */
+void game_sheet_choice(struct ukit *u, const struct uk_look *l, int ow, int oh, struct game_sheet *s, const char *title,
+                       const char *body, const char *const *answer, int n, bool busy, unsigned ticks);
 /* ABOUT in the look: LOGO, NAME, the CREDIT (pass it in capitals), URL and FOOT (lines split at '\n': the GPL's
  * notices and the way back), on a card over the dimmed game. */
 void game_sheet_about(struct ukit *u, const struct uk_look *l, int ow, int oh, SDL_Texture *logo, const char *name,

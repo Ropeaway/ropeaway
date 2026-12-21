@@ -116,6 +116,53 @@ void game_sheet_question(struct ukit *u, const struct uk_look *l, int ow, int oh
     uk_text_alpha(u, l->face, false, 0.75f * em, (ow - qw) / 2 + em, oh - 1.6f * em, 0xFFFFFF, 200, hint, 0);
 }
 
+void game_sheet_choice(struct ukit *u, const struct uk_look *l, int ow, int oh, struct game_sheet *s, const char *title,
+                       const char *body, const char *const *answer, int n, bool busy, unsigned ticks) {
+  SDL_Renderer *r = uk_renderer(u);
+  float em = uk_em(ow, oh);
+  s->hitCount = 0;
+  if (n > 3)
+    n = 3;
+  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+  uk_rrect(r, 0, 0, (float)ow, (float)oh, 0, 0x000000, l->theme == APP_THEME_NIGHT ? 150 : 110);
+  float qw = 28 * em;
+  if (qw > ow - 2 * em)
+    qw = ow - 2 * em;
+  float tpx = 1.25f * em, bpx = 0.9f * em, bh = 1.9f * em, pad = 1.2f * em, iw = qw - 2 * pad;
+  int lines = body && *body ? uk_text_wrap(u, l->face, false, bpx, -10000, -10000, iw, 1.35f * bpx, 4, l->ink, body) : 0;
+  float foot = n ? bh : busy ? 0.7f * em : 0;
+  float qh = pad + tpx * 1.2f + (lines ? 0.4f * em + lines * 1.35f * bpx : 0) + (foot ? 1.0f * em + foot : 0) + pad;
+  float qx = (ow - qw) / 2, qy = (oh - qh) / 2;
+  if (l->panel) { // HANDHELD: the shell round an LCD panel
+    uk_card(r, l, em, qx, qy, qw, qh, 0.5f * em, l->page, true);
+    float in = 0.4f * em;
+    uk_card(r, l, em, qx + in, qy + in, qw - 2 * in, qh - 2 * in, 0.35f * em, l->panel, false);
+  } else
+    uk_card(r, l, em, qx, qy, qw, qh, l->radius * em, l->card, true);
+  uint32_t back = l->panel ? l->panel : l->card;
+  float ty = qy + pad;
+  uk_text(u, l->face, true, tpx, qx + pad, ty, l->ink, title, iw);
+  ty += tpx * 1.2f;
+  if (lines)
+    uk_text_wrap(u, l->face, false, bpx, qx + pad, ty + 0.4f * em, iw, 1.35f * bpx, 4, l->ink, body);
+  float by = qy + qh - pad - foot;
+  if (!n && busy) // the rope paying out along its track, again and again (the download says no size as it goes)
+    uk_rope(r, l, qx + pad, by, iw, foot, (float)(ticks % 1800u) / 1800.0f);
+  float bx = qx + qw - pad;
+  for (int i = 0; i < n; i++) {
+    float bw = uk_button(u, l, em, 0, 0, bh, answer[i], 0, 0, false, false);
+    bx -= bw;
+    if (bx < qx + pad)
+      bx = qx + pad;
+    if (s->askSelected == i)
+      ring(r, l, em, bx, by, bw, bh, l->theme == APP_THEME_HANDHELD ? 0.3f * em : bh / 2, back);
+    uint32_t fill = i == 0 ? l->accent : l->card, text = i == 0 ? l->onAccent : l->ink;
+    uk_button(u, l, em, bx, by, bh, answer[i], fill, text, true, true);
+    hit(s, bx, by, bw, bh, 1, i);
+    bx -= 0.6f * em;
+  }
+}
+
 void game_sheet_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct game_sheet *s) {
   SDL_Renderer *r = uk_renderer(u);
   float em = uk_em(ow, oh);
