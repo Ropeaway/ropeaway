@@ -121,10 +121,10 @@ the fork's README.
 ## Only on the desktop
 
 - **Companion tabs**: `HALL OF FAME`, `JOURNEY` and `WEEKLY CHALLENGES`.
-- **My look**: your own pictures for `APP BACKGROUND`, `COMPANION BACKGROUND`
-  and the `SIDE BARS` beside the game, your own themes (`CREATE A THEME`,
-  `ADD A THEME`; see [Windows](windows.md#my-themes)) and your own fonts
-  (`ADD A FONT`, `FONT TYPE`; see [Windows](windows.md#my-fonts)).
+- **My look**: your own picture for the `SIDE BARS` beside the game, and your
+  own fonts (`ADD A FONT`; see [Windows](windows.md#my-fonts)). Your own
+  `APP BACKGROUND`, `COMPANION BACKGROUND` and themes (`CREATE A THEME`,
+  `ADD A THEME`) are on both.
 - **Customize**: `CUSTOMIZE`, the walk through the look one page at a time,
   each choice shown as you move to it, with `SEE BEFORE`, `ALL SET` and
   `UNDO ALL` (see [Windows](windows.md#customize)).
