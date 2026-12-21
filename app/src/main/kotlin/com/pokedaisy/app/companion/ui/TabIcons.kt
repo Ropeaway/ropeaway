@@ -305,6 +305,17 @@ internal object TabIcons {
         mapOf('k' to OUTLINE, 'y' to Color(0xFFF8C830), 'W' to Color(0xFFFFF4C0), 'p' to Color(0xFFF070A8), 'b' to Color(0xFF58A8F0)),
     )
 
+    // JOURNEY: a winding path with a flag at its end (the desktop's PD_TAB_JOURNEY_ART).
+    val path = TabIcon(
+        listOf(
+            "................", "...........kr...", "...........krr..", "...........krrr.", "...........k....",
+            "....wwwww..k....", "...wkkkkkw.k....", "..wk.....kwk....", "..wk.......w....", "...wkkkkkkw.....",
+            "......kkkkkw....", ".........wkkw...", "....wwwwwkkw....", "...wkkkkkkw.....", "..wkk...........",
+            "................",
+        ),
+        mapOf('k' to Color(0xFF6A4A28), 'r' to Color(0xFFE83028), 'w' to Color(0xFFF0D8A0)),
+    )
+
     // FAME: a gold cup on a stand (the desktop's PD_TAB_FAME_ART).
     val cup = TabIcon(
         listOf(
@@ -352,6 +363,7 @@ internal object TabIcons {
         "NUZLOCKE" -> grave
         "HUNT" -> sparkles
         "FAME" -> cup
+        "JOURNEY" -> path
         "MISSIONS" -> missions
         "CARD" -> card
         "STATES" -> states
