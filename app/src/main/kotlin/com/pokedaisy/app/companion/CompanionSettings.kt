@@ -195,6 +195,9 @@ interface CompanionSettings {
     val followerReady: Boolean get() = false
     val follower: Boolean get() = false
     fun setFollower(on: Boolean) {}
+    /** FOLLOWER's IF NO SPRITE: when the lead has no sprite, the highest-level party Pokémon that has one (true) or nobody. */
+    val followerHighest: Boolean get() = true
+    fun setFollowerHighest(on: Boolean) {}
     /** DAY AND NIGHT ([com.pokedaisy.app.companion.data.DayNight]): the overworld tinted by the clock. */
     val dayNightSupported: Boolean get() = false
     val dayNight: Boolean get() = false

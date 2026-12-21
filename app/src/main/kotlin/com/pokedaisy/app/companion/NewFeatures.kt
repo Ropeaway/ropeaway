@@ -410,6 +410,9 @@ object NewFeatures {
     /** SETTINGS > CONTROLS > RUMBLE ([com.pokedaisy.app.Prefs.rumble]; the desktop has it under SETTINGS > CONTROLS). */
     const val RUMBLE = "rumble"
 
+    /** SETTINGS > IF NO SPRITE (under FOLLOWER): who walks behind the player when the lead has no sprite. */
+    const val FOLLOWER_FALLBACK = "follower_fallback"
+
     val ALL = listOf(
         DAMAGE_RANGES, HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, REPEL_ASK, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -485,6 +488,7 @@ object NewFeatures {
         SLOW_MOTION,
         CLEAN_FONT,
         RUMBLE,
+        FOLLOWER_FALLBACK,
     )
 
     private const val DAYS = 7

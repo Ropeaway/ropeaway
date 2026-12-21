@@ -1897,8 +1897,8 @@ class PokeDaisyActivity : Activity() {
     /** The loaded ROM is a Game Boy / Color cart (no GBA header, no L/R). */
     @Volatile private var romIsGameBoy = false
 
-    /** FOLLOWER: the party lead's national number (null: none / unknown). */
-    @Volatile private var followerLead: Int? = null
+    /** FOLLOWER: the party (eggs left out, lead first) as real dex numbers (null: unknown / past [MonArt.LAST]) and levels. */
+    @Volatile private var followerParty: List<Pair<Int?, Int>> = emptyList()
 
     /** FOLLOWER works here: a GBA game (not a Game Boy or DS one) that has no following Pokémon of its own. */
     private fun followerSupported() = !romIsGameBoy && !romIsNds && ::engine.isInitialized && fieldGame != WideScreen.OFF &&
@@ -1907,8 +1907,13 @@ class PokeDaisyActivity : Activity() {
     /** The engine's follower: the lead's sprite while the row is on. */
     private fun applyFollower() {
         if (!::engine.isInitialized) return
-        val on = Prefs(this).follower && followerSupported()
-        val n = followerLead
+        val prefs = Prefs(this)
+        val on = prefs.follower && followerSupported()
+        // The lead, or (IF NO SPRITE) the highest-level Pokémon with a sprite when the lead has none.
+        val n = if (!on) null else {
+            val kept = com.pokedaisy.app.companion.data.MonArt.available(filesDir)
+            com.pokedaisy.app.companion.data.FollowerSpecies.pick(followerParty, prefs.followerHighest) { it in kept }
+        }
         engine.follower = if (on && n != null) engine.follower?.takeIf { it.national == n }
             ?: com.pokedaisy.app.companion.data.MonArt.load(filesDir, n) else null
     }
@@ -2295,6 +2300,11 @@ class PokeDaisyActivity : Activity() {
         override val follower get() = Prefs(this@PokeDaisyActivity).follower
         override fun setFollower(on: Boolean) {
             Prefs(this@PokeDaisyActivity).follower = on
+            applyFollower()
+        }
+        override val followerHighest get() = Prefs(this@PokeDaisyActivity).followerHighest
+        override fun setFollowerHighest(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).followerHighest = on
             applyFollower()
         }
         override val dayNightSupported get() = dayNightSupported()
@@ -2780,10 +2790,10 @@ class PokeDaisyActivity : Activity() {
         // PLAYER LOOK's Pokémon: the party's species (national numbers) with their names in the game. The number is the
         // real dex's, checked by name (FollowerSpecies): a hack's own table can number them its own way.
         lookGender.launch {
-            telemetry.snapshot.map { Triple(it.party.map { m -> m.species }, it.party.firstOrNull { m -> !m.isEgg }?.species, it.pokedex) }
-                .distinctUntilChanged().collect { (species, leadSpecies, dex) ->
+            telemetry.snapshot.map { Triple(it.party.map { m -> m.species }, it.party.filter { m -> !m.isEgg }.map { m -> m.species to m.level }, it.pokedex) }
+                .distinctUntilChanged().collect { (species, walkers, dex) ->
                 val tables = dex?.tables
-                val (named, lead) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val (named, walking) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     val names = com.pokedaisy.app.companion.data.activeSpeciesNames
                     val english = com.pokedaisy.app.companion.data.FollowerSpecies.english(names.values)
                     fun real(sp: Int) = com.pokedaisy.app.companion.data.FollowerSpecies.national(
@@ -2792,11 +2802,11 @@ class PokeDaisyActivity : Activity() {
                     )?.takeIf { it in 1..com.pokedaisy.app.companion.data.MonArt.LAST }
                     Pair(
                         species.distinct().mapNotNull { sp -> real(sp)?.let { it to com.pokedaisy.app.companion.data.speciesName(sp) } },
-                        leadSpecies?.let { real(it) },
+                        walkers.map { (sp, level) -> real(sp) to level },
                     )
                 }
                 lookRunner.onParty(named.map { it.first }.distinct(), named.toMap())
-                followerLead = lead
+                followerParty = walking
                 applyFollower()
             }
         }

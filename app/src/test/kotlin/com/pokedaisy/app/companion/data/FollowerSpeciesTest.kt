@@ -43,4 +43,16 @@ class FollowerSpeciesTest {
         assertEquals(1, FollowerSpecies.national(1, "Bulbizarre", false))
         assertNull(FollowerSpecies.national(0, "Bulbizarre", false))
     }
+
+    @Test fun leadOrHighestWithASprite() {
+        val kept = setOf(261, 16, 4)
+        // The lead has a sprite: it walks.
+        assertEquals(261, FollowerSpecies.pick(listOf(261 to 5, 4 to 30), true) { it in kept })
+        // The lead has none (null: past the first 386): the highest level with one, the first of a tie.
+        assertEquals(4, FollowerSpecies.pick(listOf(null to 50, 16 to 12, 4 to 30, 999 to 80), true) { it in kept })
+        assertEquals(16, FollowerSpecies.pick(listOf(null to 50, 16 to 30, 4 to 30), true) { it in kept })
+        // IF NO SPRITE: NONE.
+        assertNull(FollowerSpecies.pick(listOf(null to 50, 16 to 12), false) { it in kept })
+        assertNull(FollowerSpecies.pick(emptyList(), true) { it in kept })
+    }
 }
