@@ -2338,6 +2338,43 @@ fun main(args: Array<String>) {
                 }
             }
         }),
+        // BATTLE WINGS beside a GBA battle (option D): the party list, your side and the speeds on the left; the foe with
+        // what hurts it, your moves and the catch on the right. The tablet (2560x1600, wings 320 px) and a 1920x1200 screen.
+        *listOf(Triple("gba-bt-wings", 2560 to 1600, 2.42f), Triple("gba-bt-wings-1920", 1920 to 1200, 1.82f)).map { (name, size, dens) ->
+            Shot(name, size.first, size.second, dens, {
+                {
+                    val base = battle(com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE)
+                    val more = listOf(25 to 14, 1 to 11, 7 to 10).mapIndexed { i, (sp, lv) ->
+                        base.party[0].copy(species = sp, level = lv, hp = if (i == 2) 0 else 20 + 5 * i, maxHp = 34, status = "",
+                            types = if (sp == 1) listOf("Grass", "Poison") else listOf(if (sp == 25) "Electric" else "Water"),
+                            name = speciesName(sp), iconAsset = monIcon(sp), personality = 0x2000L + i)
+                    }
+                    val me = base.battlePlayer[0].copy(
+                        personality = base.party[0].personality, battleStats = listOf(40, 38, 45, 50, 41), statStages = listOf(1, 0, -1, 0, 0, 0, 0),
+                        abilityName = "Torrent", heldItem = "Mystic Water",
+                    )
+                    val foe = base.battleOpponent[0].copy(
+                        hp = 9, maxHp = 22, battleStats = listOf(20, 22, 31, 18, 19),
+                        weaknesses = listOf(com.pokedaisy.app.companion.data.TypeMatchup("Electric", "2x", 200), com.pokedaisy.app.companion.data.TypeMatchup("Ice", "2x", 200), com.pokedaisy.app.companion.data.TypeMatchup("Rock", "2x", 200)),
+                        resistances = listOf(com.pokedaisy.app.companion.data.TypeMatchup("Grass", "0.5x", 50), com.pokedaisy.app.companion.data.TypeMatchup("Bug", "0.5x", 50)),
+                        immunities = listOf(com.pokedaisy.app.companion.data.TypeMatchup("Ground", "0x", 0)),
+                    )
+                    val snap = base.copy(party = base.party + more, battlePlayer = listOf(me), battleOpponent = listOf(foe), isTrainerBattle = false)
+                    val split = com.pokedaisy.app.companion.BtSplit.split(com.pokedaisy.app.companion.BtDetail.DEFAULT, 0)
+                    val wing = (if (size.first == 2560) 320 else 240) / dens // the game at its biggest whole size (8x, 6x)
+                    com.pokedaisy.app.companion.ui.AppBackdrop()
+                    androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxSize()) {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width(wing.dp).fillMaxSize()) {
+                            com.pokedaisy.app.companion.ui.CompanionWingPane(com.pokedaisy.app.companion.ui.WingPane.LEFT, snap, {}, battleDetails = split.left)
+                        }
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f).fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFE8E0EC)))
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width(wing.dp).fillMaxSize()) {
+                            com.pokedaisy.app.companion.ui.CompanionWingPane(com.pokedaisy.app.companion.ui.WingPane.RIGHT, snap, {}, battleDetails = split.right)
+                        }
+                    }
+                }
+            })
+        }.toTypedArray(),
         // A 3DS game's companion panel (N3dsCompanionScreen): the party, the bag by pocket, a tab the 3DS reader can't
         // fill yet, and the gear's facts.
         *listOf("PARTY", "ITEMS", "DEX", com.pokedaisy.app.companion.N3dsCompanion.SETTINGS).map { tab ->

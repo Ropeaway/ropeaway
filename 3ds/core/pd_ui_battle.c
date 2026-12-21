@@ -1058,11 +1058,12 @@ struct wing {
     struct mon_view you, foeView;
     const struct mon_view* foe;
     const struct pd_battle_mon *foeB, *youB;
-    struct focus_mon foeF;
+    struct focus_mon foeF, youF;
     const struct pd_mon* better;    // SWITCH TO
     const struct pd_mon* foeStats;  // FOE IVS' Pokemon, NULL = none to show
     int mark;                       // the foe's dex mark: 1 CAUGHT, 0 NOT CAUGHT, -1 none
     bool stages;                    // the foe has a stat stage that isn't 0
+    bool youStages;                 // ... and yours
     bool detail;                    // the moves' power and accuracy line
 };
 
@@ -1134,15 +1135,19 @@ static int section_h(const struct wing* w, int sec) {
 }
 
 // The foe's lines under its card: ability and held item, then its stat stages that aren't 0.
-static int foe_extras(struct pd_canvas* c, const struct wing* w, int x, int y, int iw) {
+// A battler's ability and item, then its stat changes as pills: the foe's under its card, and in BATTLE WINGS yours.
+// SPOILERS hides the foe's (mine false), never your own.
+static int focus_extras(struct pd_canvas* c, const struct wing* w, const struct focus_mon* f, bool stages, bool mine,
+                        int x, int y, int iw) {
     int y0 = y;
-    if (w->foeF.hasStats) {
+    if (f->hasStats) {
         char ability[32];
         int abilityId;
-        focus_ability(w->d, &w->foeF, ability, sizeof(ability), &abilityId);
-        if (pd_spoil_hiding()) snprintf(ability, sizeof(ability), "???"); // SPOILERS: not its ability or item
-        const char* item = pd_spoil_hiding() || w->foeF.item < 0 || w->d->source ? "" : w->foeF.item == 0 ? "NO ITEM"
-                                                                                      : pd_item_name(w->d->game, w->foeF.item);
+        focus_ability(w->d, f, ability, sizeof(ability), &abilityId);
+        bool hide = !mine && pd_spoil_hiding();
+        if (hide) snprintf(ability, sizeof(ability), "???"); // SPOILERS: not its ability or item
+        const char* item = hide || f->item < 0 || w->d->source ? "" : f->item == 0 ? "NO ITEM"
+                                                                                  : pd_item_name(w->d->game, f->item);
         // Each its own width while both fit; else the item keeps what it needs up to half and the ability the rest
         // (a narrow wing's even halves cut "KEEN EYE" beside a short "NO ITEM").
         int itemW = item && *item ? pd_text_width(item) : 0, abW = pd_text_width(ability);
@@ -1157,18 +1162,22 @@ static int foe_extras(struct pd_canvas* c, const struct wing* w, int x, int y, i
         }
         y += EXTRA_H;
     }
-    if (w->stages) {
+    if (stages) {
         int cx = x;
         for (int i = 0; i < 7; i++) {
-            if (!w->foeF.stages[i]) continue;
+            if (!f->stages[i]) continue;
             char t[12];
-            snprintf(t, sizeof(t), "%s%+d", STAGE_NAMES[i], w->foeF.stages[i]);
+            snprintf(t, sizeof(t), "%s%+d", STAGE_NAMES[i], f->stages[i]);
             if (cx + pd_text_width(t) + 6 > x + iw) break;
-            cx += pill(c, cx, y, t, w->foeF.stages[i] > 0 ? OUT_GREEN : 0xD84838) + 3;
+            cx += pill(c, cx, y, t, f->stages[i] > 0 ? OUT_GREEN : 0xD84838) + 3;
         }
         y += EXTRA_H;
     }
     return y - y0;
+}
+
+static int foe_extras(struct pd_canvas* c, const struct wing* w, int x, int y, int iw) {
+    return focus_extras(c, w, &w->foeF, w->stages, false, x, y, iw);
 }
 
 static int draw_cards(struct pd_canvas* c, const struct wing* w, int ix, int y, int iw) {
@@ -1496,6 +1505,8 @@ static void wing_setup(struct wing* w, const struct battle_data* data, const str
     w->foeB = &s->battlers[PD_POS_OPPONENT_LEFT];
     w->you = from_battler(w->youB);
     w->mark = -1;
+    focus_from_battler(&w->youF, w->youB);
+    for (int i = 0; i < 7 && w->youF.hasStages; i++) w->youStages = w->youStages || w->youF.stages[i] != 0;
     if (w->foeB->species) {
         w->foeView = from_battler(w->foeB);
         w->foe = &w->foeView;
@@ -1594,6 +1605,12 @@ int pd_ui_bt_hit_count;
 
 #define BT_TITLE_H (LINE + 2) // a detail's name over it
 
+#define BT_ROW_H (PD_ICON + 4) // PARTY's row: the icon beside two lines
+
+static int party_rows(const struct pd_snapshot* s) {
+    return s->partyCount < 0 ? 0 : s->partyCount > PD_PARTY_SIZE ? PD_PARTY_SIZE : s->partyCount;
+}
+
 // A detail's height in a wing IW wide (0: nothing to show).
 static int bt_detail_h(const struct wing* w, int detail) {
     switch (detail) {
@@ -1602,37 +1619,111 @@ static int bt_detail_h(const struct wing* w, int detail) {
         return BT_TITLE_H + NARROW_H + (w->foeF.hasStats ? EXTRA_H : 0) + (w->stages ? EXTRA_H : 0) +
                (w->foe->type1 != PD_TYPE_NONE ? LINE + 4 : 0);
     case PD_BTD_MOVES: return BT_TITLE_H + moves_h(w->detail);
-    case PD_BTD_SIDE: return BT_TITLE_H + NARROW_H + (w->foe && battle_speed(w->youB) >= 0 && battle_speed(w->foeB) >= 0 ? LINE + 2 : 0);
-    case PD_BTD_PARTY_HP: return w->s->partyCount ? BT_TITLE_H + 12 : 0;
-    case PD_BTD_CAUGHT: return w->foe && (w->mark >= 0 || !w->s->isTrainer) ? BT_TITLE_H + LINE + 2 : 0;
-    case PD_BTD_FIELD: return w->foe ? BT_TITLE_H + LINE + 2 : 0;
+    case PD_BTD_SIDE: return BT_TITLE_H + NARROW_H + (w->youF.hasStats ? EXTRA_H : 0) + (w->youStages ? EXTRA_H : 0);
+    case PD_BTD_PARTY_HP: return w->s->partyCount ? BT_TITLE_H + party_rows(w->s) * BT_ROW_H : 0;
+    case PD_BTD_CAUGHT: {
+        char odds[48];
+        bool odd = catch_line(w->d, w->s, w->foeB, 1 << 20, odds, sizeof odds);
+        if (!w->foe || (w->mark < 0 && !odd)) return 0;
+        return BT_TITLE_H + (w->mark >= 0 ? LINE + 2 : 0) + (odd ? LINE + 4 : 0);
+    }
+    case PD_BTD_FIELD: return w->foe ? BT_TITLE_H + 2 * (LINE + 2) : 0;
     }
     return 0;
 }
 
-// PARTY HP: a short bar for each of the party, green, yellow or red by what's left, grey for a fainted one.
-static void bt_party_hp(struct pd_canvas* c, const struct pd_snapshot* s, int ix, int y, int iw) {
-    int n = s->partyCount > PD_PARTY_SIZE ? PD_PARTY_SIZE : s->partyCount, gap = 4;
-    if (n <= 0) return;
-    int bw = (iw - (n - 1) * gap) / n;
-    for (int i = 0; i < n; i++) {
+// PARTY: a row a member, as the overworld's party: the icon, the whole name and level, then its types and HP bar with
+// the numbers when they fit. The one out is framed; a fainted one is faded.
+static void bt_party(struct pd_canvas* c, const struct wing* w, int ix, int y, int iw) {
+    const struct pd_snapshot* s = w->s;
+    int n = party_rows(s);
+    for (int i = 0; i < n; i++, y += BT_ROW_H) {
         const struct pd_mon* m = &s->party[i];
-        int x = ix + i * (bw + gap);
-        pd_round_rect(c, x, y + 2, bw, 8, 2, PD_LIST_FILL);
-        int fw = m->maxHp > 0 ? (bw - 2) * m->hp / m->maxHp : 0;
-        int pct = m->maxHp > 0 ? 100 * m->hp / m->maxHp : 0;
-        uint32_t fill = pct > 50 ? OUT_GREEN : pct > 20 ? 0xE8B830 : 0xD84838;
-        if (fw > 0) pd_round_rect(c, x + 1, y + 3, fw, 6, 1, fill);
+        bool egg = m->species == PD_SPECIES_EGG, fainted = !egg && m->maxHp > 0 && m->hp == 0;
+        if (!egg && is_out(m, s)) {
+            struct pd_layer ring[1] = {{PD_VALUE, 1}};
+            pd_layered_box(c, ix - 2, y, iw + 4, BT_ROW_H - 1, 3, ring, 1, PD_LIST_FILL);
+        }
+        icon(c, w->d, m->species, m->shiny, ix, y + 1, fainted);
+        struct mon_view v = from_party(w->d, m);
+        int tx = ix + PD_ICON + 4, right = ix + iw;
+        char buf[40], lv[12];
+        snprintf(lv, sizeof(lv), "Lv%d", m->level);
+        int lw = egg ? 0 : pd_text_width(lv);
+        pd_text_fit(c, tx, y + 1, right - tx - lw - 4, egg ? "EGG" : species_name(w->d, m->species, buf, sizeof(buf)),
+                    fainted ? PD_MUTED : PD_LABEL, fainted ? PD_MUTED_SHADOW : PD_LABEL_SHADOW);
+        if (!egg) pd_text_right(c, right, y + 1, lv, PD_MUTED, PD_MUTED_SHADOW);
+        if (egg) continue;
+        int ty = y + LINE + 2, bx = tx;
+        if (v.type1 != PD_TYPE_NONE) {
+            bx += ui_type_badge(c, bx, ty + 2, v.type1) + 2;
+            if (v.type2 != v.type1 && v.type2 != PD_TYPE_NONE) bx += ui_type_badge(c, bx, ty + 2, v.type2) + 2;
+        }
+        char hp[16];
+        snprintf(hp, sizeof(hp), fainted ? "FAINTED" : "%d/%d", m->hp, m->maxHp);
+        int hw = pd_text_width(hp);
+        // ui_hp_bar draws its HP tag and frame past barW (narrow_card leaves it 18).
+        bool nums = bx + 2 + 18 + 24 + 4 + hw <= right;
+        int barW = right - bx - 2 - 18 - (nums ? hw + 4 : 0);
+        if (barW >= 12 && m->maxHp > 0) ui_hp_bar(c, bx + 2, ty + 5, barW, m->hp, m->maxHp);
+        else if (m->maxHp > 0) { // two types fill a narrow wing's line: a thin HP rope under the row instead
+            int rw = right - tx, pct = 100 * m->hp / m->maxHp;
+            pd_round_rect(c, tx, y + BT_ROW_H - 4, rw, 3, 1, PD_LIST_FILL);
+            if (m->hp > 0) pd_round_rect(c, tx, y + BT_ROW_H - 4, rw * m->hp / m->maxHp < 2 ? 2 : rw * m->hp / m->maxHp, 3,
+                                         1, pct > 50 ? OUT_GREEN : pct > 20 ? 0xE8B830 : 0xD84838);
+        }
+        if (nums) pd_text_right(c, right, ty, hp, PD_MUTED, PD_MUTED_SHADOW);
     }
 }
 
-// CAUGHT: whether you have one (a CAUGHT or NOT CAUGHT pill), and a wild one's catch chance beside it.
+// CAUGHT: whether you have one (a CAUGHT or NOT CAUGHT pill), then a wild one's chance with a plain ball as a bar,
+// and the x1 / x1.5 / x2 balls' chances under it.
 static void bt_caught(struct pd_canvas* c, const struct wing* w, int ix, int y, int iw) {
-    int x = ix;
-    if (w->mark >= 0) x += pill(c, x, y, w->mark ? "CAUGHT" : "NOT CAUGHT", w->mark ? OUT_GREEN : VERDICT_GREY) + 6;
+    if (w->mark >= 0) {
+        pill(c, ix, y, w->mark ? "CAUGHT" : "NOT CAUGHT", w->mark ? OUT_GREEN : VERDICT_GREY);
+        y += LINE + 2;
+    }
     char odds[48];
-    if (!w->s->isTrainer && catch_line(w->d, w->s, w->foeB, ix + iw - x, odds, sizeof odds))
-        pd_text_right(c, ix + iw, y, odds, PD_LABEL, PD_LABEL_SHADOW);
+    if (!catch_line(w->d, w->s, w->foeB, iw, odds, sizeof odds)) return;
+    int rate = pd_species_catch_rate(w->d->game, w->foeB->species);
+    int ch = pd_catch_chance(rate, w->foeB->hp, w->foeB->maxHp, w->foeB->status, 10);
+    int pct = ch >= 1000 ? 100 : ch > 0 && ch < 10 ? 1 : (ch + 5) / 10;
+    if (pct > 100) pct = 100;
+    char t[12];
+    snprintf(t, sizeof(t), "%d%%", pct);
+    int tw = pd_text_width(t), bw = iw - tw - 6;
+    pd_round_rect(c, ix, y + 4, bw, 8, 2, PD_LIST_FILL);
+    int fw = (bw - 2) * pct / 100;
+    uint32_t fill = pct >= 50 ? OUT_GREEN : pct >= 20 ? 0xE8B830 : 0xD84838;
+    if (fw > 0) pd_round_rect(c, ix + 1, y + 5, fw, 6, 1, fill);
+    pd_text_right(c, ix + iw, y, t, PD_LABEL, PD_LABEL_SHADOW);
+}
+
+// SPEED: your speed and the foe's as two bars against the faster one, and who moves first by the name.
+static void bt_speed(struct pd_canvas* c, const struct wing* w, int ix, int y, int iw) {
+    int a = battle_speed(w->youB), b = battle_speed(w->foeB);
+    if (a < 0 || b < 0) {
+        pd_text_fit(c, ix, y + 1, iw, pd_tr("NOTHING ON THE FIELD"), PD_MUTED, PD_MUTED_SHADOW);
+        return;
+    }
+    int top = a > b ? a : b;
+    if (top <= 0) top = 1;
+    const char* who[2] = {"YOU", "FOE"};
+    int v[2] = {a, b};
+    uint32_t col[2] = {0x4AA0E8, 0xE8742C};
+    int lw = pd_text_width(pd_tr("YOU")), fw2 = pd_text_width(pd_tr("FOE"));
+    if (fw2 > lw) lw = fw2;
+    for (int i = 0; i < 2; i++, y += LINE + 2) {
+        pd_text(c, ix, y, pd_tr(who[i]), PD_LABEL, PD_LABEL_SHADOW);
+        char n[12];
+        snprintf(n, sizeof(n), "%d", v[i]);
+        int nw = pd_text_width(n), bx = ix + lw + 5, bw = iw - lw - 5 - nw - 5;
+        if (bw < 8) continue;
+        pd_round_rect(c, bx, y + 4, bw, 8, 2, PD_LIST_FILL);
+        int f = (bw - 2) * v[i] / top;
+        if (f > 0) pd_round_rect(c, bx + 1, y + 5, f, 6, 1, col[i]);
+        pd_text_right(c, ix + iw, y, n, (i == 0) == (a >= b) ? PD_LABEL : PD_MUTED, PD_LABEL_SHADOW);
+    }
 }
 
 void pd_ui_bt_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
@@ -1676,6 +1767,17 @@ void pd_ui_bt_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd
             pill(c, ix + iw - bw, y - 1, back, 0x6C6C74);
             box_hit(PD_BT_BOX_BACK, ix + iw - bw, y - 2, bw, BT_TITLE_H + 2);
         }
+        if (d == PD_BTD_FIELD && w.foe) { // who moves first, at the name's right
+            int a = battle_speed(w.youB), b = battle_speed(w.foeB);
+            if (a >= 0 && b >= 0)
+                pd_text_right(c, ix + iw, y, pd_tr(a > b ? "YOU FIRST" : a < b ? "FOE FIRST" : "SPEED TIE"), PD_MUTED,
+                              PD_MUTED_SHADOW);
+        }
+        if (d == PD_BTD_PARTY_HP) {
+            char n[8];
+            snprintf(n, sizeof(n), "%d/6", party_rows(s));
+            pd_text_right(c, ix + iw, y, n, PD_MUTED, PD_MUTED_SHADOW);
+        }
         y += BT_TITLE_H;
         switch (d) {
         case PD_BTD_FOE:
@@ -1712,20 +1814,13 @@ void pd_ui_bt_wing(struct pd_canvas* c, const struct pd_game* g, const struct pd
         }
         case PD_BTD_SIDE:
             narrow_card(c, w.d, ix, y, iw, &w.you, "YOU");
+            if (w.you.shiny) pd_text(c, ix + PD_ICON + 6 + pd_text_width("YOU") + 5, y + 1, "*", SHINY_FRAME, PD_LABEL_SHADOW);
             y += NARROW_H;
-            if (h > BT_TITLE_H + NARROW_H) {
-                draw_speed(c, &w, ix, y + 1, iw);
-                y += LINE + 2;
-            }
+            y += focus_extras(c, &w, &w.youF, w.youStages, true, ix, y, iw);
             break;
-        case PD_BTD_PARTY_HP: bt_party_hp(c, s, ix, y, iw); y += 12; break;
-        case PD_BTD_CAUGHT: bt_caught(c, &w, ix, y + 1, iw); y += LINE + 2; break;
-        case PD_BTD_FIELD:
-            // What the field shows today: who moves first, else the foe's stat changes.
-            if (battle_speed(w.youB) >= 0 && battle_speed(w.foeB) >= 0) draw_speed(c, &w, ix, y + 1, iw);
-            else pd_text_fit(c, ix, y + 1, iw, pd_tr("NOTHING ON THE FIELD"), PD_MUTED, PD_MUTED_SHADOW);
-            y += LINE + 2;
-            break;
+        case PD_BTD_PARTY_HP: bt_party(c, &w, ix, y, iw); y += party_rows(s) * BT_ROW_H; break;
+        case PD_BTD_CAUGHT: bt_caught(c, &w, ix, y + 1, iw); y = y0 + h; break;
+        case PD_BTD_FIELD: bt_speed(c, &w, ix, y + 1, iw); y += 2 * (LINE + 2); break;
         }
         if (pd_ui_bt_hit_count < PD_BT_DETAIL_COUNT) pd_ui_bt_hits[pd_ui_bt_hit_count++] = (struct pd_ow_hit) {d, y0, y};
     }

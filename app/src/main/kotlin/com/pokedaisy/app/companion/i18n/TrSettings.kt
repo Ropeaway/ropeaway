@@ -149,6 +149,8 @@ internal val trSettings: Map<String, Tr> = mapOf(
     "BOTTOM RIGHT" to Tr(ja = "みぎした", fr = "EN BAS À DROITE", de = "UNTEN RECHTS", it = "IN BASSO A DESTRA", es = "ABAJO A LA DERECHA", br = "EMBAIXO À DIREITA", pt = "EM BAIXO À DIREITA", ko = "오른쪽 아래"),
     "YOU MOVE FIRST" to Tr(ja = "じぶんが さきに うごく", fr = "VOUS AGISSEZ EN PREMIER", de = "DU BIST ZUERST DRAN", it = "AGISCI PER PRIMO", es = "TÚ ACTÚAS PRIMERO", br = "VOCÊ AGE PRIMEIRO", pt = "VOCÊ AGE PRIMEIRO", ko = "내가 먼저 움직여요"),
     "FOE MOVES FIRST" to Tr(ja = "あいてが さきに うごく", fr = "L'ENNEMI AGIT EN PREMIER", de = "DER GEGNER IST ZUERST DRAN", it = "IL NEMICO AGISCE PER PRIMO", es = "EL ENEMIGO ACTÚA PRIMERO", br = "O OPONENTE AGE PRIMEIRO", pt = "O OPONENTE AGE PRIMEIRO", ko = "상대가 먼저 움직여요"),
+    "YOU FIRST" to Tr(ja = "じぶんが さき", fr = "VOUS D'ABORD", de = "DU ZUERST", it = "TU PRIMA", es = "TÚ PRIMERO", br = "VOCÊ PRIMEIRO", pt = "VOCÊ PRIMEIRO", ko = "내가 먼저"),
+    "FOE FIRST" to Tr(ja = "あいてが さき", fr = "ENNEMI D'ABORD", de = "GEGNER ZUERST", it = "NEMICO PRIMA", es = "ENEMIGO PRIMERO", br = "OPONENTE PRIMEIRO", pt = "OPONENTE PRIMEIRO", ko = "상대가 먼저"),
     "SPEED TIE" to Tr(ja = "すばやさが おなじ", fr = "ÉGALITÉ DE VITESSE", de = "GLEICHE INITIATIVE", it = "VELOCITÀ PARI", es = "EMPATE DE VELOCIDAD", br = "EMPATE DE VELOCIDADE", pt = "EMPATE DE VELOCIDADE", ko = "스피드 같음"),
     "NOT CAUGHT" to Tr(ja = "まだ つかまえて いない", fr = "PAS ATTRAPÉ", de = "NICHT GEFANGEN", it = "NON CATTURATO", es = "NO CAPTURADO", br = "NÃO CAPTURADO", pt = "NÃO CAPTURADO", ko = "잡지 않음"),
     "NOTHING ON THE FIELD" to Tr(ja = "ばには なにも ない", fr = "RIEN SUR LE TERRAIN", de = "NICHTS AUF DEM FELD", it = "NIENTE IN CAMPO", es = "NADA EN EL CAMPO", br = "NADA NO CAMPO", pt = "NADA NO CAMPO", ko = "필드에 아무것도 없음"),

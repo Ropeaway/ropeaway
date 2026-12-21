@@ -471,12 +471,15 @@ static void test_battle(void) {
     assert(pd_battle_in_use(PD_BT_WINGS, false) == PD_BT_WINGS && pd_battle_in_use(PD_BT_WINGS, true) == PD_BT_CARDS);
     assert(pd_battle_in_use(PD_BT_SAME, true) == PD_BT_SAME && pd_battle_in_use(PD_BT_CARDS, false) == PD_BT_CARDS);
 
-    // The defaults: FOE, MOVES, PARTY HP and CAUGHT; FOE and MOVES (3 each) on different wings, the rest balanced.
+    // The defaults: all six; the party, your side and SPEED on the left, the foe, your moves and CAUGHT on the right.
     struct pd_ow_split split;
     pd_bt_split(PD_BT_DETAILS_DEFAULT, 0, &split);
-    assert(!(PD_BT_DETAILS_DEFAULT >> PD_BTD_SIDE & 1) && !(PD_BT_DETAILS_DEFAULT >> PD_BTD_FIELD & 1));
-    assert(split.nLeft + split.nRight == 4 && split.side[PD_BTD_FOE] != split.side[PD_BTD_MOVES]);
-    assert(split.weightLeft == 4 && split.weightRight == 4);
+    assert(PD_BT_DETAILS_DEFAULT == PD_BT_DETAILS_ALL);
+    assert(split.nLeft == 3 && split.nRight == 3 && split.weightLeft == 8 && split.weightRight == 8);
+    assert(split.side[PD_BTD_PARTY_HP] == PD_OW_LEFT && split.side[PD_BTD_SIDE] == PD_OW_LEFT &&
+           split.side[PD_BTD_FIELD] == PD_OW_LEFT);
+    assert(split.side[PD_BTD_FOE] == PD_OW_RIGHT && split.side[PD_BTD_MOVES] == PD_OW_RIGHT &&
+           split.side[PD_BTD_CAUGHT] == PD_OW_RIGHT);
     // A detail kept on the left stays there whatever the balance says; BALANCE ALL lets go.
     int sides = pd_ow_move(0, PD_BTD_MOVES, PD_OW_LEFT);
     pd_bt_split(PD_BT_DETAILS_ALL, sides, &split);
@@ -535,12 +538,20 @@ static void test_battle(void) {
     st.battle = PD_BT_SAME;
     st.btSides = sides;
     st.btCards = pd_bt_put_card(0, PD_BTC_FOE, PD_BTS_TOP_MIDDLE);
-    st.btDetails = PD_BT_DETAILS_ALL;
+    st.btDetails = 1 << PD_BTD_FOE; // one detail: saved as btdetails2, it comes back as it was
     pd_settings_save(&st, ini);
     pd_settings_defaults(&st);
     pd_settings_load(&st, ini);
-    assert(st.battle == PD_BT_SAME && st.btSides == sides && st.btDetails == PD_BT_DETAILS_ALL);
+    assert(st.battle == PD_BT_SAME && st.btSides == sides && st.btDetails == 1 << PD_BTD_FOE);
     assert(pd_bt_card_slot(st.btCards, PD_BTC_FOE) == PD_BTS_TOP_MIDDLE);
+    // A list from before YOUR SIDE and SPEED were on (btdetails) gets them once.
+    f = fopen(ini, "w");
+    assert(f);
+    fprintf(f, "btmoved=1\nbtdetails=%d\n", 1 << PD_BTD_FOE);
+    fclose(f);
+    pd_settings_defaults(&st);
+    pd_settings_load(&st, ini);
+    assert(st.btDetails == (1 << PD_BTD_FOE | PD_BT_DETAILS_NEW));
     remove(ini);
     // The scope keys the Android app shares.
     assert(!strcmp(pd_layout_key_id(PD_LAYOUT_BATTLE), "battle") && !strcmp(pd_layout_key_id(PD_LAYOUT_BT_CARDS), "cards"));
@@ -552,8 +563,9 @@ static void test_battle(void) {
     struct pd_ui ui;
     pd_settings_defaults(&st);
     pd_ui_init(&ui, &st);
-    ui_bt_details_act(&ui, PD_BTD_FIELD);
-    assert(st.btDetails >> PD_BTD_FIELD & 1);
+    ui_bt_details_act(&ui, PD_BTD_FIELD); // on at first: a tap turns it off
+    assert(!(st.btDetails >> PD_BTD_FIELD & 1));
+    ui_bt_details_act(&ui, PD_BTD_SIDE);
     assert(!ui_bt_details_move(&ui, PD_BTD_SIDE, -1)); // off: nothing to move
     assert(ui_bt_details_move(&ui, PD_BTD_FOE, 1) && pd_ow_side_of(st.btSides, PD_BTD_FOE) == PD_OW_RIGHT);
     ui_bt_details_act(&ui, PD_BT_DETAIL_COUNT);

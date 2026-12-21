@@ -1078,6 +1078,7 @@ internal fun HudHpBar(hp: Int, maxHp: Int, modifier: Modifier) {
     val u = with(LocalDensity.current) { gbaPixelPx() }
     Canvas(modifier) {
         val w = size.width
+        if (w < 4 * u) return@Canvas // squeezed to nothing beside its words (a narrow wing): no frame to draw
         drawPixelRoundRect(p.hpFrame, Offset.Zero, Size(w, 5 * u), radius = u, step = u)
         val inner = w - 2 * u
         val fill = if (maxHp > 0) (kotlin.math.floor(inner / u * hp.coerceIn(0, maxHp) / maxHp) * u).coerceAtLeast(if (hp > 0) u else 0f) else 0f

@@ -2,6 +2,7 @@ package com.pokedaisy.app.companion.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.alpha
@@ -98,14 +99,20 @@ fun CompanionWingPane(
         val strip = pane == WingPane.TOP || pane == WingPane.BOTTOM
         // UI SIZE ON TV while docked (companion.Docked), as far as the wing has room.
         val ui = com.pokedaisy.app.companion.Docked.uiScale
-        val ow = details != null && !(battleDetails != null && snapshot.inBattle)
+        // A battle fills the wings with BATTLE WINGS' details whatever the field's wings show (SAME AS OVERWORLD kept the
+        // old party and battle panes there, which cut names short and left the right wing nearly empty).
+        val side = pane == WingPane.LEFT || pane == WingPane.RIGHT
+        val bt = battleDetails ?: if (snapshot.inBattle && side) com.pokedaisy.app.companion.BtSplit.split(BtDetail.DEFAULT, 0)
+            .let { if (pane == WingPane.LEFT) it.left else it.right } else null
+        // The wings' details draw finer (about twenty letters a line), in a battle too, so whole names and both kinds fit.
+        val fine = details != null || (bt != null && snapshot.inBattle)
         val d = if (strip) minOf(outer.density * ui, constraints.maxHeight / STRIP_MIN_DP)
-        else minOf(outer.density * ui, constraints.maxWidth / if (ow) OW_WING_MIN_DP else WING_MIN_DP)
+        else minOf(outer.density * ui, constraints.maxWidth / if (fine) OW_WING_MIN_DP else WING_MIN_DP)
         val game = snapshot.game
         if (game != null && !strip) GameBackdrop(game)
         CompositionLocalProvider(LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale)) {
-            if (battleDetails != null && snapshot.inBattle && (pane == WingPane.LEFT || pane == WingPane.RIGHT)) {
-                BtWing(battleDetails, snapshot, if (pane == WingPane.LEFT) OwSide.RIGHT else OwSide.LEFT, onOpen, onBattleMove, battleInput)
+            if (bt != null && snapshot.inBattle && side) {
+                BtWing(bt, snapshot, if (pane == WingPane.LEFT) OwSide.RIGHT else OwSide.LEFT, onOpen, onBattleMove, battleInput)
             } else if (details != null && (pane == WingPane.LEFT || pane == WingPane.RIGHT)) {
                 OwWing(details, snapshot, if (pane == WingPane.LEFT) OwSide.RIGHT else OwSide.LEFT, onOpen, onMove)
             } else when (pane) {
@@ -251,7 +258,15 @@ private fun btBody(
                     if (info.level > 0) GbaText("${info.level}", OptionColors.muted, OptionColors.mutedShadow, m)
                 }
                 if (info.maxHp > 0) HudHpBar(info.hp, info.maxHp, Modifier.fillMaxWidth().height(u * 5))
-                if (info.kinds.isNotEmpty()) GbaText(info.kinds.joinToString(" / "), OptionColors.fieldMove, OptionColors.fieldMoveShadow, m)
+                if (foe != null && foe.types.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+                    foe.types.take(2).forEach { TypeBadge(it, tagPixel = m.fontPixel * 0.75f) }
+                } else if (info.kinds.isNotEmpty()) GbaText(info.kinds.joinToString(" / "), OptionColors.fieldMove, OptionColors.fieldMoveShadow, m)
+                // What hurts it (4x first), what it shrugs off and what does nothing, as the kinds' own tags.
+                if (foe != null) {
+                    MatchupTags(tr("WEAK TO"), foe.weaknesses.sortedByDescending { it.pct }, m)
+                    MatchupTags(tr("RESISTS"), foe.resistances, m)
+                    MatchupTags(tr("NO EFFECT"), foe.immunities, m)
+                }
             }
         }
     }
@@ -277,19 +292,46 @@ private fun btBody(
             val m = rememberGbaTextMetrics(1f)
             val u = m.u
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GbaText(com.pokedaisy.app.companion.ui.look.nameCase(mon.shownName), OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f))
-                if (mon.level > 0) GbaText("${mon.level}", OptionColors.muted, OptionColors.mutedShadow, m)
+                HudMonIcon(mon, hudIconSize(m), u)
+                Column(Modifier.padding(start = u * 3).weight(1f), verticalArrangement = Arrangement.spacedBy(u)) {
+                    // The name has its line to itself (a ten-letter name in full); the level leads the HP line.
+                    GbaText(com.pokedaisy.app.companion.ui.look.nameCase(mon.shownName), OptionColors.label, OptionColors.labelShadow, m)
+                    if (mon.types.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+                        mon.types.take(2).forEach { TypeBadge(it, tagPixel = m.fontPixel * 0.75f) }
+                    }
+                }
             }
-            if (mon.maxHp > 0) HudHpBar(mon.hp, mon.maxHp, Modifier.fillMaxWidth().height(u * 5))
-            speedLine(mon, foe)?.let { GbaText(it, OptionColors.muted, OptionColors.mutedShadow, m, maxLines = 2) }
+            if (mon.maxHp > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                if (mon.level > 0) {
+                    GbaText(tr("Lv{0}", mon.level), OptionColors.muted, OptionColors.mutedShadow, m)
+                    Spacer(Modifier.width(u * 3))
+                }
+                HudHpBar(mon.hp, mon.maxHp, Modifier.weight(1f).height(u * 5))
+                Spacer(Modifier.width(u * 3))
+                GbaText("${mon.hp}/${mon.maxHp}", OptionColors.muted, OptionColors.mutedShadow, m)
+            }
+            // The ability and the held item, then the stat changes as green (up) and red (down) tags.
+            val ability = mon.abilityName.orEmpty()
+            val item = mon.heldItem?.ifEmpty { tr("NO ITEM") }.orEmpty()
+            // A line each, so a long ability and a long item both read whole.
+            if (ability.isNotEmpty()) GbaText(ability, OptionColors.label, OptionColors.labelShadow, m)
+            if (item.isNotEmpty()) GbaText(item, OptionColors.muted, OptionColors.mutedShadow, m)
+            StageTags(mon.statStages, m)
         }
     }
-    BtDetail.PARTY_HP -> snapshot.party.filter { !it.isEgg }.takeIf { it.isNotEmpty() }?.let { party ->
+    // The party as the overworld's wing lists it (a row a member: its name, level, kinds and HP), the one out framed.
+    BtDetail.PARTY_HP -> snapshot.party.takeIf { it.isNotEmpty() }?.let { party ->
         {
             val m = rememberGbaTextMetrics(1f)
             val u = m.u
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
-                party.take(6).forEach { HudHpBar(it.hp, it.maxHp, Modifier.weight(1f).height(u * 5)) }
+            Column(verticalArrangement = Arrangement.spacedBy(u)) {
+                party.take(6).forEach { mon ->
+                    val out = you != null && !mon.isEgg && mon.species == you.species && mon.personality == you.personality
+                    Box(
+                        if (out) Modifier.fillMaxWidth().border(u, OptionColors.value, RoundedCornerShape(u * 2)).padding(horizontal = u * 2)
+                        else Modifier.fillMaxWidth().padding(horizontal = u * 2),
+                    ) { WingPartyRow(mon, m) }
+                }
             }
         }
     }
@@ -302,6 +344,8 @@ private fun btBody(
             {
                 val m = rememberGbaTextMetrics(1f)
                 if (have != null) GbaText(tr(if (have) "CAUGHT" else "NOT CAUGHT"), if (have) OptionColors.value else OptionColors.muted, if (have) OptionColors.valueShadow else OptionColors.mutedShadow, m)
+                // A wild one's chance as four steps (weaken it first, fair, good, great), then the words.
+                if (hint.isNotEmpty() && foe != null) CatchSteps(catchStep(foe.hp, foe.maxHp, foe.status), m)
                 if (hint.isNotEmpty()) GbaText(hint, OptionColors.label, OptionColors.labelShadow, m, maxLines = 2)
             }
         }
@@ -309,10 +353,93 @@ private fun btBody(
     BtDetail.FIELD -> if (foe == null) null else {
         {
             val m = rememberGbaTextMetrics(1f)
-            val line = speedLine(you, foe)
-            if (line != null) GbaText(line, OptionColors.label, OptionColors.labelShadow, m, maxLines = 2)
-            else GbaText(tr("NOTHING ON THE FIELD"), OptionColors.muted, OptionColors.mutedShadow, m)
+            val a = battleSpeed(you)
+            val b = battleSpeed(foe)
+            if (a < 0 || b < 0) GbaText(tr("NOTHING ON THE FIELD"), OptionColors.muted, OptionColors.mutedShadow, m)
+            else {
+                // Who moves first, then both speeds as bars against the faster one (the desktop's bt_speed).
+                GbaText(tr(if (a > b) "YOU FIRST" else if (a < b) "FOE FIRST" else "SPEED TIE"), OptionColors.label, OptionColors.labelShadow, m)
+                SpeedBar(tr("YOU"), a, maxOf(a, b), Color(0xFF4AA0E8), m)
+                SpeedBar(tr("FOE"), b, maxOf(a, b), Color(0xFFE8742C), m)
+            }
         }
+    }
+}
+
+/** A row of kinds' tags under a name (nothing when [list] is empty); 4x ones carry their 4x. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun MatchupTags(label: String, list: List<com.pokedaisy.app.companion.data.TypeMatchup>, m: GbaTextMetrics) {
+    if (list.isEmpty()) return
+    val u = m.u
+    GbaText(label, OptionColors.muted, OptionColors.mutedShadow, m)
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(u * 2), verticalArrangement = Arrangement.spacedBy(u * 2),
+    ) {
+        list.forEach { t ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TypeBadge(t.type, tagPixel = m.fontPixel * 0.75f)
+                if (t.pct >= 400) GbaText("4x", OptionColors.value, OptionColors.valueShadow, m)
+            }
+        }
+    }
+}
+
+private val STAGE_NAMES = listOf("ATK", "DEF", "SPE", "SPA", "SPD", "ACC", "EVA")
+
+/** The stat changes as tags, green up and red down (the desktop's focus_extras pills); nothing when none. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun StageTags(stages: List<Int>?, m: GbaTextMetrics) {
+    val on = stages.orEmpty().withIndex().filter { it.value != 0 && it.index < STAGE_NAMES.size }
+    if (on.isEmpty()) return
+    val u = m.u
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(u * 2), verticalArrangement = Arrangement.spacedBy(u * 2),
+    ) {
+        on.forEach { (i, v) ->
+            Box(Modifier.background(if (v > 0) Color(0xFF48A858) else Color(0xFFD84838), RoundedCornerShape(u * 2)).padding(horizontal = u * 2)) {
+                GbaText(STAGE_NAMES[i] + (if (v > 0) "+$v" else "$v"), Color.White, Color.Transparent, m)
+            }
+        }
+    }
+}
+
+/** A wild foe's catch step, 0 (weaken it first) to 3 (great), as [com.pokedaisy.app.companion.ui.look.catchHint] words it. */
+internal fun catchStep(hp: Int, maxHp: Int, status: String): Int {
+    if (maxHp <= 0) return 0
+    val pct = hp * 100 / maxHp
+    val deep = status == "SLP" || status == "FRZ"
+    val other = status.isNotBlank() && !deep && status != "FNT"
+    return when {
+        deep && pct <= 50 -> 3
+        pct <= 20 || (pct <= 50 && (deep || other)) -> 2
+        pct <= 50 || deep -> 1
+        else -> 0
+    }
+}
+
+/** Four steps lit up to [step]: red, yellow, green, bright green. */
+@Composable
+private fun CatchSteps(step: Int, m: GbaTextMetrics) {
+    val u = m.u
+    val lit = listOf(Color(0xFFD84838), Color(0xFFE8B830), Color(0xFF48A858), Color(0xFF6CE07C))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+        for (i in 0..3) Box(Modifier.weight(1f).height(u * 4).background(if (i <= step) lit[step] else OptionColors.listFill, RoundedCornerShape(u)))
+    }
+}
+
+/** A speed as a bar against [top] with its number. */
+@Composable
+private fun SpeedBar(who: String, v: Int, top: Int, color: Color, m: GbaTextMetrics) {
+    val u = m.u
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        GbaText(who, OptionColors.muted, OptionColors.mutedShadow, m, Modifier.width(u * 22))
+        Box(Modifier.weight(1f).height(u * 4).background(OptionColors.listFill, RoundedCornerShape(u))) {
+            Box(Modifier.fillMaxWidth(if (top > 0) (v.toFloat() / top).coerceIn(0.05f, 1f) else 0f).height(u * 4).background(color, RoundedCornerShape(u)))
+        }
+        Spacer(Modifier.width(u * 3))
+        GbaText("$v", OptionColors.label, OptionColors.labelShadow, m)
     }
 }
 
@@ -591,6 +718,7 @@ private fun WingPartyCard(party: List<MonView>, m: GbaTextMetrics, onOpen: () ->
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun WingPartyRow(mon: MonView, m: GbaTextMetrics) {
     val u = m.u
@@ -600,7 +728,10 @@ private fun WingPartyRow(mon: MonView, m: GbaTextMetrics) {
             // The name and the kinds have a line each, so a ten-letter name and two kinds show in full; the level
             // leads the HP line.
             GbaText(mon.name, OptionColors.label, OptionColors.labelShadow, m)
-            if (!mon.isEgg && mon.types.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+            // Two kinds that don't fit side by side (a narrow wing) go a line each, never squeezed.
+            if (!mon.isEgg && mon.types.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(u * 2), verticalArrangement = Arrangement.spacedBy(u),
+            ) {
                 mon.types.take(2).forEach { TypeBadge(it, tagPixel = m.fontPixel * 0.75f) }
             }
             if (!mon.isEgg && mon.maxHp > 0) Row(verticalAlignment = Alignment.CenterVertically) {

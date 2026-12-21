@@ -374,7 +374,11 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "owmoved")) s->owMoved = atoi(value) != 0;
         else if (!strcmp(key, "battle")) int_in(value, PD_LAYOUT_FOLLOWS, PD_BATTLES - 1, &s->battle);
         else if (!strcmp(key, "battlestyle")) int_in(value, 0, PD_BATTLE_STYLES - 1, &s->battleStyle);
-        else if (!strcmp(key, "btdetails")) int_in(value, 0, PD_BT_DETAILS_ALL, &s->btDetails);
+        else if (!strcmp(key, "btdetails2")) int_in(value, 0, PD_BT_DETAILS_ALL, &s->btDetails);
+        else if (!strcmp(key, "btdetails")) { // a list from before YOUR SIDE and SPEED were on: those turned on once
+            int_in(value, 0, PD_BT_DETAILS_ALL, &s->btDetails);
+            s->btDetails |= PD_BT_DETAILS_NEW;
+        }
         else if (!strcmp(key, "btsides")) int_in(value, 0, PD_BT_SIDES_COUNT - 1, &s->btSides);
         else if (!strcmp(key, "btcards")) int_in(value, 0, PD_BT_CARDS_COUNT - 1, &s->btCards);
         else if (!strcmp(key, "btmoved")) s->btMoved = atoi(value) != 0;
@@ -629,7 +633,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "opens=%d\npanelglass=%d\nopensmoved=%d\n", s->opensAs, s->panelGlass ? 1 : 0, s->opensMoved ? 1 : 0);
     fprintf(f, "overworld=%d\nowdetails2=%d\nowsides=%d\nowmoved=%d\n", s->overworld, s->owDetails, s->owSides,
             s->owMoved ? 1 : 0);
-    fprintf(f, "battle=%d\nbtdetails=%d\nbtsides=%d\nbtcards=%d\nbtmoved=%d\n", s->battle, s->btDetails, s->btSides,
+    fprintf(f, "battle=%d\nbtdetails2=%d\nbtsides=%d\nbtcards=%d\nbtmoved=%d\n", s->battle, s->btDetails, s->btSides,
             s->btCards, s->btMoved ? 1 : 0);
     fprintf(f, "automoved=%d\nscreensmoved=%d\n", s->autoMoved ? 1 : 0, s->screensMoved ? 1 : 0);
     fprintf(f, "shinyodds=%d\n", s->shinyOdds);
