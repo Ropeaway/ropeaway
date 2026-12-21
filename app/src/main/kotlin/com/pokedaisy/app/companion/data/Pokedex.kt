@@ -146,6 +146,9 @@ data class PokedexTables(
     val nationalToSpecies: Long = 0,
     /** [entries] is indexed by species, not by dex number (Celia's hack). */
     val entriesBySpecies: Boolean = false,
+    /** ... or by the species' retail slot: the hack renumbered its dex and left each entry where retail had it, under
+     * the slot the creature took (Light Platinum: [DexEntryFix]). */
+    val entriesBySlot: Boolean = false,
     /** The dex page lives in gSpeciesInfo (pokeemerald-expansion); null = vanilla tables. */
     val expansion: SpeciesInfoDex? = null,
     /** A Game Boy game's dex ([Gen1Dex]: read from the cart's bytes); null = a GBA one. */
@@ -1946,7 +1949,12 @@ object PokedexSource {
         val species = speciesFor(t, national)
         if (species == 0) return null
         t.expansion?.let { return readExpansionEntry(t, it, national, species) }
-        val e = rd(t.entries + (if (t.entriesBySpecies) species else national).toLong() * t.entryStride, t.entryStride)
+        val at = when {
+            t.entriesBySpecies -> species
+            t.entriesBySlot -> DexEntryFix.entryIndex(speciesNationals(t), national, activeSpeciesNames, t.nationalCount)
+            else -> national
+        }
+        val e = rd(t.entries + at.toLong() * t.entryStride, t.entryStride)
         val descPtr = Gfx.u32(e, t.entryDescOff)
         val bs = t.baseStats
         val info = rd(t.speciesInfo + species.toLong() * bs.stride, bs.stride)

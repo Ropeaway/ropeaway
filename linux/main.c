@@ -10200,6 +10200,17 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     // Radical Red's, Unbound's and SoulGold's own TMs never run out.
     host.reusableTmsBuiltIn = game.guide == PD_GUIDE_RADICAL_RED || game.guide == PD_GUIDE_UNBOUND || game.guide == PD_GUIDE_SOULGOLD;
   }
+  // Light Platinum's own dex page: its entries put in its own order (pd_dex_entry_fix), written over the running ROM's
+  // copy once; the file, the companion's reads (game.rom) and the save stay as they were.
+  if (c->platform(c) == mPLATFORM_GBA && game.cfg && game.cfg->entriesBySlot) {
+    static uint8_t dexFix[0x8000];
+    uint32_t fixAt = 0;
+    size_t fixLen = pd_dex_entry_fix(&game, dexFix, sizeof dexFix, &fixAt);
+    for (size_t i = 0; i < fixLen; i++)
+      c->rawWrite8(c, fixAt + (uint32_t)i, -1, dexFix[i]);
+    if (fixLen)
+      fprintf(stderr, "dex fix: %zu bytes of entries in the game's order\n", fixLen);
+  }
   // TRADE EVOLUTIONS: retail English FireRed rev 1, LeafGreen and Emerald, where the config has the game's evolution
   // functions and their code is where it says (TradeEvolution.kt). Who gets EVOLVE is asked of the game between frames.
   bool tradeOk = c->platform(c) == mPLATFORM_GBA && game.cfg && trade_evo_supported(game.cfg, romdata, (size_t)len);

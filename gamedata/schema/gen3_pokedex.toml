@@ -150,6 +150,14 @@ kotlin = 'Boolean'
 type = 'bool'
 default = false
 
+# [entries] still holds every entry where retail had it, under the species' slot, while the hack renumbered its dex
+# (Light Platinum): species s's entry sits at retail's national number for s (retailSlotNational), whatever
+# [speciesToNational] says. Retail's empty slots (252-276) have none.
+[field.entriesBySlot]
+kotlin = 'Boolean'
+type = 'bool'
+default = false
+
 # The dex page lives in gSpeciesInfo (pokeemerald-expansion); null = vanilla tables.
 [field.expansion]
 kotlin = 'SpeciesInfoDex?'

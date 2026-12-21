@@ -43,6 +43,12 @@ int pd_dex_national(const struct pd_game* g, int species);
 // The national number at regional position i (1-based); 0 = none.
 int pd_dex_regional(const struct pd_game* g, int i);
 bool pd_dex_entry(const struct pd_game* g, int national, struct pd_dex_entry* out);
+// Retail Gen 3's national number for a species slot (1-251 their own, 277-411 Hoenn's); 0 for the empty 252-276.
+int pd_dex_retail_slot(int species);
+// A game whose entries sit by retail slot (entriesBySlot, Light Platinum): its gPokedexEntries put in its own dex
+// order, into `out` (cap bytes), with the ROM address it goes over in `addr`, for the host to write over the running
+// ROM's copy so the game's own dex page shows each creature its own entry. Returns the size, 0 = nothing to do.
+size_t pd_dex_entry_fix(const struct pd_game* g, uint8_t* out, size_t cap, uint32_t* addr);
 // An ability's name by its id (gAbilityNames); empty when the game has none mapped.
 void pd_ability_name(const struct pd_game* g, int id, char* out, size_t outLen);
 // What ability ID does, in the game's own words, read from the player's ROM (never bundled); "" where no table in the
