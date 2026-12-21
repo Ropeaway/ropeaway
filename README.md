@@ -534,6 +534,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | DS achievements tab | The desktop's DS companion has `CHEEVOS` (under `MORE`, or on the bar from `TAB BAR`), as Android's DS games and the desktop's GBA games do: the set, `FILTER` and `LEADERBOARDS` from RetroAchievements, driven with the D-pad (`companion_ui.cpp`'s `set_achievements`) |
 | Skip animations and slow speed on Android | Android's `GAMEPLAY` gets `SKIP ANIMATIONS` (the game's own `BATTLE SCENE` kept `OFF` in FireRed, LeafGreen, Emerald, Ruby and Sapphire), and `SPEED OPTIONS` gets `SLOW SPEED` (0.75x, 0.5x or 0.25x) with a `SLOW TOGGLE` hotkey, as on Windows and Linux. |
 | Rumble on Android | Android's `SETTINGS` > `CONTROLS` gets `RUMBLE` (off at first): controllers buzz as a battle starts and harder for a shiny foe, as on Windows and Linux; a handheld's built-in controls use the device's motor. |
+| Modern Emerald's DEX on Android | Modern Emerald gets its `DEX` tab on Android too: its 215 Hoenn and 432 National with SEEN / OWN, and `EVOLVE` (in the game's own evolution numbers), `AREA` and `MOVES` on each entry, `MOVES` following the save's POKéMON MOVEPOOL setting, as on Windows and Linux. |
 | Hidden games page on the desktop | `SETTINGS` > `LIBRARY` > `HIDDEN GAMES` on Windows and Linux lists every game and folder hidden with `HIDE` / `HIDE FOLDER`, each with `SHOW`, and `SHOW ALL`, as Android's page does; the row counts them (`hidden_games_screen`) |
 | DS wings' clock and plant pots on Android | Android's DS `WINGS` facts now show `CLOCK` (the game's time of day) and, in HeartGold and SoulSilver once you carry the plant pots, `POT 1` to `POT 4` with the berry, its stage, the time left and `DRY`, as the Windows and Linux wings do. |
 >>>>>>> c871973 (feat: time of day and berry pots in Android's DS wings)
@@ -1380,7 +1381,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   packed into one byte), as the app shows them.
 - **Amethyst 1.4.3's DEX** opens on the desktop host: the check that its tables are where we think now reads the first
   Pokemon's entry under the game's own number (No. 301 there) instead of assuming No. 1.
-- **Modern Emerald's DEX tab** on the desktop host, which the app doesn't have: its 215 Hoenn and 432 National, with SEEN / OWN
+- **Modern Emerald's DEX tab** on the desktop host, and in the app too: its 215 Hoenn and 432 National, with SEEN / OWN
   from its own save layout, and `EVOLVE`, `AREA` and `MOVES` on each entry (`MOVES` follows the save's POKéMON MOVEPOOL
   setting, as the game does).
 - **Emerald Seaglass's DEX tab** on the desktop host, in the game's own numbering (Hoenn first), read from its species data,

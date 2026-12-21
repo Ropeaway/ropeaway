@@ -43,6 +43,10 @@ enum class EvoScheme {
      * TANGELA's ANCIENTPOWER; 25 at a place: POLIKAZAN at BLAZING PATH; 27 an item on a female: SNORUNT's DAWN STONE;
      * 32 at a map); its 31, 33 and 34 are its own. */
     MONOMYTH,
+    /** Pokémon Modern Emerald (resetes12's pokeemerald, include/constants/pokemon.h): vanilla's 1-15, then 16 / 17 female /
+     * male, 18 / 19 night / day, 20 / 21 held item by day / night, 22 knows a move, 23 knows a move of a type, 24 / 25
+     * female / male by day, 26 held item. */
+    MODERN_EMERALD,
     /** pokeemerald-expansion 1.12+ (TMT2, Heart and Soul, SoulGold): EVO_LEVEL / TRADE / ITEM / ...
      * plus a list of {condition, arg1, arg2, arg3} (IF_GENDER, IF_TIME, IF_HOLD_ITEM, ...). */
     EXPANSION_PARAMS,
@@ -179,6 +183,15 @@ object DexDetails {
     private val teach = ConcurrentHashMap<Int, List<TeachMove>>()
     @Volatile private var tmhm: List<Int>? = null
     @Volatile private var movesFor: Pair<PokedexTables, GuideTables?>? = null
+
+    /** Modern Emerald with its POKéMON MOVEPOOL setting on the original lists (the sampler sets it each read): MOVES
+     * reads gLevelUpLearnsets_Original and gTMHMLearnsets_Old in place of the newer tables. */
+    @Volatile var originalMovepool = false
+
+    /** [t] / [g] as the running save's movepool has them ([originalMovepool]). */
+    private fun movepool(t: PokedexTables, g: GuideTables?): Pair<PokedexTables, GuideTables?> =
+        if (!originalMovepool || t != POKEDEX_MODERN_EMERALD) t to g
+        else t.copy(tmhmLearnsets = ModernEmerald.TMHM_OLD) to g?.copy(learnsets = ModernEmerald.LEARNSETS_ORIGINAL)
     @Volatile private var tmhmOk: Boolean? = null
     @Volatile private var spotsFor: GuideTables? = null
     /** The save's wild swaps the index was built with ([GuideRandomizer]): a new seed rebuilds it. */
@@ -337,6 +350,20 @@ object DexDetails {
             EvoScheme.QUETZAL -> if (m <= 42) expansion(m, p) else null
             EvoScheme.ROWE -> if (m <= 31) expansion(m, p) else null
             EvoScheme.MONOMYTH -> vanilla(m, p) ?: if (m in setOf(23, 25, 27, 32)) expansion(m, p) else null
+            EvoScheme.MODERN_EMERALD -> vanilla(m, p) ?: when (m) {
+                16 -> listOf(level(p), EvoReq.Gender(female = true))
+                17 -> listOf(level(p), EvoReq.Gender(female = false))
+                18 -> listOf(level(p), EvoReq.Time(EvoTime.NIGHT))
+                19 -> listOf(level(p), EvoReq.Time(EvoTime.DAY))
+                20 -> listOf(EvoReq.LevelUp, EvoReq.Hold(p), EvoReq.Time(EvoTime.DAY))
+                21 -> listOf(EvoReq.LevelUp, EvoReq.Hold(p), EvoReq.Time(EvoTime.NIGHT))
+                22 -> listOf(EvoReq.LevelUp, EvoReq.KnowsMove(p))
+                23 -> listOf(EvoReq.LevelUp, EvoReq.KnowsMoveType(p))
+                24 -> listOf(level(p), EvoReq.Gender(female = true), EvoReq.Time(EvoTime.DAY))
+                25 -> listOf(level(p), EvoReq.Gender(female = false), EvoReq.Time(EvoTime.DAY))
+                26 -> listOf(EvoReq.LevelUp, EvoReq.Hold(p))
+                else -> null
+            }
             EvoScheme.EXPANSION_PARAMS -> null
             EvoScheme.RECHARGED_YELLOW -> vanilla(m, p) ?: if (m == 16) listOf(EvoReq.UseItem(p), EvoReq.Hold(extra)) else null
         } ?: listOf(EvoReq.Special)
@@ -504,13 +531,14 @@ object DexDetails {
     }
 
     fun cachedLevelUp(t: PokedexTables, g: GuideTables?, species: Int): List<LevelMove>? =
-        if (movesFor == (t to g)) levelUp[species] else null
+        if (movesFor == movepool(t, g)) levelUp[species] else null
 
     fun cachedTeachable(t: PokedexTables, g: GuideTables?, species: Int): List<TeachMove>? =
-        if (movesFor == (t to g)) teach[species] else null
+        if (movesFor == movepool(t, g)) teach[species] else null
 
     /** [species]' level-up moves in learning order; null = this game's learnsets aren't located. */
-    fun levelUp(t: PokedexTables, g: GuideTables?, species: Int): List<LevelMove>? {
+    fun levelUp(t0: PokedexTables, g0: GuideTables?, species: Int): List<LevelMove>? {
+        val (t, g) = movepool(t0, g0)
         if (!hasLearnsets(t, g) || species <= 0) return null
         syncMoves(t, g)
         levelUp[species]?.let { return it }
@@ -551,7 +579,8 @@ object DexDetails {
 
     /** TMs / HMs (vanilla: "TM06" labels) or expansion's teachable list (TMs, HMs and tutors,
      * unlabelled, by name); null = this game's aren't read. */
-    fun teachable(t: PokedexTables, g: GuideTables?, species: Int): List<TeachMove>? {
+    fun teachable(t0: PokedexTables, g0: GuideTables?, species: Int): List<TeachMove>? {
+        val (t, g) = movepool(t0, g0)
         if (species <= 0 || t.cartDex && t.gen4 == null) return null
         syncMoves(t, g)
         teach[species]?.let { return it }
@@ -584,7 +613,8 @@ object DexDetails {
     }
 
     /** gTMHMMoves: TM01..TM50 then HM01..HM08's moves; null = not read (or not checked) for [t]. */
-    fun tmhmMoves(t: PokedexTables): List<Int>? {
+    fun tmhmMoves(t0: PokedexTables): List<Int>? {
+        val t = movepool(t0, null).first
         if (t.cartDex || t.tmhmMoves == 0L || t.tmhmLearnsets == 0L) return null
         // The caches below are [t]'s (keeping the guide tables they were synced with, if [t]'s).
         syncMoves(t, movesFor?.takeIf { it.first == t }?.second)

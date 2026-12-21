@@ -416,9 +416,12 @@ class TelemetrySampler {
             val desktopText = desktop?.let { d -> desktopRomText ?: d.text?.invoke() ?: NO_HACK_TEXT }
             fireRedHack = fireRedHackFor(base) ?: desktopText?.takeIf { kind == GameKind.FIRERED }
             // Modern Emerald's tables follow the save's settings (a few bytes a sample).
-            emeraldHack = if (base === NATIVE_MODERN_EMERALD) {
-                ModernEmerald.text(runCatching { ModernEmerald.read(reader, base) }.getOrDefault(ModernEmerald.Settings()))
-            } else emeraldHackFor(base) ?: desktopText?.takeIf { kind == GameKind.EMERALD }
+            val modernEmerald = if (base === NATIVE_MODERN_EMERALD) {
+                runCatching { ModernEmerald.read(reader, base) }.getOrDefault(ModernEmerald.Settings())
+            } else null
+            emeraldHack = if (modernEmerald != null) ModernEmerald.text(modernEmerald)
+            else emeraldHackFor(base) ?: desktopText?.takeIf { kind == GameKind.EMERALD }
+            DexDetails.originalMovepool = modernEmerald?.modernMoves == false
             randomizedRetail = randomizedText
             mariomonV13 = base === NATIVE_MARIOMON_V1_3 || base === NATIVE_MARIOMON_V1_2_2 || base === NATIVE_MARIOMON_V1_2_1
             quetzalV084 = base?.quetzalV084 == true

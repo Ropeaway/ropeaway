@@ -14,6 +14,7 @@
 # a new game played headless (`modern_emerald` fixtures' README).
 [config.modern_emerald]
 guideTables = 'GUIDE_TABLES_MODERN_EMERALD'
+pokedex = 'POKEDEX_MODERN_EMERALD'
 itemDescs = { preset = 'vanilla', base = 0x088A89A4 }
 playerParty = 0x0201D9CC
 playerPartyCount = 0x0201D9C9

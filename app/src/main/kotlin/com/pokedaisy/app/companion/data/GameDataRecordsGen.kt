@@ -1952,7 +1952,7 @@ val GUIDE_TABLES_LIQUID_CRYSTAL: GuideTables by lazy {
 
 // ---- gamedata/gen3/records/modern_emerald.toml ----
 
-// Pokémon Modern Emerald v3.6's DEX, for the 3DS / desktop target only (the app has no DEX for it yet).
+// Pokémon Modern Emerald v3.6's DEX, for both apps.
 //
 // The GF ROM header (0x08000100) names the tables retail Emerald's does: front pics 0x086D8528, palettes 0x086D0204,
 // gSpeciesInfo 0x088E5960 (40-byte entries, vanilla's fields at vanilla's offsets: BULBASAUR's 45/49/49/45/65/65 at
@@ -2002,6 +2002,10 @@ val POKEDEX_MODERN_EMERALD: PokedexTables by lazy {
         // pd_snapshot reads it at SaveBlock2 + 0x18 + this: the Pokedex's nationalMagic, +2 into it at +0x1C.
         nationalMagicOff = 6,
         nationalMagic = 0xDA,
+        // The app's DEX sections read these (the desktop's are on 3ds.toml's config): its own evolution numbers (EvoScheme.MODERN_EMERALD).
+        evoLayout = EvoLayout(EvoScheme.MODERN_EMERALD, table = 0x088F0100L, perMon = 8),
+        tmhmLearnsets = 0x088E2DB4L,
+        tmhmMoves = 0x088C4784L,
     )
 }
 
