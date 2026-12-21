@@ -195,7 +195,7 @@ A card only shows while you're walking around the field, never in a battle, a me
 
 - `FF LIMIT`: fast forward's top speed, `NO LIMIT`, `2x`, `3x`, `4x` or `6x`. With `FF SPEED` faster than this, or on `INFINITE`, fast forward runs at the limit.
 - `DS RESOLUTION LIMIT`: the highest `DS RESOLUTION` a DS game draws at, `NO LIMIT`, `ORIGINAL`, `2x` or `4x`. A DS game's `DS RESOLUTION` row says when the profile holds it lower.
-- `SHADERS`: `FULL`, or `SIMPLE` to turn `SMOOTHING` (xBRZ, xBR, ScaleFX) off. `FILTER` and `GBA COLORS` stay.
+- `SHADERS`: `FULL`, or `SIMPLE` to turn `SMOOTHING` (xBRZ, xBR, ScaleFX) off. `FILTER` and `COLORS` stay.
 - `REDRAW`: `FULL`, or `HALF` to have the companion read your game half as often.
 
 Tap a row to step to its next choice. Under `ALL PROFILES`, `RESET TO DEFAULT` puts all three profiles back as they came, and `IN USE NOW` shows the profile in use. The profiles are the same for every game, and the Windows and Linux version has the same ones (see [Windows](windows.md#power-profiles)).

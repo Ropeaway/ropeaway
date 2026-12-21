@@ -2584,9 +2584,12 @@ class SettingsActivity : ComponentActivity() {
                     revision++
                 }
             },
-            // The colours as the GBA's own LCD showed them; stacks with any filter.
-            SettingRow(tk("GBA COLORS"), if (prefs.gbaColors) tk("ON") else tk("OFF")) {
-                prefs.gbaColors = !prefs.gbaColors
+            // COLORS, as on the desktop: ORIGINAL, the GBA's own LCD (HANDHELD), OLED, the backlit SP, VBA; stacks with any filter.
+            SettingRow(
+                tk("COLORS"), tk(com.pokedaisy.app.companion.ScreenColors.name(prefs.screenColors)),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SCREEN_COLORS),
+            ) {
+                prefs.screenColors = com.pokedaisy.app.companion.ScreenColors.next(prefs.screenColors)
                 revision++
             },
             // The GBA's screen with no light of its own: white shows its backing, dark pixels cast a shadow; stacks too.

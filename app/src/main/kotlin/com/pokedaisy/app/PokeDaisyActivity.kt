@@ -2626,6 +2626,11 @@ class PokeDaisyActivity : Activity() {
             runOnUiThread { syncGameScreen() }
         }
         override val gbaColors get() = Prefs(this@PokeDaisyActivity).gbaColors
+        override val screenColors get() = Prefs(this@PokeDaisyActivity).screenColors
+        override fun setScreenColors(colors: Int) {
+            Prefs(this@PokeDaisyActivity).screenColors = colors
+            runOnUiThread { syncGameScreen() }
+        }
         override fun setGbaColors(on: Boolean) {
             Prefs(this@PokeDaisyActivity).gbaColors = on
             runOnUiThread { syncGameScreen() }
@@ -4803,7 +4808,7 @@ class PokeDaisyActivity : Activity() {
             // A Game Boy game's field read for the HUD is pk_wide_gb.c's scene, EXPAND or not.
             engine.gbSceneGame = if (romIsGameBoy) wideGame else WideScreen.OFF
         }
-        view.gbaColors = prefs.gbaColors
+        view.screenColors = prefs.screenColors
         view.unlit = prefs.unlitScreen
         // LIGHT COMPANION: no shader over the companion's views (one more pass over each, every frame).
         val companionShaders = prefs.companionShaders && !com.pokedaisy.app.companion.LightCompanion.on

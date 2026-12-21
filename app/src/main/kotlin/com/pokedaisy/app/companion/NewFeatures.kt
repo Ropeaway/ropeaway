@@ -440,6 +440,9 @@ object NewFeatures {
     /** The WEEKLY tab: WEEKLY CHALLENGES ([com.pokedaisy.app.companion.Weekly]; the desktop's PD_NEW_CHALLENGES). */
     const val WEEKLY = "weekly"
 
+    /** SHADERS > COLORS: OLED, BACKLIT and VBA beside the GBA's own (was GBA COLORS; the desktop's COLORS). */
+    const val SCREEN_COLORS = "screencolors"
+
     /** SETTINGS > CUSTOMIZE: the look, one question a page (the desktop's PD_NEW_CUSTOMIZE). */
     const val CUSTOMIZE = "customize"
 
@@ -539,6 +542,7 @@ object NewFeatures {
         FAME,
         JOURNEY,
         WEEKLY,
+        SCREEN_COLORS,
         CLEAN_FONT,
         RUMBLE,
         FOLLOWER_FALLBACK,

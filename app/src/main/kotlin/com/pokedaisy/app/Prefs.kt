@@ -803,10 +803,17 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getString("overlay", null) ?: ""
         set(v) = p.edit().putString("overlay", v).apply()
 
-    /** Whether the game's colours are shown as the GBA's own LCD showed them ([ScreenShaders.GBA_COLOR]). */
+    /** SHADERS > COLORS, as on the desktop: ORIGINAL, HANDHELD (the GBA's own LCD, [ScreenShaders.GBA_COLOR]; what
+     * GBA COLORS ON was), OLED, BACKLIT, VBA ([com.pokedaisy.app.companion.ScreenColors.NAMES]). */
+    var screenColors: Int
+        get() = p.getInt("screen_colors", -1).takeIf { it in com.pokedaisy.app.companion.ScreenColors.NAMES.indices }
+            ?: if (p.getBoolean("gba_colors", false)) com.pokedaisy.app.companion.ScreenColors.HANDHELD else com.pokedaisy.app.companion.ScreenColors.ORIGINAL
+        set(v) = p.edit().putInt("screen_colors", v.coerceIn(com.pokedaisy.app.companion.ScreenColors.NAMES.indices)).putBoolean("gba_colors", v == com.pokedaisy.app.companion.ScreenColors.HANDHELD).apply()
+
+    /** COLORS on HANDHELD: the game's colours as the GBA's own LCD showed them ([ScreenShaders.GBA_COLOR]). */
     var gbaColors: Boolean
-        get() = p.getBoolean("gba_colors", false)
-        set(v) = p.edit().putBoolean("gba_colors", v).apply()
+        get() = screenColors == com.pokedaisy.app.companion.ScreenColors.HANDHELD
+        set(v) { screenColors = if (v) com.pokedaisy.app.companion.ScreenColors.HANDHELD else com.pokedaisy.app.companion.ScreenColors.ORIGINAL }
 
     /** SHADERS > UNLIT SCREEN: the GBA's screen with no light of its own - white is its backing ([ScreenShaders.UNLIT]). */
     var unlitScreen: Boolean

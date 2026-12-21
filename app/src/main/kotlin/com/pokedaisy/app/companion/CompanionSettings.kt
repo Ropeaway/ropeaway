@@ -506,6 +506,10 @@ interface CompanionSettings {
     val gbaColors: Boolean
     fun setGbaColors(on: Boolean)
 
+    /** SHADERS > COLORS on the game: ORIGINAL / HANDHELD / OLED / BACKLIT / VBA - see [Prefs.screenColors]. */
+    val screenColors: Int get() = if (gbaColors) 1 else 0
+    fun setScreenColors(colors: Int) { setGbaColors(colors == 1) }
+
     /** The unlit GBA screen on the game - see [Prefs.unlitScreen]. */
     val unlitScreen: Boolean get() = false
     fun setUnlitScreen(on: Boolean) {}

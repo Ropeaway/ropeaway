@@ -3,7 +3,7 @@ title: Screen, aspect and shaders
 summary: Change how the game sits on the top screen and how it looks, from widescreen EXPAND to LCD and CRT filters, frames, themes and dark mode.
 section: player
 order: 3
-keywords: [customize, customise, personalize, make it yours, walkthrough, all set, undo all, keep it, crt filter, filter, filters, ds resolution, internal resolution, upscaling, hd, sharper 3d, jagged, lag, slow device, input delay, light companion, widescreen, fullscreen, 16:9, 3:2, ratio, bezel, border, frame, crt, lcd, scanlines, xbrz, scalefx, upscale, unlit, backlight, pixel transparency, night, appearance, framerate, fps, performance, graphics, look, theme, themes, colour scheme, color scheme, skin, sticker, handheld, night trail]
+keywords: [colors, colours, oled, backlit, gba sp, vba, handheld colors, gba colors, customize, customise, personalize, make it yours, walkthrough, all set, undo all, keep it, crt filter, filter, filters, ds resolution, internal resolution, upscaling, hd, sharper 3d, jagged, lag, slow device, input delay, light companion, widescreen, fullscreen, 16:9, 3:2, ratio, bezel, border, frame, crt, lcd, scanlines, xbrz, scalefx, upscale, unlit, backlight, pixel transparency, night, appearance, framerate, fps, performance, graphics, look, theme, themes, colour scheme, color scheme, skin, sticker, handheld, night trail]
 ---
 
 The top screen is wider than a GBA, so there's a choice to make about the space around the game. You can keep the GBA's own shape, stretch it, or let Ropeaway draw more of the world into the gaps. On top of that you can run the picture through a filter, put a frame around it and give the app's windows a theme or a dark look.
@@ -92,7 +92,7 @@ A few things worth knowing:
 
 - **It works the graphics chip harder.** If a game slows down or your device runs warm, pick a lower choice.
 - **Not every device can do it.** It needs a fairly recent graphics chip (OpenGL ES 3.2, which most handhelds of the last few years have). On a device without one the row shows `N/A` and the game uses `ORIGINAL`.
-- **Some shaders step aside.** `SMOOTHING` and `UNLIT SCREEN` work on the DS's own pixels, so they're off at `2x` and up. `FILTER` and `GBA COLORS` still apply.
+- **Some shaders step aside.** `SMOOTHING` and `UNLIT SCREEN` work on the DS's own pixels, so they're off at `2x` and up. `FILTER` and `COLORS` still apply.
 
 On Windows and Linux, `DS RESOLUTION` is in a DS game's own `SETTINGS` (the gear tab); see [Windows](windows.md#ds-resolution).
 - On the companion, the row only shows while a DS game is running, and a change shows on the game straight away.
@@ -123,7 +123,7 @@ The clock follows your device's 12 or 24 hour setting. Money shows for the games
 
 `SHADERS` opens a page of effects for how the game is drawn. They stack: you can have smoothing, the GBA's colours, the unlit screen and a filter all at once.
 
-![The SHADERS page with FILTER, GRID, SMOOTHING, GBA COLORS, UNLIT SCREEN and ON COMPANION rows](shots/settings-shaders.png)
+![The SHADERS page with FILTER, GRID, SMOOTHING, COLORS, UNLIT SCREEN and ON COMPANION rows](shots/settings-shaders.png)
 
 ### Filter
 
@@ -150,9 +150,17 @@ The clock follows your device's 12 or 24 hour setting. Money shows for the games
 
 Smoothing only applies to the game, never to the companion. On devices whose graphics chip can't run it, the row shows `N/A`.
 
-### GBA COLORS
+### Colors
 
-The GBA's own screen was darker and less saturated than a modern one, and the games' colours were picked for it. `GBA COLORS` shows them the way they looked back then. It works with any filter. Off by default.
+The GBA's own screen was darker and less saturated than a modern one, and the games' colours were picked for it. `COLORS` changes how the game's colours come out, the same choices as on Windows. Tap to step through:
+
+- `ORIGINAL`: the colours as the game sends them (the default).
+- `HANDHELD`: the way the GBA's own screen showed them back then. This was `GBA COLORS` before; if you had it on, you have `HANDHELD`.
+- `OLED`: a little less saturation and peak white, so the bright colours don't glare on an OLED screen. Black stays black.
+- `BACKLIT`: the brighter, cleaner colours of the backlit GBA SP.
+- `VBA`: the soft, slightly warm colours the old PC emulators showed.
+
+`COLORS` works with any filter. `HANDHELD`, `BACKLIT` and `VBA` come from the community's colour shaders made for RetroArch.
 
 ### UNLIT SCREEN
 
@@ -162,7 +170,7 @@ On Windows and Linux, `UNLIT SCREEN` is under `FILTER` in the companion's `SETTI
 
 ### On the companion too
 
-`ON COMPANION` (on by default) puts the same `FILTER` and `GBA COLORS` (not `UNLIT SCREEN`) over the companion screen and the status bar, so both screens match. The grid is sized to the game's pixels, so the lines line up with the top screen's. This needs Android 13 or newer; on older devices the companion keeps its plain look. A DS game's touch screen is part of the game, so it gets `FILTER` and `GBA COLORS` either way (Android 13 and newer).
+`ON COMPANION` (on by default) puts the same `FILTER` and `COLORS` `HANDHELD` (not the other colours, nor `UNLIT SCREEN`) over the companion screen and the status bar, so both screens match. The grid is sized to the game's pixels, so the lines line up with the top screen's. This needs Android 13 or newer; on older devices the companion keeps its plain look. A DS game's touch screen is part of the game, so it gets `FILTER` and `GBA COLORS` either way (Android 13 and newer).
 
 ## Overlay: a frame around the game
 

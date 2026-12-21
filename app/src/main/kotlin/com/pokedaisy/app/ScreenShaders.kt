@@ -115,6 +115,57 @@ internal object ScreenShaders {
         }
     """.trimIndent()
 
+    /** SHADERS > COLORS' fragment shader ([com.pokedaisy.app.companion.ScreenColors]), or null for ORIGINAL. */
+    fun colorsShader(colors: Int): String? = when (colors) {
+        com.pokedaisy.app.companion.ScreenColors.HANDHELD -> GBA_COLOR
+        com.pokedaisy.app.companion.ScreenColors.OLED -> OLED_COLOR
+        com.pokedaisy.app.companion.ScreenColors.BACKLIT -> BACKLIT_COLOR
+        com.pokedaisy.app.companion.ScreenColors.VBA -> VBA_COLOR
+        else -> null
+    }
+
+    /** COLORS > OLED (the desktop's own): the games were made for a dim, washed-out LCD, so on an OLED they glare. In
+     * linear light a little less saturation and peak white; black stays true black (it's off on an OLED). */
+    val OLED_COLOR = """
+        $HEADER
+        void main() {
+            vec3 c = pow(texture2D(uTex, vUv).rgb, vec3(2.2));
+            float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+            c = clamp((vec3(y) + (c - vec3(y)) * 0.88) * 0.9, 0.0, 1.0);
+            gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
+        }
+    """.trimIndent()
+
+    /** COLORS > BACKLIT: the GBA SP AGS-101's backlit screen, brighter and cleaner than HANDHELD's (libretro's
+     * sp101-color, sRGB profile; Pokefan531, hunterk, crashGG; public domain), as the desktop draws it. */
+    val BACKLIT_COLOR = """
+        $HEADER
+        const mat3 sp = mat3(
+            0.96, 0.0325, 0.001,
+            0.11, 0.89, -0.03,
+            -0.07, 0.0775, 1.029);
+        void main() {
+            vec3 c = pow(texture2D(uTex, vUv).rgb, vec3(2.2));
+            c = clamp(sp * c * 0.935, 0.0, 1.0);
+            gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
+        }
+    """.trimIndent()
+
+    /** COLORS > VBA: the soft, slightly warm colours VBA-M and No$GBA showed (libretro's vba-color, FULL mode at its
+     * default darkening; Pokefan531, hunterk; public domain), as the desktop draws it. */
+    val VBA_COLOR = """
+        $HEADER
+        const mat3 vba = mat3(
+            0.73, 0.0825, 0.0825,
+            0.27, 0.6775, 0.24,
+            0.0, 0.24, 0.6775);
+        void main() {
+            vec3 c = pow(texture2D(uTex, vUv).rgb, vec3(2.45));
+            c = clamp(vba * c, 0.0, 1.0);
+            gl_FragColor = vec4(pow(c, vec3(1.0 / 1.45)), 1.0);
+        }
+    """.trimIndent()
+
     /**
      * SHADERS > UNLIT SCREEN ([Prefs.unlitScreen], GitHub #105): the GBA's own screen had no light of its
      * own - room light went in through each LCD cell, off a grey-green backing behind it and out again,
