@@ -133,6 +133,10 @@ the `EXPAND` picture, and it steps back out when you return to the field.
 Building interiors are the overworld, so nothing steps in there. Turn `AUTO ZOOM
 IN` off to stay zoomed out through menus.
 
+`MENU ON THE SIDE` (Settings, on by default) keeps a GBA game zoomed out when you
+open its START menu and moves the menu to the right edge of the screen, bigger.
+Turn it off and the START menu steps in with `AUTO ZOOM IN` as before.
+
 Fast-forward rebuilds the map as normal play does, so the picture stays sharp
 out to the edges. When the device can't keep up, a frame now and then shows the
 last picture again instead. Fast-forward is silent. Rewind keeps the aspect you

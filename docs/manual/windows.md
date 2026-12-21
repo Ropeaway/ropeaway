@@ -2141,6 +2141,11 @@ FireRed or Emerald hack that isn't on that list zooms too when it kept the
 original game's code: Ropeaway checks the ROM when the game starts, the same
 way the Android app does. A game it can't check says `This game doesn't zoom`.
 
+Zoomed out in a GBA game, `MENU ON THE SIDE` (under `AUTO ZOOM IN`, on at
+first) moves the game's START menu from the middle of the screen to its right
+edge, bigger, and the view stays zoomed out while it's open. Turn it off to
+keep the menu where the game draws it.
+
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance
 game whose quick menu has them, and read `N/A` in the others. Give `RUN TOGGLE`
 a button in `HOTKEYS` to turn `AUTO-RUN` on and off with one press.

@@ -213,6 +213,14 @@ enum { PK_WIDE_SCENE_FIELD, PK_WIDE_SCENE_TEXT, PK_WIDE_SCENE_OVERLAY, PK_WIDE_S
        PK_WIDE_SCENE_FADE, PK_WIDE_SCENE_MENU };
 int pk_wide_scene(void);
 
+/** MENU ON THE SIDE: zoomed out, the game's START menu box (drawn at its own screen's right edge, so mid-window) is
+ * drawn again at the window's right or left edge, scaled up by whole pixels, the map put back where it was; while it's
+ * up the field doesn't count as a text box (ZOOM stays out). OFF leaves it where the game drew it. Any thread. */
+enum { PK_WIDE_SIDE_MENU_OFF, PK_WIDE_SIDE_MENU_RIGHT, PK_WIDE_SIDE_MENU_LEFT };
+void pk_wide_side_menu(int mode);
+/** The scale the START menu was last drawn at on the side (0 = it wasn't: no menu, OFF, or no room past the frame). */
+int pk_wide_side_menu_drawn(void);
+
 /** DAY AND NIGHT: tints the map's BG palettes (0-12) and the sprites' by r / g / b (256 = as is) from the next frame
  * drawn on, in the renderer only (palette RAM untouched). GBA only; emu thread. */
 void pk_tint_set(struct mCore* core, int r, int g, int b);

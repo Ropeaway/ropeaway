@@ -436,6 +436,11 @@ interface CompanionSettings {
     val expandZoomOnText: Boolean get() = true
     fun setExpandZoomOnText(on: Boolean) {}
 
+    /** EXPAND's MENU ON THE SIDE - see [com.pokedaisy.app.Prefs.expandSideMenu]; shown only for a GBA game ([sideMenuShown]). */
+    val expandSideMenu: Boolean get() = true
+    fun setExpandSideMenu(on: Boolean) {}
+    val sideMenuShown: Boolean get() = false
+
     /** EXPAND's one-time offer in a game it knows, while EXPAND is off ([com.pokedaisy.app.Prefs.expandGameOfferSeen]):
      * true while it's up (Compose state). Shown once ever - the setting is global. */
     val expandOffer: Boolean get() = false

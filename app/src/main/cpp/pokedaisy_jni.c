@@ -751,6 +751,12 @@ Java_com_pokedaisy_app_MgbaCore_pkWideScene(JNIEnv* env, jobject thiz) {
     return g.wideW ? pk_wide_scene() : PK_WIDE_SCENE_OFF;
 }
 
+// MENU ON THE SIDE: zoomed out, a GBA game's START menu at the window's edge (PK_WIDE_SIDE_MENU_*). Any thread.
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkWideSideMenu(JNIEnv* env, jobject thiz, jint mode) {
+    pk_wide_side_menu(mode);
+}
+
 // REWIND: keep [entries] states (0 = off, the buffer freed). Emu thread, like pkRunFrame.
 JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkSetRewind(JNIEnv* env, jobject thiz, jint entries) {

@@ -174,6 +174,7 @@ struct pd_settings {
     bool aspectPicked; // ASPECT chosen by the player (pd_settings_expand_default leaves a chosen ORIGINAL alone)
     bool autoZoom;   // AUTO ZOOM IN: ZOOM OUT steps back in off the plain overworld
     bool lookAround; // LOOK AROUND (on): with EXPAND, the right stick moves the view (hasLookAround hosts)
+    bool sideMenu;   // MENU ON THE SIDE (on): zoomed out, the game's START menu at the screen's edge (pk_wide_side_menu)
     bool dayNight;   // DAY AND NIGHT (off): the overworld outdoors follows the clock (hasDayNight hosts)
     bool wildOff;    // WILD ENCOUNTERS off (hosts that can: the Linux host's quick menu)
     int tabBar;      // TAB BAR: a bit per enum pd_tab on the bar (PARTY .. DEX, CARD); the rest open from MORE
@@ -528,6 +529,7 @@ struct pd_host_info {
     bool hasHud;         // Optional: the host draws the HUD over the game (its SETTINGS row)
     bool hasBattleButtons; // Optional: the host draws BATTLE BUTTONS over the game (its SETTINGS row)
     bool hasLookAround;  // Optional: the host's EXPAND follows the right stick (LOOK AROUND's row)
+    bool hasSideMenu;    // Optional: the host's ZOOM OUT can move a GBA game's START menu aside (MENU ON THE SIDE's row)
     bool hasCompanionView; // Optional: COMPANION VIEW's row (settings.companionView) ...
     // ... opening LAYOUT's drawn picker when the host hands its layouts over (else a plain pick-list), one per
     // enum pd_companion_view in order (pd_layout_pick.h).

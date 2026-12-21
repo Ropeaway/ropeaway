@@ -3074,6 +3074,7 @@ static void wide_tick(struct mCore *c, bool skip, const struct pd_settings *s) {
     wideCam.level = s->aspect == PD_ASPECT_ZOOM_OUT ? 1 : 0;
   }
   uint32_t now = SDL_GetTicks() | 1;
+  pk_wide_side_menu(s->sideMenu ? PK_WIDE_SIDE_MENU_RIGHT : PK_WIDE_SIDE_MENU_OFF); // MENU ON THE SIDE, for the next frame
   wideScale = wide_camera_frame(&wideCam, pk_wide_scene(), s->autoZoom, wideLevels, wideLevelCount, now);
   // LOOK AROUND: the right stick of any pad (the one pushed furthest), walking = a direction held.
   float sx = 0, sy = 0;
@@ -9638,7 +9639,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   struct pd_host_info host = {.hideScreenMode = true, .hasExpand = true, .hasLookAround = true, .hasFfChip = true, .hasMuteChip = true, .hasSound = true, .hasQuickMenu = true,
                               .hasQuickWheel = true, .quickOffered = ((1u << QUICK_COUNT) - 1) & ~(1u << QUICK_HUD),
                               .hasDisplayFilter = pd_screen_row_shown(PD_SROW_FILTER, gameKind), .hasHud = c->platform(c) == mPLATFORM_GBA,
-                              .expandGame = wideSupported, .hasCompanionView = true, .layoutScopes = &layoutScopes, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = pd_screen_row_shown(PD_SROW_GAME_TOUCH, gameKind), .count = 1, .labels = {"HOST"},
+                              .expandGame = wideSupported, .hasSideMenu = wideSupported && c->platform(c) == mPLATFORM_GBA, .hasCompanionView = true, .layoutScopes = &layoutScopes, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = pd_screen_row_shown(PD_SROW_GAME_TOUCH, gameKind), .count = 1, .labels = {"HOST"},
                               .fullSettings = true, .androidMenus = true, .hasRewind = true, .hasFfMusic = true,
                               .hasSlow = true, .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = PD_VIEWS_LISTED,
                               .hasOpensAs = true, .opensLayouts = opens_layouts(), .opensLayoutCount = PD_OPENS_AS,

@@ -2478,6 +2478,12 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).expandZoomOnText = on
             view.camera.zoomOnText = on
         }
+        override val expandSideMenu get() = Prefs(this@PokeDaisyActivity).expandSideMenu
+        override fun setExpandSideMenu(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).expandSideMenu = on
+            MgbaCore.pkWideSideMenu(if (on) 1 else 0)
+        }
+        override val sideMenuShown get() = wideInUse && !romIsGameBoy && !romIsNds
         override val expandOffer get() = expandOfferUp.value
         override fun answerExpandOffer(turnOn: Boolean) {
             val prefs = Prefs(this@PokeDaisyActivity)
@@ -3231,6 +3237,7 @@ class PokeDaisyActivity : Activity() {
                 it.zoomOnText = Prefs(this@PokeDaisyActivity).expandZoomOnText
                 it.lookAround = Prefs(this@PokeDaisyActivity).lookAround
             }
+            MgbaCore.pkWideSideMenu(if (Prefs(this@PokeDaisyActivity).expandSideMenu) 1 else 0)
             // WILD PIN: out by itself (its wild battle, a ROM that didn't match, a new core): the PINs follow.
             onWildPinEnded = { p -> runOnUiThread { if (com.pokedaisy.app.companion.WildPins.pinned === p) com.pokedaisy.app.companion.WildPins.setPinned(null) } }
             onWideOff = { runOnUiThread { showHud(com.pokedaisy.app.companion.i18n.tr("EXPAND hit a problem and is off for this game")) } }
