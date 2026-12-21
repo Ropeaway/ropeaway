@@ -8,6 +8,7 @@
 #include "display.h"
 #include "map_art.h"
 #include "pk_nds_field.h"
+#include "pk_nds_shiny.h"
 #include "../ds_ports.h"
 #include "pk_nds_wide.h"
 #include "ds_layout.h"
@@ -251,10 +252,11 @@ extern "C" bool pd_ds_popout_save(const char* root,bool on){
   DsPrefs p=load_prefs(path);p.popout=on;return save_prefs(path,p);
 }
 // The SET tab's rows: SCREEN, DS LAYOUT, AUTO-RESUME, BATTLES, HUD, SHADER, COLORS, LOOK, DIM COMPANION,
-// WING SIDE, BACKGROUND, TOUCH WINDOW, CHEATS, DS RESOLUTION, SECOND SCREEN.
-constexpr int DS_SETTINGS=16;
+// WING SIDE, BACKGROUND, TOUCH WINDOW, CHEATS, DS RESOLUTION, SECOND SCREEN, AUTOSAVE, SHINY ODDS.
+constexpr int DS_SETTINGS=17;
 constexpr int DS_SECOND_SCREEN_ROW=14;
 constexpr int DS_AUTOSAVE_ROW=15;  // AUTOSAVE (the host's setting, as in a GBA game)
+constexpr int DS_SHINY_ROW=16;     // SHINY ODDS (the host's setting, as in a GBA game: pk_nds_shiny.h)
 // TOUCH WINDOW: the touch screen in a second window (for a second monitor, or a dual-screen handheld's other panel).
 // The main window keeps the top screen (WINGS keeps its wings); a click, a finger or SELECT + the D-pad press the touch
 // screen there. Closing that window turns TOUCH WINDOW off.
@@ -677,6 +679,19 @@ extern "C" { char pd_ds_preset[200]=""; }
 // SECOND SCREEN (../second_screen.h; settings.ini's, shared with GBA games), set by the host; flipping it here calls
 // back to keep it. Its row's NEW tag (pd_new.h).
 extern "C" { bool pd_ds_autosave=true,pd_ds_autosave_new=false; void (*pd_ds_autosave_saved)(bool)=nullptr; }
+// SHINY ODDS (settings.ini's, shared with GBA games: an index into PD_SHINY_LABELS), set by the host; a pick here calls
+// back to keep it. Its row's NEW tag.
+extern "C" { int pd_ds_shiny_odds=0; void (*pd_ds_shiny_odds_saved)(int)=nullptr; bool pd_ds_shiny_odds_new=false; }
+namespace {
+// SHINY ODDS' choices as odds (PD_SHINY_LABELS' order: NORMAL, then 1 in 4096 .. 1 in 128).
+constexpr int dsShinyOdds[PD_SHINY_CHOICES]={PK_NDS_SHINY_NORMAL,4096,1024,512,128};
+// A game SHINY ODDS works in: Platinum's, HeartGold / SoulSilver's and Black / White's engines (their hacks too), once
+// the companion has read the player's ID and party. 0 = none.
+int ds_shiny_gen(DsGame game,const DsCompanion& snap){
+  if(!snap.valid || !snap.trainerId || !snap.partyAddr)return 0;
+  return ds_unova(game)?5:game==DsGame::Platinum || game==DsGame::Johto?4:0;
+}
+}
 extern "C" { bool pd_ds_second_screen=false; void (*pd_ds_second_screen_saved)(bool)=nullptr; bool pd_ds_second_screen_new=false; }
 namespace {
 // SECOND SCREEN while a DS game runs: the server on while the setting is, the address SET shows with its QR code and how
@@ -993,6 +1008,12 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   bytes.clear();bytes.shrink_to_fit();
   if(!nds->start(err)){std::fprintf(stderr,"DS start failed: %s\n",err.c_str());return 1;}
   // The enabled codes to the core while the master switch is on; none otherwise (melonDS's list replaced whole).
+  // RetroAchievements pause while cheats are on or SHINY ODDS is raised.
+  bool cheatsActive=false,shinyRaised=false;
+  auto raPause=[&]{
+    ra_set_paused(cheatsActive || shinyRaised,cheatsActive?"Achievements are paused while cheats are on":
+                  "Achievements are paused while SHINY ODDS is raised");
+  };
   auto applyCheats=[&]{
     if(!nds->cheatsSupported())return;
     std::vector<std::vector<uint32_t>> codes;
@@ -1002,7 +1023,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       std::free(words);std::free(lengths);
     }
     nds->setCheats(codes);
-    ra_set_paused(!codes.empty(),"Achievements are paused while cheats are on");
+    cheatsActive=!codes.empty();
+    raPause();
     if(!codes.empty())std::fprintf(stderr,"DS cheats: %zu on\n",codes.size());
   };
   applyCheats();
@@ -1569,6 +1591,23 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     DsCompanion snap=shellGame!=DsGame::Unsupported?ds_read_companion(nds->mainRam(),nds->mainRamSize(),shellGame):DsCompanion{};
     // Gen 5 decrypts a record in place now and then, so a read can fail for a frame: keep the last good one.
     if(ds_unova(shellGame)){if(snap.valid)lastGood=snap;else if(lastGood.valid)snap=lastGood;}
+    // SHINY ODDS: the wild foe's party searched for every few frames, a new one made shiny at the odds picked.
+    {
+      static PkNdsShiny shinyRoll;static bool shinyInit=false;
+      if(!shinyInit){pk_nds_shiny_init(&shinyRoll,(uint64_t)SDL_GetPerformanceCounter()^(uint64_t)std::time(nullptr)<<32);shinyInit=true;}
+      const int gen=ds_shiny_gen(shellGame,snap);
+      // POCKET_DS_SHINY_ODDS=N: 1 in N for a headless check (1 = every wild foe), whatever the setting says.
+      static const int forcedOdds=std::getenv("POCKET_DS_SHINY_ODDS")?std::atoi(std::getenv("POCKET_DS_SHINY_ODDS")):0;
+      const int odds=forcedOdds>0?forcedOdds:dsShinyOdds[std::clamp(pd_ds_shiny_odds,0,PD_SHINY_CHOICES-1)];
+      const bool raised=gen && odds<PK_NDS_SHINY_NORMAL;
+      if(raised!=shinyRaised){shinyRaised=raised;raPause();}
+      if(raised){
+        const PkNdsShinyGame g{gen,snap.trainerId,snap.partyAddr,8,2047};
+        // The core's main RAM is the emulator's own, writable (mainRam() is const for the readers).
+        if(pk_nds_shiny_tick(&shinyRoll,const_cast<uint8_t*>(nds->mainRam()),uint32_t(nds->mainRamSize()-1),&g,odds,inBattle))
+          std::fprintf(stderr,"shiny odds: foe made shiny (1 in %d)\n",odds);
+      }
+    }
     // FULL SCREEN CARDS: the battle read a few times a second (the BATTLE tab's reader), in every look.
     const bool cardsWanted=fullScreen && inBattle && !cardsOff && battleField && snap.valid && !peekShown;
     static const DsGame* names=nullptr;names=&shellGame;
@@ -1738,7 +1777,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           else if(setting==DS_SECOND_SCREEN_ROW){
             pd_ds_second_screen=!pd_ds_second_screen;if(pd_ds_second_screen_saved)pd_ds_second_screen_saved(pd_ds_second_screen);
             second.follow(pd_ds_second_screen);}
-          else if(setting==DS_AUTOSAVE_ROW){pd_ds_autosave=!pd_ds_autosave;if(pd_ds_autosave_saved)pd_ds_autosave_saved(pd_ds_autosave);}}
+          else if(setting==DS_AUTOSAVE_ROW){pd_ds_autosave=!pd_ds_autosave;if(pd_ds_autosave_saved)pd_ds_autosave_saved(pd_ds_autosave);}
+          else if(setting==DS_SHINY_ROW && ds_shiny_gen(shellGame,shellSnap)){pd_ds_shiny_odds=(pd_ds_shiny_odds+1)%PD_SHINY_CHOICES;if(pd_ds_shiny_odds_saved)pd_ds_shiny_odds_saved(pd_ds_shiny_odds);}}
       }
       if(retro && shell->control(retro) && (!shell->frame.moreOpened || !pd_ui_back(&shell->frame)))showCompanion=false;
     }else if(!done){
@@ -1871,12 +1911,14 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         // N/A: DSperate, or no OpenGL 3.2 here. EXPAND keeps the scale (its margins come from melonDS's OpenGL renderer).
         !nds->wideAvailable() || nds->resolutionSupported()==0?"N/A":prefs.resolution<2?"ORIGINAL":
           std::to_string(prefs.resolution)+(resolutionWanted<prefs.resolution?"x ("+std::to_string(resolutionWanted)+"x, POWER PROFILE)":std::string("x")),
-        pd_ds_second_screen?"ON":"OFF",autosaveGame?(pd_ds_autosave?"ON":"OFF"):"N/A"};
-      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION","SECOND SCREEN","AUTOSAVE"};
+        pd_ds_second_screen?"ON":"OFF",autosaveGame?(pd_ds_autosave?"ON":"OFF"):"N/A",
+        ds_shiny_gen(shellGame,shellSnap)?PD_SHINY_LABELS[std::clamp(pd_ds_shiny_odds,0,PD_SHINY_CHOICES-1)]:"N/A"};
+      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION","SECOND SCREEN","AUTOSAVE","SHINY ODDS"};
       pd_option_row rows[6+DS_SETTINGS];int info=0;
       std::string resolutionLabel=std::string(pd_ds_resolution_new?"\x04":"")+labels[13];
       std::string secondLabel=std::string(pd_ds_second_screen_new?"\x04":"")+labels[DS_SECOND_SCREEN_ROW];
       std::string autosaveLabel=std::string(pd_ds_autosave_new?"\x04":"")+labels[DS_AUTOSAVE_ROW];
+      std::string shinyLabel=std::string(pd_ds_shiny_odds_new?"\x04":"")+labels[DS_SHINY_ROW];
       char pmdPlace[64]="-",pmdMoney[32];
       if(pmd){
         if(pmdState.valid && pd_pmd_in_dungeon(&pmdState))pd_pmd_floor_name(pmdState.dungeon,pmdState.floor,pmdPlace,sizeof pmdPlace);
@@ -1897,7 +1939,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       // SECOND SCREEN while it's on: the address to open on a phone, and how many watch (or why it can't serve).
       if(pd_ds_second_screen && second.url[0])rows[info++]={"OPEN ON A PHONE",second.url};
       if(pd_ds_second_screen && !second.note.empty())rows[info++]={"SECOND SCREEN",second.note.c_str()};
-      for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={i==13?resolutionLabel.c_str():i==DS_SECOND_SCREEN_ROW?secondLabel.c_str():i==DS_AUTOSAVE_ROW?autosaveLabel.c_str():labels[i],values[i].c_str()};
+      for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={i==13?resolutionLabel.c_str():i==DS_SECOND_SCREEN_ROW?secondLabel.c_str():i==DS_AUTOSAVE_ROW?autosaveLabel.c_str():i==DS_SHINY_ROW?shinyLabel.c_str():labels[i],values[i].c_str()};
       shell->hostRows=rows;shell->hostRowCount=info+DS_SETTINGS;shell->hostInfo=info;shell->hostSelected=setting;
       std::vector<pd_option_row> cheatView;
       if(cheatPage){

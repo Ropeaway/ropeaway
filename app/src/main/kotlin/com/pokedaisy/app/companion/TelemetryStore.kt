@@ -163,6 +163,7 @@ class TelemetryStore {
 
     /** SHINY ODDS' foe party and player ID, on retail FireRed / Emerald only (ShinyOdds.kt). */
     fun knownShinyTarget(): com.pokedaisy.app.companion.data.ShinyOdds.Target? = sampler.knownShinyTarget
+    fun knownDsShinyTarget(): com.pokedaisy.app.companion.data.ShinyOdds.DsTarget? = sampler.knownDsShinyTarget
 
     /** SKIP ANIMATIONS' SaveBlock2 on a retail Gen 3 cart, or null. */
     fun knownBattleScene(): com.pokedaisy.app.companion.data.BattleScene.Target? = sampler.knownBattleScene

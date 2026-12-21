@@ -76,6 +76,10 @@ object MgbaCore {
      * player run on the current map, [wildKeep] < 100 leaves about that percent of wild encounters. Emu thread,
      * between frames. */
     external fun pkFieldState(runIndoors: Boolean, wildKeep: Int): Int
+    /** SHINY ODDS in a DS game (nds/pk_nds_shiny.h): one frame of the search for a new wild foe's party, made shiny at
+     * 1 in [odds] for the player's ID [otId] (TID | SID << 16); [gen] 4 or 5, [partyAddr] the save's own Party (never
+     * touched). Returns the foes made shiny. Emu thread, between frames. */
+    external fun pkNdsShiny(odds: Int, gen: Int, otId: Int, partyAddr: Int): Int
 
     /** DAY AND NIGHT: the map's BG palettes (0-12) and the sprites' drawn tinted by [r] / [g] / [b] (256 = as is),
      * in the renderer only. GBA; emu thread. */

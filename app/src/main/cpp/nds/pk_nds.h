@@ -63,6 +63,9 @@ int pk_nds_action(int action, const uint32_t args[4]);
 int pk_nds_action_status(int seq);
 // The job's results once it ran (PK_NDS_MAX_RESULTS words), false if it hasn't.
 bool pk_nds_action_results(int seq, uint32_t* out);
+// SHINY ODDS (pk_nds_shiny.h): one frame of the search for a new wild foe's party, made shiny at 1 in [odds] for the
+// player's ID [otId]; [gen] 4 / 5, [partyAddr] the save's own Party. Returns the foes made shiny. Emu thread, between frames.
+int pk_nds_shiny(int odds, int gen, uint32_t otId, uint32_t partyAddr);
 // WILD ENCOUNTERS OFF: no random encounters (the field read holds the map's grass / surf rates at 0). Emu thread.
 void pk_nds_set_wild_off(bool off);
 /** DS LAYOUT floats the X menu: it comes back after a menu screen left by touch (the game closes it then). */
