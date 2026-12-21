@@ -49,7 +49,9 @@ the fork's README.
 - **DS wings**: the time of day and Berry Pots in HeartGold and SoulSilver, and
   the `DEX` tab in Modern Emerald.
 - **Look**: `THEME`, `DARK MODE` and `VIEW` (`RETRO` or `MODERN`; see
-  [Windows](windows.md#view)).
+  [Windows](windows.md#view)), and `CUSTOMIZE`, the walk through the look one
+  page at a time ending on `ALL SET` and `UNDO ALL` (see
+  [Windows](windows.md#customize)).
 - **DS resolution**: `DS RESOLUTION`, a DS game's 3D drawn at `2x` to `8x`
   (see [Windows](windows.md#ds-resolution)).
 - **Mystery Dungeon**: Red Rescue Team's own companion, its `TEAM`,
@@ -125,9 +127,6 @@ the fork's README.
   own fonts (`ADD A FONT`; see [Windows](windows.md#my-fonts)). Your own
   `APP BACKGROUND`, `COMPANION BACKGROUND` and themes (`CREATE A THEME`,
   `ADD A THEME`) are on both.
-- **Customize**: `CUSTOMIZE`, the walk through the look one page at a time,
-  each choice shown as you move to it, with `SEE BEFORE`, `ALL SET` and
-  `UNDO ALL` (see [Windows](windows.md#customize)).
 - **Looks**: RetroArch shader presets, `SUBPIXEL` and `OLED` colours.
 - **Games**: `NATIVE 3DS`.
 - **More**: ten state slots with pictures, `TV SAFE AREA` and `--docked`, `ORIENTATION` for a screen mounted another way,
