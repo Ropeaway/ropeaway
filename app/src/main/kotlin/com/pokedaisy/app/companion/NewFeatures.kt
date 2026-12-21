@@ -407,6 +407,10 @@ object NewFeatures {
      * the desktop's PD_NEW_LEVEL_UP, "levelupall"). */
     const val LEVEL_UP_ALL = "levelupall"
 
+    /** The HUNT tab: SHINY HUNT's counter, odds and earlier hunts ([com.pokedaisy.app.companion.ShinyHunts]; the desktop's
+     * PD_NEW_SHINY_HUNT). Its row is SETTINGS > TAB BAR's. */
+    const val SHINY_HUNT = "shinyhunt"
+
     /** SETTINGS > FONT TYPE: CLEAN, the companion's words in an easier to read font (the desktop's PD_NEW_CLEAN_FONT,
      * "cleanfont"). */
     const val CLEAN_FONT = "cleanfont"
@@ -491,6 +495,7 @@ object NewFeatures {
         SKIP_ANIMS,
         SLOW_MOTION,
         LEVEL_UP_ALL,
+        SHINY_HUNT,
         CLEAN_FONT,
         RUMBLE,
         FOLLOWER_FALLBACK,

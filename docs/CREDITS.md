@@ -33,6 +33,7 @@ PokeDaisy's other contributors, Keegan Whitacre, Thwonp, KewaiiGamer and Sleqa a
 - **The idea of reporting a bug from the app**: PokeDaisy's "Report a problem" link
   ([pokedaisy.com/feedback](https://pokedaisy.com/feedback/#bug)) and its bug form. `REPORT A BUG` on both apps
   (`linux/bug_report.c`, `BugReport.kt`) is Ropeaway's own code, built on its `SETUP DOCTOR`.
+- **SHINY HUNT on Android**: `ShinyHunts.kt`, `HuntLog.kt`, `ShinyHunt.kt`, `HuntScreen.kt`, the HUD's hunt count, the HUNT tab's icon and their translations come from PokeDaisy 1.7.2 (GPL-3.0), adapted to this app.
 - **LEVEL UP ALL on Android**: `LevelUpAll.kt`, `LevelUpAllFlow.kt`, their test and their translations come from
   the PokeDaisy 1.7.2 beta's (`shared/.../LevelUpAll.kt`, `shared-ui/.../LevelUpAllFlow.kt`), fitted to this app's settings and
   achievements.

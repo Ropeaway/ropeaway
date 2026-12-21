@@ -516,7 +516,7 @@ fun companion(
 }
 
 /** The HUD's party summary open over a busy stand-in map (trees in rows, a path), in [look]. */
-fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook, clean: Boolean = false): () -> (@Composable () -> Unit) = {
+fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook, clean: Boolean = false, panel: com.pokedaisy.app.companion.ui.FieldHudPanel? = com.pokedaisy.app.companion.ui.FieldHudPanel.SUMMARY): () -> (@Composable () -> Unit) = {
     previewCapture = com.pokedaisy.app.companion.KeyCapture()
     com.pokedaisy.app.companion.ui.theme.CompanionFont.clean = clean // FONT TYPE
     val sv = snapshot()
@@ -540,7 +540,7 @@ fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook, clean: Boolean = 
             }
             com.pokedaisy.app.companion.ui.FieldHud(
                 sv, shown = true, style = com.pokedaisy.app.companion.FieldHudStyle(look = look),
-                initialPanel = com.pokedaisy.app.companion.ui.FieldHudPanel.SUMMARY,
+                initialPanel = panel,
             )
         }
     }
@@ -2326,6 +2326,14 @@ fun main(args: Array<String>) {
             }
         }),
         // LEVEL UP ALL's pop-ups (Monomyth), over a stand-in game: who, how high, and the last check.
+        // SHINY HUNT on Android: MORE lists HUNT; the tab with no hunt, with one going, its options; the HUD's count.
+        Shot("hunt-more-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.ShinyHunts.preview(com.pokedaisy.app.companion.data.HuntLog()); companion("MORE")() }),
+        Shot("hunt-none-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.ShinyHunts.preview(previewHuntLog(active = false)); companion("HUNT")() }),
+        Shot("hunt-active-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.ShinyHunts.preview(previewHuntLog()); companion("HUNT")() }),
+        Shot("hunt-options-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.ShinyHunts.preview(previewHuntLog()); companion("HUNT")() }) {
+            onNodeWithText("OPTIONS").performClick(); repeat(10) { mainClock.advanceTimeByFrame() }
+        },
+        Shot("hunt-hud-1920x1200", 1920, 1200, 2f, { com.pokedaisy.app.companion.ShinyHunts.preview(previewHuntLog()); hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, panel = null)() }),
         Shot("level-up-who", 1920, 1200, 2f, { { PreviewGame { com.pokedaisy.app.companion.ui.LevelUpAllFlow(FakeSettings(), com.pokedaisy.app.companion.ui.LevelUpStep.Who(previewLevelUpOffer()), com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()) {} } } }),
         Shot("level-up-target", 1920, 1200, 2f, { { PreviewGame { com.pokedaisy.app.companion.ui.LevelUpAllFlow(FakeSettings(), com.pokedaisy.app.companion.ui.LevelUpStep.Target(previewLevelUpOffer(), com.pokedaisy.app.companion.data.LevelUpScope.ALL), com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()) {} } } }),
         Shot("level-up-confirm", 1920, 1200, 2f, {
@@ -3925,3 +3933,20 @@ private val BUG_DEMO: String = run {
     com.pokedaisy.app.BugReport.report("Ropeaway 0.4.97 on Android 14 (Retroid Pocket 5)", BUG_GAME, checks, listOf("ff_speed=3", "screen_layout=2", "theme=30"), steps)
 }
 private val BUG_SUMMARY = "1 thing to look at. Pick a row to see what to do."
+
+/** SHINY HUNT's previews: an encounters hunt 1,234 in (a phase on the way) and two earlier ones; [active] false: none going. */
+fun previewHuntLog(active: Boolean = true): com.pokedaisy.app.companion.data.HuntLog {
+    val sv = snapshot()
+    val target = sv.party.firstOrNull()?.species ?: 1
+    val other = sv.party.getOrNull(1)?.species ?: 2
+    val hunt = com.pokedaisy.app.companion.data.Hunt(
+        id = 3, target = target, targetName = com.pokedaisy.app.companion.data.speciesName(target), count = 1234, playMillis = 2 * 3_600_000L + 17 * 60_000L,
+        phases = listOf(com.pokedaisy.app.companion.data.HuntShiny(other, com.pokedaisy.app.companion.data.speciesName(other), 811, 2)),
+        status = if (active) com.pokedaisy.app.companion.data.HuntStatus.ACTIVE else com.pokedaisy.app.companion.data.HuntStatus.ON_HOLD,
+    )
+    val done = com.pokedaisy.app.companion.data.Hunt(
+        id = 1, method = com.pokedaisy.app.companion.data.HuntMethod.RESETS, target = other, targetName = com.pokedaisy.app.companion.data.speciesName(other), count = 3871,
+        found = com.pokedaisy.app.companion.data.HuntShiny(other, com.pokedaisy.app.companion.data.speciesName(other), 3871, 1), status = com.pokedaisy.app.companion.data.HuntStatus.FOUND,
+    )
+    return com.pokedaisy.app.companion.data.HuntLog(listOf(hunt, done))
+}
