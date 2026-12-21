@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1049] = {
+const struct pd_tr_entry pd_tr_table[1048] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL", NULL, NULL } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)", NULL, NULL } },
@@ -620,7 +620,6 @@ const struct pd_tr_entry pd_tr_table[1049] = {
     { "PANEL LOOK", { "PANEL LOOK", "ASPECT DU PANNEAU", "LEISTEN-LOOK", "ASPETTO DEL PANNELLO", "ASPECTO DEL PANEL", "VISUAL DO PAINEL", "ASPETO DO PAINEL", "パネルの みため", "패널 모양" } },
     { "PARTY", { "PARTY", "ÉQUIPE", "TEAM", "SQUADRA", "EQUIPO", "EQUIPE", "EQUIPE", "てもち", "파티" } },
     { "PARTY AND PC", { "PARTY AND PC", "ÉQUIPE ET PC", "TEAM UND PC", "SQUADRA E PC", "EQUIPO Y PC", "EQUIPE E PC", "EQUIPA E PC", "てもちと ボックス", "파티와 PC" } },
-    { "PARTY HP", { "PARTY HP", "PV DE L'ÉQUIPE", "TEAM-KP", "PS SQUADRA", "PS DEL EQUIPO", "PS DA EQUIPE", "PS DA EQUIPA", "てもちの HP", "파티 HP" } },
     { "PARTY ONLY", { "PARTY ONLY", "ÉQUIPE SEULE", "NUR TEAM", "SOLO SQUADRA", "SOLO EQUIPO", "SÓ A EQUIPE", "SÓ A EQUIPA", "てもちだけ", "파티만" } },
     { "PATCH", { "PATCH", NULL, NULL, NULL, "PARCHE", NULL, NULL, "パッチ", "패치" } },
     { "PATCH A ROM", { "PATCH A ROM", "PATCHER UNE ROM", "ROM PATCHEN", "PATCHA UNA ROM", "PARCHEAR UNA ROM", "APLICAR PATCH EM ROM", "APLICAR PATCH A ROM", "ROMに パッチを あてる", "ROM 패치" } },
@@ -1053,4 +1052,4 @@ const struct pd_tr_entry pd_tr_table[1049] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀", "♀のみ", "♀만" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂", "♂のみ", "♂만" } },
 };
-const int pd_tr_table_count = 1049;
+const int pd_tr_table_count = 1048;

@@ -247,7 +247,7 @@ At the top of SETTINGS, in a blue frame, in the games where any of it works.
 | `OVERWORLD` | as on the top screen | At the level `LAYOUT FOR` shows; `FOLLOW ... AGAIN` lets it go (`FOLLOW AUTO AGAIN` at `GLOBAL`). Switches right away. | [Devices](devices.md#the-overworld) |
 | `DETAILS` | a page | As on the top screen; the wings change as you tap. | [Devices](devices.md#the-overworld) |
 | `BATTLE` | as on the top screen | Picked from a list that says what each look does, at the level `LAYOUT FOR` shows; `FOLLOW ... AGAIN` lets it go. Not in a PC fan game, which keeps `COMPANION VIEW`. | [Devices](devices.md#battles) |
-| `BATTLE DETAILS` | a page | Under `BATTLE` on `BATTLE WINGS`: `FOE`, `MOVES`, `YOUR SIDE`, `PARTY HP`, `CAUGHT` and `FIELD` (the first four on at first), each `OFF` or the wing it's on (`KEPT` once you move it), and `BALANCE ALL AUTOMATICALLY`. | [Devices](devices.md#battles) |
+| `BATTLE DETAILS` | a page | Under `BATTLE` on `BATTLE WINGS`: `FOE`, `MOVES`, `YOUR SIDE`, `PARTY`, `CAUGHT` and `SPEED` (all on at first), each `OFF` or the wing it's on (`KEPT` once you move it), and `BALANCE ALL AUTOMATICALLY`. | [Devices](devices.md#battles) |
 | `CARD PLACES` | a page | Under `BATTLE` on `FULL SCREEN CARDS`: where each of the four cards is, out of six places; a tap steps a card on (a card there swaps with it), and `PUT THE CARDS BACK`. | [Devices](devices.md#battles) |
 | `HUD` | a page | The same rows as on the top screen; the game changes as you tap. | [HUD](hud.md) |
 | `BATTLE BUTTONS` | as on the top screen | Only on a device with one screen (or with `SINGLE SCREEN` on): `FIGHT`, `POKéMON` and `RUN` beside the battle. | [Battle](battle.md) |

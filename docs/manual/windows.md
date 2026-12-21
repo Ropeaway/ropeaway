@@ -1853,17 +1853,21 @@ draws each choice as a small picture of the screen:
 - **`FULL SCREEN CARDS`**: the game fills the screen and four cards sit over it,
   as in a DS game.
 - **`SAME AS OVERWORLD`**: a battle looks just like the field, as `OVERWORLD`
-  says.
+  says. With `OVERWORLD` on `WINGS`, the wings stay and fill with the battle's
+  details, as in `BATTLE WINGS`.
 
 `BATTLE DETAILS`, under `BATTLE WINGS`, picks the wings' details: `FOE` (its
 name, level, HP, kinds and what it's weak to), `MOVES` (how each of your moves
-does against it), `YOUR SIDE` (your own fighter), `PARTY HP` (a bar for each of
-your party), `CAUGHT` (whether you have its kind, with your chance to catch a
-wild one) and `FIELD` (who moves first). `FOE`, `MOVES`, `PARTY HP` and
-`CAUGHT` are on to begin with. They share the two wings the same way as the
-overworld's: `FOE` and `MOVES` count the most, then `YOUR SIDE`. Drag one to
-the other wing, or press Left or Right on it on the `BATTLE DETAILS` page, to
-keep it there; `BALANCE ALL AUTOMATICALLY` lets them all go again. These are
+does against it), `YOUR SIDE` (your own fighter, with its ability, item and
+stat changes), `PARTY` (your whole party in a list, each with its name, level,
+kinds and HP, the one fighting framed), `CAUGHT` (whether you have its kind,
+with your chance to catch a wild one as a bar) and `SPEED` (your speed and the
+foe's as two bars, and who moves first). All six are on to begin with:
+`PARTY`, `YOUR SIDE` and `SPEED` go on the left, `FOE`, `MOVES` and `CAUGHT` on
+the right. If you turned some off before, `YOUR SIDE` and `SPEED` come on once.
+Drag one to the other wing, or press Left or Right on it on the `BATTLE
+DETAILS` page, to keep it there; `BALANCE ALL AUTOMATICALLY` lets them all go
+again. These are
 kept apart from `OVERWORLD DETAILS`.
 
 `FULL SCREEN CARDS` shows four cards: the foe's (its name, level, an HP rope,

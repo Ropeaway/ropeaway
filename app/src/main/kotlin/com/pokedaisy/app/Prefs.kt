@@ -18,6 +18,7 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         if (!p.getBoolean("overworld_moved", false)) moveOverworld()
         if (!p.getBoolean("ow_new_details_added", false)) addNewWingDetails()
         if (!p.getBoolean("battle_moved", false)) moveBattle()
+        if (!p.getBoolean("bt_new_details_added", false)) addNewBattleDetails()
         if (!p.getBoolean("auto_moved", false)) moveAuto()
         if (!p.getBoolean("auto_moved_3", false)) moveAutoScreens()
     }
@@ -1053,6 +1054,15 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
             if ((k == "overworld_details" || k.startsWith("overworld_details_")) && v is Int)
                 e.putInt(k, (v or com.pokedaisy.app.companion.OwDetail.NEW) and com.pokedaisy.app.companion.OwDetail.ALL)
         e.putBoolean("ow_new_details_added", true).apply()
+    }
+
+    /** YOUR SIDE and SPEED joined BATTLE WINGS' first list when the wings were filled: turned on once in saved lists. */
+    private fun addNewBattleDetails() {
+        val e = p.edit()
+        for ((k, v) in p.all)
+            if ((k == "battle_details" || k.startsWith("battle_details_")) && v is Int)
+                e.putInt(k, (v or com.pokedaisy.app.companion.BtDetail.NEW) and com.pokedaisy.app.companion.BtDetail.ALL)
+        e.putBoolean("bt_new_details_added", true).apply()
     }
 
     private fun moveOverworld() {

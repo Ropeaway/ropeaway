@@ -47,20 +47,24 @@ enum class Battle(val id: Int, val key: String, val label: String, val subtitle:
  * and the arrangement is kept apart from the overworld's.
  */
 enum class BtDetail(val key: String, val label: String, val weight: Int) {
+    // The weights put the party, your side and the speeds on the left and the foe, your moves and the catch on the
+    // right (pd_bt_weight): the party is a list of every member now, the tallest card.
     FOE("foe", tk("FOE"), 3),
     MOVES("moves", tk("MOVES"), 3),
     SIDE("side", tk("YOUR SIDE"), 2),
-    PARTY_HP("party_hp", tk("PARTY HP"), 1),
-    CAUGHT("caught", tk("CAUGHT"), 1),
-    FIELD("field", tk("FIELD"), 1),
+    PARTY_HP("party_hp", tk("PARTY"), 5),
+    CAUGHT("caught", tk("CAUGHT"), 2),
+    FIELD("field", tk("SPEED"), 1),
     ;
 
     val bit get() = 1 shl ordinal
 
     companion object {
         const val ALL = (1 shl 6) - 1
-        /** On at first: the foe, your moves, the party's HP and whether the foe is caught. */
-        val DEFAULT = FOE.bit or MOVES.bit or PARTY_HP.bit or CAUGHT.bit
+        /** On at first: all of them (your side and the speeds joined when the wings were filled, [NEW]). */
+        const val DEFAULT = ALL
+        /** Turned on once in every saved list (Prefs.addNewBattleDetails, the desktop's btdetails2). */
+        val NEW = SIDE.bit or FIELD.bit
         /** The pins: two bits a detail (pd_bt_sides). */
         const val SIDES_COUNT = 1 shl (2 * 6)
     }

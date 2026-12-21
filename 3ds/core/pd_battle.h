@@ -22,8 +22,10 @@ enum pd_battle { PD_BT_WINGS, PD_BT_CARDS, PD_BT_SAME, PD_BATTLES };
 // BATTLE WINGS' details, in the order they're listed. The values are stored (a bit each): append only.
 enum pd_bt_detail { PD_BTD_FOE, PD_BTD_MOVES, PD_BTD_SIDE, PD_BTD_PARTY_HP, PD_BTD_CAUGHT, PD_BTD_FIELD, PD_BT_DETAIL_COUNT };
 #define PD_BT_DETAILS_ALL ((1 << PD_BT_DETAIL_COUNT) - 1)
-// On at first: the foe, your moves, the party's HP and whether the foe is caught. YOUR SIDE and FIELD start off.
-#define PD_BT_DETAILS_DEFAULT (1 << PD_BTD_FOE | 1 << PD_BTD_MOVES | 1 << PD_BTD_PARTY_HP | 1 << PD_BTD_CAUGHT)
+// On at first: all of them. YOUR SIDE and SPEED (PD_BTD_FIELD) joined when the wings were filled: a list saved before
+// that ("btdetails") gets them once; it's saved as "btdetails2" after.
+#define PD_BT_DETAILS_DEFAULT PD_BT_DETAILS_ALL
+#define PD_BT_DETAILS_NEW (1 << PD_BTD_SIDE | 1 << PD_BTD_FIELD)
 // A detail's wing: two bits a detail, as OVERWORLD's (pd_ow_side_of / pd_ow_with_side / pd_ow_move work on it).
 #define PD_BT_SIDES_COUNT (1 << (2 * PD_BT_DETAIL_COUNT))
 
@@ -44,7 +46,7 @@ const char* pd_bt_detail_id(int detail);
 const char* pd_bt_card_id(int card);
 const char* pd_bt_slot_id(int slot);
 // What they're called on screen: "BATTLE WINGS", "FULL SCREEN CARDS", "SAME AS OVERWORLD"; "FOE", "MOVES",
-// "YOUR SIDE", "PARTY HP", "CAUGHT", "FIELD"; "FOE", "YOUR SIDE", "FIGHT / BAG / PARTY / RUN", "MOVES"; "TOP LEFT",
+// "YOUR SIDE", "PARTY", "CAUGHT", "SPEED"; "FOE", "YOUR SIDE", "FIGHT / BAG / PARTY / RUN", "MOVES"; "TOP LEFT",
 // "TOP MIDDLE", "TOP RIGHT", "BOTTOM LEFT", "BOTTOM MIDDLE", "BOTTOM RIGHT".
 const char* pd_battle_name(int look);
 const char* pd_bt_detail_name(int detail);

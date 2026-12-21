@@ -7,17 +7,18 @@
 static const char* const LOOK_IDS[PD_BATTLES] = {"wings", "cards", "same"};
 static const char* const LOOK_NAMES[PD_BATTLES] = {"BATTLE WINGS", "FULL SCREEN CARDS", "SAME AS OVERWORLD"};
 static const char* const DETAIL_IDS[PD_BT_DETAIL_COUNT] = {"foe", "moves", "side", "party_hp", "caught", "field"};
-static const char* const DETAIL_NAMES[PD_BT_DETAIL_COUNT] = {"FOE", "MOVES", "YOUR SIDE", "PARTY HP", "CAUGHT",
-                                                             "FIELD"};
+static const char* const DETAIL_NAMES[PD_BT_DETAIL_COUNT] = {"FOE", "MOVES", "YOUR SIDE", "PARTY", "CAUGHT",
+                                                             "SPEED"};
 static const char* const CARD_IDS[PD_BT_CARD_COUNT] = {"foe", "side", "commands", "moves"};
 static const char* const CARD_NAMES[PD_BT_CARD_COUNT] = {"FOE", "YOUR SIDE", "FIGHT / BAG / PARTY / RUN", "MOVES"};
 static const char* const SLOT_IDS[PD_BT_SLOT_COUNT] = {"top_left",    "top_middle",    "top_right",
                                                        "bottom_left", "bottom_middle", "bottom_right"};
 static const char* const SLOT_NAMES[PD_BT_SLOT_COUNT] = {"TOP LEFT",    "TOP MIDDLE",    "TOP RIGHT",
                                                          "BOTTOM LEFT", "BOTTOM MIDDLE", "BOTTOM RIGHT"};
-// The foe's card (kinds, what hurts it) and the moves' strengths take a few lines each, your side a name and an HP
-// rope; the party's HP, CAUGHT and FIELD are a line.
-static const int WEIGHTS[PD_BT_DETAIL_COUNT] = {3, 3, 2, 1, 1, 1};
+// The party is a list of every member (the tallest), the foe's card (kinds, what hurts it) and the moves a few lines
+// each, your side a name, HP, EXP and stat changes, CAUGHT a line and a meter, SPEED two bars. These put the party,
+// your side and SPEED on the left and the foe, your moves and CAUGHT on the right.
+static const int WEIGHTS[PD_BT_DETAIL_COUNT] = {3, 3, 2, 5, 2, 1};
 static const int CARD_DEFAULT[PD_BT_CARD_COUNT] = {PD_BTS_TOP_LEFT, PD_BTS_TOP_RIGHT, PD_BTS_BOTTOM_LEFT,
                                                    PD_BTS_BOTTOM_RIGHT};
 

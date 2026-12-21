@@ -11,20 +11,18 @@ import java.io.File
  * the one-time move, R3's tap and hold, and the ids, names and weights the desktop (3ds/core/pd_battle.c) shares. The
  * cases are the desktop's test_battle. */
 class BattleTest {
-    @Test fun theDefaultFourSplitEvenly() {
+    @Test fun theDefaultSixSplitEvenly() {
+        // The party, your side and the speeds on the left; the foe, your moves and the catch on the right.
         val s = BtSplit.split(BtDetail.DEFAULT, 0)
-        assertEquals(4, s.left.size + s.right.size)
-        assertTrue(s.sideOf(BtDetail.FOE) != s.sideOf(BtDetail.MOVES))
-        assertEquals(4, s.weightLeft)
-        assertEquals(4, s.weightRight)
-        assertEquals(OwSide.AUTO, s.sideOf(BtDetail.SIDE))
-        assertEquals(OwSide.AUTO, s.sideOf(BtDetail.FIELD))
+        assertEquals(listOf(BtDetail.SIDE, BtDetail.PARTY_HP, BtDetail.FIELD), s.left)
+        assertEquals(listOf(BtDetail.FOE, BtDetail.MOVES, BtDetail.CAUGHT), s.right)
+        assertEquals(8, s.weightLeft)
+        assertEquals(8, s.weightRight)
     }
 
-    @Test fun yourSideAndFieldStartOff() {
-        assertEquals(0, BtDetail.DEFAULT and BtDetail.SIDE.bit)
-        assertEquals(0, BtDetail.DEFAULT and BtDetail.FIELD.bit)
-        assertEquals(4, Integer.bitCount(BtDetail.DEFAULT))
+    @Test fun everyDetailStartsOn() {
+        assertEquals(BtDetail.ALL, BtDetail.DEFAULT)
+        assertEquals(BtDetail.SIDE.bit or BtDetail.FIELD.bit, BtDetail.NEW)
     }
 
     @Test fun aKeptDetailStaysThere() {

@@ -4182,7 +4182,11 @@ static void view_update(const struct pd_settings *st, bool companionOpen, bool b
   pd_ow_split(st->owDetails, st->owSides, &owSplitNow);
   owKeyNow = owWingsNow ? ((uint32_t)st->owDetails * 65599u + (uint32_t)st->owSides) * 2654435761u | 1u : 0;
   battleNow = battle;
-  btWingsNow = battle && pd_battle_in_use(st->battle, false) == PD_BT_WINGS;
+  // SAME AS OVERWORLD with OVERWORLD's WINGS: the wings stay, so a battle fills them with BATTLE WINGS' details too
+  // (the old party and battle panels there cut names short and left the right wing nearly empty).
+  int btLook = pd_battle_in_use(st->battle, false);
+  btWingsNow = battle && (btLook == PD_BT_WINGS ||
+                          (btLook == PD_BT_SAME && pd_overworld_in_use(st->overworld, false) == PD_OW_WINGS));
   pd_bt_split(st->btDetails, st->btSides, &btSplitNow);
   if (btWingsNow)
     owKeyNow = ((uint32_t)st->btDetails * 65599u + (uint32_t)st->btSides) * 2246822519u | 1u;
