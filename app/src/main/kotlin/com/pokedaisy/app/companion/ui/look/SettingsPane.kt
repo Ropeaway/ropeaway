@@ -133,6 +133,8 @@ fun LookSettings(
                     }
                 },
         ) {
+            // MY LOOK > APP BACKGROUND behind SETTINGS too.
+            LookPictures.app?.let { LookPicture(it) }
             Column(Modifier.fillMaxSize()) {
                 SettingsBar(t, logo, tab, onBack, if (search) ({ searching = !searching; if (!searching) query = "" }) else null, searching)
                 val body: @Composable () -> Unit = {

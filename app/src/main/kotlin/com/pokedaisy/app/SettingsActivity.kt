@@ -138,6 +138,7 @@ class SettingsActivity : ComponentActivity() {
         Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
         Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD, Screen.LICENSES, Screen.TOUCH,
         Screen.CONTROLS, Screen.SAVE_SEARCH, Screen.STATES_FOLDER, Screen.DOCTOR, Screen.BUG, Screen.BUG_TEXT, Screen.CONSOLE,
+        Screen.MY_LOOK, Screen.MY_THEME,
     )
 
     /** ui-preview only: opens a page by its [Screen] name before the first frame. */
@@ -155,7 +156,7 @@ class SettingsActivity : ComponentActivity() {
         }) {}
     }
 
-    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, BUG, BUG_TEXT, POWER, CONSOLE }
+    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, BUG, BUG_TEXT, POWER, CONSOLE, MY_LOOK, MY_THEME }
 
     private lateinit var prefs: Prefs
     private var screen by mutableStateOf(Screen.HOME)
@@ -547,6 +548,8 @@ class SettingsActivity : ComponentActivity() {
                         Screen.COOP_RELAY -> tk("RELAY")
                         Screen.POWER -> tk("EDIT PROFILES")
                         Screen.CONSOLE -> consoleOpen.title
+                        Screen.MY_LOOK -> tk("MY LOOK")
+                        Screen.MY_THEME -> editedTheme?.name ?: tk("MY THEMES")
                     },
                     m = m,
                     onBack = {
@@ -570,6 +573,8 @@ class SettingsActivity : ComponentActivity() {
                     Screen.FOLDERS -> SubRowsScreen(m) { folderRows() }
                     Screen.POWER -> SubRowsScreen(m) { powerRows() }
                     Screen.CONSOLE -> SubRowsScreen(m) { consoleRows() }
+                    Screen.MY_LOOK -> SubRowsScreen(m) { myLookRows() }
+                    Screen.MY_THEME -> SubRowsScreen(m) { myThemeRows() }
                     Screen.ROMS_FOLDERS -> RomsFoldersScreen(m, small)
                     Screen.SAVES_FOLDER -> SavesFolderScreen(m, small)
                     Screen.SAVE_SEARCH -> AlsoLookInScreen(m, small)
@@ -851,6 +856,7 @@ class SettingsActivity : ComponentActivity() {
                 fromDoctor = false; screen = Screen.DOCTOR; doctorTick++
             }
             screen == Screen.CHEAT_ADD -> screen = Screen.CHEATS
+            screen == Screen.MY_THEME -> screen = Screen.MY_LOOK
             screen == Screen.BUG_TEXT -> screen = Screen.BUG
             screen == Screen.HELP && docsUi.back() -> {}
             screen == Screen.HELP && helpOnly -> finish()
@@ -922,6 +928,199 @@ class SettingsActivity : ComponentActivity() {
     // ---- the looks' pages that were windows of their own (folders, overlays): rows, with their buttons as rows ----
 
     /** The looks' folder pages pick through these (the pixel pages keep their own launchers). */
+    // MY LOOK: the picture a row asked for ([pictureFor] its file), a theme file to add, a theme to export.
+    private var pictureFor: String? = null
+    private val pickLookPicture = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        val file = pictureFor ?: return@registerForActivityResult
+        if (uri != null) importLookPicture(uri, file)
+    }
+    private val pickThemeFile = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) addThemeFile(uri)
+    }
+    private var exporting: Int? = null
+    private val exportThemeFile = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val t = exporting?.let(com.pokedaisy.app.companion.ui.theme.MyThemes::byId) ?: return@registerForActivityResult
+        if (uri != null) runCatching {
+            contentResolver.openOutputStream(uri)?.use { it.write(com.pokedaisy.app.companion.ui.theme.MyThemes.toJson(t).toByteArray()) }
+            Toast.makeText(this, tk("THEME SAVED"), Toast.LENGTH_SHORT).show()
+        }
+    }
+    private var editingTheme by mutableStateOf<Int?>(null)
+    private val editedTheme get() = editingTheme?.let(com.pokedaisy.app.companion.ui.theme.MyThemes::byId)
+
+    /** A picture picked for [file]: copied (40 MB at most), checked as a picture, then kept and shown at once. */
+    private fun importLookPicture(uri: android.net.Uri, file: String) {
+        val dir = File(filesDir, "look").apply { mkdirs() }
+        val tmp = File(dir, "$file.tmp")
+        val ok = runCatching {
+            contentResolver.openInputStream(uri)?.use { input ->
+                tmp.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > 40L * 1024 * 1024) return@use false
+                        out.write(buf, 0, n)
+                    }
+                    true
+                }
+            } ?: false
+        }.getOrDefault(false)
+        val picture = if (ok) com.pokedaisy.app.companion.ui.look.LookPictures.decode?.invoke(tmp) else null
+        if (picture == null) {
+            tmp.delete()
+            Toast.makeText(this, tk("THAT ISN'T A PICTURE THE APP CAN USE"), Toast.LENGTH_LONG).show()
+            return
+        }
+        val dest = File(dir, file)
+        dest.delete()
+        tmp.renameTo(dest)
+        val pics = com.pokedaisy.app.companion.ui.look.LookPictures
+        if (file == pics.APP_FILE) pics.app = picture else {
+            pics.companion = picture
+            setCompanionBackground(pics.COMPANION_PICTURE)
+        }
+        revision++
+    }
+
+    private fun removeLookPicture(file: String) {
+        File(File(filesDir, "look"), file).delete()
+        val pics = com.pokedaisy.app.companion.ui.look.LookPictures
+        if (file == pics.APP_FILE) {
+            pics.app = null
+            if (pics.companionMode == pics.COMPANION_SAME_AS_APP) setCompanionBackground(pics.COMPANION_DEFAULT)
+        } else {
+            pics.companion = null
+            if (pics.companionMode == pics.COMPANION_PICTURE) setCompanionBackground(pics.COMPANION_DEFAULT)
+        }
+        revision++
+    }
+
+    private fun setCompanionBackground(mode: Int) {
+        prefs.lookCompanionBackground = mode
+        com.pokedaisy.app.companion.ui.look.LookPictures.companionMode = mode
+        revision++
+    }
+
+    private fun addThemeFile(uri: android.net.Uri) {
+        val text = runCatching {
+            contentResolver.openInputStream(uri)?.use { s -> s.readBytes().takeIf { it.size <= 16 * 1024 }?.toString(Charsets.UTF_8) ?: "" }
+        }.getOrNull()
+        if (text == null) { Toast.makeText(this, tk("THE FILE COULDN'T BE READ"), Toast.LENGTH_LONG).show(); return }
+        if (text.isEmpty()) { Toast.makeText(this, tk("THE FILE IS OVER 16 KB"), Toast.LENGTH_LONG).show(); return }
+        val looks = com.pokedaisy.app.companion.ui.look.RopeLook.of(prefs.appTheme)?.id ?: com.pokedaisy.app.companion.ui.theme.DEFAULT_THEME_ID
+        com.pokedaisy.app.companion.ui.theme.MyThemes.add(text, looks)
+            .onSuccess { wearMyTheme(it.id) }
+            .onFailure { Toast.makeText(this, it.message ?: tk("IT ISN'T A THEME FILE"), Toast.LENGTH_LONG).show() }
+        revision++
+    }
+
+    private fun wearMyTheme(id: Int) {
+        com.pokedaisy.app.companion.ui.theme.MyThemes.byId(id)?.let {
+            com.pokedaisy.app.companion.ui.theme.pickTheme(this, com.pokedaisy.app.companion.ui.theme.MyThemes.spec(it))
+        }
+        revision++
+    }
+
+    /** MY LOOK: BACKGROUNDS (APP, COMPANION), MY THEMES (each, CREATE, ADD) and the font, as the desktop's page. */
+    private fun myLookRows(): List<SettingRow> {
+        @Suppress("UNUSED_VARIABLE") val r = revision
+        val pics = com.pokedaisy.app.companion.ui.look.LookPictures
+        val mine = com.pokedaisy.app.companion.ui.theme.MyThemes
+        val choose = tk("CHOOSE A PICTURE")
+        val remove = tk("REMOVE PICTURE")
+        fun pick(file: String) { pictureFor = file; pickLookPicture.launch(arrayOf("image/png", "image/jpeg", "image/gif", "image/bmp", "image/*")) }
+        val companionLabel = when {
+            pics.companionMode == pics.COMPANION_PICTURE && pics.companion != null -> tk("PICTURE")
+            pics.companionMode == pics.COMPANION_SAME_AS_APP && pics.app != null -> tk("SAME AS APP")
+            else -> tk("DEFAULT")
+        }
+        return buildList {
+            add(groupTitle(tk("BACKGROUNDS")))
+            add(SettingRow(tk("APP BACKGROUND"), if (pics.app != null) tk("PICTURE") else tk("DEFAULT"), subtitle = "Behind Home, its menus and SETTINGS") {
+                selector = Selector(tk("APP BACKGROUND"), listOfNotNull(choose, remove.takeIf { pics.app != null }), "") { l ->
+                    if (l == choose) pick(pics.APP_FILE) else removeLookPicture(pics.APP_FILE)
+                }
+            })
+            add(SettingRow(tk("COMPANION BACKGROUND"), companionLabel, subtitle = "Behind the companion's tabs in a game") {
+                val options = listOfNotNull(
+                    tk("DEFAULT"), tk("PICTURE").takeIf { pics.companion != null }, tk("SAME AS APP").takeIf { pics.app != null },
+                    choose, remove.takeIf { pics.companion != null },
+                )
+                selector = Selector(tk("COMPANION BACKGROUND"), options, companionLabel) { l ->
+                    when (l) {
+                        tk("DEFAULT") -> setCompanionBackground(pics.COMPANION_DEFAULT)
+                        tk("PICTURE") -> setCompanionBackground(pics.COMPANION_PICTURE)
+                        tk("SAME AS APP") -> setCompanionBackground(pics.COMPANION_SAME_AS_APP)
+                        choose -> pick(pics.COMPANION_FILE)
+                        remove -> removeLookPicture(pics.COMPANION_FILE)
+                    }
+                }
+            })
+            add(groupTitle(tk("MY THEMES")))
+            for (t in mine.list) add(SettingRow(t.name, if (prefs.appTheme == t.id) tk("WORN") else null, opensPage = true) {
+                editingTheme = t.id; screen = Screen.MY_THEME
+            })
+            add(SettingRow(tk("CREATE A THEME"), null, enabled = mine.list.size < mine.MAX, subtitle = "A theme of your own, in the colour you're wearing") {
+                val look = com.pokedaisy.app.companion.ui.look.RopeLook.of(prefs.appTheme)?.id ?: com.pokedaisy.app.companion.ui.theme.DEFAULT_THEME_ID
+                val c = AppColors.theme.value
+                val rgb = ((c.red * 255).toInt() shl 16) or ((c.green * 255).toInt() shl 8) or (c.blue * 255).toInt()
+                mine.create(rgb, look)?.let { wearMyTheme(it.id); editingTheme = it.id; screen = Screen.MY_THEME }
+            })
+            add(SettingRow(tk("ADD A THEME"), null, enabled = mine.list.size < mine.MAX, subtitle = "A theme file someone shared (.json)") {
+                pickThemeFile.launch(arrayOf("application/json", "text/plain", "*/*"))
+            })
+            add(groupTitle(tk("MY FONTS")))
+            add(SettingRow(tk("FONT TYPE"), if (prefs.companionFontClean) tk("CLEAN") else tk("PIXEL"), subtitle = "The companion's letters: PIXEL, or CLEAN to read more easily") {
+                prefs.companionFontClean = !prefs.companionFontClean
+                com.pokedaisy.app.companion.ui.theme.CompanionFont.clean = prefs.companionFontClean
+                revision++
+            })
+        }
+    }
+
+    /** One of MY THEMES: COLOR, WINDOW TINT, WEAR IT, EXPORT, DELETE THEME (the desktop's editor, less typing). */
+    private fun myThemeRows(): List<SettingRow> {
+        @Suppress("UNUSED_VARIABLE") val r = revision
+        val mine = com.pokedaisy.app.companion.ui.theme.MyThemes
+        val t = editedTheme ?: return listOf(groupTitle(tk("MY THEMES")))
+        fun change(n: com.pokedaisy.app.companion.ui.theme.MyTheme) {
+            mine.update(n)
+            if (prefs.appTheme == n.id) wearMyTheme(n.id)
+            revision++
+        }
+        val colorName = mine.COLORS.firstOrNull { it.second == t.color }?.first ?: mine.hex(t.color)
+        val tints = listOf(0, 25, 35, 50, 75, 100)
+        return listOf(
+            SettingRow(tk("COLOR"), colorName) {
+                selector = Selector(tk("COLOR"), mine.COLORS.map { it.first }, colorName) { l ->
+                    mine.COLORS.firstOrNull { it.first == l }?.let { change(t.copy(color = it.second, darkColor = null)) }
+                }
+            },
+            SettingRow(tk("WINDOW TINT"), "${(t.tint * 100).toInt()}%", subtitle = "How much the windows take the colour") {
+                selector = Selector(tk("WINDOW TINT"), tints.map { "$it%" }, "${(t.tint * 100).toInt()}%") { l ->
+                    l.removeSuffix("%").toIntOrNull()?.let { change(t.copy(tint = it / 100f)) }
+                }
+            },
+            SettingRow(tk("WEAR IT"), if (prefs.appTheme == t.id) tk("WORN") else null) { wearMyTheme(t.id) },
+            SettingRow(tk("EXPORT"), null, subtitle = "Save its file to share it or take it to Windows") {
+                exporting = t.id
+                exportThemeFile.launch(t.name.lowercase().replace(' ', '-') + ".json")
+            },
+            SettingRow(tk("DELETE THEME"), null) {
+                if (prefs.appTheme == t.id) com.pokedaisy.app.companion.ui.theme.pickTheme(
+                    this, com.pokedaisy.app.companion.ui.theme.themeById(t.look),
+                )
+                mine.delete(t.id)
+                editingTheme = null
+                screen = Screen.MY_LOOK
+                revision++
+            },
+        )
+    }
+
     private val lookPickRomsFolder = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
         val path = pickedFolder(uri) ?: return@registerForActivityResult
         val folders = prefs.romsFolders
@@ -1071,6 +1270,8 @@ class SettingsActivity : ComponentActivity() {
             Screen.BUG_TEXT -> bugTextRows()
             Screen.POWER -> powerRows()
             Screen.CONSOLE -> consoleRows()
+            Screen.MY_LOOK -> myLookRows()
+            Screen.MY_THEME -> myThemeRows()
             Screen.CHEATS, Screen.CHEAT_ADD -> cheatsPage().let { p ->
                 p.rows + listOfNotNull(
                     SettingRow(tk("ADD CODE"), null, enabled = p.ready) { cheatRemoveMode = false; screen = Screen.CHEAT_ADD },
@@ -1107,6 +1308,8 @@ class SettingsActivity : ComponentActivity() {
             Screen.BUG_TEXT -> tk("THE REPORT")
             Screen.POWER -> tk("EDIT PROFILES")
             Screen.CONSOLE -> consoleOpen.title
+            Screen.MY_LOOK -> tk("MY LOOK")
+            Screen.MY_THEME -> editedTheme?.name ?: tk("MY THEMES")
             else -> tk("SETTINGS")
         }
         val note = when (screen) {
@@ -1128,6 +1331,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.DOCTOR -> tr("Pick a row with a fix to make it, or copy the report to ask for help.")
             Screen.BUG -> tr("Copies the version, the game, the settings you set and your last steps. Paste it in the bug page and say what happened.")
             Screen.BUG_TEXT -> tr("This is all it holds: no game, no save, no keys or sign-ins.")
+            Screen.MY_LOOK -> tr("Pictures: PNG, JPEG, GIF or BMP. Themes: a .json theme file, the same as on Windows.")
             Screen.ACHIEVEMENTS -> tr("Earn RetroAchievements (retroachievements.org) as you play. Unlocks pop up on the second screen, and its CHEEVOS tab (under MORE there) lists the game's set. Only ROMs RetroAchievements knows by their exact hash have achievements. Softcore only for now. Your password isn't stored: the app keeps the login token RetroAchievements sends back.")
             else -> null
         }
@@ -1951,6 +2155,12 @@ class SettingsActivity : ComponentActivity() {
                     badge = { l -> tk("LIMITED").takeIf { themes.firstOrNull { it.label == l }?.season != null } },
                 ) { l -> themes.firstOrNull { it.label == l }?.let { com.pokedaisy.app.companion.ui.theme.pickTheme(this@SettingsActivity, it) } }
             },
+            // MY LOOK: the player's own pictures and themes, as on the desktop.
+            SettingRow(
+                tk("MY LOOK"), null, opensPage = true, subtitle = "Your own pictures and themes",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.MY_LOOK),
+                keywords = "wallpaper background picture custom theme own colour color",
+            ) { screen = Screen.MY_LOOK },
             // OFF / ON / AUTO (the device's), cycled on a tap so each look shows at once: both screens switch together.
             SettingRow(tk("DARK MODE"), DarkMode.setting.label) {
                 DarkMode.set(this@SettingsActivity, DarkMode.setting.next())

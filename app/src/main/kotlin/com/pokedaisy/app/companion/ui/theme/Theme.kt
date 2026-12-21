@@ -89,7 +89,8 @@ const val DEFAULT_THEME_ID = 30
 val isDaisyTheme: Boolean get() = AppColors.theme.hue == null && !AppColors.theme.darkPage && !AppColors.theme.rainbow
 
 /** The theme stored as [id], or the default for an unknown one. */
-fun themeById(id: Int): ThemeSpec = (APP_THEMES + SEASONAL_THEMES).firstOrNull { it.id == id } ?: APP_THEMES.first()
+fun themeById(id: Int): ThemeSpec = (APP_THEMES + SEASONAL_THEMES).firstOrNull { it.id == id }
+    ?: MyThemes.byId(id)?.let(MyThemes::spec) ?: APP_THEMES.first()
 
 /** The themes that are always there: Ropeaway's three looks, the first the default. Every other id is an old theme
  * (0-7 the game-named ones, 8 PokéDaisy's, 20-29 its colour themes, 40-49 its holiday ones, all removed): Prefs reads
@@ -122,7 +123,7 @@ val SEASONAL_THEMES: List<ThemeSpec> = emptyList()
 
 /** The themes the THEME row offers on [date]: every one that's always there, then the limited ones in their window. */
 fun availableThemes(date: java.time.LocalDate = ThemeClock.today()): List<ThemeSpec> =
-    APP_THEMES + SEASONAL_THEMES.filter { it.season!!.windowOn(date) != null }
+    APP_THEMES + SEASONAL_THEMES.filter { it.season!!.windowOn(date) != null } + MyThemes.specs
 
 /** A limited-time theme's window around [date] (null: not a limited one, or not now). */
 fun ThemeSpec.windowOn(date: java.time.LocalDate = ThemeClock.today()): ClosedRange<java.time.LocalDate>? = season?.windowOn(date)
@@ -162,6 +163,9 @@ fun pickTheme(context: android.content.Context, spec: ThemeSpec) {
 
 /** The saved theme ([themeToWear]: a limited one that has ended gives way), put on and saved again if it changed. */
 fun loadTheme(context: android.content.Context) {
+    // MY LOOK > MY THEMES: the player's own themes, read before the saved one is looked up (it may be one of them).
+    runCatching { MyThemes.load(java.io.File(context.filesDir, "look/themes")) }
+    runCatching { com.pokedaisy.app.companion.ui.look.LookPictures.ensureLoaded(context) }
     val prefs = runCatching { com.pokedaisy.app.Prefs(context) }.getOrNull()
     val spec = prefs?.let { themeToWear(it.appTheme, it.themeBeforeSeasonal) } ?: themeById(DEFAULT_THEME_ID)
     if (prefs != null && prefs.appTheme != spec.id) runCatching { prefs.appTheme = spec.id }
