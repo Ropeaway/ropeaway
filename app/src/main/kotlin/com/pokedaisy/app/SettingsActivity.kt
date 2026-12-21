@@ -2062,6 +2062,13 @@ class SettingsActivity : ComponentActivity() {
             SettingRow(tk("GAME BUTTONS"), null, subtitle = "Key bindings: which button presses A, B, START...", opensPage = true) { screen = Screen.CONTROLS },
             SettingRow(tk("HOTKEYS"), onOff(prefs.hotkeysEnabled), opensPage = true, subtitle = "Button combos for states, FF and more", labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.HOTKEY_COMBOS)) { screen = Screen.HOTKEYS },
             SettingRow(tk("QUICK MENU"), null, subtitle = "Actions on a held button", labelBadge = com.pokedaisy.app.companion.ui.quickMenuBadge(), opensPage = true) { screen = Screen.QUICK_MENU },
+            // Controllers buzz as a battle starts, harder for a shiny foe (Rumble.kt); turned on, a taste of it.
+            SettingRow(tk("RUMBLE"), onOff(prefs.rumble), subtitle = "Your controller buzzes when a battle starts",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.RUMBLE)) {
+                prefs.rumble = !prefs.rumble
+                if (prefs.rumble) Rumble.battle(this@SettingsActivity)
+                revision++
+            },
             // The on-screen buttons: when they show, layouts, size, extras, EDIT LAYOUT; the game picks it up on resume.
             SettingRow(tk("TOUCH CONTROLS"), prefs.touchControlsStyle.show.label, labelBadge = com.pokedaisy.app.companion.ui.touchControlsBadge(), opensPage = true, subtitle = "The on-screen buttons: layout, look, skins") { screen = Screen.TOUCH },
             groupTitle(tk("APP")),

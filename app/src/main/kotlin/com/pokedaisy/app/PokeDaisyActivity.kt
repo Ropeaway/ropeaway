@@ -170,6 +170,8 @@ class PokeDaisyActivity : Activity() {
     @Volatile private var shinyTarget: com.pokedaisy.app.companion.data.ShinyOdds.Target? = null
     /** SKIP ANIMATIONS: where the game keeps its BATTLE SCENE option (a retail Gen 3 cart), or null (the row says N/A). */
     @Volatile private var battleScene: com.pokedaisy.app.companion.data.BattleScene.Target? = null
+    /** RUMBLE's buzzes, once each: a battle's start and its first shiny foe. */
+    private val rumbleWatch = Rumble.Watch()
 
     /** SHINY ODDS as saved, if this build offers it (a debug build's 1 in 4 / 1 in 1 are NORMAL in a release build). */
     private fun shinyOddsPref(): Int = Prefs(this).shinyOdds
@@ -3150,6 +3152,7 @@ class PokeDaisyActivity : Activity() {
         if (::engine.isInitialized) engine.setShinyTarget(null)
         battleScene = null
         if (::engine.isInitialized) engine.battleScene = null
+        rumbleWatch.reset()
         syncShinyAchievements()
         gbFieldCache = null
         if (::engine.isInitialized) engine.gbField = null
@@ -3343,6 +3346,14 @@ class PokeDaisyActivity : Activity() {
                 if (snap.connected) FfMenuWatch.notePosition(snap.x, snap.y, snap.mapGroup, snap.mapNum, snap.inBattle)
                 if (snap.connected) battleSwitchAddrs = switchAddrsFor(snap.game)
                 // SHINY ODDS: the foe party of a game it knows (retail FireRed / Emerald), handed to the engine.
+                // RUMBLE: the controllers buzz as a battle starts, harder for a shiny foe (the foes' places 1 and 3).
+                if (snap.connected) {
+                    val shinyFoe = listOf(1, 3).any { i -> snap.battleMons.getOrNull(i)?.let { it.species != 0 && it.shiny } == true }
+                    when (rumbleWatch.next(snap.inBattle, snap.inBattle && shinyFoe)) {
+                        1 -> if (Prefs(this@PokeDaisyActivity).rumble) Rumble.battle(this@PokeDaisyActivity)
+                        2 -> if (Prefs(this@PokeDaisyActivity).rumble) Rumble.shiny(this@PokeDaisyActivity)
+                    }
+                }
                 // SKIP ANIMATIONS: where a retail Gen 3 cart keeps its options, handed to the engine.
                 if (snap.connected) telemetry.knownBattleScene().let { t ->
                     if (t != battleScene) {
