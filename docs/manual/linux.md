@@ -135,7 +135,9 @@ IN` off to stay zoomed out through menus.
 
 `MENU ON THE SIDE` (Settings, on by default) keeps a GBA game zoomed out when you
 open its START menu and moves the menu to the right edge of the screen, bigger.
-Turn it off and the START menu steps in with `AUTO ZOOM IN` as before.
+With `AUTO ZOOM IN` off it moves every box the game draws over the map to the
+edges, twice as big, the text box along the bottom. Turn it off and the START
+menu steps in with `AUTO ZOOM IN` as before.
 
 Fast-forward rebuilds the map as normal play does, so the picture stays sharp
 out to the edges. When the device can't keep up, a frame now and then shows the
