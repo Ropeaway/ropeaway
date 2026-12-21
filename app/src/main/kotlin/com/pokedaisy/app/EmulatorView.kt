@@ -191,12 +191,12 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         reportGamePixel()
     }
 
-    /** The GBA LCD's colours ([Prefs.gbaColors], [ScreenShaders.GBA_COLOR]). */
-    var gbaColors: Boolean = false
+    /** SHADERS > COLORS ([Prefs.screenColors], [ScreenShaders.colorsShader]): 0 = ORIGINAL. */
+    var screenColors: Int = 0
         set(v) {
             if (field == v) return
             field = v
-            renderer.setGbaColors(v)
+            renderer.setColors(v)
         }
 
     /** SHADERS > UNLIT SCREEN ([Prefs.unlitScreen], [ScreenShaders.UNLIT]): drawn between SMOOTHING and FILTER. */
@@ -395,7 +395,8 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         private var surfaceH = 0
         private var dirtyGeometry = true
         private var stretch = false
-        private var gbaColors = false
+        private var colors = 0
+        private var colorProgramFor = -1
         private var unlit = false
         private var effect: ScreenShaders.Effect? = null
         /** SMOOTHING's passes; [smoothPrograms] are built from them on the GL thread. */
@@ -550,7 +551,7 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             dirtyGeometry = true
         }
 
-        fun setGbaColors(on: Boolean) = synchronized(lock) { gbaColors = on }
+        fun setColors(c: Int) = synchronized(lock) { colors = c }
 
         fun setUnlit(on: Boolean) = synchronized(lock) { unlit = on }
 
@@ -581,7 +582,8 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             GLES20.glClearColor(0f, 0f, 0f, 1f)
             plain = Program(ScreenShaders.PLAIN)
             pixels = Program(ScreenShaders.PIXELS)
-            colorProgram = Program(ScreenShaders.GBA_COLOR)
+            colorProgram = null
+            colorProgramFor = -1
             unlitProgram = Program(ScreenShaders.UNLIT)
             overlayProgram = Program(ScreenShaders.OVERLAY)
             effectProgram = null
@@ -774,8 +776,13 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             var input = if (gpu) gpuTarget.tex else texId
             var last = plain
             var smooth = gpu
+            // COLORS: its program made the first time it's drawn in this context, again when it changes.
+            if (colors != colorProgramFor) {
+                colorProgram = ScreenShaders.colorsShader(colors)?.let { Program(it) }
+                colorProgramFor = colors
+            }
             val color = colorProgram
-            if (gbaColors && color != null &&
+            if (colors != 0 && color != null &&
                 (if (gpu) colorTarget.ensure(gpuTarget.w, gpuTarget.h) else colorTarget.ensure(texW, texH))) {
                 pass(color, input, colorTarget, sample = gpu)
                 input = colorTarget.tex

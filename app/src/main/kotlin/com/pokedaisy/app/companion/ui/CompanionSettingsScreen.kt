@@ -1630,8 +1630,11 @@ private fun shaderRows(s: CompanionSettings, changed: () -> Unit): List<SettingR
         SettingRow(tk("SMOOTHING"), if (s.smoothingAvailable) s.smoothing.label else tk("N/A"), enabled = s.smoothingAvailable) {
             if (s.smoothingAvailable) { s.setSmoothing(s.smoothing.next()); changed() }
         }.takeIf { s.smoothingApplies },
-        // The colours as the GBA's own LCD showed them; stacks with any filter.
-        SettingRow(tk("GBA COLORS"), if (s.gbaColors) tk("ON") else tk("OFF")) { s.setGbaColors(!s.gbaColors); changed() },
+        // COLORS, as on the desktop: ORIGINAL, the GBA's own LCD (HANDHELD), OLED, the backlit SP, VBA; stacks with any filter.
+        SettingRow(
+            tk("COLORS"), tk(com.pokedaisy.app.companion.ScreenColors.name(s.screenColors)),
+            labelBadge = NewFeatures.badge(NewFeatures.SCREEN_COLORS),
+        ) { s.setScreenColors(com.pokedaisy.app.companion.ScreenColors.next(s.screenColors)); changed() },
         // The GBA's screen with no light of its own: white shows its backing, dark pixels cast a shadow; stacks too.
         SettingRow(tk("UNLIT SCREEN"), if (s.unlitScreen) tk("ON") else tk("OFF"), labelBadge = NewFeatures.badge(NewFeatures.UNLIT_SCREEN)) {
             s.setUnlitScreen(!s.unlitScreen); changed()

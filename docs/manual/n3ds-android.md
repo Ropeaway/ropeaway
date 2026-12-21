@@ -143,7 +143,7 @@ A 3DS game looks a little different from a GBA game with the same settings:
 
 - The filter is laid over the picture, one line per 3DS pixel. It darkens and
   tints, but doesn't blur or glow, so `CRT` is plainer than on a GBA game.
-  `GBA COLORS` and `UNLIT SCREEN` don't change a 3DS game.
+  `COLORS` and `UNLIT SCREEN` don't change a 3DS game.
 - `SMOOTHING` smooths the textures the game draws with, before the picture is
   made, not the finished picture. `xBR` uses MMPX and `SCALEFX` uses
   ScaleForce, the nearest that Azahar has.
