@@ -493,6 +493,10 @@ hidden files are listed in `DATA\hidden.txt`. Nothing is ever deleted or moved.
 inside it, games added there later included. On any of them, `INCLUDE FOLDER`
 puts the whole folder back.
 
+`SETTINGS` > `LIBRARY` > `HIDDEN GAMES` lists everything you've hidden, each
+game and folder with `SHOW`, as on Android. Pick one to put it back in the
+list, or `SHOW ALL` to bring them all back. The row says how many are hidden.
+
 Box art is looked for by itself in the background (`SETTINGS` > `LIBRARY` >
 `BOX ART DOWNLOAD`, on): first the libretro thumbnails, which have the original
 games, by the file's name and then by the game the file itself says it is (so a

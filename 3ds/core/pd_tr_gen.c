@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1033] = {
+const struct pd_tr_entry pd_tr_table[1035] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -355,6 +355,7 @@ const struct pd_tr_entry pd_tr_table[1033] = {
     { "HERE", { "HERE", "ICI", "HIER", "QUI", "AQUÍ", "AQUI", "AQUI" } },
     { "HERE and BOSS come straight from the game's own data.", { "HERE and BOSS come straight from the game's own data.", "ICI et BOSS viennent des données du jeu.", "HIER und BOSS kommen direkt aus den Daten des Spiels.", "QUI e BOSS vengono dai dati del gioco.", "AQUÍ y JEFE salen de los datos del juego.", "AQUI e CHEFE vêm dos dados do jogo.", "AQUI e CHEFE vêm dos dados do jogo." } },
     { "HIDDEN", { "HIDDEN", "MASQUÉ", "AUSGEBLENDET", "NASCOSTA", "OCULTA", "OCULTA", "OCULTA" } },
+    { "HIDDEN GAMES", { "HIDDEN GAMES", "JEUX MASQUÉS", "AUSGEBLENDETE SPIELE", "GIOCHI NASCOSTI", "JUEGOS OCULTOS", "JOGOS OCULTOS", "JOGOS OCULTOS" } },
     { "HIDDEN ITEM", { "HIDDEN ITEM", "OBJET CACHÉ", "VERSTECKTES ITEM", "STRUMENTO NASCOSTO", "OBJETO OCULTO", "ITEM ESCONDIDO", "ITEM ESCONDIDO" } },
     { "HIDDEN POWER", { "HIDDEN POWER", "PUIS. CACHÉE", "KRAFTRESERVE", "INTROFORZA", "POD. OCULTO", "PODER OCULTO", "PODER OCULTO" } },
     { "HIDDEN POWER  %s", { "HIDDEN POWER  %s", "PUISSANCE CACHÉE  %s", "KRAFTRESERVE  %s", "INTROFORZA  %s", "POD. OCULTO  %s", "PODER OCULTO  %s", "PODER OCULTO  %s" } },
@@ -518,6 +519,7 @@ const struct pd_tr_entry pd_tr_table[1033] = {
     { "NO FOE ON THE FIELD", { "NO FOE ON THE FIELD", "AUCUN ENNEMI SUR LE TERRAIN", "KEIN GEGNER IM KAMPF", "NESSUN NEMICO IN CAMPO", "NINGÚN ENEMIGO EN CAMPO", "NENHUM OPONENTE EM CAMPO", "NENHUM OPONENTE EM CAMPO" } },
     { "NO GAME FOUND", { "NO GAME FOUND", "AUCUN JEU TROUVÉ", "KEIN SPIEL GEFUNDEN", "NESSUN GIOCO TROVATO", "NO SE ENCONTRÓ EL JUEGO", "NENHUM JOGO ENCONTRADO", "NENHUM JOGO ENCONTRADO" } },
     { "NO GUIDE", { "NO GUIDE", "PAS DE GUIDE", "KEIN GUIDE", "NESSUNA GUIDA", "SIN GUÍA", "SEM GUIA", "SEM GUIA" } },
+    { "NO HIDDEN GAMES", { "NO HIDDEN GAMES", "AUCUN JEU MASQUÉ", "KEINE AUSGEBLENDETEN SPIELE", "NESSUN GIOCO NASCOSTO", "NINGÚN JUEGO OCULTO", "NENHUM JOGO OCULTO", "NENHUM JOGO OCULTO" } },
     { "NO HUNT", { "NO HUNT", "AUCUNE CHASSE", "KEINE JAGD", "NESSUNA CACCIA", "SIN CAZA", "SEM CAÇA", "SEM CAÇA" } },
     { "NO LIMIT", { "NO LIMIT", "SANS LIMITE", "KEINE GRENZE", "NESSUN LIMITE", "SIN LÍMITE", "SEM LIMITE", "SEM LIMITE" } },
     { "NO MAP", { "NO MAP", "PAS DE CARTE", "KEINE KARTE", "NESSUNA MAPPA", "SIN MAPA", "SEM MAPA", "SEM MAPA" } },
@@ -1037,4 +1039,4 @@ const struct pd_tr_entry pd_tr_table[1033] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 1033;
+const int pd_tr_table_count = 1035;

@@ -13804,6 +13804,7 @@ enum {
   ROW_TRADE,
   ROW_COLLECTION,
   ROW_PLAY_ORDERS,
+  ROW_HIDDEN_GAMES,
   ROW_LINK,
   ROW_BOXART,
   ROW_ART_STYLE,
@@ -15334,6 +15335,88 @@ static void po_one(const char *file, bool *changed) {
   }
 }
 /* SETTINGS > LIBRARY > PLAY ORDERS. True when the order in use changed (HOME sorts again). */
+/* SETTINGS > LIBRARY > HIDDEN GAMES (the Android app's page of the same name): every game and folder HIDE put in
+ * DATA/hidden.txt, each with SHOW, and SHOW ALL for two or more. The files stay where they are. True when the list
+ * changed (the game list loads again). */
+static int hidden_games_count(void) {
+  struct library_stamps hid;
+  library_stamps_load(&hid, root, "hidden.txt");
+  int n = hid.count;
+  library_stamps_free(&hid);
+  return n;
+}
+static void hidden_game_name(const char *key, char *out, size_t size) {
+  size_t n = strlen(key);
+  bool folder = n && (key[n - 1] == '/' || key[n - 1] == '\\');
+  char tmp[1200];
+  snprintf(tmp, sizeof tmp, "%s", key);
+  if (folder)
+    tmp[n - 1] = 0;
+  const char *base = tmp;
+  for (const char *p = tmp; *p; p++)
+    if (*p == '/' || *p == '\\')
+      base = p + 1;
+  char name[400];
+  snprintf(name, sizeof name, "%s", base);
+  char *dot = folder ? NULL : strrchr(name, '.');
+  if (dot && dot != name)
+    *dot = 0;
+  snprintf(out, size, folder ? "FOLDER %.100s" : "%.110s", name);
+}
+static bool hidden_games_screen(void) {
+  bool changed = false;
+  int sel = 0;
+  while (running) {
+    struct library_stamps hid;
+    library_stamps_load(&hid, root, "hidden.txt");
+    enum { MAX_SHOWN = 400 };
+    static char text[MAX_SHOWN][128];
+    const char *rows[MAX_SHOWN + 4];
+    int n = 0, first, shown = hid.count < MAX_SHOWN ? hid.count : MAX_SHOWN;
+    rows[n++] = PD_MENU_GROUP "HIDDEN GAMES";
+    first = n;
+    for (int i = 0; i < shown; i++) {
+      char name[120];
+      hidden_game_name(hid.files[i], name, sizeof name);
+      snprintf(text[i], sizeof text[i], "%s\tSHOW", name);
+      rows[n++] = text[i];
+    }
+    if (!shown)
+      rows[n++] = PD_MENU_MUTED "NO HIDDEN GAMES";
+    int allRow = -1;
+    if (shown >= 2) {
+      allRow = n;
+      rows[n++] = "SHOW ALL";
+    }
+    if (sel < first)
+      sel = first;
+    int c = menu_pick_hint("HIDDEN GAMES",
+                           "Games you hid with HIDE, and folders with HIDE FOLDER. SHOW puts one back in the list; "
+                           "nothing was moved or deleted.",
+                           rows, n, sel);
+    if (c < 0) {
+      library_stamps_free(&hid);
+      break;
+    }
+    sel = c;
+    bool ok = true, did = false;
+    if (c == allRow) {
+      for (int i = hid.count - 1; i >= 0; i--)
+        library_stamps_remove(&hid, hid.files[i]);
+      ok = library_stamps_save(&hid, root, "hidden.txt");
+      did = true;
+    } else if (c >= first && c < first + shown) {
+      ok = library_stamp(root, "hidden.txt", hid.files[c - first], 0);
+      did = true;
+    }
+    library_stamps_free(&hid);
+    if (did) {
+      changed |= ok;
+      notice(!ok ? "Couldn't save the hidden list" : c == allRow ? "Every hidden game is back in the list" : "Back in the list");
+    }
+  }
+  return changed;
+}
 static bool play_orders_screen(void) {
   bool changed = false;
   int sel = 1;
@@ -15581,6 +15664,12 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_PATCH, "%sPATCH A ROM" PD_MENU_PAGE, menu_new(PD_NEW_XDELTA_PACKED) ? PD_MENU_NEW : "");
       ROW(ROW_COLLECTION, "%sCOLLECTION" PD_MENU_PAGE, collection_new() ? PD_MENU_NEW : "");
       ROW(ROW_PLAY_ORDERS, "%sPLAY ORDERS" PD_MENU_PAGE, menu_new(PD_NEW_PLAY_ORDERS) ? PD_MENU_NEW : "");
+      {
+        int hiddenCount = hidden_games_count();
+        static char hiddenLabel[24];
+        snprintf(hiddenLabel, sizeof hiddenLabel, hiddenCount ? "%d" : "NONE", hiddenCount);
+        ROW(ROW_HIDDEN_GAMES, "%sHIDDEN GAMES	%s" PD_MENU_PAGE, menu_new(PD_NEW_HIDDEN_GAMES) ? PD_MENU_NEW : "", hiddenLabel);
+      }
       ROW(ROW_LINK, "LINK PLAY" PD_MENU_PAGE);
       ROW(ROW_BOXART, "BOX ART DOWNLOAD	%s", st.boxartAuto ? "ON" : "OFF");
       ROW(ROW_ART_STYLE, "ART STYLE\t%s", ((const char *const[]){"TALL", "BOX"})[st.artStyle >= 0 && st.artStyle < BOXART_STYLES ? st.artStyle : 0]);
@@ -16296,6 +16385,11 @@ static int settings_page_in(bool *foldersChanged) {
       break;
     case ROW_COLLECTION:
       collection();
+      save = false;
+      break;
+    case ROW_HIDDEN_GAMES:
+      if (hidden_games_screen())
+        *foldersChanged = true; // the game list loads again, the games shown
       save = false;
       break;
     case ROW_PLAY_ORDERS:
