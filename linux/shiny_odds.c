@@ -161,6 +161,13 @@ static void read_bytes(struct mCore *c, uint32_t a, uint8_t *out, int n) {
   for (int i = 0; i < n; i++)
     out[i] = (uint8_t)c->rawRead8(c, a + i, -1);
 }
+/* Byte by byte: mGBA's rawRead32 reads the aligned word under an address, and the player's ID (SaveBlock2 + 0x0A) is not
+ * on a 4-byte boundary. */
+static uint32_t read32(struct mCore *c, uint32_t a) {
+  uint8_t b[4];
+  read_bytes(c, a, b, 4);
+  return le32(b);
+}
 static void write_bytes(struct mCore *c, uint32_t a, const uint8_t *in, int n) {
   for (int i = 0; i < n; i++)
     c->rawWrite8(c, a + i, -1, in[i]);
@@ -191,10 +198,10 @@ int shiny_tick(struct shiny_roller *r, int odds, struct mCore *c) {
     double chance = shiny_reroll_chance(odds, t->shinyBelow);
     if (chance <= 0 || (c->rawRead8(c, t->inBattle, -1) & 2))
       continue;
-    uint32_t save2 = t->save2Static ? t->save2 : c->rawRead32(c, t->save2, -1);
+    uint32_t save2 = t->save2Static ? t->save2 : read32(c, t->save2);
     if (!in_ram(save2))
       continue;
-    uint32_t playerOt = c->rawRead32(c, save2 + (uint32_t)t->trainerIdOff, -1);
+    uint32_t playerOt = read32(c, save2 + (uint32_t)t->trainerIdOff);
     uint32_t personality = le32(rec), otId = le32(rec + 4);
     if (otId != playerOt || !personality)
       continue;
