@@ -1617,7 +1617,7 @@ class SettingsActivity : ComponentActivity() {
                 val shown = com.pokedaisy.app.companion.Battle.of(v, auto)
                 SettingRow(
                     tk("BATTLE"), com.pokedaisy.app.companion.ui.autoName(com.pokedaisy.app.companion.Battle.entries.firstOrNull { it.id == v }?.label, auto.label),
-                    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BATTLE),
+                    labelBadge = (com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BATTLE) ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BATTLE_BOXES)),
                     subtitle = if (layoutFor == null && at != com.pokedaisy.app.companion.LayoutScopes.Level.AUTO) "What shows in a battle"
                     else "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(at, layoutWhere),
                 ) {

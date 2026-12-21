@@ -686,7 +686,7 @@ private fun battleRows(s: CompanionSettings, changed: () -> Unit, navigate: (Pag
     val looks = com.pokedaisy.app.companion.Battle.entries
     val details = s.battleAt(com.pokedaisy.app.companion.LayoutScopes.Key.BT_DETAILS, level)?.first ?: 0
     return listOfNotNull(
-        SettingRow(tk("BATTLE"), named(v), labelBadge = NewFeatures.badge(NewFeatures.BATTLE), subtitle = subtitle) {
+        SettingRow(tk("BATTLE"), named(v), labelBadge = (NewFeatures.badge(NewFeatures.BATTLE) ?: NewFeatures.badge(NewFeatures.BATTLE_BOXES)), subtitle = subtitle) {
             select(Selector(
                 tk("BATTLE"), looks.map { it.label }, if (v == com.pokedaisy.app.companion.LayoutScopes.AUTO) "" else shown.label,
                 detail = { l -> looks.firstOrNull { it.label == l }?.subtitle },
