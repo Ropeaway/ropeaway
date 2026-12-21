@@ -80,6 +80,7 @@ The `SPEED OPTIONS` page:
 | `SWAP SCREENS` | `ON`, **`OFF`** | Only on a device with two screens: the game on the second screen and the companion on the main one. With a TV as the second screen it starts `ON`: the game on the TV. | [Devices](devices.md) |
 | `SINGLE SCREEN` | `ON`, **`OFF`** | Only on a device with two screens: play on one, the second screen free for other apps and the companion as a window over the game. | [Devices](devices.md#single-screen) |
 | `THEME` | **`STICKER`**, `HANDHELD`, `NIGHT TRAIL` | Colours of the app and the companion, on both screens. | [Screen](screen.md#theme) |
+| `CUSTOMIZE` | a page | A walk through the look one question a page, ending in `ALL SET` with `KEEP IT` and `UNDO ALL`. | [Screen](screen.md#customize) |
 | `MY LOOK` | a page | Your own pictures behind Home and the companion, and themes of your own. | [Screen](screen.md#my-look) |
 | `DARK MODE` | **`OFF`**, `ON`, `AUTO` | Dark windows on both screens. `AUTO` follows the device. | [Screen](screen.md) |
 | `SHELF LOOK` | **`COVERS`**, `CARTRIDGES` | How Home's shelves show your games: box art, or each game as its console's cartridge on a plank. | [Screen](screen.md#shelf-look) |

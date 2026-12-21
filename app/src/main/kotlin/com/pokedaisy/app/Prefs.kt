@@ -1447,6 +1447,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     /** SETTINGS > FONT TYPE: CLEAN (true) puts the companion's words in an easier to read font
      * ([com.pokedaisy.app.companion.ui.theme.CompanionFont]); PIXEL (false) keeps the pixel letters. The desktop's
      * settings.ini font=*clean is the same. */
+    /** MY LOOK > APP BACKGROUND: PICTURE (true) or DEFAULT (false), the picture kept either way. */
+    var lookAppBackground: Boolean
+        get() = p.getBoolean("look_app_bg", true)
+        set(v) = p.edit().putBoolean("look_app_bg", v).apply()
+
     /** MY LOOK > COMPANION BACKGROUND: DEFAULT (0), PICTURE (1) or SAME AS APP (2) ([com.pokedaisy.app.companion.ui.look.LookPictures]). */
     var lookCompanionBackground: Int
         get() = p.getInt("look_companion_bg", 0)

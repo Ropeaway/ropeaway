@@ -30,6 +30,10 @@ object LookPictures {
     const val COMPANION_SAME_AS_APP = 2
 
     var app by mutableStateOf<ImageBitmap?>(null)
+    /** APP BACKGROUND: PICTURE (true) or DEFAULT (false, the picture kept for later). */
+    var appShown by mutableStateOf(true)
+    /** The picture behind Home and SETTINGS now, or null for the look's own. */
+    val appPicture: ImageBitmap? get() = app?.takeIf { appShown }
     var companion by mutableStateOf<ImageBitmap?>(null)
     var companionMode by mutableStateOf(COMPANION_DEFAULT)
 
@@ -50,7 +54,7 @@ object LookPictures {
     val companionPicture: ImageBitmap?
         get() = when (companionMode) {
             COMPANION_PICTURE -> companion
-            COMPANION_SAME_AS_APP -> app
+            COMPANION_SAME_AS_APP -> appPicture
             else -> null
         }
 }

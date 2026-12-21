@@ -30,6 +30,7 @@ object LookFiles {
         val d = dir(context)
         LookPictures.app = File(d, LookPictures.APP_FILE).takeIf { it.isFile }?.let(::decode)
         LookPictures.companion = File(d, LookPictures.COMPANION_FILE).takeIf { it.isFile }?.let(::decode)
+        LookPictures.appShown = runCatching { Prefs(context).lookAppBackground }.getOrDefault(true)
         LookPictures.companionMode = runCatching { Prefs(context).lookCompanionBackground }.getOrDefault(0)
     }
 

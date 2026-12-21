@@ -138,7 +138,7 @@ class SettingsActivity : ComponentActivity() {
         Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
         Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD, Screen.LICENSES, Screen.TOUCH,
         Screen.CONTROLS, Screen.SAVE_SEARCH, Screen.STATES_FOLDER, Screen.DOCTOR, Screen.BUG, Screen.BUG_TEXT, Screen.CONSOLE,
-        Screen.MY_LOOK, Screen.MY_THEME,
+        Screen.MY_LOOK, Screen.MY_THEME, Screen.CUSTOMIZE,
     )
 
     /** ui-preview only: opens a page by its [Screen] name before the first frame. */
@@ -156,7 +156,7 @@ class SettingsActivity : ComponentActivity() {
         }) {}
     }
 
-    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, BUG, BUG_TEXT, POWER, CONSOLE, MY_LOOK, MY_THEME }
+    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, BUG, BUG_TEXT, POWER, CONSOLE, MY_LOOK, MY_THEME, CUSTOMIZE }
 
     private lateinit var prefs: Prefs
     private var screen by mutableStateOf(Screen.HOME)
@@ -550,6 +550,7 @@ class SettingsActivity : ComponentActivity() {
                         Screen.CONSOLE -> consoleOpen.title
                         Screen.MY_LOOK -> tk("MY LOOK")
                         Screen.MY_THEME -> editedTheme?.name ?: tk("MY THEMES")
+                        Screen.CUSTOMIZE -> customizeTitle()
                     },
                     m = m,
                     onBack = {
@@ -575,6 +576,7 @@ class SettingsActivity : ComponentActivity() {
                     Screen.CONSOLE -> SubRowsScreen(m) { consoleRows() }
                     Screen.MY_LOOK -> SubRowsScreen(m) { myLookRows() }
                     Screen.MY_THEME -> SubRowsScreen(m) { myThemeRows() }
+                    Screen.CUSTOMIZE -> SubRowsScreen(m) { customizeRows() }
                     Screen.ROMS_FOLDERS -> RomsFoldersScreen(m, small)
                     Screen.SAVES_FOLDER -> SavesFolderScreen(m, small)
                     Screen.SAVE_SEARCH -> AlsoLookInScreen(m, small)
@@ -857,6 +859,9 @@ class SettingsActivity : ComponentActivity() {
             }
             screen == Screen.CHEAT_ADD -> screen = Screen.CHEATS
             screen == Screen.MY_THEME -> screen = Screen.MY_LOOK
+            // CUSTOMIZE: back a page; on the first, out (what was picked is kept, as on the desktop's KEEP).
+            screen == Screen.CUSTOMIZE && customizeStep > 0 -> customizeStep--
+            screen == Screen.CUSTOMIZE -> screen = Screen.HOME
             screen == Screen.BUG_TEXT -> screen = Screen.BUG
             screen == Screen.HELP && docsUi.back() -> {}
             screen == Screen.HELP && helpOnly -> finish()
@@ -978,7 +983,7 @@ class SettingsActivity : ComponentActivity() {
         dest.delete()
         tmp.renameTo(dest)
         val pics = com.pokedaisy.app.companion.ui.look.LookPictures
-        if (file == pics.APP_FILE) pics.app = picture else {
+        if (file == pics.APP_FILE) { pics.app = picture; setAppBackground(true) } else {
             pics.companion = picture
             setCompanionBackground(pics.COMPANION_PICTURE)
         }
@@ -995,6 +1000,12 @@ class SettingsActivity : ComponentActivity() {
             pics.companion = null
             if (pics.companionMode == pics.COMPANION_PICTURE) setCompanionBackground(pics.COMPANION_DEFAULT)
         }
+        revision++
+    }
+
+    private fun setAppBackground(on: Boolean) {
+        prefs.lookAppBackground = on
+        com.pokedaisy.app.companion.ui.look.LookPictures.appShown = on
         revision++
     }
 
@@ -1039,9 +1050,16 @@ class SettingsActivity : ComponentActivity() {
         }
         return buildList {
             add(groupTitle(tk("BACKGROUNDS")))
-            add(SettingRow(tk("APP BACKGROUND"), if (pics.app != null) tk("PICTURE") else tk("DEFAULT"), subtitle = "Behind Home, its menus and SETTINGS") {
-                selector = Selector(tk("APP BACKGROUND"), listOfNotNull(choose, remove.takeIf { pics.app != null }), "") { l ->
-                    if (l == choose) pick(pics.APP_FILE) else removeLookPicture(pics.APP_FILE)
+            val appLabel = if (pics.appPicture != null) tk("PICTURE") else tk("DEFAULT")
+            add(SettingRow(tk("APP BACKGROUND"), appLabel, subtitle = "Behind Home, its menus and SETTINGS") {
+                val options = listOfNotNull(tk("DEFAULT"), tk("PICTURE").takeIf { pics.app != null }, choose, remove.takeIf { pics.app != null })
+                selector = Selector(tk("APP BACKGROUND"), options, appLabel) { l ->
+                    when (l) {
+                        tk("DEFAULT") -> setAppBackground(false)
+                        tk("PICTURE") -> setAppBackground(true)
+                        choose -> pick(pics.APP_FILE)
+                        remove -> removeLookPicture(pics.APP_FILE)
+                    }
                 }
             })
             add(SettingRow(tk("COMPANION BACKGROUND"), companionLabel, subtitle = "Behind the companion's tabs in a game") {
@@ -1119,6 +1137,123 @@ class SettingsActivity : ComponentActivity() {
                 revision++
             },
         )
+    }
+
+    /** CUSTOMIZE's look as it stands: what each page sets. */
+    private data class LookNow(
+        val theme: Int, val dark: com.pokedaisy.app.companion.ui.theme.DarkModeSetting, val clean: Boolean, val scale: Int,
+        val appBg: Boolean, val companionBg: Int,
+    )
+    private fun lookNow() = LookNow(
+        prefs.appTheme, DarkMode.setting, prefs.companionFontClean, prefs.menuScale,
+        prefs.lookAppBackground, prefs.lookCompanionBackground,
+    )
+    private fun putLook(l: LookNow) {
+        com.pokedaisy.app.companion.ui.theme.pickTheme(this, com.pokedaisy.app.companion.ui.theme.themeById(l.theme))
+        DarkMode.set(this, l.dark)
+        prefs.companionFontClean = l.clean
+        com.pokedaisy.app.companion.ui.theme.CompanionFont.clean = l.clean
+        prefs.menuScale = l.scale
+        com.pokedaisy.app.companion.ui.look.RopeScale.set(l.scale)
+        setAppBackground(l.appBg)
+        setCompanionBackground(l.companionBg)
+        revision++
+    }
+    private var customizeStep by mutableIntStateOf(0)
+    private var customizeBefore: LookNow? = null
+    private val CUSTOMIZE_STEPS = listOf("THEME", "DARK MODE", "FONT TYPE", "MENU SCALE", "APP BACKGROUND", "COMPANION BACKGROUND", "ALL SET")
+
+    /** ui-preview: CUSTOMIZE on page [step]; [wasTheme] stands in for the theme worn when it began (ALL SET's list). */
+    internal fun previewCustomize(step: Int, wasTheme: Int? = null) {
+        previewCustomizeAt = step to wasTheme
+        screen = Screen.CUSTOMIZE
+    }
+    private var previewCustomizeAt: Pair<Int, Int?>? = null
+
+    private fun startCustomize() {
+        customizeBefore = lookNow()
+        customizeStep = 0
+        screen = Screen.CUSTOMIZE
+    }
+
+    private fun customizeTitle(): String = tk(CUSTOMIZE_STEPS[customizeStep.coerceIn(0, CUSTOMIZE_STEPS.lastIndex)])
+
+    private fun customizeLine(): String = when (CUSTOMIZE_STEPS.getOrNull(customizeStep)) {
+        "THEME" -> tr("The colors of the app and the companion. Your own themes come from MY LOOK.")
+        "DARK MODE" -> tr("A theme colors the app and the companion. DARK MODE dims them for the night.")
+        "FONT TYPE" -> tr("The companion's letters: PIXEL, or CLEAN to read more easily.")
+        "MENU SCALE" -> tr("How big the home screen, the menus and their letters are.")
+        "APP BACKGROUND" -> tr("A picture of your own behind the home screen and SETTINGS.")
+        "COMPANION BACKGROUND" -> tr("A picture of your own behind the companion while you play.")
+        else -> tr("What you changed, each with what it was. KEEP IT keeps it all, UNDO ALL puts everything back.")
+    }
+
+    /** CUSTOMIZE: one question a page, the choice on worn at once (the page itself shows it), NEXT to go on, BACK a
+     *  page back; ALL SET lists what changed with KEEP IT and UNDO ALL (the desktop's linux/customize.c, on touch). */
+    private fun customizeRows(): List<SettingRow> {
+        @Suppress("UNUSED_VARIABLE") val r = revision
+        previewCustomizeAt?.let { (s, was) ->
+            previewCustomizeAt = null
+            customizeBefore = lookNow().let { l -> if (was != null) l.copy(theme = was, clean = !l.clean) else l }
+            customizeStep = s
+        }
+        val pics = com.pokedaisy.app.companion.ui.look.LookPictures
+        val on = tk("ON")
+        fun choice(label: String, picked: Boolean, set: () -> Unit) = SettingRow(label, if (picked) on else null) { set(); revision++ }
+        val next = SettingRow(tk("NEXT"), null, opensPage = true) { customizeStep++ }
+        val step = CUSTOMIZE_STEPS.getOrNull(customizeStep) ?: "ALL SET"
+        val now = lookNow()
+        val rows: List<SettingRow> = when (step) {
+            "THEME" -> com.pokedaisy.app.companion.ui.theme.availableThemes().map { t ->
+                choice(t.label, now.theme == t.id) { com.pokedaisy.app.companion.ui.theme.pickTheme(this, t) }
+            }
+            "DARK MODE" -> com.pokedaisy.app.companion.ui.theme.DarkModeSetting.entries.map { d ->
+                choice(tk(d.label), now.dark == d) { DarkMode.set(this, d) }
+            }
+            "FONT TYPE" -> listOf(
+                choice(tk("PIXEL"), !now.clean) { prefs.companionFontClean = false; com.pokedaisy.app.companion.ui.theme.CompanionFont.clean = false },
+                choice(tk("CLEAN"), now.clean) { prefs.companionFontClean = true; com.pokedaisy.app.companion.ui.theme.CompanionFont.clean = true },
+            )
+            "MENU SCALE" -> com.pokedaisy.app.companion.ui.look.RopeScale.CHOICES.map { s ->
+                choice("$s%", now.scale == s) { prefs.menuScale = s; com.pokedaisy.app.companion.ui.look.RopeScale.set(s) }
+            }
+            "APP BACKGROUND" -> listOfNotNull(
+                choice(tk("DEFAULT"), pics.appPicture == null) { setAppBackground(false) },
+                pics.app?.let { choice(tk("YOUR PICTURE"), pics.appPicture != null) { setAppBackground(true) } },
+                SettingRow(tk("ADD A PICTURE"), null) { pictureFor = pics.APP_FILE; pickLookPicture.launch(arrayOf("image/*")) },
+            )
+            "COMPANION BACKGROUND" -> listOfNotNull(
+                choice(tk("DEFAULT"), pics.companionPicture == null) { setCompanionBackground(pics.COMPANION_DEFAULT) },
+                pics.companion?.let { choice(tk("YOUR PICTURE"), now.companionBg == pics.COMPANION_PICTURE) { setCompanionBackground(pics.COMPANION_PICTURE) } },
+                pics.app?.let { choice(tk("SAME AS APP"), now.companionBg == pics.COMPANION_SAME_AS_APP) { setCompanionBackground(pics.COMPANION_SAME_AS_APP) } },
+                SettingRow(tk("ADD A PICTURE"), null) { pictureFor = pics.COMPANION_FILE; pickLookPicture.launch(arrayOf("image/*")) },
+            )
+            else -> {
+                val before = customizeBefore ?: now
+                fun themeName(id: Int) = com.pokedaisy.app.companion.ui.theme.themeById(id).label
+                fun bg(on: Boolean) = if (on && pics.app != null) tk("YOUR PICTURE") else tk("DEFAULT")
+                fun cbg(m: Int) = when (m) { pics.COMPANION_PICTURE -> tk("YOUR PICTURE"); pics.COMPANION_SAME_AS_APP -> tk("SAME AS APP"); else -> tk("DEFAULT") }
+                val changes = listOfNotNull(
+                    Triple(tk("THEME"), themeName(before.theme), themeName(now.theme)),
+                    Triple(tk("DARK MODE"), tk(before.dark.label), tk(now.dark.label)),
+                    Triple(tk("FONT TYPE"), if (before.clean) tk("CLEAN") else tk("PIXEL"), if (now.clean) tk("CLEAN") else tk("PIXEL")),
+                    Triple(tk("MENU SCALE"), "${before.scale}%", "${now.scale}%"),
+                    Triple(tk("APP BACKGROUND"), bg(before.appBg), bg(now.appBg)),
+                    Triple(tk("COMPANION BACKGROUND"), cbg(before.companionBg), cbg(now.companionBg)),
+                ).filter { it.second != it.third }
+                buildList {
+                    add(groupTitle(if (changes.isEmpty()) tk("NOTHING CHANGED") else tk("YOU CHANGED")))
+                    for ((label, was, isNow) in changes) add(SettingRow(label, isNow, subtitle = tr("Was {0}", was), enabled = false) {})
+                    add(SettingRow(tk("KEEP IT"), null) { customizeBefore = null; screen = Screen.HOME })
+                    if (changes.isNotEmpty()) add(SettingRow(tk("UNDO ALL"), null) {
+                        customizeBefore?.let(::putLook)
+                        customizeBefore = null
+                        screen = Screen.HOME
+                    })
+                }
+            }
+        }
+        return if (step == "ALL SET") rows else listOf(groupTitle("${customizeStep + 1} / ${CUSTOMIZE_STEPS.size - 1}")) + rows + next
     }
 
     private val lookPickRomsFolder = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
@@ -1272,6 +1407,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.CONSOLE -> consoleRows()
             Screen.MY_LOOK -> myLookRows()
             Screen.MY_THEME -> myThemeRows()
+            Screen.CUSTOMIZE -> customizeRows()
             Screen.CHEATS, Screen.CHEAT_ADD -> cheatsPage().let { p ->
                 p.rows + listOfNotNull(
                     SettingRow(tk("ADD CODE"), null, enabled = p.ready) { cheatRemoveMode = false; screen = Screen.CHEAT_ADD },
@@ -1310,6 +1446,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.CONSOLE -> consoleOpen.title
             Screen.MY_LOOK -> tk("MY LOOK")
             Screen.MY_THEME -> editedTheme?.name ?: tk("MY THEMES")
+            Screen.CUSTOMIZE -> customizeTitle()
             else -> tk("SETTINGS")
         }
         val note = when (screen) {
@@ -1332,6 +1469,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.BUG -> tr("Copies the version, the game, the settings you set and your last steps. Paste it in the bug page and say what happened.")
             Screen.BUG_TEXT -> tr("This is all it holds: no game, no save, no keys or sign-ins.")
             Screen.MY_LOOK -> tr("Pictures: PNG, JPEG, GIF or BMP. Themes: a .json theme file, the same as on Windows.")
+            Screen.CUSTOMIZE -> customizeLine()
             Screen.ACHIEVEMENTS -> tr("Earn RetroAchievements (retroachievements.org) as you play. Unlocks pop up on the second screen, and its CHEEVOS tab (under MORE there) lists the game's set. Only ROMs RetroAchievements knows by their exact hash have achievements. Softcore only for now. Your password isn't stored: the app keeps the login token RetroAchievements sends back.")
             else -> null
         }
@@ -2155,6 +2293,12 @@ class SettingsActivity : ComponentActivity() {
                     badge = { l -> tk("LIMITED").takeIf { themes.firstOrNull { it.label == l }?.season != null } },
                 ) { l -> themes.firstOrNull { it.label == l }?.let { com.pokedaisy.app.companion.ui.theme.pickTheme(this@SettingsActivity, it) } }
             },
+            // CUSTOMIZE: the look, one question a page (the desktop's walk-through).
+            SettingRow(
+                tk("CUSTOMIZE"), null, opensPage = true, subtitle = "Set up how Ropeaway looks, one step at a time",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.CUSTOMIZE),
+                keywords = "personalize personalise make it yours wizard walkthrough look setup",
+            ) { startCustomize() },
             // MY LOOK: the player's own pictures and themes, as on the desktop.
             SettingRow(
                 tk("MY LOOK"), null, opensPage = true, subtitle = "Your own pictures and themes",

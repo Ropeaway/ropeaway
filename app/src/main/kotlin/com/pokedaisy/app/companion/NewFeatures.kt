@@ -431,6 +431,9 @@ object NewFeatures {
      * [com.pokedaisy.app.companion.ui.theme.MyThemes]; the desktop's PD_NEW_MY_LOOK). */
     const val MY_LOOK = "mylook"
 
+    /** SETTINGS > CUSTOMIZE: the look, one question a page (the desktop's PD_NEW_CUSTOMIZE). */
+    const val CUSTOMIZE = "customize"
+
     /** SETTINGS > FONT TYPE: CLEAN, the companion's words in an easier to read font (the desktop's PD_NEW_CLEAN_FONT,
      * "cleanfont"). */
     const val CLEAN_FONT = "cleanfont"
@@ -523,6 +526,7 @@ object NewFeatures {
         SHINY_HUNT,
         THIS_GAME_ONLY,
         MY_LOOK,
+        CUSTOMIZE,
         CLEAN_FONT,
         RUMBLE,
         FOLLOWER_FALLBACK,
