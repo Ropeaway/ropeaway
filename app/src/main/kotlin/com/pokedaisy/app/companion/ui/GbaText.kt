@@ -91,6 +91,14 @@ fun DenseText(content: @Composable () -> Unit) {
 /** Inside a [DenseText] that took the step. */
 val LocalDenseText = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+/**
+ * A side wing's own cap on one font pixel, in screen pixels (null: none). The wings draw the pixel font at a whole
+ * number of screen pixels a font pixel, never under two, so a narrow wing (240 px beside the game on a 16:10 screen)
+ * drew the same letters as a 320 px one and cut names short. Under this cap the text goes down in fine steps to fit the
+ * wing's width, whatever the screen's shape.
+ */
+val LocalWingFontPixel = androidx.compose.runtime.staticCompositionLocalOf<Float?> { null }
+
 const val COMPACT_WINDOW_WIDTH_DP = 500
 const val COMPACT_WINDOW_HEIGHT_DP = 380
 
@@ -105,10 +113,11 @@ fun rememberGbaTextMetrics(textScale: Float = 1.25f, wholePixels: Boolean = true
     // except where a layout is sized to the line ([gameScaled] false: the tab chips, battle INFO).
     val gameScale = if (gameScaled) com.pokedaisy.app.companion.ui.theme.LocalGameTextScale.current else 1f
     val step = LocalTextStep.current
+    val wingCap = LocalWingFontPixel.current
     // FONT TYPE's CLEAN: a smooth font, sized exactly.
     @Suppress("NAME_SHADOWING")
     val wholePixels = wholePixels && !com.pokedaisy.app.companion.ui.theme.LocalCleanText.current
-    return remember(density, textScale, wholePixels, gameScale, step) {
+    return remember(density, textScale, wholePixels, gameScale, step, wingCap) {
         with(density) {
             val k = (20.dp.toPx() / 16f).roundToInt().coerceAtLeast(2)
             val scale = textScale * gameScale
@@ -116,8 +125,14 @@ fun rememberGbaTextMetrics(textScale: Float = 1.25f, wholePixels: Boolean = true
             var perPixel = if (wholePixels) (k * scale).roundToInt().coerceAtLeast(1).toFloat() else k * scale
             // A big one-screen device ([LocalTextStep]): the bigger-than-1x text a font pixel down, not below 1x's.
             if (step < 0 && scale > 1f) perPixel = maxOf(perPixel + step, k.toFloat())
-            val fontPx = if (wholePixels) 16f * perPixel else (16f * perPixel).roundToInt().toFloat()
-            GbaTextMetrics(k, k.toDp(), fontPx.toSp(), fontPx / 16f, fontPx.toDp(), (fontPx * 1.25f).toDp())
+            // A narrow side wing ([LocalWingFontPixel]): finer than the whole step, so the line fits the wing.
+            val capped = wingCap != null && perPixel > wingCap * scale
+            if (capped) perPixel = wingCap!! * scale
+            val fontPx = if (wholePixels && !capped) 16f * perPixel else (16f * perPixel).roundToInt().toFloat()
+            // A very narrow wing (a font pixel under 1.5 screen pixels, a Steam Deck's): its frames, gaps and icons a
+            // screen pixel a GBA pixel too, so the words get the room.
+            val px = if (wingCap != null && wingCap < 1.5f) 1 else k
+            GbaTextMetrics(px, px.toDp(), fontPx.toSp(), fontPx / 16f, fontPx.toDp(), (fontPx * 1.25f).toDp())
         }
     }
 }
