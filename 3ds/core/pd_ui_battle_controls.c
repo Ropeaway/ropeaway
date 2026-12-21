@@ -315,7 +315,9 @@ void ui_battle_controls(struct pd_ui* ui, struct pd_canvas* c, const struct pd_g
     bool canSwitch = ui->battleInput && pd_binput_can_switch(ui->battleInput);
     enum pd_battle_state state = s->battleState;
     bool picking = (state == PD_BATTLE_ACTION && ui->battleChoosingMon) || (state == PD_BATTLE_PARTY_OPEN && canSwitch);
-    if (picking) {
+    if (ui_battle_gen5_on(ui, g)) {
+        ui_battle_controls_gen5(ui, c, g, s, busy, info, hints, canSwitch);
+    } else if (picking) {
         party_picker(ui, c, g, s, busy, hints);
     } else {
         int y = 1;

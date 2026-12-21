@@ -365,6 +365,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "owsides")) int_in(value, 0, PD_OW_SIDES_COUNT - 1, &s->owSides);
         else if (!strcmp(key, "owmoved")) s->owMoved = atoi(value) != 0;
         else if (!strcmp(key, "battle")) int_in(value, PD_LAYOUT_FOLLOWS, PD_BATTLES - 1, &s->battle);
+        else if (!strcmp(key, "battlestyle")) int_in(value, 0, PD_BATTLE_STYLES - 1, &s->battleStyle);
         else if (!strcmp(key, "btdetails")) int_in(value, 0, PD_BT_DETAILS_ALL, &s->btDetails);
         else if (!strcmp(key, "btsides")) int_in(value, 0, PD_BT_SIDES_COUNT - 1, &s->btSides);
         else if (!strcmp(key, "btcards")) int_in(value, 0, PD_BT_CARDS_COUNT - 1, &s->btCards);
@@ -605,7 +606,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "screen=%d\nffpct=%d\nguide=%d\naspect=%d\nautozoom=%d\nwildoff=%d\ntabs=%d\nhud=%d\nhudhide=%d\nquickgrid=%d\nlcd=%d\n",
             s->screenMode, s->ffSpeed, s->guideNotice, s->aspect, s->autoZoom ? 1 : 0, s->wildOff ? 1 : 0, s->tabBar,
             s->hud ? 1 : 0, s->hudHidden, s->quickGrid ? 1 : 0, s->filter == PD_FILTER_SUBPIXEL ? 1 : 0);
-    fprintf(f, "filter=%d\ngrid=%d\nunlit=%d\nclick=%d\n", s->filter, s->grid, s->unlitScreen ? 1 : 0, s->clickSound ? 1 : 0);
+    fprintf(f, "filter=%d\ngrid=%d\nunlit=%d\nclick=%d\nbattlestyle=%d\n", s->filter, s->grid, s->unlitScreen ? 1 : 0, s->clickSound ? 1 : 0, s->battleStyle);
     fprintf(f, "tabshome=1\nhomehidden=%d\nhomeshortcuts=%d\n", s->homeHidden, s->homeShortcuts);
     fprintf(f, "hudlayout=%d\nhudlook=%d\nhudsize=%d\n", s->hudLayout, s->hudLook, s->hudSize);
     fprintf(f, "view=%d\npanellock=%d\n", s->companionView, s->panelLocked ? 1 : 0);
