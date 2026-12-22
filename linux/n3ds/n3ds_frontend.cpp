@@ -907,7 +907,6 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       if (!resumeAsk) eatHeld = now;
     }
     if (resumeAt >= 0 && frame >= resumeAt && !stateWant) resumeAt = -1, stateWant = 4, stateTries = 0;  // INSTANT
-    const bool select = ((held | padHeld) & n3ds::BTN_SELECT) != 0;
     if (act & (1u << 30)) {  // the touch screen in or out (ONE SCREEN and PICTURE IN PICTURE float it in)
       // L2 / Tab themselves (peekPress) can peek: held, the touch screen goes again on letting go.
       touchByHand = peekPress ? peek.press(frame, touchByHand) : !touchByHand;
