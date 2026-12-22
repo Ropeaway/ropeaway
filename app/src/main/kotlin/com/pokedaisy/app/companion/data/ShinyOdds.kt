@@ -98,6 +98,15 @@ object ShinyOdds {
         "3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58" to 8, // Ultra Violet v1.22
         "8bac897de515f88e6ce92d0712ce2c018a394b37" to 8, // Orange Islands
         "d2e3800e69e44c9649c3d9a15dc1cd12c1d90501" to 8, // Orange Islands, newer build
+        "8e877dc2a47e8c3eea1b56fac3a8ca3dd05dde46" to 8, // Emerald Wally Version
+        "1cba867852e3ce5d8b04e1534cabe49344296ad5" to 8, // Emerald Extended Cut
+        "2a15013b8f8729a903f3b467d6fbee5657a53870" to 256, // RiverTeal (its own 1 in 256: shiny value 255 shiny, 256 not)
+        "d2440fd6bae5a12dfc3cecc129b9bbff22d74b2e" to 8, // Elysium (Part A)
+        "71bf40178a1f5c69dc1c22099623434ba1e74318" to 8, // Elysium (Part B)
+        "cc3032ac4fa45bb475c29ad5d2d6dbbaeee71ebd" to 8, // Liquid Crystal
+        "62bb900925118796fb963b7df92d02cb548c404e" to 8, // Let's Go Pikachu Eevee
+        "34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0" to 8, // Rhythm v1.7.0 (CFRU)
+        "9665a41d8f2e0e58bca4c17af6b1b92be9062e8b" to 255, // Crystal Advance Redux (shiny value 254 shiny, 255 not) (CFRU)
         "3b0d97f93913244c95623fa4c9b4e27b23d73875" to 8, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
         "033d05374ae34eb84fae62c693ca8f3da23dd1bd" to 8, // FireRed Rocket Edition
         "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9" to 8, // Ash Gray v4.5.3
@@ -326,6 +335,8 @@ object ShinyOdds {
         "8114e0f81eb3581f699c74a5891c7b75a130269d", // Unbound v2.1.1.1 IT
         "e7573638cd25aa455b933090775de42338a0dcd7", // Unbound v2.1.1.1 ES (v1.25, No ZA)
         "25f8840ecb58e584edf18ffde35f845e94f3f17c", // GS Chronicles v2.7.6
+        "34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0", // Rhythm v1.7.0
+        "9665a41d8f2e0e58bca4c17af6b1b92be9062e8b", // Crystal Advance Redux
     )
 
     private fun inRam(addr: Long) = addr in 0x02000000L until 0x02040000L || addr in 0x03000000L until 0x03008000L
