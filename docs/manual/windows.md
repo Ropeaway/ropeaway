@@ -1509,7 +1509,7 @@ handheld its own controls and an Xbox controller both work at once. For a contro
 doesn't know, put a line for it in `DATA\gamecontrollerdb.txt` (the community
 file's format). On a keyboard: the arrow keys, Z for A, X for B, Enter for
 START, Backspace for SELECT, Q and E for L and R, Tab for the companion, F for
-the quick menu, V for the next companion view, K to lock the side panel and
+the quick menu, V for the next companion view, K for the companion (as L3) and
 Escape for the game menu.
 
 ### Button layout and hotkeys
@@ -1573,11 +1573,12 @@ Out of the box:
 | `FF TOGGLE` | Space | R2 |
 | `FF HOLD` | | |
 | `FF FASTER` / `FF SLOWER` | Page Up / Page Down | `SELECT` + Right / `SELECT` + Left |
-| `ZOOM TOGGLE` | C | L2, `SELECT` + R3 |
+| `ZOOM TOGGLE` (`SWAP SCREENS` in a DS or 3DS game) | C | L2, `SELECT` + R3 |
 | `ZOOM IN` / `ZOOM OUT` | Period / Comma | `SELECT` + Up / `SELECT` + Down |
-| `COMPANION` | | L3 |
+| `COMPANION` | K | L3 |
 | `DISPLAY LAYOUT` | | R3 |
 | `HIDE CARDS` | | `SELECT` + L3 |
+| `DS LAYOUT BACK` / `DS LAYOUT` (DS and 3DS games) | | `SELECT` + L2 / `SELECT` + R2 |
 | `SAVE STATE` / `LOAD STATE` | F1 / F2 | `SELECT` + R / `SELECT` + L |
 | `UNDO SAVE` / `UNDO LOAD` | F3 / F4 | |
 | `SLOT NEXT` / `SLOT PREV` | Right bracket / Left bracket | |
@@ -1597,12 +1598,19 @@ picker), in a 3DS game the next layout.
 
 The first time you open this version, L3, R3, L2, R2 and `SELECT` + the D-pad move
 to the jobs in the table above, even if you had changed them; every other hotkey
-you set stays. After that, change them however you like. `HIDE CARDS` puts every card
+you set stays. After that, change them however you like. This version also adds
+`SELECT` + L2, `SELECT` + R2 and K to the table's jobs, once, where you haven't
+put another job on them.
+
+The same buttons do the same jobs in Game Boy Advance, DS and 3DS games: L3 the
+companion, R3 the next layout, R2 fast forward, `SELECT` + R and L the states,
+`SELECT` + Right and Left the fast forward speed, and `SELECT` + R3 (C on a
+keyboard) the view toggle, which in a DS or 3DS game swaps the two screens. `HIDE CARDS` puts every card
 of `FULL SCREEN CARDS` away for a clean screen (for screenshots or streaming) until
 you press it again.
 
-`SELECT` or `START` held as the start of a combo waits until you let go: let go
-with no combo and the game gets its press then, press another of the game's
+`SELECT` or `START` held as the start of a combo waits until you let go, in DS
+and 3DS games too: let go with no combo and the game gets its press then, press another of the game's
 buttons and it goes through at once (so A, B, `SELECT` and `START` still reset
 the game). L3 alone and L3 + R3: L3's job happens as you let it go.
 
@@ -1610,14 +1618,15 @@ The pad's triggers, sticks and extra buttons (`GUIDE / HOME`, `SHARE` and the
 four back `PADDLE` buttons) given a job on their own work in DS games too, and
 a PC fan game takes `GAME MENU`, `FF TOGGLE` and the zooms from them. The
 controller buttons start the same as on the Android app. In a DS game, LT and
-RT left on `ZOOM TOGGLE`, `FF HOLD`, `SPEED CYCLE` or nothing are the DS's own: L2 the
-touch screen, R2 swapping the screens; R2 on `FF TOGGLE` (as it comes) fast-forwards. Give them `ZOOM IN` and `ZOOM OUT` and in a DS
+RT left on `ZOOM TOGGLE`, `FF HOLD`, `SPEED CYCLE` or nothing are the DS's own: either
+one swaps the screens, which in `ONE SCREEN` brings the touch screen in, as L2 does on the
+Android app; R2 on `FF TOGGLE` (as it comes) fast-forwards. Give them `ZOOM IN` and `ZOOM OUT` and in a DS
 game they make the game smaller or larger against the wings (`WINGS FIRST`,
 `BALANCED`, `GAME FIRST`, for as long as you play; in a layout without wings the
 game says so). R3 on `DISPLAY LAYOUT` or nothing is the DS layout and `GUIDE / HOME` opens the quick menu. Keyboard keys and combos work in Game Boy
-Advance, Game Boy and DS games.
+Advance, Game Boy, DS and 3DS games.
 
-The `STATES` and `GAME` jobs, and `FF HOLD`, `FF FASTER`, `FF SLOWER`, `SPEED CYCLE` and the slow motion ones, work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
+The `STATES` and `GAME` jobs, and `FF HOLD`, `SPEED CYCLE` and the slow motion ones, work in Game Boy Advance and Game Boy games. `FF FASTER` and `FF SLOWER` work in DS and 3DS games too. `UNDO SAVE` and
 `UNDO LOAD` take back your last state save or load, as in the companion's
 `STATES`. `SLOT NEXT` and `SLOT PREV` pick the state slot that save and load
 use, and say which one and whether it's empty. `FF HOLD` fast forwards for as
@@ -2550,8 +2559,8 @@ states go to `DATA\states` and never hold the save.
 
 `DS LAYOUT` picks where the two DS screens go in the window. Change it in the
 DS companion's `SETTINGS`, in the game list's `SETTINGS`, or hold
-SELECT (Backspace) and press RT (Space) for the next one or LT (Tab) for the one
-before. A tap on R3 also steps to the next one. The picker shows each layout as a small picture of the window, marked
+SELECT and press R2 for the next one or L2 for the one before. A tap on R3 (V on
+a keyboard) also steps to the next one. The picker shows each layout as a small picture of the window, marked
 the same way as the companion views (`TOUCH IN WING`, `WINGS` and
 `TOUCH PIECES` are the ones added here):
 
@@ -2666,15 +2675,15 @@ pixels.
   shown without them.
 - If a game slows down, pick a lower choice.
 
-SELECT and R3 together (Space on a keyboard) swap the two screens: in `ONE SCREEN` you see the
+SELECT and R3 together (C or Tab on a keyboard) swap the two screens: in `ONE SCREEN` you see the
 touch screen alone, in `PICTURE IN PICTURE`, `LARGE + SMALL` and
 `TOUCH IN WING` the touch screen becomes the large one, in `WINGS` it
-floats in over the game, and in `TOUCH PIECES` it shows whole in the middle. `GUIDE / HOME` (Tab) opens the quick menu. To touch the touch
+floats in over the game, and in `TOUCH PIECES` it shows whole in the middle. `GUIDE / HOME` (Escape) opens the quick menu. To touch the touch
 screen, click it with the mouse or tap it with your finger on a touch display,
 wherever it shows; a drag works too. With a controller, push the right stick to
 move the stylus pointer and press R3 to tap (see "Docked: playing on a TV or
-monitor"), or hold SELECT, move the pointer with the D-pad and press A to tap. On a keyboard the DS's X and Y are S
-and A. Escape pauses the game.
+monitor"), or on a keyboard hold Backspace, move the pointer with the arrow keys and press Z to tap. On a keyboard the DS's X and Y are S
+and A.
 
 With `ASPECT` on `EXPAND` (the default here), a DS game with a companion
 (Platinum, HeartGold, SoulSilver, Black, White and their sequels, and the
@@ -2774,8 +2783,10 @@ Click or tap the touch screen as you would with the stylus. The controls:
 | ZL, ZR | LT, RT | 1, 3 |
 | START, SELECT | START, BACK | Enter, Backspace |
 
-Escape or the Guide button closes the game and brings back the game list.
-`C`, or the `COMPANION` hotkey (`SETTINGS` > `HOTKEYS`), opens the companion.
+Escape or the Guide button closes the companion if it's open. Otherwise press it
+twice within two seconds to close the game and go back to the game list (the
+first press says so). K, or the `COMPANION` hotkey (`SETTINGS` > `HOTKEYS`),
+opens the companion.
 `F11` and Alt+Enter still switch to full screen.
 
 ### Where the screens go
@@ -2811,7 +2822,7 @@ To change it, tap R3 (V on a keyboard) for the next layout, or hold SELECT
 (Backspace) and press RT or LT (Space or Tab) for the next or the one before.
 The `DS LAYOUT` and `DS LAYOUT BACK` hotkeys do the same.
 
-`SWAP SCREENS` (RT, Space, or SELECT + R3) trades the two screens' places: in
+`SWAP SCREENS` (SELECT + R3, or C) trades the two screens' places: in
 `ONE SCREEN` you then see the touch screen alone, in `PICTURE IN PICTURE`
 and `LARGE + SMALL` the touch screen becomes the large one, in `TOUCH IN WING`
 the touch screen moves to the middle and the top screen into the wing, and in
@@ -2823,9 +2834,8 @@ the screens X, Y, Omega Ruby and Alpha Sapphire keep on the touch screen
 outside a battle, such as the area map, the creature finder or the player
 search screen.
 
-When `ZOOM IN` and `ZOOM OUT` sit on RT and LT (the first `HOTKEYS`), RT and LT
-change the layout only with SELECT held. Set them to `USUAL USE` for the
-swap and the touch screen above.
+R2 fast forwards as it does in every game; give it `USUAL USE` in `HOTKEYS`
+to have RT swap the screens instead.
 
 ### The controller stylus
 

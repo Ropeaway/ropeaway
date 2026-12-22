@@ -584,7 +584,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     fclose(f);
     // Hotkeys from before today's defaults: L3, R3, L2 and R2 take them once (the owner's call, the next update after
     // 2026-12-15); the player's other buttons keep theirs, and a pick made after this sticks (hotkeysrev is saved).
-    if (sawHotkeys && s->hotkeysRev < PD_HOTKEYS_REV) pd_hotkeys_sticks(s->hotkeys);
+    if (sawHotkeys && s->hotkeysRev < 2) pd_hotkeys_sticks(s->hotkeys); // revision 3 left the sticks as they were
     // COMPANION VIEW from before COMPANION OPENS AS: its WINDOW, SIDE PANEL, GLASS DRAWER and STEP BACK move over once.
     if (!s->opensMoved) pd_opens_move(&s->companionView, &s->opensAs, &s->panelGlass);
     s->opensMoved = true;

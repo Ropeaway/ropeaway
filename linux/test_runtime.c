@@ -755,6 +755,15 @@ static void test_hotkey_combos(void) {
    hk_defaults_move(&b);int k;
    assert(hk_find(&b,PD_HOTKEY_ACTIONS,&up,&k)==HA_ZOOM_IN && hk_find(&b,PD_HOTKEY_ACTIONS,&l3,&k)<0);
    assert(hk_find(&b,PD_HOTKEY_ACTIONS,&f9,&k)==HA_MUTE && hk_count(&b,HA_FF)==1 && b.rev==PD_HOTKEYS_REV);}
+  // ... and one from revision 2: SELECT + L2 / R2 (the layout back / next) and K (the companion) where they're free;
+  // a K the player gave MUTE stays MUTE's.
+  {struct hk_binds b;hk_defaults(&b);
+   struct hk_chord k={1,{SDLK_k,0,0}},lt={2,{HK_PAD(SDL_CONTROLLER_BUTTON_BACK),HK_PAD(REMAP_PAD_LT),0}},
+                   rt={2,{HK_PAD(SDL_CONTROLLER_BUTTON_BACK),HK_PAD(REMAP_PAD_RT),0}};int s;
+   hk_clear(&b,HA_DS_LAYOUT_BACK);hk_clear(&b,HA_DS_LAYOUT_NEXT);hk_clear(&b,HA_COMPANION);
+   hk_set(&b,PD_HOTKEY_ACTIONS,HA_MUTE,&k);b.rev=2;hk_defaults_move(&b);
+   assert(b.rev==PD_HOTKEYS_REV && hk_find(&b,PD_HOTKEY_ACTIONS,&k,&s)==HA_MUTE);
+   assert(hk_find(&b,PD_HOTKEY_ACTIONS,&lt,&s)==HA_DS_LAYOUT_BACK && hk_find(&b,PD_HOTKEY_ACTIONS,&rt,&s)==HA_DS_LAYOUT_NEXT);}
   puts("PASS HOTKEYS: combos, SELECT held back, keyboard keys");
 }
 int main(int argc,char** argv) {

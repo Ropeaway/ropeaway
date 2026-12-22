@@ -226,7 +226,7 @@ class Hotkeys private constructor(
             "exit_game" to "BUTTON_SELECT+BUTTON_START, ESCAPE",
             // The QUICK MENU: a pad button is the player's pick now (L3 is the companion's).
             "quick_menu" to "",
-            "companion" to "BUTTON_THUMBL",
+            "companion" to "BUTTON_THUMBL, K",
             // A DS game on one screen: L2 its touch screen over the game, which a DS game doesn't use; elsewhere L2 stays
             // ZOOM TOGGLE ([Action.dsOnly]). DS LAYOUT is DISPLAY LAYOUT's there (R3).
             "touch_screen" to "BUTTON_L2, T",
@@ -242,7 +242,7 @@ class Hotkeys private constructor(
         )
 
         /** The defaults' revision, kept in the file as "rev" (the desktop's PD_HOTKEYS_REV). */
-        private const val REV = 2
+        private const val REV = 3
 
         /** A file from before [REV], once (the owner's call, the next update after 2026-12-15): L3, R3, L2, R2 and SELECT
          * + the D-pad come off every action and go to today's ([DEFAULTS]); the player's other buttons and keys stay. */
@@ -318,8 +318,15 @@ class Hotkeys private constructor(
             for ((k, old) in OLD_DEFAULTS) if (props.getProperty(k) == old) { props.setProperty(k, DEFAULTS.getValue(k)); changed = true }
             for ((k, v) in DEFAULTS) if (!props.containsKey(k)) { props.setProperty(k, v); changed = true }
             // A file from before today's defaults: its sticks, triggers and SELECT + D-pad move to them, once.
-            if ((props.getProperty("rev")?.toIntOrNull() ?: 0) < REV) {
-                if (f.isFile) moveDefaults(props)
+            val rev = props.getProperty("rev")?.toIntOrNull() ?: 0
+            if (rev < REV) {
+                if (f.isFile && rev < 2) moveDefaults(props)
+                // Revision 3 (the desktop's too): K opens the companion, where no hotkey has K and the companion has
+                // room for one more.
+                if (f.isFile && rev < 3 && Action.entries.none { a -> props.getProperty(a.prop).orEmpty().split(',').any { it.trim() == "K" } }) {
+                    val have = props.getProperty("companion").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                    if (have.size < SLOTS) props.setProperty("companion", (have + "K").joinToString(", "))
+                }
                 props.setProperty("rev", REV.toString())
                 changed = true
             }
