@@ -1568,6 +1568,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   code (found by pk3DS's pattern), so only Pokemon made from then on change; the game's files never do.
 - **SHINY ODDS fixed on the desktop**: Windows and Linux read the player's ID a word off (mGBA's 32-bit read rounds
   down to a 4-byte boundary), so no foe ever matched it and raised odds did nothing. It reads the ID byte by byte now.
+- **SHINY ODDS in Anime Version and Dreams** (both apps), each after the same headless check.
 - **SHINY ODDS in six more FireRed hacks** (both apps): Adventure Red Chapter, Aesthetic Red, Saiph, Saiph 2, Sors and
   Team Rocket: Jessie & James, each after the same headless check (Adventure Red Chapter, Saiph and Team Rocket keep the
   game's own encrypted party boxes, so SHINY ODDS reads them that way).
