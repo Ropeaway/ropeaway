@@ -109,8 +109,9 @@ enum { PD_HOTKEY_DO_COMPANION = 2, PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 1
        PD_HOTKEY_DO_FF_HOLD = 18, PD_HOTKEY_DO_SPEED_CYCLE = 19, PD_HOTKEY_DO_ZOOM_TOGGLE = 29,
        PD_HOTKEY_DO_QUICK_MENU = 31, PD_HOTKEY_DO_DISPLAY_LAYOUT = 33 };
 /* The defaults' revision (settings.ini's hotkeysrev, hotkeys.ini's rev): a file from before the current one has its
- * L3, R3, L2, R2 and SELECT + D-pad put on today's defaults once, as it's read; the player's other hotkeys stay. */
-#define PD_HOTKEYS_REV 2
+ * L3, R3, L2, R2 and SELECT + D-pad put on today's defaults once, as it's read (revision 2); revision 3 adds
+ * SELECT + L2 / R2 and K where they're free. The player's other hotkeys stay. */
+#define PD_HOTKEYS_REV 3
 #define PD_BAR_LIST_MAX 32
 #define PD_WING_LIST_MAX 24
 // MY LOOK's values (pd_settings.appBackground / companionBackground / sideBars) and the host's picture slots.

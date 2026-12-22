@@ -70,6 +70,8 @@ int (*pd_n3ds_auto_layout)(bool known) = nullptr;
 int pd_n3ds_xbox_layout = 0;
 int pd_n3ds_wing_room = DS_WING_ROOM_AUTO;  // WING ROOM (the host's SCREEN setting): TOUCH IN WING's top screen size
 int pd_n3ds_ff_speed = 300;
+// A note from the host to show once (FF FASTER / SLOWER's new speed).
+const char* pd_n3ds_host_note = nullptr;
 bool pd_n3ds_autosave = true;  // AUTOSAVE (the host's GAMEPLAY setting)
 int pd_n3ds_resume = 1;        // RESUME GAMES (the host's APP setting): 0 OFF, 1 ASK, 2 INSTANT
 int pd_n3ds_shiny_odds = 0;    // SHINY ODDS (the host's GAMEPLAY setting): 1 in this many, 0 the game's own
@@ -705,6 +707,14 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     toastUntil = SDL_GetTicks() + 1500;
     std::fprintf(stderr, "3DS: %s\n", text.c_str());
   };
+  // GUIDE / ESCAPE: the companion closes; else a second press within two seconds leaves the game (one press alone
+  // used to, with no question).
+  uint32_t leaveUntil = 0;
+  auto leavePress = [&]() {
+    if (showCompanion) showCompanion = false;
+    else if (leaveUntil && SDL_GetTicks() < leaveUntil) done = true;
+    else leaveUntil = SDL_GetTicks() + 2000, showToast("PRESS AGAIN TO LEAVE THE GAME");
+  };
   auto stepLayout = [&](int step) {
     layPick() = n3ds::layout_step(*lay, step);  // the player's pick from now on
     lay = &layPick();
@@ -731,22 +741,15 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         case SDL_QUIT: done = true; break;
         case SDL_KEYDOWN: {
           const SDL_Keycode k = e.key.keysym.sym;
-          // ESCAPE: the companion closes, else back to the game list (the host's menu comes later).
-          if (k == SDLK_ESCAPE) {
-            if (showCompanion) showCompanion = false;
-            else done = true;
-          }
+          if (k == SDLK_ESCAPE && !e.key.repeat) leavePress();
           if (!e.key.repeat) {
             const bool select = (held & n3ds::BTN_SELECT) != 0;
             // TAB / SPACE: the touch screen in or out / SWAP SCREENS (L2 / R2's); with SELECT (BACKSPACE), the layout
-            // back / next. V: R3's tap, the next layout. K: FAST FORWARD. F5 / F7: SAVE / LOAD STATE.
+            // back / next. V: R3's tap, the next layout. The rest are the host's HOTKEYS, as in a GBA or DS game
+            // (SPACE FF TOGGLE, K COMPANION, C SWAP SCREENS, F1 / F2 SAVE / LOAD STATE).
             if (k == SDLK_TAB) act |= select ? ACT_LAYOUT_BACK : 1u << 30, peekPress = !select;
             if (k == SDLK_SPACE) act |= select ? ACT_LAYOUT_NEXT : ACT_SWAP;
             if (k == SDLK_v) act |= ACT_LAYOUT_NEXT;
-            if (k == SDLK_k) act |= ACT_FF;
-            if (k == SDLK_F5) act |= ACT_SAVE;
-            if (k == SDLK_F7) act |= ACT_LOAD;
-            if (k == SDLK_c) act |= ACT_COMPANION;
           }
           held |= keyboard_bit(k);
           break;
@@ -760,10 +763,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           if (pd_n3ds_device_event) pd_n3ds_device_event(&e);
           break;
         case SDL_CONTROLLERBUTTONDOWN:
-          if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE) {
-            if (showCompanion) showCompanion = false;
-            else done = true;
-          }
+          if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE) leavePress();
           if (e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK) r3Down = r3Edge = true;
           padHeld |= pad_bit(e.cbutton.button);
           break;
@@ -866,6 +866,11 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     for (const auto& a : actions)
       if (a.first == frame) act |= a.second >= 0 && a.second < 31 ? 1u << a.second : 0;
     act |= pd_n3ds_host_actions ? pd_n3ds_host_actions() : 0u;
+    if (pd_n3ds_host_note) {
+      showToast(pd_n3ds_host_note);
+      pd_n3ds_host_note = nullptr;
+      setSpeed();  // FF FASTER / SLOWER: the new pace now, if fast-forward is on
+    }
     // AUTOSAVE's question takes every button until it's answered; the game goes on under it with nothing pressed.
     if (autosaveAsk) {
       uint32_t now = held | padHeld;
@@ -902,7 +907,6 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       if (!resumeAsk) eatHeld = now;
     }
     if (resumeAt >= 0 && frame >= resumeAt && !stateWant) resumeAt = -1, stateWant = 4, stateTries = 0;  // INSTANT
-    const bool select = ((held | padHeld) & n3ds::BTN_SELECT) != 0;
     if (act & (1u << 30)) {  // the touch screen in or out (ONE SCREEN and PICTURE IN PICTURE float it in)
       // L2 / Tab themselves (peekPress) can peek: held, the touch screen goes again on letting go.
       touchByHand = peekPress ? peek.press(frame, touchByHand) : !touchByHand;
@@ -914,9 +918,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     }
     peekPress = peekRelease = false;
     if (act & (ACT_LAYOUT_NEXT | ACT_LAYOUT_BACK)) stepLayout(act & ACT_LAYOUT_NEXT ? 1 : -1);
-    // ZOOM IN / OUT (LT / RT by default): with SELECT held, the layout next / back as in a DS game. Alone they wait
-    // for the 3DS field camera.
-    if ((act & (ACT_ZOOM_IN | ACT_ZOOM_OUT)) && select) stepLayout(act & ACT_ZOOM_IN ? 1 : -1);
+    // ZOOM IN / OUT wait for the 3DS field camera; the layout steps are SELECT + L2 / R2's.
     if (act & ACT_SWAP) {
       swapped = !swapped;
       showToast(pageSwap && swapped ? "BOTH SCREENS" : swapped != pageSwap ? "SCREENS SWAPPED" : "SCREENS AS USUAL");

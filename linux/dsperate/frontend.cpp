@@ -168,7 +168,8 @@ int keyboard(SDL_Keycode k){switch(k){
   case SDLK_z:return 0;case SDLK_x:return 1;case SDLK_BACKSPACE:return 2;case SDLK_RETURN:return 3;
   case SDLK_RIGHT:return 4;case SDLK_LEFT:return 5;case SDLK_UP:return 6;case SDLK_DOWN:return 7;
   case SDLK_e:return 8;case SDLK_q:return 9;case SDLK_s:return 10;case SDLK_a:return 11;
-  case SDLK_TAB:return 12;case SDLK_SPACE:return 13;case SDLK_ESCAPE:return 15;default:return -1;}}
+  // TAB / L2: the touch screen in or out (SWAP SCREENS, R2's own), as a 3DS game's; ESCAPE: the quick menu, as GUIDE.
+  case SDLK_TAB:return 13;case SDLK_SPACE:return 13;case SDLK_ESCAPE:return 12;case SDLK_v:return 14;default:return -1;}}
 int pad(int b){
   if(pd_ds_xbox_layout)switch(b){case SDL_CONTROLLER_BUTTON_A:return 0;case SDL_CONTROLLER_BUTTON_B:return 1;
     case SDL_CONTROLLER_BUTTON_X:return 11;case SDL_CONTROLLER_BUTTON_Y:return 10;default:break;}
@@ -634,6 +635,8 @@ extern "C" { bool (*pd_ds_host_event)(const SDL_Event*)=nullptr; }
 extern "C" { int pd_ds_xbox_layout=0; }
 // UI SIZE and WING ROOM, the host's SCREEN settings, for the DS companion and the layouts with wings.
 extern "C" { int pd_ds_ff_speed=0; bool pd_ds_ff_audio=true; }  // FF SPEED (percent, 0 = MAX) and FF MUSIC on
+// A note from the host to show once (FF FASTER / SLOWER's new speed).
+extern "C" { const char* pd_ds_host_note=nullptr; }
 // GAME VOLUME (percent) and MUTE GAME, and where a flip of MUTE here is kept (the host's settings.ini).
 extern "C" { bool pd_ds_muted=false; int pd_ds_volume=100; void (*pd_ds_muted_saved)(bool)=nullptr; }
 static constexpr int DS_ACT_MUTE=22;  // the host's HA_MUTE bit (linux/main.c)
@@ -1347,7 +1350,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       int k=-1;bool down=false;
       if(e.type==SDL_KEYDOWN || e.type==SDL_KEYUP){if(e.key.repeat)continue;k=keyboard(e.key.keysym.sym);down=e.type==SDL_KEYDOWN;}
       if(e.type==SDL_CONTROLLERBUTTONDOWN || e.type==SDL_CONTROLLERBUTTONUP){k=pad(e.cbutton.button);down=e.type==SDL_CONTROLLERBUTTONDOWN;}
-      if(e.type==SDL_CONTROLLERAXISMOTION && (e.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT || e.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT)){k=e.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?12:13;down=e.caxis.value>16000;}
+      if(e.type==SDL_CONTROLLERAXISMOTION && (e.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT || e.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT)){k=13;down=e.caxis.value>16000;}
       if(e.type==SDL_CONTROLLERAXISMOTION){
         if(e.caxis.axis==SDL_CONTROLLER_AXIS_LEFTX){key(5,e.caxis.value<-16000);key(4,e.caxis.value>16000);}
         if(e.caxis.axis==SDL_CONTROLLER_AXIS_LEFTY){key(6,e.caxis.value<-16000);key(7,e.caxis.value>16000);}
@@ -1419,20 +1422,16 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     unsigned long long scripted=0;for(auto& sa:actionScript)if(sa.first==frame)scripted|=1ull<<sa.second;
     unsigned long long hostActs=pd_ds_host_actions?pd_ds_host_actions():0ull;
     if(autosaveAsk)hostActs=scripted=0;  // the host's hotkeys wait for the answer too
+    if(pd_ds_host_note){showToast(pd_ds_host_note);pd_ds_host_note=nullptr;}
     if(unsigned long long act=hostActs|scripted){
       if(act&((1ull<<1)|(1ull<<31))){showQuick=!showQuick;showCompanion=false;paused=false;}  // GAME MENU / QUICK MENU (L3): the quick menu, as GUIDE
       if((act&(1ull<<32)) && fullScreen){cardsOff=!cardsOff;showToast(cardsOff?"CARDS HIDDEN":"CARDS SHOWN");}  // HIDE CARDS
       if(act&(1u<<2)){showCompanion=!showCompanion;showQuick=false;}  // COMPANION
       if(act&(1u<<3)){fastForward=!fastForward;showToast(fastForward?"FAST FORWARD ON":"FAST FORWARD OFF");}  // FF TOGGLE
       if(act&(1ull<<DS_ACT_MUTE))toggleMute();  // MUTE
-      // ZOOM IN / OUT (LT / RT by default, as in a GBA game): the game's size against the wings (WING ROOM, for this
-      // run); with SELECT held, DS LAYOUT back / next as SELECT + L2 / R2 always did.
-      if(act&((1u<<11)|(1u<<12))){
-        if(keys&(1u<<2)){
-          (*lay)=((*lay)+((act&(1u<<11))?1:DSL_COUNT-1))%DSL_COUNT;
-          showToast(ds_layout_name((*lay)));blocked|=keys&4095u;nds->setButtons(0);
-        }else zoomStep=(act&(1u<<11))?1:-1;
-      }
+      // ZOOM IN / OUT (SELECT + UP / DOWN, as in a GBA game): the game's size against the wings (WING ROOM, for
+      // this run). The layout steps are SELECT + L2 / R2's (DS LAYOUT / DS LAYOUT BACK).
+      if(act&((1u<<11)|(1u<<12)))zoomStep=(act&(1u<<11))?1:-1;
       if(act&((1u<<8)|(1u<<9))){
         (*lay)=((*lay)+((act&(1u<<8))?1:DSL_COUNT-1))%DSL_COUNT;
         showToast(ds_layout_name((*lay)));

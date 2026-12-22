@@ -802,14 +802,16 @@ static void hk_defaults(struct hk_binds *b) {
               {HA_FF, SDLK_SPACE},            {HA_FF_FASTER, SDLK_PAGEUP},  {HA_FF_SLOWER, SDLK_PAGEDOWN},
               {HA_SPEED_CYCLE, SDLK_EQUALS},  {HA_SLOW_HOLD, SDLK_MINUS},   {HA_ZOOM_TOGGLE, SDLK_c},
               {HA_ZOOM_IN, SDLK_PERIOD},      {HA_ZOOM_OUT, SDLK_COMMA},    {HA_SCREENSHOT, SDLK_F12},
-              {HA_SOFT_RESET, SDLK_h},        {HA_MUTE, SDLK_m}};
+              {HA_SOFT_RESET, SDLK_h},        {HA_MUTE, SDLK_m},            {HA_COMPANION, SDLK_k}};
   // The pad's combos, the companion app's too: SELECT and a second button (SELECT waits for the let-go, hk_input).
   static const struct {
     int action, button;
   } PAD[] = {{HA_SAVE_STATE, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER}, {HA_LOAD_STATE, SDL_CONTROLLER_BUTTON_LEFTSHOULDER},
              {HA_FF_FASTER, SDL_CONTROLLER_BUTTON_DPAD_RIGHT},     {HA_FF_SLOWER, SDL_CONTROLLER_BUTTON_DPAD_LEFT},
              {HA_ZOOM_IN, SDL_CONTROLLER_BUTTON_DPAD_UP},          {HA_ZOOM_OUT, SDL_CONTROLLER_BUTTON_DPAD_DOWN},
-             {HA_ZOOM_TOGGLE, SDL_CONTROLLER_BUTTON_RIGHTSTICK}, {HA_HIDE_CARDS, SDL_CONTROLLER_BUTTON_LEFTSTICK}};
+             {HA_ZOOM_TOGGLE, SDL_CONTROLLER_BUTTON_RIGHTSTICK}, {HA_HIDE_CARDS, SDL_CONTROLLER_BUTTON_LEFTSTICK},
+             // SELECT + L2 / R2: the layout back / next in a DS or 3DS game (a GB / GBA game has no layouts to step).
+             {HA_DS_LAYOUT_BACK, REMAP_PAD_LT}, {HA_DS_LAYOUT_NEXT, REMAP_PAD_RT}};
   memset(b, 0, sizeof *b);
   b->rev = PD_HOTKEYS_REV;
   for (size_t i = 0; i < sizeof PAD / sizeof *PAD; i++) {
@@ -821,10 +823,28 @@ static void hk_defaults(struct hk_binds *b) {
     hk_set(b, PD_HOTKEY_ACTIONS, KEYS[i].action, &c);
   }
 }
-/* A hotkeys.ini from before today's defaults (rev under PD_HOTKEYS_REV), once: SELECT + UP / DOWN zoom in / out and
- * SELECT + RIGHT / LEFT FF faster / slower again, and L3, R3, L2 or R2 alone off any action here (they're
+static void hk_defaults_move2(struct hk_binds *b);
+/* A hotkeys.ini from before today's defaults (rev under PD_HOTKEYS_REV), once. Revision 2 (hk_defaults_move2):
+ * SELECT + UP / DOWN zoom in / out and SELECT + RIGHT / LEFT FF faster / slower again, and L3, R3, L2 or R2 alone off any action here (they're
  * settings.ini's, which moves them to today's the same way). The player's other keys and combos stay. */
 static void hk_defaults_move(struct hk_binds *b) {
+  if (b->rev < 2)
+    hk_defaults_move2(b);
+  // Revision 3 (one map for GBA, DS and 3DS): SELECT + L2 / R2 step the layout, K opens the companion, each only
+  // where the player hasn't put something else on it.
+  static const struct {
+    int action, code;
+  } ADD[] = {{HA_DS_LAYOUT_BACK, HK_PAD(REMAP_PAD_LT)}, {HA_DS_LAYOUT_NEXT, HK_PAD(REMAP_PAD_RT)}, {HA_COMPANION, SDLK_k}};
+  for (size_t i = 0; i < sizeof ADD / sizeof *ADD; i++) {
+    struct hk_chord c = HK_IS_PAD(ADD[i].code) ? (struct hk_chord){2, {HK_PAD(SDL_CONTROLLER_BUTTON_BACK), ADD[i].code, 0}}
+                                               : (struct hk_chord){1, {ADD[i].code, 0, 0}};
+    int slot;
+    if (hk_find(b, PD_HOTKEY_ACTIONS, &c, &slot) < 0 && hk_count(b, ADD[i].action) < HK_SLOTS)
+      hk_set(b, PD_HOTKEY_ACTIONS, ADD[i].action, &c);
+  }
+  b->rev = PD_HOTKEYS_REV;
+}
+static void hk_defaults_move2(struct hk_binds *b) {
   static const struct {
     int action, button;
   } PAD[] = {{HA_ZOOM_IN, SDL_CONTROLLER_BUTTON_DPAD_UP},       {HA_ZOOM_OUT, SDL_CONTROLLER_BUTTON_DPAD_DOWN},
@@ -846,7 +866,6 @@ static void hk_defaults_move(struct hk_binds *b) {
     if (hk_find(b, PD_HOTKEY_ACTIONS, &c, &slot) != PAD[i].action)
       hk_set(b, PD_HOTKEY_ACTIONS, PAD[i].action, &c);
   }
-  b->rev = PD_HOTKEYS_REV;
 }
 static void hk_reload(void) {
   char path[1100];
@@ -6475,7 +6494,36 @@ static bool n3ds_running(void) { return running != 0; }
 /* A DS game's controller events, before the DS loop's own use of them: FULLSCREEN's keys, then HOTKEYS as a GBA game
  * has them (stick_hotkeys, the extra buttons): LT / RT ZOOM OUT / IN, L3 FF TOGGLE and R3 USUAL USE (DS LAYOUT, held
  * the picker) by default. A button left on USUAL USE goes on to the DS loop: L2 its quick menu, R2 SWAP SCREENS. */
+/* SELECT (and START) on the pad, kept from a DS or 3DS game while it's held, as a GBA game's are (hk_input's hkBack):
+ * a combo (SELECT + R) takes it; let go with none, the game gets a tap (pushed as events marked DS_TAP_MARK, the
+ * let-go a few frames later, ds_host_actions); another of the game's buttons first, the game gets it held. */
+#define DS_TAP_MARK 0xA5
+static struct {
+  int button; // the SDL button kept back, -1 none
+  bool spent; // a combo took it
+  Uint32 upAt; // a tap's let-go is due (0 none)
+  SDL_JoystickID which;
+} dsBack = {-1, false, 0, 0};
+static void ds_push_button(int button, bool down, SDL_JoystickID which) {
+  SDL_Event ev;
+  SDL_zero(ev);
+  ev.type = down ? SDL_CONTROLLERBUTTONDOWN : SDL_CONTROLLERBUTTONUP;
+  ev.cbutton.button = (Uint8)button;
+  ev.cbutton.state = down ? SDL_PRESSED : SDL_RELEASED;
+  ev.cbutton.which = which;
+  ev.cbutton.padding1 = DS_TAP_MARK;
+  SDL_PushEvent(&ev);
+}
+static void ds_back_tick(void) {
+  if (dsBack.upAt && (Sint32)(SDL_GetTicks() - dsBack.upAt) >= 0) {
+    ds_push_button(dsBack.button, false, dsBack.which);
+    dsBack.upAt = 0;
+    dsBack.button = -1;
+  }
+}
 static bool ds_host_event(const SDL_Event *e) {
+  if ((e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_CONTROLLERBUTTONUP) && e->cbutton.padding1 == DS_TAP_MARK)
+    return false; // SELECT's own tap, below: the game's
   if (fullscreen_event(e))
     return true;
   // HOTKEYS' keys and combos first: a code a binding took isn't the DS game's.
@@ -6489,21 +6537,59 @@ static bool ds_host_event(const SDL_Event *e) {
              : e->cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK ? 1
                                                                      : -1;
     bool down = e->type == SDL_CONTROLLERBUTTONDOWN;
-    if (hk_input(HK_PAD(e->cbutton.button), down, true, false)) {
+    int b = e->cbutton.button;
+    bool kept = dsBack.button == b && !dsBack.upAt;
+    if (hk_input(HK_PAD(b), down, true, false)) {
       if (st >= 0)
         stickTaken[st] = true;
+      if (dsBack.button >= 0 && !kept)
+        dsBack.spent = true; // SELECT of SELECT + R: the combo's
       return true;
+    }
+    if (down && dsBack.button < 0 && !dsBack.upAt &&
+        (b == SDL_CONTROLLER_BUTTON_BACK || b == SDL_CONTROLLER_BUTTON_START) && hk_in_combo(&hkBinds, HK_PAD(b))) {
+      dsBack.button = b, dsBack.spent = false, dsBack.which = e->cbutton.which;
+      return true;
+    }
+    if (kept && !down) { // let go: a combo had it, or the game gets its tap now
+      if (dsBack.spent)
+        dsBack.button = -1;
+      else {
+        ds_push_button(b, true, dsBack.which);
+        dsBack.upAt = SDL_GetTicks() + 70;
+      }
+      return true;
+    }
+    if (down && dsBack.button >= 0 && !dsBack.upAt && !dsBack.spent) {
+      // Another of the game's buttons while SELECT waits (A + B + SELECT + START): SELECT goes in after all, held.
+      ds_push_button(dsBack.button, true, dsBack.which);
+      dsBack.button = -1;
     }
     if (st >= 0 && !down && stickTaken[st]) {
       stickTaken[st] = false;
       return true;
     }
   }
-  static bool trigger[2];
+  static bool trigger[2], hkTrig[2], trigTaken[2];
   if (e->type == SDL_CONTROLLERAXISMOTION &&
       (e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT || e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)) {
     int i = e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT, action = hotkeyMap[i ? PD_HOTKEY_R2 : PD_HOTKEY_L2];
     bool down = e->caxis.value > 16000;
+    // HOTKEYS' combos first (SELECT + L2 / R2: the layout back / next): a trigger one took stays out of the rest.
+    if (down != hkTrig[i]) {
+      hkTrig[i] = down;
+      if (hk_input(HK_PAD(i ? REMAP_PAD_RT : REMAP_PAD_LT), down, true, false)) {
+        trigTaken[i] = true;
+        if (dsBack.button >= 0)
+          dsBack.spent = true;
+        return true;
+      }
+    }
+    if (trigTaken[i]) {
+      if (!down)
+        trigTaken[i] = false;
+      return true;
+    }
     // In a DS game the triggers are its own (TOUCH SCREEN / DS LAYOUT) unless given another job: the GB / GBA ones
     // (ZOOM TOGGLE, L2's default; FF HOLD and SPEED CYCLE, the older defaults) leave them the DS game's, as the
     // Android app has them. FF TOGGLE (R2's default) is a DS game's too.
@@ -6544,11 +6630,53 @@ static bool ds_host_event(const SDL_Event *e) {
   }
   return false;
 }
+/* A note for the DS or 3DS loop to show (its toast), once: FF FASTER / SLOWER's new speed. */
+#ifdef POCKET_DS
+extern const char *pd_ds_host_note;
+#endif
+#ifdef POCKET_N3DS
+extern const char *pd_n3ds_host_note;
+#endif
+static const struct pd_power_values *power_now(void);
+static void ds_ff_step(int step) {
+  char cfg[1100];
+  struct pd_settings st;
+  snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
+  pd_settings_load(&st, cfg);
+  int i = pd_ff_index(st.ffSpeed) + step;
+  i = i < 0 ? 0 : i >= PD_FF_CHOICES ? PD_FF_CHOICES - 1 : i;
+  st.ffSpeed = PD_FF_SPEEDS[i];
+  settings_store(&st, cfg);
+#ifdef POCKET_DS
+  pd_ds_ff_speed = st.ffSpeed;
+#endif
+#ifdef POCKET_N3DS
+  pd_n3ds_ff_speed = power_ff_percent(power_now(), st.ffSpeed);
+#endif
+  static char text[40];
+  char rate[16] = "MAX";
+  if (st.ffSpeed)
+    pd_speed_label(rate, sizeof rate, st.ffSpeed);
+  snprintf(text, sizeof text, "FF SPEED %s", rate);
+#ifdef POCKET_DS
+  pd_ds_host_note = text;
+#endif
+#ifdef POCKET_N3DS
+  pd_n3ds_host_note = text;
+#endif
+}
 static unsigned long long ds_host_actions(void) {
+  ds_back_tick();
   unsigned long long bits = hostActions;
   hostActions = 0;
   if (bits & (1ull << HA_DISPLAY_LAYOUT)) // on a key or another button: the next DS (or 3DS) layout
     bits = (bits & ~(1ull << HA_DISPLAY_LAYOUT)) | (1ull << HA_DS_LAYOUT_NEXT);
+  // ZOOM TOGGLE (SELECT + R3, C): a GBA game's view toggle; a DS or 3DS game's is SWAP SCREENS.
+  if (bits & (1ull << HA_ZOOM_TOGGLE))
+    bits = (bits & ~(1ull << HA_ZOOM_TOGGLE)) | (1ull << HA_SWAP_SCREENS);
+  bool faster = bits & (1ull << HA_FF_FASTER), slower = bits & (1ull << HA_FF_SLOWER);
+  if (faster != slower)
+    ds_ff_step(faster ? 1 : -1);
   return bits;
 }
 #ifdef POCKET_N3DS
