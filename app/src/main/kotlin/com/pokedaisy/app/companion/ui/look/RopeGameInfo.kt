@@ -19,6 +19,9 @@ data class RopeGameInfo(
     val android: String = "",
     val synopsis: String,
     val checked: String,
+    /** Originals only: the year it first came out ("2004") and its generation ("3"; "" a spin-off). */
+    val released: String = "",
+    val gen: String = "",
     val names: List<String>,
     val tags: List<String>,
 ) {

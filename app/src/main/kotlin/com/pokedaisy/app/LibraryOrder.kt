@@ -128,6 +128,8 @@ private fun sorted(context: Context, prefs: Prefs, roms: List<File>, sort: Libra
  */
 enum class LibraryView(val id: Int, val label: String, val platform: RomCategory? = null, val category: RomCategory? = null) {
     ALL(0, "ALL"),
+    /** The games in the play order in use ([PlayOrders]), a shelf a phase. */
+    PLAY_ORDER(11, "PLAY ORDER"),
     FAVORITES(1, "FAVORITES"),
     RECENT(2, "RECENT"),
     GB(3, "GB", platform = RomCategory.GB),
@@ -137,10 +139,12 @@ enum class LibraryView(val id: Int, val label: String, val platform: RomCategory
     N3DS(8, "3DS", platform = RomCategory.N3DS),
     HACKS(7, "HACKS", category = RomCategory.HACK),
     /** The fan games found in the linked folders (FanGameFolder). */
-    FAN(9, "FAN GAMES", platform = RomCategory.PC);
+    FAN(9, "FAN GAMES", platform = RomCategory.PC),
+    /** The official games (not a hack, not a fan game), in HOME's ORIGINALS looks. */
+    ORIGINALS(10, "ORIGINALS");
 
-    /** A view of some games by what they are (a console, the hacks): shown only while the library has one. */
-    val byKind get() = platform != null || category != null
+    /** A view of some games by what they are (a console, the hacks, the play order's): shown only while the library has one. */
+    val byKind get() = platform != null || category != null || this == PLAY_ORDER || this == ORIGINALS
 
     companion object {
         fun of(id: Int) = entries.firstOrNull { it.id == id } ?: ALL
@@ -155,8 +159,13 @@ enum class LibraryView(val id: Int, val label: String, val platform: RomCategory
 fun libraryViewOf(
     context: Context, prefs: Prefs, sorted: List<File>, view: LibraryView,
     platform: (File) -> RomCategory?, category: (File) -> RomCategory?,
+    inOrder: (File) -> Boolean = { false },
+    romhack: (File) -> Boolean = { false },
 ): List<File> = when (view) {
     LibraryView.ALL -> sorted
+    // The play order's games ([inOrder]); the officials: not a hack by its hash nor by GAME INFO ([romhack]), not a fan game.
+    LibraryView.PLAY_ORDER -> sorted.filter(inOrder)
+    LibraryView.ORIGINALS -> sorted.filter { category(it) != null && category(it) != RomCategory.HACK && platform(it) != RomCategory.PC && !romhack(it) }
     LibraryView.FAVORITES -> prefs.favoriteRoms.let { fav -> sorted.filter { it.absolutePath in fav } }
     LibraryView.RECENT -> {
         val recent = prefs.recentRomPaths()

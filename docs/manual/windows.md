@@ -82,12 +82,23 @@ click a cover to pick it and click it again to play, or click a button or a
 slot card. `SELECT` or `RT`, or `Grid` in the `View` switch at the top, switches to
 `GRID`; `LT` goes back a view.
 
-A row of category pills sits over the hero: `All`, then each console you have
-games for, `RPG` (the PC fan games), `ROM hacks`, `Originals` and
-`Favorites`, each with how many games it holds. Press `LB` or `RB` (the shoulders, not the triggers) to step
+A row of category pills sits over the hero: `All`, `Play order`, then each
+console you have games for, `RPG` (the PC fan games), `ROM hacks`,
+`Originals` and `Favorites`, each with how many games it holds. Press `LB` or `RB` (the shoulders, not the triggers) to step
 through them, or tap or click one: the shelves and the hero then show only
 that category. The same pills are in `Grid` and `List`, and the one you pick
 stays picked when you switch views.
+
+`Play order` shows your games in the play order in use, a shelf a phase: each
+phase on a band of its own colour with how many of its games are done and why
+they come there, each cover numbered with its place. It opens on the game
+you're playing in the order, the card says which game comes next, and `Order`
+at the top picks another play order. `Originals` shows the official games in
+one of three looks, picked with `Look` at the top: `Plain` (your own sort and
+group), `By generation` (a shelf a generation, oldest first, each game tagged
+with how many of your hacks are built on it) or `Complete` (the same, plus the
+main series games you don't have yet, faded and tagged `Not in your folder`).
+See [the library's manual](library.md#the-play-order-and-originals-tabs).
 
 ### Grid and List
 
@@ -113,7 +124,7 @@ reaches them with the D-pad):
 
 - **Sort by**: `Name`, `Recently played`, `Platform` (oldest console first),
   `Play order` (the play order in use, see [Play orders](#play-orders)),
-  `Difficulty` or `Date added`.
+  `Difficulty`, `Date added` or `Release` (the year an original came out).
 - **Order**: either way round, such as `A to Z` or `Z to A`, `Newest first` or
   `Oldest first`. Games with nothing to sort by (never played, no difficulty
   known) always come last.
@@ -122,7 +133,8 @@ reaches them with the D-pad):
   or `v1.1` stays `Original`), `Region` (the first known region of the game, or `New
   regions`), `Status` (the play status you gave each game, in its order:
   `New`, `Up next`, `Playing`, `On hold`, `Done`, `Dropped`), `Built on` (the
-  game a romhack is made from) or `Fakemon`.
+  game a romhack is made from), `Fakemon`, `Generation` (an original's) or
+  `Phase` (its phase in the play order).
 
 `Filter` opens its own `Filter` card, a row for each thing you can narrow the
 list by: `Play status`, `Fakemon` (`No Fakemon`, `Some Fakemon`, `All

@@ -13,14 +13,14 @@ static struct arrange_item items[] = {
     // name, platform, played, added, difficulty, playRank, type, region, status, statusRank, creatures, base, release,
     // companion
     {"Anime Version", ARRANGE_GBA, NOW - 2 * DAY, 50, 0, 7, ARRANGE_ROMHACK, "Kanto and the Orange Islands", NULL, 0,
-     "Realmon", "FireRed", "Beta", "Full", {0}},
-    {"Black", ARRANGE_NDS, 0, 40, 0, -1, ARRANGE_ORIGINAL, "Unova", NULL, 0, "Realmon", "", "Complete", "Partly", {0}},
+     "Realmon", "FireRed", "Beta", "Full", {0}, 0, 0, 0, NULL},
+    {"Black", ARRANGE_NDS, 0, 40, 0, -1, ARRANGE_ORIGINAL, "Unova", NULL, 0, "Realmon", "", "Complete", "Partly", {0}, 0, 0, 0, NULL},
     {"Aesthetic Red", ARRANGE_GBA, NOW - 30 * DAY, 60, 1, -1, ARRANGE_ROMHACK, "Kanto", NULL, 0, "Realmon", "FireRed",
-     "Complete", "Full", {0}},
-    {"Blue", ARRANGE_GB, 0, 0, -1, -1, ARRANGE_ORIGINAL, "", NULL, 0, NULL, NULL, NULL, "Play only", {0}},
-    {"\xc3\x93palo", ARRANGE_PC, 0, 70, 2, 47, ARRANGE_FAN_GAME, "Kanto", NULL, 0, "Mixed", "", "Complete", NULL, {0}},
+     "Complete", "Full", {0}, 0, 0, 0, NULL},
+    {"Blue", ARRANGE_GB, 0, 0, -1, -1, ARRANGE_ORIGINAL, "", NULL, 0, NULL, NULL, NULL, "Play only", {0}, 0, 0, 0, NULL},
+    {"\xc3\x93palo", ARRANGE_PC, 0, 70, 2, 47, ARRANGE_FAN_GAME, "Kanto", NULL, 0, "Mixed", "", "Complete", NULL, {0}, 0, 0, 0, NULL},
     {"Unbound", ARRANGE_GBA, NOW - DAY, 30, 1, 61, ARRANGE_ROMHACK, "Borrius", NULL, 0, "Mixed", "FireRed", "Complete",
-     "Partly", {0}},
+     "Partly", {0}, 0, 0, 0, NULL},
 };
 #define N (int)(sizeof items / sizeof items[0])
 
@@ -161,6 +161,38 @@ int main(void) {
   arrange_items(items, N, &a, NOW, order, s, &sc);
   assert(sc == 3 && !strcmp(s[1].title, "Some Fakemon") && !strcmp(s[2].title, "Not known"));
   a.group = ARRANGE_GROUP_TYPE;
+
+  // ORIGINALS: by release year, grouped by generation (spin-offs, then the rest, after); PLAY ORDER: by phase.
+  {
+    struct arrange_item o[5] = {
+        {.name = "Emerald", .type = ARRANGE_ORIGINAL, .year = 2004, .gen = 3, .phase = -1, .playRank = -1},
+        {.name = "Ruby", .type = ARRANGE_ORIGINAL, .year = 2002, .gen = 3, .phase = 6, .playRank = 70},
+        {.name = "Crystal", .type = ARRANGE_ORIGINAL, .year = 2000, .gen = 2, .phase = -1, .playRank = -1},
+        {.name = "Gates to Infinity", .type = ARRANGE_ORIGINAL, .year = 2012, .phase = -1, .playRank = -1},
+        {.name = "Glazed", .type = ARRANGE_ROMHACK, .phase = 0, .playRank = 1},
+    };
+    char p0[ARRANGE_WORD], p6[ARRANGE_WORD];
+    arrange_phase_title(0, "Retro foundations", p0, sizeof p0);
+    arrange_phase_title(6, "Replays and challenges", p6, sizeof p6);
+    assert(!strcmp(p0, "Phase 1 \xC2\xB7 Retro foundations"));
+    o[4].phaseTitle = p0, o[1].phaseTitle = p6;
+    struct arrange r;
+    arrange_default(&r, ARRANGE_VIEW_LIST);
+    r.sort = ARRANGE_SORT_RELEASE, r.group = ARRANGE_GROUP_GENERATION;
+    int ord[5];
+    int k = arrange_items(o, 5, &r, NOW, ord, s, &sc);
+    assert(k == 5 && sc == 4 && !strcmp(s[0].title, "Generation 2") && !strcmp(s[1].title, "Generation 3"));
+    assert(ord[0] == 2 && ord[1] == 1 && ord[2] == 0 && ord[3] == 3 && ord[4] == 4);
+    assert(!strcmp(s[2].title, "Spin-offs") && !strcmp(s[3].title, "Not an original"));
+    assert(!strcmp(arrange_order_name(ARRANGE_SORT_RELEASE, false), "Oldest first"));
+    r.sort = ARRANGE_SORT_PLAY_ORDER, r.group = ARRANGE_GROUP_PHASE;
+    k = arrange_items(o, 5, &r, NOW, ord, s, &sc);
+    assert(sc == 3 && !strcmp(s[0].title, p0) && !strcmp(s[1].title, p6) && !strcmp(s[2].title, "Not in the order"));
+    assert(ord[0] == 4 && ord[1] == 1 && s[2].count == 3);
+    char tiny[12];
+    arrange_phase_title(0, "Retro", tiny, sizeof tiny); // "Phase 1 · R": cut at a whole letter
+    assert(!strcmp(tiny, "Phase 1 \xC2\xB7 "));
+  }
 
   // Kept words.
   char enc[512];

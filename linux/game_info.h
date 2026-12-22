@@ -15,6 +15,7 @@ const char *game_info_support_text(const char *level);
 struct game_info {
   const char *id, *title, *kind, *system, *base, *region, *author, *version, *status, *difficulty, *creatures,
       *starters, *windows, *android, *synopsis, *checked;
+  const char *released, *gen; // originals only ("2004", "3"; "" a spin-off's gen): NULL when the entry has none
   const char *names[GAME_INFO_NAMES]; // plain names that match it (game_info_plain's)
   const char *tags[GAME_INFO_TAGS];
 };

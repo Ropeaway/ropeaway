@@ -2,8 +2,9 @@ package com.pokedaisy.app
 
 /**
  * HOME's SORT AND GROUP: how the game list is ordered (name, last played, console, the project's play order,
- * difficulty, date added; either way round), grouped (console, type, region, status, the game a romhack is built on,
- * Fakemon; each group a section whose header folds it away) and narrowed by FILTER's rows ([Facet]: any pick in a row,
+ * difficulty, date added, an original's release year; either way round), grouped (console, type, region, status, the
+ * game a romhack is built on, Fakemon, an original's generation, the play order's phase; each group a section whose
+ * header folds it away) and narrowed by FILTER's rows ([Facet]: any pick in a row,
  * every row; features: every pick). One choice a view (Shelves, Grid, List),
  * kept in [Prefs.homeArrange]. The desktop's linux/library_arrange.c is the same rules: change one, change both.
  */
@@ -15,10 +16,12 @@ object LibraryArrange {
         PLAY_ORDER("Play order", "First to last" to "Last to first"),
         DIFFICULTY("Difficulty", "Easiest first" to "Hardest first"),
         ADDED("Date added", "Newest first" to "Oldest first"),
+        RELEASE("Release", "Oldest first" to "Newest first"),
     }
 
     enum class Group(val label: String) {
         NONE("None"), PLATFORM("Platform"), TYPE("Type"), REGION("Region"), STATUS("Status"), BASE("Built on"), CREATURES("Fakemon"),
+        GENERATION("Generation"), PHASE("Phase"),
     }
 
     /** FILTER's rows. A game has one word in each (or none: not known), and any number of FEATURE words (game info's own
@@ -146,7 +149,21 @@ object LibraryArrange {
         val release: String? = null,
         /** How much the companion reads: "Full" | "Partly" | "Beta" | "Play only" | "Untested". */
         val companion: String? = null,
+        /** An original's release year (game info's released), 0 = not known. */
+        val year: Int = 0,
+        /** An original's generation, 0 = none (a spin-off, or not an original). */
+        val gen: Int = 0,
+        /** Its phase's place in the play order ([PlayOrders]), with [phaseTitle]; null title: not in the order. */
+        val phase: Int = 0,
+        val phaseTitle: String? = null,
     )
+
+    /** A phase's group title: "Phase 1 · Retro foundations" ([phase] counts from 0), at most 47 bytes as the desktop's. */
+    fun phaseTitle(phase: Int, name: String): String {
+        var t = "Phase ${phase + 1} · $name"
+        while (t.toByteArray().size > 47) t = t.dropLast(1)
+        return t
+    }
 
     /** A game's features: game info's own tags but "Original" (that's TYPE's). */
     fun featuresOf(infoTags: List<String>): List<String> = infoTags.filter { it.isNotEmpty() && it != "Original" }.take(12)
@@ -226,6 +243,10 @@ object LibraryArrange {
         Group.BASE -> facetValue(it, Facet.BASE, now)?.let { (w, _) -> 0 to w }
             ?: if (it.type == Type.ROMHACK) 1 to "Not known" else 2 to "Not a romhack"
         Group.CREATURES -> facetValue(it, Facet.CREATURES, now)?.let { (w, r) -> r to w } ?: (3 to "Not known")
+        // Oldest first, then the spin-offs, then the rest.
+        Group.GENERATION -> if (it.gen in 1..9) it.gen to "Generation ${it.gen}"
+            else if (it.type == Type.ORIGINAL) 10 to "Spin-offs" else 11 to "Not an original"
+        Group.PHASE -> it.phaseTitle?.takeIf { t -> t.isNotEmpty() }?.let { t -> it.phase to t } ?: (1000 to "Not in the order")
         Group.NONE -> 0 to ""
     }
 
@@ -258,6 +279,7 @@ object LibraryArrange {
             Sort.PLATFORM -> it.platform.ordinal.toLong()
             Sort.PLAY_ORDER -> if (it.playRank >= 0) it.playRank.toLong() else null
             Sort.DIFFICULTY -> if (it.difficulty >= 0) it.difficulty.toLong() else null
+            Sort.RELEASE -> if (it.year > 0) it.year.toLong() else null
         }
         val cmp = Comparator<Int> { x, y ->
             val ix = items[x]

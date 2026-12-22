@@ -368,6 +368,8 @@ static void cover(struct ukit *u, const struct uk_look *l, float em, float x, fl
     uk_rrect(r, bx, by, tw + px, px * 1.4f, px * 0.35f, 0x000000, 140);
     uk_text(u, l->face, true, px, bx + px / 2, by + px * 0.15f, 0xFFFFFF, g->console, 0);
   }
+  if (g->dim) // a game not in the folder (ORIGINALS' COMPLETE look): faded under the page's colour
+    uk_rrect(r, x, y, w, h, rad, l->page, 150);
 }
 
 static float tags_row(struct ukit *u, const struct uk_look *l, float em, float x, float y, float maxw,
@@ -462,6 +464,8 @@ static float play_bar(struct ukit *u, const struct uk_look *l, float em, float x
   SDL_Renderer *r = uk_renderer(u);
   const char *label[HOME_BAR_BUTTONS] = {"Play", "Edit save", "Box art", "Back up"};
   float h = 1.9f * em, gap = 0.45f * em, cx = x;
+  if (m->barHidden)
+    return h;
   for (int i = 0; i < HOME_BAR_BUTTONS; i++) {
     float bw = uk_button(u, l, em, 0, 0, h, label[i], 0, 0, false, false);
     if (i == HOME_BAR_BACKUP)
@@ -548,8 +552,10 @@ static float hero(struct ukit *u, const struct uk_look *l, float em, float x, fl
     float rw = room - mw < 12 * em ? room - mw : 12 * em;
     if (m->progress >= 0 && rw > 3 * em)
       uk_rope(r, l, colX + mw, cy + (metaPx * 1.2f - 0.6f * em) / 2, rw, 0.6f * em, m->progress);
-  } else
-    uk_text(u, l->face, false, metaPx, colX, cy, l->muted, m->meta, textW);
+  } else { // the line stops short of a synopsis drawn beside it
+    float sX, sW, room = about_beside(u, l, em, x, w, m, level, &sX, &sW) ? sX - colX - 1.0f * em : textW;
+    uk_text(u, l->face, false, metaPx, colX, cy, l->muted, m->meta, room < textW ? room : textW);
+  }
   cy += metaPx * 1.35f;
   { // a long name is drawn smaller rather than cut (down to 60%)
     float tw0 = uk_text_width(u, l->face, true, titlePx, g->title), tp = titlePx;
@@ -751,10 +757,19 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
     float sy = y + s * rowH - m->scroll;
     if (sy + headPx * 1.5f > bottom || sy < y - 0.5f * em)
       continue;
+    float bh = 1.45f * em, pw = sh->showAll > 0 ? pill(u, l, em, 0, 0, bh, "Show all", false, false, 0, false) : 0;
+    if (sh->tint) { // PLAY ORDER's phase: a band of its colour, fading to the right, behind the heading and covers
+      SDL_Renderer *r = uk_renderer(u);
+      float bandH = rowH - 0.35f * em, bx0 = x - 0.6f * em, bw = w + 1.2f * em;
+      for (int k = 0; k < 8; k++)
+        uk_rrect(r, bx0 + bw * k / 8.0f, sy - 0.45f * em, bw / 8.0f + (k < 7 ? 1 : 0), bandH,
+                 k == 0 || k == 7 ? 0.6f * em : 0, sh->tint, (uint8_t)(150 - k * 16));
+    }
     float tw = uk_text(u, l->face, true, headPx, x, sy, page_ink(l), sh->title, 0);
-    uk_text(u, l->face, false, 0.75f * em, x + tw + 0.6f * em, sy + headPx * 0.3f, l->muted, sh->why, 0);
+    uk_text(u, l->face, false, 0.75f * em, x + tw + 0.6f * em, sy + headPx * 0.3f, sh->tint ? page_ink(l) : l->muted,
+            sh->why, w - tw - 0.6f * em - pw - 0.8f * em);
     if (sh->showAll > 0) { // "Show all": the shelf's games in GRID or LIST
-      float bh = 1.45f * em, pw = pill(u, l, em, 0, 0, bh, "Show all", false, false, 0, false), bx = x + w - pw;
+      float bx = x + w - pw;
       pill(u, l, em, bx, sy - 0.15f * em, bh, "Show all", false, false, l->panel ? l->panel : l->page, true);
       hit(m, bx, sy - 0.15f * em, pw, bh, HOME_HIT_SHOWALL, s, 0);
     }
@@ -797,6 +812,14 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
         cart(u, l, em, cx, ry, cw, &g, f, l->panel ? l->panel : l->page);
       else
         cover(u, l, em, cx, ry, cw, &g, f, l->panel ? l->panel : l->page);
+      if (sh->numberFrom > 0) { // PLAY ORDER: its place, on a dark chip at the cover's top right
+        char num[12];
+        snprintf(num, sizeof num, "%d", sh->numberFrom + i);
+        float npx = 0.95f * em, nw = uk_text_width(u, l->face, true, npx, num) + 0.9f * em, nh = npx * 1.5f;
+        float nx = cx + cw - nw - 0.35f * em, ny = ry + 0.35f * em;
+        uk_rrect(uk_renderer(u), nx, ny, nw, nh, nh / 2, sh->tint ? sh->tint : 0x000000, 235);
+        uk_text(u, l->face, true, npx, nx + 0.45f * em, ny + (nh - npx * 1.15f) / 2, 0xFFFFFF, num, 0);
+      }
       hit(m, cx, ry, cw, cw * slotH, HOME_HIT_GAME, s, i);
     }
   }

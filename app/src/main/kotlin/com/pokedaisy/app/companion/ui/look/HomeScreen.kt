@@ -77,6 +77,8 @@ data class HomeGame(
     /** The no-art card's two colours. */
     val c1: Color = Color(0xFF2F7A55),
     val c2: Color = Color(0xFF7FE0A8),
+    /** A game the player hasn't got (ORIGINALS' Complete look): drawn faded, nothing to play. */
+    val dim: Boolean = false,
 )
 
 data class HomeSlot(val name: String, val line1: String, val line2: String, val empty: Boolean, val active: Boolean)
@@ -95,10 +97,18 @@ data class HomeHero(
     val slots: List<HomeSlot>?,
     /** Edit save on the Play bar: off for a game the save editor can't read (a 3DS game). */
     val editSave: Boolean = true,
+    /** The Play bar: off for a game not in the folder (ORIGINALS' Complete look). */
+    val bar: Boolean = true,
 )
 
 /** [showAll]: the shelf ends in "Show all", which opens its games in Grid or List. */
-data class HomeShelf(val title: String, val why: String, val games: List<Int>, val showAll: Boolean = false)
+data class HomeShelf(
+    val title: String, val why: String, val games: List<Int>, val showAll: Boolean = false,
+    /** PLAY ORDER's phase: the band's colour behind the shelf, null = none. */
+    val tint: Color? = null,
+    /** PLAY ORDER: the first cover's place in the order (each cover numbered from it), 0 = no numbers. */
+    val numberFrom: Int = 0,
+)
 
 /** A group in Grid / List (SORT AND GROUP's group by): its header folds it away; [games] is empty while folded. */
 class HomeSection(val title: String, val count: Int, val collapsed: Boolean, val games: List<Int>)
@@ -389,6 +399,7 @@ private fun Cover(t: LookTheme, g: HomeGame, modifier: Modifier, small: Boolean 
             Modifier.padding(t.em * 0.35f).clip(RoundedCornerShape(t.em * 0.25f)).background(Color(0xB3000000))
                 .padding(horizontal = t.em * 0.3f),
         ) { LookText(t, g.console, 0.55f, color = Color.White, bold = true) }
+        if (g.dim) Box(Modifier.matchParentSize().background(c.page.copy(alpha = 0.59f)))
     }
 }
 
@@ -566,6 +577,7 @@ private fun Modifier.shadowShift(x: Float, y: Float, t: LookTheme): Modifier = t
 
 @Composable
 private fun PlayBar(t: LookTheme, hero: HomeHero, actions: HomeActions, phone: Boolean = false) {
+    if (!hero.bar) return
     if (phone) { // Play across the card, the rest shared out under it
         Column(verticalArrangement = Arrangement.spacedBy(t.em * 0.6f)) {
             LookButton(t, "Play", true, Modifier.fillMaxWidth(), true) { actions.onPlay(hero.game) }
@@ -592,11 +604,17 @@ private fun ShelfRow(t: LookTheme, model: HomeModel, si: Int, shelf: HomeShelf, 
     val c = t.c
     // As on the desktop: covers a ninth of the width, never under 4.5 em.
     val cw = maxOf(width * 0.11f, t.em * 4.5f)
-    Column {
+    // PLAY ORDER: a band of the phase's colour behind the shelf, fading out to the right, as the desktop's.
+    val band = shelf.tint?.let { tint ->
+        Modifier.clip(RoundedCornerShape(t.em * c.radius * 0.6f))
+            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.6f), tint.copy(alpha = 0.12f))))
+            .padding(horizontal = t.em * 0.6f, vertical = t.em * 0.45f)
+    } ?: Modifier
+    Column(band) {
         Row(verticalAlignment = Alignment.Bottom) {
             LookText(t, shelf.title, 1.05f, color = if (c.panel != null) c.ink else c.ink, bold = true)
             Spacer(Modifier.width(t.em * 0.6f))
-            LookText(t, shelf.why, 0.75f, color = c.muted)
+            LookText(t, shelf.why, 0.75f, Modifier.weight(1f, fill = false), color = if (shelf.tint != null) c.ink.copy(alpha = 0.8f) else c.muted, maxLines = 1)
             if (shelf.showAll) {
                 Spacer(Modifier.weight(1f))
                 Pill(t, "Show all", false, { actions.onShowAll(si) }, filled = true, h = t.em * 1.5f)
@@ -619,7 +637,13 @@ private fun ShelfRow(t: LookTheme, model: HomeModel, si: Int, shelf: HomeShelf, 
                             interactionSource = src, indication = null,
                             onLongClick = { actions.onOptions(gi) },
                         ) { if (model.hero?.game == gi) actions.onPlay(gi) else actions.onFocus(gi) },
-                ) { if (model.carts) Cart(t, g, on, Modifier.fillMaxWidth()) else Cover(t, g, Modifier.fillMaxWidth()) }
+                ) {
+                    if (model.carts) Cart(t, g, on, Modifier.fillMaxWidth()) else Cover(t, g, Modifier.fillMaxWidth())
+                    if (shelf.numberFrom > 0) Box( // PLAY ORDER: its place, on a chip of the phase's colour
+                        Modifier.align(Alignment.TopEnd).padding(t.em * 0.3f).clip(RoundedCornerShape(t.em))
+                            .background((shelf.tint ?: Color.Black).copy(alpha = 0.92f)).padding(horizontal = t.em * 0.4f),
+                    ) { LookText(t, "${shelf.numberFrom + shelf.games.indexOf(gi)}", 0.8f, color = Color.White, bold = true) }
+                }
             }
             if (shelf.showAll) item(key = "${shelf.title}:all") {
                 ShowAllTile(t, shelf, Modifier.width(cw), if (model.carts) 1f / CART_H else COVER_ASPECT) { actions.onShowAll(si) }

@@ -126,6 +126,28 @@ class LibraryArrangeTest {
         assertEquals(listOf("No Fakemon", "Some Fakemon", "Not known"), r.sections.map { it.title })
     }
 
+    /** ORIGINALS: by release year, grouped by generation; PLAY ORDER: by phase (the desktop's test, the same cases). */
+    @Test fun `originals and phases`() {
+        val p0 = LibraryArrange.phaseTitle(0, "Retro foundations")
+        val p6 = LibraryArrange.phaseTitle(6, "Replays and challenges")
+        assertEquals("Phase 1 · Retro foundations", p0)
+        val o = listOf(
+            Item("Emerald", Platform.GBA, type = Type.ORIGINAL, year = 2004, gen = 3, playRank = -1),
+            Item("Ruby", Platform.GBA, type = Type.ORIGINAL, year = 2002, gen = 3, phase = 6, phaseTitle = p6, playRank = 70),
+            Item("Crystal", Platform.GBC, type = Type.ORIGINAL, year = 2000, gen = 2, playRank = -1),
+            Item("Gates to Infinity", Platform.N3DS, type = Type.ORIGINAL, year = 2012, playRank = -1),
+            Item("Glazed", Platform.GBA, type = Type.ROMHACK, phase = 0, phaseTitle = p0, playRank = 1),
+        )
+        var r = LibraryArrange.arrange(o, Arrange(sort = Sort.RELEASE, group = Group.GENERATION), now)
+        assertEquals(listOf("Generation 2", "Generation 3", "Spin-offs", "Not an original"), r.sections.map { it.title })
+        assertEquals(listOf(2, 1, 0, 3, 4), r.order)
+        assertEquals("Oldest first", Sort.RELEASE.orders.first)
+        r = LibraryArrange.arrange(o, Arrange(sort = Sort.PLAY_ORDER, group = Group.PHASE), now)
+        assertEquals(listOf(p0, p6, "Not in the order"), r.sections.map { it.title })
+        assertEquals(listOf(4, 1), r.order.take(2))
+        assertEquals(3, r.sections[2].count)
+    }
+
     @Test fun `kept words`() {
         val a = Arrange(group = Group.REGION, collapsed = listOf("Kanto"))
         assertEquals("sort=0;desc=0;group=3;tags=;collapsed=Kanto", a.encode())
