@@ -4344,7 +4344,7 @@ static const struct pd_config PD_CONFIG_ULTRA_VIOLET = {
 static const struct pd_config PD_CONFIG_CLOVER = {
     .itemDescs = &(const struct pd_item_descs){ .base = 138260520, .stride = 44, .descOff = 20, .idOff = 14 },
     .playerParty = 0x02024284,
-    .partyLayout = &pd_party_layout_vanilla,
+    .partyLayout = &pd_party_layout_clover,
     .playerPartyCount = 0x02024029,
     .speciesMask = 0xFFFF,
     .moveMask = 0xFFFF,

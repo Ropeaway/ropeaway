@@ -34,6 +34,8 @@ class Gen3BoxMon private constructor(
     val exp: Long get() = u32(data, 4)
     val ppBonuses: Int get() = data[8].toInt() and 0xFF
     val friendship: Int get() = data[9].toInt() and 0xFF
+    /** Growth's last byte (retail leaves it unused; Clover keeps its shiny bit there). */
+    val growthFiller: Int get() = data[11].toInt() and 0xFF
     // Attacks
     val moves: IntArray get() = IntArray(4) { u16(data, 12 + it * 2) }
     val pp: IntArray get() = IntArray(4) { data[20 + it].toInt() and 0xFF }
@@ -88,6 +90,14 @@ class Gen3BoxMon private constructor(
         val h = header.copyOf()
         putU32(h, 0, personality and 0xFFFFFFFFL)
         return Gen3BoxMon(h, data.copyOf(), true, original).encode()
+    }
+
+    /** This record with Growth's last byte set to [filler] (SHINY ODDS in Clover), checksum recomputed. */
+    fun withGrowthFiller(filler: Int): ByteArray {
+        require(checksumOk) { "an unreadable record is never changed" }
+        val d = data.copyOf()
+        d[11] = filler.toByte()
+        return Gen3BoxMon(header.copyOf(), d, true, original).encode()
     }
 
     /** The record's 80 bytes, checksum recomputed and encrypted as the game stores it. */

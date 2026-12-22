@@ -90,6 +90,10 @@ data class PartyMonLayout(
      * the star by the name). -1 = none. */
     val shinyBits: Int = -1,
     val shinyBitsMask: Int = 0,
+    /** Shininess as bits of the Growth substruct's last byte (+11, retail's unused filler), inside the encrypted data
+     * rather than in the record's plain bytes: Clover's GetMonData field 0x59 (its own code at 0x08FE5C96) is bit 0
+     * there, and its sprite palettes follow that bit alone. 0 = none. */
+    val shinyFillerMask: Int = 0,
     /** The substructs' key is Monomyth's ([monomythKey]) rather than personality ^ OT ID. */
     val monomythKey: Boolean = false,
     /** A plaintext box's attacks are bit fields ([plainAttacks]): SoulGold v1.2.1's four 11-bit moves at bits 0, 16, 32
@@ -103,6 +107,24 @@ val VANILLA_PARTY_MON = PartyMonLayout()
 val EXPANSION_LONG_NAME_PARTY_MON = VANILLA_PARTY_MON
 // Mercury's: retail's, a plaintext box's experience (growth +4) read too.
 val PLAIN_EXP_PARTY_MON = VANILLA_PARTY_MON.copy(plainExp = true)
+// Clover's: retail's struct, shininess a stored bit of the Growth substruct ([PartyMonLayout.shinyFillerMask]).
+val CLOVER_PARTY_MON = VANILLA_PARTY_MON.copy(shinyBelow = 1, shinyFillerMask = 0x01)
+
+/** The decrypted Growth substruct's byte 11 of the retail-encrypted record at [off] (key = personality ^ OT ID), or -1
+ * where the record's checksum doesn't hold. */
+internal fun gen3GrowthFiller(raw: ByteArray, off: Int): Int {
+    val personality = u32(raw, off)
+    val key = personality xor u32(raw, off + 4)
+    val order = gen3SubstructOrder[(personality % 24).toInt()]
+    var sum = 0
+    var filler = -1
+    for (slot in 0 until 4) for (w in 0 until 3) {
+        val word = u32(raw, off + 0x20 + slot * 12 + w * 4) xor key
+        sum = (sum + (word and 0xFFFF).toInt() + ((word shr 16) and 0xFFFF).toInt()) and 0xFFFF
+        if (order[slot] == 0 && w == 2) filler = ((word shr 24) and 0xFF).toInt()
+    }
+    return if (sum == u16(raw, off + 0x1C)) filler else -1
+}
 
 /**
  * R.O.W.E. v2.x's 0x4C-byte struct Pokemon: plaintext and bit-packed, no substructs, checksum or
@@ -322,9 +344,12 @@ fun decodePartyMon(raw: ByteArray, off: Int, layout: PartyMonLayout = VANILLA_PA
         stats = if (layout.hasStats) monStats(raw, off, layout, evs, ivWord) else null,
         heldItem = heldItem,
         nickname = gen3Nickname(raw, off, layout),
-        shiny = layout.shinyBelow > 0 &&
+        shiny = layout.shinyBelow > 0 && if (layout.shinyFillerMask != 0) {
+            dec != null && gen3GrowthFiller(raw, off).let { it >= 0 && it and layout.shinyFillerMask != 0 }
+        } else {
             (shinyValue(u32(raw, off), u32(raw, off + 4)) < layout.shinyBelow) !=
-            (layout.shinyModifier > 0 && raw[off + layout.shinyModifier].toInt() and 0x40 != 0),
+                (layout.shinyModifier > 0 && raw[off + layout.shinyModifier].toInt() and 0x40 != 0)
+        },
         // The IV word's top bit, from a struct that decrypted to its checksum; readNativeTelemetry keeps it only where it
         // is the ability's slot (retail's own struct).
         abilityNum = if (dec != null && !layout.monomythKey) (ivWord ushr 31).toInt() and 1 else -1,

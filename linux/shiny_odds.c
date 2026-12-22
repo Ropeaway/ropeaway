@@ -66,6 +66,7 @@ bool shiny_target_for(const struct pd_game *g, struct shiny_target *out) {
   out->shinyBits = l->shinyBitsMask ? l->shinyBits : -1;
   out->shinyBitsMask = l->shinyBitsMask;
   out->shinyBitSet = l->shinyBitsMask & (0u - l->shinyBitsMask);
+  out->shinyFillerMask = plain ? 0 : l->shinyFillerMask;
   return out->plainSpecies + 2 <= stride && out->flags < stride;
 }
 
@@ -221,6 +222,20 @@ int shiny_tick(struct shiny_roller *r, int odds, struct mCore *c) {
       species = (int)(le16(data) & t->speciesMask);
       if (!species || ((le32(data + 36 + 4) >> 30) & 1)) // misc's IV word: bit 30 the egg flag
         continue;
+      if (t->shinyFillerMask) {
+        // A stored shiny bit in Growth's byte 11 (Clover): set it, the personality left alone, the checksum redone.
+        if ((data[11] & t->shinyFillerMask) || unit(&r->rng) >= chance)
+          continue;
+        data[11] = (uint8_t)(data[11] | (t->shinyFillerMask & (0u - t->shinyFillerMask)));
+        unsigned sum = 0;
+        for (int i = 0; i < 24; i++)
+          sum = (sum + le16(data + i * 2)) & 0xFFFF;
+        rec[0x1C] = (uint8_t)sum, rec[0x1D] = (uint8_t)(sum >> 8);
+        encrypt(rec, data, personality);
+        write_bytes(c, at, rec, BOX);
+        changed++;
+        continue;
+      }
     }
     if (t->shinyBits >= 0) {
       // A shiny bit of its own: set it, the personality left alone.

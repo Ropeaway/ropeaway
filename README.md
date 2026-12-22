@@ -1569,6 +1569,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   code (found by pk3DS's pattern), so only Pokemon made from then on change; the game's files never do.
 - **SHINY ODDS fixed on the desktop**: Windows and Linux read the player's ID a word off (mGBA's 32-bit read rounds
   down to a 4-byte boundary), so no foe ever matched it and raised odds did nothing. It reads the ID byte by byte now.
+- **SHINY ODDS in Clover** (both apps): Clover keeps shininess as a stored bit of its own (inside the encrypted
+  Pokemon record) rather than working it out from the personality, so raised odds set that bit, and the companion's SHINY
+  mark reads it too (it used to go by the personality, which Clover ignores).
 - **SHINY ODDS in five more expansion hacks** (both apps): Spirits of the Storm, Investigations, Mu Magma (its own 1 in
   1024), Heart & Soul and Dreamstone Mysteries (its own 1 in 256), after the same headless check. Ceruleum and these five
   are read with National Dex species numbers, so a rewritten Wurmple or Unown keeps its evolution and letter.
