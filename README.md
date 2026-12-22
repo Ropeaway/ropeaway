@@ -1568,6 +1568,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   code (found by pk3DS's pattern), so only Pokemon made from then on change; the game's files never do.
 - **SHINY ODDS fixed on the desktop**: Windows and Linux read the player's ID a word off (mGBA's 32-bit read rounds
   down to a 4-byte boundary), so no foe ever matched it and raised odds did nothing. It reads the ID byte by byte now.
+- **SHINY ODDS in six more FireRed hacks** (both apps): Adventure Red Chapter, Aesthetic Red, Saiph, Saiph 2, Sors and
+  Team Rocket: Jessie & James, each after the same headless check (Adventure Red Chapter, Saiph and Team Rocket keep the
+  game's own encrypted party boxes, so SHINY ODDS reads them that way).
 - **SHINY ODDS in nine more GBA hacks** (both apps): Emerald Wally Version, Emerald Extended Cut, RiverTeal, Elysium
   (Parts A and B), Liquid Crystal, Let's Go, Rhythm and Crystal Advance Redux, each after the same headless
   check (RiverTeal's own odds are 1 in 256 and Crystal Advance Redux's about 1 in 257, so there only better choices act).
