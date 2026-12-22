@@ -115,6 +115,9 @@ object ShinyOdds {
         "4ce89980f030d1923be73a24a690368dd241cf51" to 8, // Team Rocket: Jessie & James (its party boxes stay encrypted)
         "1c8aafdaed6d2e0b8346b44f5e6d4df69d3fa329" to 8, // Anime Version (Recharged Yellow grown; it tints its sprites over time)
         "ab4206b55f9b82c4b09e0d0bcbc684188100ed1f" to 8, // Dreams (CFRU)
+        "32deb6855a9893d10a0bf8136c113de738b4c83a" to 255, // Phoenix Red (shiny value 254 shiny, 255 not)
+        "1e27af00f8969375428a4393faccc87eebb93dca" to 32, // Ceruleum (its own 1 in 2048)
+        "ab3bc012598d73dce965450df79893aeff97c834" to 32, // Modern Emerald v3.6 (its own 1 in 2048)
         "3b0d97f93913244c95623fa4c9b4e27b23d73875" to 8, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
         "033d05374ae34eb84fae62c693ca8f3da23dd1bd" to 8, // FireRed Rocket Edition
         "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9" to 8, // Ash Gray v4.5.3
