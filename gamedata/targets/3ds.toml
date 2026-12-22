@@ -689,7 +689,7 @@ values = { partyMenu = 0x0203E774, partyMenuGrid = true }
 
 [config.modern_emerald]
 name = 'MODERN_EMERALD'
-parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle']
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
 # The app has no DEX for it yet: this target's own (gamedata/gen3/records/modern_emerald.toml).
 set = { pokedex = 'POKEDEX_MODERN_EMERALD' }
 # The DEX's EVOLVE / AREA / MOVES (modern_emerald.toml says where each table is): eight evolution rows a species, the

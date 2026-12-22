@@ -10565,7 +10565,7 @@ static const struct pd_config PD_CONFIG_ROWE = {
     .text = &pd_text_rowe,
 };
 
-// gamedata/gen3/hacks/modern_emerald.toml: modern_emerald (ram, foes, icons, dex, guide, battle)
+// gamedata/gen3/hacks/modern_emerald.toml: modern_emerald (ram, foes, icons, dex, guide, battle, engine)
 static const struct pd_config PD_CONFIG_MODERN_EMERALD = {
     .itemDescs = &(const struct pd_item_descs){ .base = 143296932, .stride = 44, .descOff = 20, .idOff = 14 },
     .playerParty = 0x0201D9CC,
@@ -10708,6 +10708,17 @@ static const struct pd_config PD_CONFIG_MODERN_EMERALD = {
     .actionCursor = 0x02001870,
     .moveCursor = 0x02001874,
     .partyMenu = 0x0201D7BC,
+    .monStride = 100,
+    .saveBlock1PosOff = 0,
+    .playerGenderOff = 8,
+    .frameCounterOff = 0x24,
+    .mapSecWide = false,
+    .mapTypeOff = -1,
+    .monIconPacked = false,
+    .extraItemIconTable = 0,
+    .extraItemFirst = 0,
+    .extraItemCount = 0,
+    .extraItemStride = 8,
     .dexEvolutions = 0x088F0100,
     .dexEvoPerMon = 8,
     .dexEvoScheme = 2,
