@@ -65,6 +65,12 @@ const struct pd_shiny_rom pd_shiny_roms[] = {
     {"62bb900925118796fb963b7df92d02cb548c404e", 8, 0}, // Let's Go Pikachu Eevee
     {"34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0", 8, PD_SHINY_PLAIN}, // Rhythm v1.7.0 (CFRU)
     {"9665a41d8f2e0e58bca4c17af6b1b92be9062e8b", 255, PD_SHINY_PLAIN}, // Crystal Advance Redux (shiny value 254 shiny, 255 not) (CFRU)
+    {"b787edeb95f8b606ff33caaab3b257f24db6825c", 8, 0}, // Adventure Red Chapter (its party boxes stay encrypted)
+    {"df958f9d667b4c06c0189ed26e58435ae5de069a", 8, PD_SHINY_PLAIN}, // Aesthetic Red (CFRU)
+    {"4778d1ac3f3a95922b4e0b0645a2f4c8ad03a146", 8, 0}, // Saiph (its party boxes stay encrypted)
+    {"3e6a338a58976f8798cb0f5d32df1cb1124bc8c6", 8, PD_SHINY_PLAIN}, // Saiph 2 (CFRU)
+    {"3c64d4ac7a4f37c4da4117baa67671549b0d205a", 8, PD_SHINY_PLAIN}, // Sors (CFRU)
+    {"4ce89980f030d1923be73a24a690368dd241cf51", 8, 0}, // Team Rocket: Jessie & James (its party boxes stay encrypted)
     {"3b0d97f93913244c95623fa4c9b4e27b23d73875", 8, 0}, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
     {"033d05374ae34eb84fae62c693ca8f3da23dd1bd", 8, 0}, // FireRed Rocket Edition
     {"1ee1557db1e4c2e0e94c6306efcc40506bc40cc9", 8, 0}, // Ash Gray v4.5.3

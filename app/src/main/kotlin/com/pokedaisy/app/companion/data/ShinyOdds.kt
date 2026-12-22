@@ -107,6 +107,12 @@ object ShinyOdds {
         "62bb900925118796fb963b7df92d02cb548c404e" to 8, // Let's Go Pikachu Eevee
         "34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0" to 8, // Rhythm v1.7.0 (CFRU)
         "9665a41d8f2e0e58bca4c17af6b1b92be9062e8b" to 255, // Crystal Advance Redux (shiny value 254 shiny, 255 not) (CFRU)
+        "b787edeb95f8b606ff33caaab3b257f24db6825c" to 8, // Adventure Red Chapter (its party boxes stay encrypted)
+        "df958f9d667b4c06c0189ed26e58435ae5de069a" to 8, // Aesthetic Red (CFRU)
+        "4778d1ac3f3a95922b4e0b0645a2f4c8ad03a146" to 8, // Saiph (its party boxes stay encrypted)
+        "3e6a338a58976f8798cb0f5d32df1cb1124bc8c6" to 8, // Saiph 2 (CFRU)
+        "3c64d4ac7a4f37c4da4117baa67671549b0d205a" to 8, // Sors (CFRU)
+        "4ce89980f030d1923be73a24a690368dd241cf51" to 8, // Team Rocket: Jessie & James (its party boxes stay encrypted)
         "3b0d97f93913244c95623fa4c9b4e27b23d73875" to 8, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
         "033d05374ae34eb84fae62c693ca8f3da23dd1bd" to 8, // FireRed Rocket Edition
         "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9" to 8, // Ash Gray v4.5.3
@@ -337,6 +343,9 @@ object ShinyOdds {
         "25f8840ecb58e584edf18ffde35f845e94f3f17c", // GS Chronicles v2.7.6
         "34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0", // Rhythm v1.7.0
         "9665a41d8f2e0e58bca4c17af6b1b92be9062e8b", // Crystal Advance Redux
+        "df958f9d667b4c06c0189ed26e58435ae5de069a", // Aesthetic Red
+        "3e6a338a58976f8798cb0f5d32df1cb1124bc8c6", // Saiph 2
+        "3c64d4ac7a4f37c4da4117baa67671549b0d205a", // Sors
     )
 
     private fun inRam(addr: Long) = addr in 0x02000000L until 0x02040000L || addr in 0x03000000L until 0x03008000L
