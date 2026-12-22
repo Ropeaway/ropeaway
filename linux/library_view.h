@@ -43,8 +43,9 @@ void library_stamps_free(struct library_stamps *s);
 bool library_stamp(const char *root, const char *name, const char *file, long long value);
 
 /* COLLECTIONS: the game list's tabs, in their order. A game is in ALL, its console's, ROM HACKS or ORIGINALS (not a
- * PC fan game: PC), and FAVORITES when starred. */
-enum { LIBRARY_ALL, LIBRARY_GBA, LIBRARY_GBC, LIBRARY_GB, LIBRARY_NDS, LIBRARY_N3DS, LIBRARY_PC, LIBRARY_HACKS,
+ * PC fan game: PC), FAVORITES when starred, and PLAY ORDER when the play order in use lists it (the list asks
+ * play_order.h: library_in_collection doesn't know, and says no). */
+enum { LIBRARY_ALL, LIBRARY_PLAY_ORDER, LIBRARY_GBA, LIBRARY_GBC, LIBRARY_GB, LIBRARY_NDS, LIBRARY_N3DS, LIBRARY_PC, LIBRARY_HACKS,
        LIBRARY_ORIGINALS, LIBRARY_FAVORITES, LIBRARY_HIDDEN, LIBRARY_COLLECTIONS };
 extern const char *const LIBRARY_COLLECTION_NAMES[LIBRARY_COLLECTIONS];
 /* SYSTEM is boxart.h's enum boxart_system. A HIDDEN game (HIDE in its options, DATA/hidden.txt) is in HIDDEN only. */

@@ -7,9 +7,10 @@
 #include <string.h>
 
 const char *const ARRANGE_SORT_NAMES[ARRANGE_SORTS] = {"Name",       "Recently played", "Platform",
-                                                       "Play order", "Difficulty",      "Date added"};
-const char *const ARRANGE_GROUP_NAMES[ARRANGE_GROUPS] = {"None",   "Platform", "Type",   "Region",
-                                                         "Status", "Built on", "Fakemon"};
+                                                       "Play order", "Difficulty",      "Date added", "Release"};
+const char *const ARRANGE_GROUP_NAMES[ARRANGE_GROUPS] = {"None",   "Platform", "Type",       "Region",
+                                                         "Status", "Built on", "Fakemon",    "Generation",
+                                                         "Phase"};
 const char *const ARRANGE_FACET_TITLES[ARRANGE_FACETS] = {"Play status", "Fakemon", "Built on",   "Release",   "Console",
                                                           "Type",        "Region",  "Difficulty", "Companion", "Features"};
 const char *const ARRANGE_FACET_KEYS[ARRANGE_FACETS] = {"status",  "creatures", "base",       "release",   "console",
@@ -32,8 +33,21 @@ static const char *const REGIONS[] = {"Kanto", "Johto", "Hoenn", "Sinnoh", "Unov
 const char *arrange_order_name(int sort, bool desc) {
   static const char *const W[ARRANGE_SORTS][2] = {
       {"A to Z", "Z to A"},           {"Newest first", "Oldest first"},   {"Oldest console first", "Newest console first"},
-      {"First to last", "Last to first"}, {"Easiest first", "Hardest first"}, {"Newest first", "Oldest first"}};
+      {"First to last", "Last to first"}, {"Easiest first", "Hardest first"}, {"Newest first", "Oldest first"},
+      {"Oldest first", "Newest first"}};
   return sort >= 0 && sort < ARRANGE_SORTS ? W[sort][desc ? 1 : 0] : "";
+}
+
+void arrange_phase_title(int phase, const char *name, char *out, size_t size) {
+  snprintf(out, size, "Phase %d \xC2\xB7 %s", phase + 1, name ? name : "");
+  size_t n = strlen(out);
+  if (!size || n + 1 < size)
+    return;
+  while (n && ((unsigned char)out[n - 1] & 0xC0) == 0x80) // cut short: back to a whole UTF-8 letter
+    n--;
+  if (n && (unsigned char)out[n - 1] >= 0xC0)
+    n--;
+  out[n] = 0;
 }
 
 void arrange_default(struct arrange *a, int view) {
@@ -287,6 +301,23 @@ static int group_of(const struct arrange_item *it, int group, long long now, con
     *title = "Not known";
     return 3;
   }
+  case ARRANGE_GROUP_GENERATION: { // oldest first, then the spin-offs, then the rest
+    static const char *const GEN[] = {"", "Generation 1", "Generation 2", "Generation 3", "Generation 4",
+                                      "Generation 5", "Generation 6", "Generation 7", "Generation 8", "Generation 9"};
+    if (it->gen >= 1 && it->gen <= 9) {
+      *title = GEN[it->gen];
+      return it->gen;
+    }
+    *title = it->type == ARRANGE_ORIGINAL ? "Spin-offs" : "Not an original";
+    return it->type == ARRANGE_ORIGINAL ? 10 : 11;
+  }
+  case ARRANGE_GROUP_PHASE: // the play order's phases in order, then the games it hasn't
+    if (it->phase >= 0 && it->phaseTitle && *it->phaseTitle) {
+      *title = it->phaseTitle;
+      return it->phase;
+    }
+    *title = "Not in the order";
+    return 1000;
   }
   *title = "";
   return 0;
@@ -334,6 +365,9 @@ static int compare(const void *pa, const void *pb) {
     break;
   case ARRANGE_SORT_DIFFICULTY:
     kx = x->difficulty, ky = y->difficulty, ux = x->difficulty < 0, uy = y->difficulty < 0;
+    break;
+  case ARRANGE_SORT_RELEASE:
+    kx = x->year, ky = y->year, ux = x->year <= 0, uy = y->year <= 0;
     break;
   }
   if (ux != uy)

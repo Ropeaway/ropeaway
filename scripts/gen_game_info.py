@@ -27,6 +27,8 @@ TAGS = {"Original", "QoL", "New story", "New region", "Big dex", "Open world", "
         "Mature", "Field effects", "Genre twist", "Spin-off"}
 STRINGS = ["id", "title", "kind", "system", "base", "region", "author", "version", "status", "difficulty",
            "creatures", "starters", "windows", "android", "synopsis", "checked"]
+# Originals only, left out of an entry that hasn't them: the year it came out and its generation ("" a spin-off).
+OPTIONAL = ["released", "gen"]
 SUPPORT = {"Full", "Partly", "Beta", "Play only", "Untested", "No"}
 MAX_NAMES, MAX_TAGS = 12, 6
 
@@ -65,6 +67,12 @@ def check(g, ids, names):
     for t in g["tags"]:
         if t not in TAGS:
             fail(f"{gid}: tag {t!r} is not in the tag list")
+    if g.get("released", "") and not re.fullmatch(r"(19|20)\d\d", g["released"]):
+        fail(f"{gid}: released must be a year")
+    if g.get("gen", "") and not re.fullmatch(r"[1-9]", g["gen"]):
+        fail(f"{gid}: gen must be 1 to 9")
+    if (g.get("released") or g.get("gen")) and g["kind"] != "original":
+        fail(f"{gid}: released and gen are for originals")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", g["checked"]):
         fail(f"{gid}: checked must be YYYY-MM-DD")
     if not g["sources"]:
@@ -178,6 +186,9 @@ def render(games, order, order_text, blds):
         out.append("    {")
         for k in STRINGS:
             out.append(f"        .{k} = {c(g[k])},")
+        for k in OPTIONAL:
+            if g.get(k):
+                out.append(f"        .{k} = {c(g[k])},")
         out.append("        .names = {" + ", ".join(c(n) for n in g["names"]) + "},")
         out.append("        .tags = {" + ", ".join(c(t) for t in g["tags"]) + "},")
         out.append("    },")
@@ -210,6 +221,9 @@ def render_kt(games, order, order_text, blds):
         out.append("    RopeGameInfo(")
         for key in STRINGS:
             out.append(f"        {key} = {k(g[key])},")
+        for key in OPTIONAL:
+            if g.get(key):
+                out.append(f"        {key} = {k(g[key])},")
         out.append("        names = listOf(" + ", ".join(k(n) for n in g["names"]) + "),")
         out.append("        tags = listOf(" + ", ".join(k(t) for t in g["tags"]) + "),")
         out.append("    ),")

@@ -75,6 +75,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     fun homeArrange(view: Int): String? = p.getString("home_arrange_$view", null)
     fun setHomeArrange(view: Int, words: String) = p.edit().putString("home_arrange_$view", words).apply()
 
+    /** HOME's ORIGINALS tab look: 0 Plain, 1 By generation, 2 Complete (the desktop's DATA/originals-look.txt). */
+    var originalsLook: Int
+        get() = p.getInt("home_originals_look", 1).coerceIn(0, 2)
+        set(v) = p.edit().putInt("home_originals_look", v).apply()
+
     /** Where a shelf's Show all opens: Grid (1) or List (2), the last of them used. */
     var homeListView: Int
         get() = p.getInt("home_list_view", 1)

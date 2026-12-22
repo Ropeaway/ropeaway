@@ -154,6 +154,12 @@ import com.pokedaisy.app.companion.ui.PixelRoundedShape
  * anyway) — every cover, fetched or manually picked, is normalized to this. */
 private const val ICON_ASPECT = com.pokedaisy.app.companion.ui.look.COVER_ASPECT
 
+/** HOME's ORIGINALS looks ([Prefs.originalsLook]), as the desktop's. */
+private val ORIGINALS_LOOKS = listOf("Plain", "By generation", "Complete")
+
+/** PLAY ORDER's phase colours, first to last (warming up to the finale), as the desktop's HOME_PHASE_TINTS. */
+private val PHASE_TINTS = listOf(0xFF3F6E8C, 0xFF3F7A63, 0xFF6A5BC9, 0xFF9A4F86, 0xFFB8693D, 0xFFC9963F, 0xFF6A5E50).map { Color(it) }
+
 /**
  * Launcher screen: pick a ROM to play, or import one. ROMs live in
  * `Android/data/<pkg>/files/roms/`; a save + savestates folder is keyed per ROM
@@ -630,11 +636,18 @@ class LibraryActivity : ComponentActivity() {
     private fun quickViewsOf(library: List<File>): QuickViews {
         val platforms = library.associateWith { platformOf(it) }
         val categories = library.associateWith { GameTitles.category(this, it) }
-        return QuickViews(LibraryView.entries.associateWith { libraryViewOf(this, prefs, library, it, platforms::get, categories::get) })
+        val order = playOrders.store.current()
+        val infos = library.associateWith { f -> factsFor(f).label.let { it to com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(it) } }
+        val inOrder = infos.mapValues { (_, li) -> PlayOrders.rank(order, PlayOrders.keys(li.first, li.second)) >= 0 }
+        return QuickViews(LibraryView.entries.associateWith {
+            libraryViewOf(this, prefs, library, it, platforms::get, categories::get, { f -> inOrder[f] == true }, { f -> infos[f]?.second?.kind == "romhack" })
+        })
     }
 
     private fun pickQuickView(view: LibraryView) {
         toolsOpen = false
+        if (view != quickView && view == LibraryView.PLAY_ORDER) ropeFocus = null // it opens on the game being played
+        ropeFocusExtra = null
         quickView = view
         prefs.libraryView = view.id
         refreshLauncherGames()
@@ -667,6 +680,55 @@ class LibraryActivity : ComponentActivity() {
     /** Ropeaway's HOME (Shelves): which game the card shows (its path), and Grid / List picked from its bar, which show
      * the library below until BACK. */
     private var ropeFocus by mutableStateOf<String?>(null)
+    /** ORIGINALS' Complete look: the game in focus when it's one the player hasn't got (its index in Home's games). */
+    private var ropeFocusExtra by mutableStateOf<Int?>(null)
+    /** HOME's ORIGINALS look ([Prefs.originalsLook]): 0 Plain, 1 By generation, 2 Complete. */
+    private var ropeOriginalsLook by mutableStateOf(-1)
+    /** PLAY ORDER's sheet: the player's own orders' files, read as it opens. */
+    private var ropeOrderFiles by mutableStateOf<List<String>>(emptyList())
+
+    /** ORIGINALS' hack counts (by game info id) and, for its Complete look, the originals the player hasn't got. */
+    private class Originals(val hacks: Map<String, Int>, val missing: List<com.pokedaisy.app.companion.ui.look.RopeGameInfo>)
+
+    private fun originalOf(gi: com.pokedaisy.app.companion.ui.look.RopeGameInfo?): com.pokedaisy.app.companion.ui.look.RopeGameInfo? = when {
+        gi == null -> null
+        gi.kind == "original" -> gi
+        gi.base.isNotEmpty() -> com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(gi.base)?.takeIf { it.kind == "original" }
+        else -> null
+    }
+
+    private fun originalsOf(library: List<File>, complete: Boolean): Originals {
+        val owned = HashSet<String>()
+        val hacks = HashMap<String, Int>()
+        for (rom in library) {
+            val gi = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(factsFor(rom).label)
+            val o = originalOf(gi) ?: continue
+            if (o.id == gi?.id) owned += o.id else hacks[o.id] = (hacks[o.id] ?: 0) + 1
+        }
+        if (!complete) return Originals(hacks, emptyList())
+        val all = com.pokedaisy.app.companion.ui.look.GAME_INFO
+        val plays = setOf("GB", "GBC", "GBA", "NDS", "3DS")
+        val missing = all.filterIndexed { j, e ->
+            e.kind == "original" && e.gen.isNotEmpty() && e.system in plays && e.id !in owned &&
+                all.withIndex().none { (k, o) -> // the same games again (Green beside Red and Blue: same year, generation, region)
+                    k != j && (o.id in owned || k < j) && o.kind == "original" && o.gen == e.gen && o.released.isNotEmpty() &&
+                        o.released == e.released && o.region == e.region
+                }
+        }.take(64)
+        return Originals(hacks, missing)
+    }
+
+    /** A game the player hasn't got, as SORT AND GROUP sees it (ORIGINALS' Complete look). */
+    private fun missingItem(e: com.pokedaisy.app.companion.ui.look.RopeGameInfo) = LibraryArrange.Item(
+        name = e.title,
+        platform = when (e.system) {
+            "GB" -> LibraryArrange.Platform.GB; "GBC" -> LibraryArrange.Platform.GBC; "NDS" -> LibraryArrange.Platform.NDS
+            "3DS" -> LibraryArrange.Platform.N3DS; else -> LibraryArrange.Platform.GBA
+        },
+        type = LibraryArrange.Type.ORIGINAL, region = e.region, creatures = e.creatures, release = e.status,
+        status = PlayStatus.TITLES[0], statusRank = 0,
+        year = e.released.toIntOrNull() ?: 0, gen = e.gen.toIntOrNull() ?: 0,
+    )
     /** SHELF LOOK: CARTRIDGES ([Prefs.homeCarts]), read again on resume (back from SETTINGS). */
     private var ropeCarts by mutableStateOf(false)
     private var ropeViewState: androidx.compose.runtime.MutableState<Int>? = null
@@ -764,7 +826,16 @@ class LibraryActivity : ComponentActivity() {
         val index = remember(library) { library.withIndex().associate { it.value.absolutePath to it.index } }.let { m -> shownGames.associateWith { m[it.absolutePath] } }
         // The card's game: the one picked, else the last played, else the first, from the category open.
         val pool = shownGames.ifEmpty { library }
-        val heroRom = pool.firstOrNull { it.absolutePath == ropeFocus }
+        // PLAY ORDER opens on the game being played in the order, else the first one not done.
+        val orderPick = remember(revision, shownGames, openView) {
+            if (openView != LibraryView.PLAY_ORDER) null else {
+                val st = PlayStatus.Cache(filesDir)
+                val ord = playOrders.store.current()
+                val ranked = shownGames.sortedBy { f -> factsFor(f).label.let { PlayOrders.rank(ord, PlayOrders.keys(it, com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(it))) } }
+                ranked.firstOrNull { st.get(it).status == PlayStatus.PLAYING } ?: ranked.firstOrNull { st.get(it).status != PlayStatus.DONE }
+            }
+        }
+        val heroRom = pool.firstOrNull { it.absolutePath == ropeFocus } ?: orderPick
             ?: pool.maxByOrNull { played[it] ?: 0L }?.takeIf { (played[it] ?: 0L) > 0 }
             ?: pool.firstOrNull()
         ropeCurrent = heroRom
@@ -793,7 +864,20 @@ class LibraryActivity : ComponentActivity() {
             val statuses = PlayStatus.Cache(filesDir)
             library.map { arrangeItem(it, played[it] ?: 0L, statuses.get(it).status) }
         }
-        val arr = ropeArrange[ropeView] ?: LibraryArrange.decode(prefs.homeArrange(ropeView), ropeView).also { ropeArrange[ropeView] = it }
+        val ownArr = ropeArrange[ropeView] ?: LibraryArrange.decode(prefs.homeArrange(ropeView), ropeView).also { ropeArrange[ropeView] = it }
+        // ORIGINALS in a look: oldest first, a group a generation. PLAY ORDER: the order in use, a group a phase. Both
+        // keep the player's FILTER picks; their own SORT AND GROUP choice stays for the other tabs.
+        if (ropeOriginalsLook < 0) ropeOriginalsLook = prefs.originalsLook
+        val origLook = if (openView == LibraryView.ORIGINALS) ropeOriginalsLook else 0
+        val arr = when {
+            openView == LibraryView.PLAY_ORDER -> ownArr.copy(sort = LibraryArrange.Sort.PLAY_ORDER, group = LibraryArrange.Group.PHASE, desc = false)
+            origLook != 0 -> ownArr.copy(sort = LibraryArrange.Sort.RELEASE, group = LibraryArrange.Group.GENERATION, desc = false)
+            else -> ownArr
+        }
+        val playOrder = playOrders.store.current()
+        // ORIGINALS: how many hacks in the folder are built on each original, and (Complete) the main-series originals
+        // not in it, on a console the app plays (one release of the same games is enough: Green beside Red and Blue).
+        val originals = remember(revision, library, origLook, searchQuery) { originalsOf(library, origLook == 2 && searchQuery.isEmpty()) }
         // 3DS games on Azahar are a beta; a player that didn't start on this device says so on their cards (N3dsHealth).
         val n3dsProblem = n3dsHealth
         val azaharRoms = remember(revision, library) {
@@ -835,9 +919,24 @@ class LibraryActivity : ComponentActivity() {
                             com.pokedaisy.app.companion.ui.look.HomeTag("Didn't start", com.pokedaisy.app.companion.ui.look.HomeTagKind.RED).takeIf { azahar && n3dsProblem != null },
                         ),
                     c1 = ropeCardColors(platform).first, c2 = ropeCardColors(platform).second,
+                ).let { g ->
+                    val built = if (origLook == 0 || info?.kind != "original") 0 else originals.hacks[info.id] ?: 0
+                    if (built == 0) g else g.copy(tags = g.tags + com.pokedaisy.app.companion.ui.look.HomeTag(
+                        if (built == 1) "1 hack built on it" else "$built hacks built on it", com.pokedaisy.app.companion.ui.look.HomeTagKind.PURPLE))
+                }
+            } + originals.missing.map { e ->
+                com.pokedaisy.app.companion.ui.look.HomeGame(
+                    key = "info:${e.id}", title = e.title, console = e.system, art = null,
+                    tags = listOfNotNull(
+                        com.pokedaisy.app.companion.ui.look.HomeTag("Not in your folder", com.pokedaisy.app.companion.ui.look.HomeTagKind.RED),
+                        e.released.takeIf { it.isNotEmpty() }?.let { com.pokedaisy.app.companion.ui.look.HomeTag(it, com.pokedaisy.app.companion.ui.look.HomeTagKind.PLAIN) },
+                    ),
+                    c1 = Color(0xFF4B5A73), c2 = Color(0xFFC8D6EA), dim = true,
                 )
             }
-            val hero = heroRom?.let { rom ->
+            val extraItems = originals.missing.map { e -> missingItem(e) }
+            fun itemOf(i: Int) = if (i < library.size) arrangeItems[i] else extraItems[i - library.size]
+            val hero0 = heroRom?.let { rom ->
                 val i = library.indexOf(rom)
                 val facts = factsFor(rom)
                 val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
@@ -870,28 +969,62 @@ class LibraryActivity : ComponentActivity() {
                 )
             }
             val week = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
-            // The category picked over the shelves: the shelves hold its games only (ALL: every game).
-            val inView = shownGames.mapNotNull { index[it] }
-            val recent = inView.filter { (played[library[it]] ?: 0L) > week }.sortedByDescending { played[library[it]] }
+            // The category picked over the shelves: the shelves hold its games only (ALL: every game), and ORIGINALS'
+            // Complete look the ones not in the folder after them.
+            val inView = shownGames.mapNotNull { index[it] } +
+                (if (openView == LibraryView.ORIGINALS) extraItems.indices.map { library.size + it } else emptyList())
+            val recent = inView.filter { it < library.size && (played[library[it]] ?: 0L) > week }.sortedByDescending { played[library[it]] }
             val favs = prefs.favoriteRoms
-            val favorites = inView.filter { library[it].absolutePath in favs }
+            val favorites = inView.filter { it < library.size && library[it].absolutePath in favs }
             // SORT AND GROUP: the open view's order, groups and filter over the category's games.
-            val result = LibraryArrange.arrange(inView.map { arrangeItems[it] }, arr)
+            val result = LibraryArrange.arrange(inView.map { itemOf(it) }, arr)
             val ordered = result.order.map { inView[it] }
             val shelves = ArrayList<com.pokedaisy.app.companion.ui.look.HomeShelf>()
             ropeShowAll.clear()
-            fun shelf(title: String, games: List<Int>, code: String) {
+            fun shelf(title: String, games: List<Int>, code: String, why: String? = null, tint: Color? = null, numberFrom: Int = 0) {
                 if (games.isEmpty()) return
-                shelves += com.pokedaisy.app.companion.ui.look.HomeShelf(title, if (games.size == 1) "1 game" else "${games.size} games", games, showAll = true)
+                shelves += com.pokedaisy.app.companion.ui.look.HomeShelf(
+                    title, why ?: if (games.size == 1) "1 game" else "${games.size} games", games, showAll = true, tint = tint, numberFrom = numberFrom,
+                )
                 ropeShowAll += code
             }
-            shelf("Keep playing", recent, "recent")
-            shelf("Favorites", favorites, "favorites")
+            val inOrderTab = openView == LibraryView.PLAY_ORDER
+            if (!inOrderTab) { // PLAY ORDER: its phases only (the card says what's being played)
+                shelf("Keep playing", recent, "recent")
+                shelf("Favorites", favorites, "favorites")
+            }
             if (ropeView == 0) {
                 if (result.sections.isEmpty())
                     shelf(if (arr.tags.isNotEmpty()) "Your picks" else if (openView == LibraryView.ALL) "All games" else com.pokedaisy.app.companion.ui.look.sentenceCase(tr(openView.label)), ordered, "all")
-                else for (sec in result.sections)
-                    shelf(sec.title, ordered.subList(sec.first, sec.first + sec.count), "group:${sec.title}")
+                else for (sec in result.sections) {
+                    val part = ordered.subList(sec.first, sec.first + sec.count)
+                    val lead = itemOf(part.first())
+                    if (inOrderTab && lead.phaseTitle != null && lead.phase in playOrder.phases.indices) {
+                        // A phase: on a band of its colour, its covers numbered, how far along it and why it's there.
+                        val done = part.count { itemOf(it).statusRank == PlayStatus.DONE }
+                        val playing = part.any { itemOf(it).statusRank == PlayStatus.PLAYING }
+                        shelf(
+                            sec.title, part, "group:${sec.title}",
+                            why = "$done of ${sec.count} done${if (playing) " · playing now" else ""} · ${playOrder.phases[lead.phase].why}",
+                            tint = PHASE_TINTS[lead.phase % PHASE_TINTS.size], numberFrom = sec.first + 1,
+                        )
+                    } else shelf(sec.title, part, "group:${sec.title}")
+                }
+            }
+            // The card: a game not in the folder (ORIGINALS' Complete) says so; PLAY ORDER's says where it is in the order.
+            val extraHero = ropeFocusExtra?.takeIf { it >= library.size && it < games.size }?.let { i ->
+                val e = originals.missing[i - library.size]
+                com.pokedaisy.app.companion.ui.look.HomeHero(
+                    game = i, meta = listOf("Not in your games folder", "${e.system} game", e.released, e.region).filter { it.isNotEmpty() }.joinToString(" · "),
+                    about = e.synopsis, where = "", progress = null, slots = null, editSave = false, bar = false,
+                )
+            }
+            val hero = extraHero ?: hero0?.let { h ->
+                if (!inOrderTab) return@let h
+                val at = ordered.indexOf(h.game)
+                val climb = ordered.count { itemOf(it).phaseTitle != null }
+                val next = if (at < 0) null else ordered.drop(at + 1).firstOrNull { itemOf(it).statusRank != PlayStatus.DONE }
+                h.copy(meta = listOfNotNull("Game ${at + 1} of $climb", next?.let { "Up next: ${games[it].title}" }, h.meta.takeIf { it.isNotEmpty() }).joinToString(" · "))
             }
             val sections = result.sections.map { sec ->
                 com.pokedaisy.app.companion.ui.look.HomeSection(
@@ -900,7 +1033,7 @@ class LibraryActivity : ComponentActivity() {
             }
             // FILTER's sheet: a row for each of the filter's rows with a choice to make (the play status always).
             val filterRows = if (!ropeSheetOpen || !ropeSheetFilter) emptyList() else {
-                val viewItems = inView.map { arrangeItems[it] }
+                val viewItems = inView.map { itemOf(it) }
                 LibraryArrange.Facet.entries.map { f -> f to LibraryArrange.choices(viewItems, arr, f) }
                     .filter { (f, ch) -> ch.size >= 2 || ch.any { it.on } || f == LibraryArrange.Facet.STATUS }
             }
@@ -912,34 +1045,53 @@ class LibraryActivity : ComponentActivity() {
                 hero = hero, view = ropeView, logo = ropeLogo, carts = ropeCarts,
                 empty = if (library.isEmpty()) "No games yet. Open Settings and add the folder your games are in." else null,
                 order = ordered,
-                tabs = views.shown.map { v -> "${com.pokedaisy.app.companion.ui.look.sentenceCase(tr(v.label))} ${views.counts[v] ?: 0}" },
+                tabs = views.shown.map { v ->
+                    val new = (v == LibraryView.PLAY_ORDER || v == LibraryView.ORIGINALS) &&
+                        com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.HOME_TABS)
+                    "${com.pokedaisy.app.companion.ui.look.sentenceCase(tr(v.label))} ${views.counts[v] ?: 0}${if (new) " · New" else ""}"
+                },
                 tab = views.shown.indexOf(openView).coerceAtLeast(0),
                 sections = if (ropeView == 0) emptyList() else sections,
-                sortLabel = "Sort: ${arr.sort.label}, ${arr.orderLabel}",
-                sortShort = "Sort: ${arr.sort.label}",
-                groupLabel = "Group: $group",
+                sortLabel = if (inOrderTab) "Order: ${playOrder.name.ifEmpty { "Story climb" }}" else "Sort: ${arr.sort.label}, ${arr.orderLabel}",
+                sortShort = if (inOrderTab) "Order: ${playOrder.name.ifEmpty { "Story climb" }}" else "Sort: ${arr.sort.label}",
+                groupLabel = if (openView == LibraryView.ORIGINALS) "Look: ${ORIGINALS_LOOKS[ropeOriginalsLook]}" else "Group: $group",
                 filterLabel = arr.filterLabel,
                 filtered = arr.tags.isNotEmpty(),
                 jumpSection = sections.indexOfFirst { it.title == ropeJumpGroup },
                 jumpToken = ropeJumpToken,
-                sheetTitle = if (ropeSheetFilter) "Filter" else "Sort and group",
+                sheetTitle = if (ropeSheetFilter) "Filter" else if (inOrderTab) "Play order" else "Sort and group",
                 sheet = if (!ropeSheetOpen) null else if (ropeSheetFilter) filterRows.map { (f, ch) ->
                     com.pokedaisy.app.companion.ui.look.HomeSheetRow(
                         if (f == LibraryArrange.Facet.FEATURE) "Features (every one picked)" else f.title,
                         ch.map { "${it.word} ${it.count}" }, ch.map { it.on },
                     )
                 } + com.pokedaisy.app.companion.ui.look.HomeSheetRow(null, if (arr.tags.isEmpty()) listOf("Done") else listOf("Done", "Clear all"), listOf(true, false))
-                else listOf(
-                    com.pokedaisy.app.companion.ui.look.HomeSheetRow("Sort by", LibraryArrange.Sort.entries.map { it.label }, LibraryArrange.Sort.entries.map { it == arr.sort }),
-                    com.pokedaisy.app.companion.ui.look.HomeSheetRow("Order", listOf(arr.sort.orders.first, arr.sort.orders.second), listOf(!arr.desc, arr.desc)),
-                    com.pokedaisy.app.companion.ui.look.HomeSheetRow("Group by", LibraryArrange.Group.entries.map { it.label }, LibraryArrange.Group.entries.map { it == arr.group }),
+                else if (inOrderTab) { // which play order the tab shows
+                    val files = ropeOrderFiles
+                    listOf(
+                        com.pokedaisy.app.companion.ui.look.HomeSheetRow(
+                            "Play order", listOf("Story climb") + files.map { f -> playOrders.store.load(f)?.name?.ifEmpty { null } ?: f },
+                            listOf(playOrders.store.active().isEmpty()) + files.map { it == playOrders.store.active() },
+                        ),
+                        com.pokedaisy.app.companion.ui.look.HomeSheetRow(null, listOf("Done"), listOf(true)),
+                    )
+                } else listOfNotNull(
+                    // A look picks its own order and groups: their chips are off while one is on.
+                    com.pokedaisy.app.companion.ui.look.HomeSheetRow("Sort by", LibraryArrange.Sort.entries.map { it.label }, LibraryArrange.Sort.entries.map { origLook == 0 && it == arr.sort }),
+                    com.pokedaisy.app.companion.ui.look.HomeSheetRow("Order", listOf(arr.sort.orders.first, arr.sort.orders.second), listOf(origLook == 0 && !arr.desc, origLook == 0 && arr.desc)),
+                    com.pokedaisy.app.companion.ui.look.HomeSheetRow("Group by", LibraryArrange.Group.entries.map { it.label }, LibraryArrange.Group.entries.map { origLook == 0 && it == arr.group }),
+                    if (openView != LibraryView.ORIGINALS) null else
+                        com.pokedaisy.app.companion.ui.look.HomeSheetRow("Originals look", ORIGINALS_LOOKS, ORIGINALS_LOOKS.indices.map { it == ropeOriginalsLook }),
                     com.pokedaisy.app.companion.ui.look.HomeSheetRow(null, listOf("Done"), listOf(true)),
                 ),
                 hint = if (!padAttached || library.isEmpty()) null else ROPE_HOME_HINT,
             )
         }
         val actions = com.pokedaisy.app.companion.ui.look.HomeActions(
-            onFocus = { i -> library.getOrNull(i)?.let { ropeFocus = it.absolutePath } },
+            onFocus = { i ->
+                if (i >= library.size) ropeFocusExtra = i
+                else library.getOrNull(i)?.let { ropeFocusExtra = null; ropeFocus = it.absolutePath }
+            },
             onPlay = { i -> library.getOrNull(i)?.let { play(it) } },
             onOptions = { i -> library.getOrNull(i)?.let { ropeMenuFor = it } },
             onSlot = { n -> heroRom?.let { rom -> showSlots(rom, n + 1) } },
@@ -956,10 +1108,33 @@ class LibraryActivity : ComponentActivity() {
             },
             onView = { v -> if (v != 0) prefs.homeListView = v; ropeView = v },
             onTab = { i -> views.shown.getOrNull(i)?.let { pickQuickView(it) } },
-            onControl = { i -> ropeSheetFilter = i == 2; ropeSheetOpen = true },
+            onControl = { i -> ropeSheetFilter = i == 2; ropeOrderFiles = playOrders.store.files(); ropeSheetOpen = true },
             onSheetClose = { ropeSheetOpen = false },
-            onSheetPick = { row, chip ->
-                val a = arr
+            onSheetPick = pick@{ row, chip ->
+                val origTab = quickView == LibraryView.ORIGINALS
+                if (!ropeSheetFilter && quickView == LibraryView.PLAY_ORDER) { // another play order: the tab's games change with it
+                    if (row == 0) {
+                        playOrders.store.setActive(if (chip == 0) "" else ropeOrderFiles.getOrNull(chip - 1) ?: return@pick)
+                        revision++
+                    }
+                    ropeSheetOpen = false
+                    return@pick
+                }
+                if (!ropeSheetFilter && origTab && (row == 3 || ropeOriginalsLook != 0)) {
+                    // A look picked, or SORT AND GROUP's own rows in one (back to Plain with that pick).
+                    val own = ropeArrange[ropeView] ?: LibraryArrange.decode(prefs.homeArrange(ropeView), ropeView)
+                    when (row) {
+                        0 -> LibraryArrange.Sort.entries.getOrNull(chip)?.let { setArrange(ropeView, own.copy(sort = it, desc = false)) }
+                        1 -> setArrange(ropeView, own.copy(desc = chip == 1))
+                        2 -> LibraryArrange.Group.entries.getOrNull(chip)?.let { setArrange(ropeView, own.copy(group = it, collapsed = emptyList())) }
+                        3 -> if (chip !in ORIGINALS_LOOKS.indices) return@pick
+                        else -> { ropeSheetOpen = false; return@pick }
+                    }
+                    ropeOriginalsLook = if (row == 3) chip else 0
+                    prefs.originalsLook = ropeOriginalsLook
+                    return@pick
+                }
+                val a = ownArr // a look's or PLAY ORDER's own order is never kept as the player's
                 val filters = ropeFilterRows
                 val next = when {
                     ropeSheetFilter && row < filters.size -> filters[row].second.getOrNull(chip)?.let { a.toggleFilter(filters[row].first, it) } ?: a
@@ -1135,16 +1310,24 @@ class LibraryActivity : ComponentActivity() {
             else -> LibraryArrange.Type.ORIGINAL
         }
         val difficulty = when (info?.difficulty) { null -> -1; "Hardcore" -> 2; "Harder" -> 1; else -> 0 }
+        // Its phase in the play order in use (PLAY ORDER's shelves, Group by Phase).
+        val order = playOrders.store.current()
+        val rank = PlayOrders.rank(order, PlayOrders.keys(facts.label, info))
+        val phase = order.games.getOrNull(rank)?.phase?.takeIf { it in order.phases.indices } ?: -1
+        val phaseTitle = if (phase < 0) null else LibraryArrange.phaseTitle(phase, order.phases[phase].name)
         return LibraryArrange.Item(
             name = com.pokedaisy.app.companion.ui.look.shortGameName(facts.label),
             platform = platform, played = played, added = RomAdded.addedAt(this, rom) ?: 0L,
             difficulty = difficulty,
-            playRank = PlayOrders.rank(playOrders.store.current(), PlayOrders.keys(facts.label, info)),
+            playRank = rank,
             type = type, region = info?.region.orEmpty(),
             tags = LibraryArrange.featuresOf(info?.tags.orEmpty()),
             creatures = info?.creatures, base = info?.base, release = info?.status,
             companion = if (rom.absolutePath in unsupportedRoms) "Play only" else info?.android,
             status = PlayStatus.TITLES.getOrNull(status) ?: PlayStatus.TITLES[0], statusRank = status.coerceIn(0, PlayStatus.TITLES.size - 1),
+            year = info?.takeIf { it.kind == "original" }?.released?.toIntOrNull() ?: 0,
+            gen = info?.takeIf { it.kind == "original" }?.gen?.toIntOrNull() ?: 0,
+            phase = phase.coerceAtLeast(0), phaseTitle = phaseTitle,
         )
     }
 

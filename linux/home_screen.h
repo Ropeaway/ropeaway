@@ -37,6 +37,7 @@ struct home_game {
   uint32_t c1, c2;     // that card's colours
   const char *tags[HOME_TAGS];
   int tagKinds[HOME_TAGS];
+  bool dim; // a game the player hasn't got (ORIGINALS' COMPLETE look): drawn faded
 };
 
 struct home_slot {
@@ -46,8 +47,10 @@ struct home_slot {
 };
 
 struct home_shelf {
-  char title[48], why[64];
+  char title[48], why[160];
   int showAll; // what its "Show all" opens (the list's own code, 1 up; 0 or less: no Show all)
+  uint32_t tint;   // PLAY ORDER's phases: the shelf on a band of this colour (0: none)
+  int numberFrom;  // and its covers numbered from this (0: not numbered)
   int count;
   int games[HOME_SHELF_MAX]; // indexes into the model's games
 };
@@ -86,6 +89,7 @@ struct home_model {
   struct home_slot slots[3];
   int activeSlot;      // the one Play starts
   bool slotsShown;     // false: a game with no save slots (the row is left out)
+  bool barHidden;      // true: the hero's game isn't in the folder (ORIGINALS' COMPLETE), so no PLAY row
   // Focus.
   int focus;           // HOME_FOCUS_*
   int shelf, index;    // HOME_FOCUS_SHELF: which cover

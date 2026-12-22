@@ -463,6 +463,8 @@ object NewFeatures {
     /** OVERWORLD DETAILS' QUICK SET and the wings' new cards, NEXT LEADER, WEAK TO and DEX (the desktop's
      * PD_NEW_WING_CARDS, "wingcards"). */
     const val WING_CARDS = "wingcards"
+    /** HOME's PLAY ORDER (phase shelves) and ORIGINALS (its looks) tabs (the desktop's PD_NEW_HOME_TABS, "hometabs"). */
+    const val HOME_TABS = "hometabs"
 
     val ALL = listOf(
         DAMAGE_RANGES, HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, REPEL_ASK, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -553,6 +555,7 @@ object NewFeatures {
         RUMBLE,
         FOLLOWER_FALLBACK,
         WING_CARDS,
+        HOME_TABS,
     )
 
     private const val DAYS = 7

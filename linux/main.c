@@ -18949,6 +18949,7 @@ static void library_pick(struct library *l) {
   int counts[LIBRARY_COLLECTIONS] = {0};
   bool *isFav = calloc((size_t)all->count + 1, sizeof *isFav);
   bool *isHid = calloc((size_t)all->count + 1, sizeof *isHid);
+  bool *isOrd = calloc((size_t)all->count + 1, sizeof *isOrd); // PLAY ORDER: in the order in use
   for (int i = 0; i < all->count; i++) {
     int system;
     bool hack;
@@ -18961,8 +18962,10 @@ static void library_pick(struct library *l) {
       isHid[i] = h;
     if (!library_found(l, i)) // SEARCH: in no tab's count
       continue;
+    if (isOrd)
+      isOrd[i] = !h && home_play_rank(all->names[i], game_info_find(all->names[i])) >= 0;
     for (int c = 0; c < LIBRARY_COLLECTIONS; c++)
-      if (library_in_collection(c, system, hack, f, h))
+      if (c == LIBRARY_PLAY_ORDER ? isOrd && isOrd[i] : library_in_collection(c, system, hack, f, h))
         counts[c]++;
   }
   library_stamps_free(&fav);
@@ -18994,6 +18997,7 @@ static void library_pick(struct library *l) {
   if (!g->paths || !g->labels || !g->names || !g->autoNames || !l->favorite || !l->hidden) {
     free(isFav);
     free(isHid);
+    free(isOrd);
     return;
   }
   for (int i = 0; i < all->count && g->count < n; i++) {
@@ -19001,7 +19005,8 @@ static void library_pick(struct library *l) {
     bool hack;
     library_kind(all, i, &system, &hack);
     bool f = isFav && isFav[i], h = isHid && isHid[i];
-    if (!library_found(l, i) || !library_in_collection(l->collection, system, hack, f, h))
+    if (!library_found(l, i) || !(l->collection == LIBRARY_PLAY_ORDER ? isOrd && isOrd[i]
+                                                                       : library_in_collection(l->collection, system, hack, f, h)))
       continue;
     char *path = strdup(all->paths[i]), *name = strdup(all->names[i]);
     char *autoName = all->autoNames && all->autoNames[i] ? strdup(all->autoNames[i]) : NULL;
@@ -19019,6 +19024,7 @@ static void library_pick(struct library *l) {
   }
   free(isFav);
   free(isHid);
+  free(isOrd);
 }
 static void library_show(struct library *l);
 /* SEARCH's words: on its bar button ("SEARCH: FIRE"), in the hint while typing or while it narrows the list, and what
@@ -25517,7 +25523,50 @@ struct home_state {
   int builtCount;
   int heroRead; // the game whose saves the hero shows (-1: read again)
   char focusPath[1400]; // the file of the game in focus, kept across a list read again (its places all new)
+  // The ORIGINALS and PLAY ORDER tabs arrange themselves: SPECIAL says which (HOME_SPECIAL_*), LOOK is ORIGINALS'
+  // look (HOME_LOOK_*), and EXTRA the originals the player hasn't got that COMPLETE shows after the list's games.
+  int special, look;
+  int extraCount;
+  const struct game_info *extra[64];
+  int shownSpecial; // the special tab the shelves were last arranged for (PLAY ORDER opens on the game being played)
+  char orderFiles[PO_FILES + 1][PO_FILE]; // PLAY ORDER's sheet: each chip's file ("" the built-in order)
 };
+enum { HOME_SPECIAL_NONE, HOME_SPECIAL_ORIGINALS, HOME_SPECIAL_ORDER };
+enum { HOME_LOOK_PLAIN, HOME_LOOK_GENERATION, HOME_LOOK_COMPLETE, HOME_LOOKS };
+static const char *const HOME_LOOK_NAMES[HOME_LOOKS] = {"Plain", "By generation", "Complete"};
+/* ORIGINALS' look, kept in DATA/originals-look.txt (one digit). */
+static int home_look_load(void) {
+  char path[1100], line[8] = "";
+  snprintf(path, sizeof path, "%s/originals-look.txt", root);
+  FILE *f = fopen(path, "rb");
+  if (f) {
+    if (!fgets(line, sizeof line, f))
+      line[0] = 0;
+    fclose(f);
+  }
+  int v = line[0] - '0';
+  return v >= 0 && v < HOME_LOOKS ? v : HOME_LOOK_GENERATION;
+}
+static void home_look_save(int look) {
+  char path[1100];
+  snprintf(path, sizeof path, "%s/originals-look.txt", root);
+  FILE *f = fopen(path, "wb");
+  if (f) {
+    fprintf(f, "%d\n", look);
+    fclose(f);
+  }
+}
+/* The game info entry an original or a romhack's base names ("FireRed" -> firered), or NULL. */
+static const struct game_info *home_original_of(const struct game_info *gi) {
+  if (!gi)
+    return NULL;
+  if (!strcmp(gi->kind, "original"))
+    return gi;
+  const struct game_info *b = gi->base && *gi->base ? game_info_find(gi->base) : NULL;
+  return b && !strcmp(b->kind, "original") ? b : NULL;
+}
+/* PLAY ORDER's phases, a colour each: cool for the first, warm toward the finale. */
+static const uint32_t HOME_PHASE_TINTS[] = {0x3F6E8C, 0x3F7A63, 0x6A5BC9, 0x9A4F86, 0xB8693D, 0xC9963F, 0x6A5E50};
 static struct library *homeLib;
 static SDL_Texture *home_art(int g) {
   int w, h;
@@ -25544,6 +25593,78 @@ static void home_case(char *s, bool words) {
 enum { HOME_SHOW_RECENT = 1, HOME_SHOW_FAVORITES, HOME_SHOW_ALL, HOME_SHOW_GROUP = 100 };
 static void home_arrange(struct home_state *h, struct library *l);
 static void library_view_set(struct game_grid *grid, int view);
+/* ORIGINALS and PLAY ORDER arrange themselves (home_arrange). ORIGINALS in a look but Plain tags each game with how
+ * many hacks in the folder are built on it, and COMPLETE adds the main-series originals the player hasn't got (on a
+ * console the app plays; one of a pair is enough, as an entry names both) as faded games after the list's own. */
+static void home_originals(struct home_state *h, struct library *l) {
+  struct home_model *m = &h->m;
+  h->special = l->collection == LIBRARY_ORIGINALS    ? HOME_SPECIAL_ORIGINALS
+               : l->collection == LIBRARY_PLAY_ORDER ? HOME_SPECIAL_ORDER
+                                                     : HOME_SPECIAL_NONE;
+  h->look = h->special == HOME_SPECIAL_ORIGINALS ? home_look_load() : HOME_LOOK_PLAIN;
+  h->extraCount = 0;
+  if (h->special != HOME_SPECIAL_ORIGINALS || h->look == HOME_LOOK_PLAIN)
+    return;
+  int n = game_info_count();
+  int *hacks = calloc((size_t)n + 1, sizeof *hacks);
+  bool *owned = calloc((size_t)n + 1, sizeof *owned);
+  static char (*built)[32]; // the tags' words, one a game
+  free(built);
+  built = calloc((size_t)l->count + 1, sizeof *built);
+  if (!hacks || !owned || !built) {
+    free(hacks), free(owned);
+    return;
+  }
+  for (int i = 0; i < l->all.count; i++) {
+    const struct game_info *gi = game_info_find(l->all.names[i]), *o = home_original_of(gi);
+    for (int j = 0; o && j < n; j++)
+      if (!strcmp(game_info_at(j)->id, o->id)) {
+        if (gi == o)
+          owned[j] = true;
+        else
+          hacks[j]++;
+        break;
+      }
+  }
+  for (int i = 0; i < l->count; i++) {
+    const struct game_info *gi = game_info_find(l->games.names[i]);
+    int t = 0;
+    while (t < HOME_TAGS && h->games[i].tags[t])
+      t++;
+    for (int j = 0; gi && !strcmp(gi->kind, "original") && j < n && t < HOME_TAGS; j++)
+      if (!strcmp(game_info_at(j)->id, gi->id)) {
+        if (hacks[j]) {
+          snprintf(built[i], sizeof built[i], hacks[j] == 1 ? "1 hack built on it" : "%d hacks built on it", hacks[j]);
+          h->games[i].tags[t] = built[i], h->games[i].tagKinds[t] = HOME_TAG_PURPLE;
+        }
+        break;
+      }
+  }
+  static const char *const PLAYS[] = {"GB", "GBC", "GBA", "NDS", "3DS"};
+  for (int j = 0; h->look == HOME_LOOK_COMPLETE && !l->search[0] && j < n && h->extraCount < 64; j++) {
+    const struct game_info *e = game_info_at(j);
+    bool plays = false;
+    for (int k = 0; k < 5; k++)
+      plays |= !strcmp(e->system, PLAYS[k]);
+    if (owned[j] || !plays || strcmp(e->kind, "original") || !e->gen || !*e->gen)
+      continue;
+    bool twin = false; // the same games again (Green beside Red and Blue: same year, generation, region)
+    for (int k = 0; k < n && !twin; k++)
+      twin = k != j && (owned[k] || k < j) && game_info_at(k)->gen && !strcmp(game_info_at(k)->gen, e->gen) &&
+             game_info_at(k)->released && e->released && !strcmp(game_info_at(k)->released, e->released) &&
+             !strcmp(game_info_at(k)->region, e->region) && !strcmp(game_info_at(k)->kind, "original");
+    if (twin)
+      continue;
+    struct home_game *g = &h->games[l->count + h->extraCount];
+    h->extra[h->extraCount++] = e;
+    g->title = e->title, g->console = e->system, g->dim = true;
+    g->c1 = 0x4B5A73, g->c2 = 0xC8D6EA;
+    g->tags[0] = "Not in your folder", g->tagKinds[0] = HOME_TAG_RED;
+    g->tags[1] = e->released ? e->released : NULL, g->tagKinds[1] = HOME_TAG_PLAIN;
+  }
+  free(hacks), free(owned);
+  m->gameCount = l->count + h->extraCount;
+}
 /* LIB's games as HOME's shelves: KEEP PLAYING (the last played first), FAVORITES, then one per console. */
 static void home_build(struct home_state *h, struct library *l) {
   static const char *const CONSOLE[] = {"GBA", "GBC", "GB", "NDS", "RPG", "3DS"};
@@ -25559,7 +25680,7 @@ static void home_build(struct home_state *h, struct library *l) {
   else
     snprintf(keepPath, sizeof keepPath, "%s", h->focusPath);
   free(h->games);
-  h->games = calloc((size_t)l->count + 1, sizeof *h->games);
+  h->games = calloc((size_t)l->count + 65, sizeof *h->games); // and up to 64 ORIGINALS' COMPLETE adds
   struct home_model *m = &h->m;
   int view = m->view;
   SDL_Texture *logo = m->logo;
@@ -25645,6 +25766,7 @@ static void home_build(struct home_state *h, struct library *l) {
   }
   patched_free(&patched);
   play_cache_free(&statuses);
+  home_originals(h, l);
   // NEW VERSION's toast: once for each new set (a game updated, or a newer version learned from a DATA PACK).
   static char told[200];
   char now[200] = "";
@@ -25674,13 +25796,15 @@ static void home_build(struct home_state *h, struct library *l) {
     when[best] = 0;
   }
   free(when);
+  if (h->special == HOME_SPECIAL_ORDER) // PLAY ORDER: its phases only (the hero says what's being played)
+    s->count = 0;
   if (s->count) {
     snprintf(s->title, sizeof s->title, "Keep playing");
     s->showAll = HOME_SHOW_RECENT;
     snprintf(s->why, sizeof s->why, s->count == 1 ? "1 game" : "%d games", s->count);
     m->shelfCount++;
   }
-  if (l->favorite) {
+  if (l->favorite && h->special != HOME_SPECIAL_ORDER) {
     s = &m->shelves[m->shelfCount];
     for (int i = 0; i < l->count && s->count < HOME_SHELF_MAX; i++)
       if (l->favorite[i])
@@ -25696,10 +25820,26 @@ static void home_build(struct home_state *h, struct library *l) {
   // The rest: SORT AND GROUP's shelves (one a group), and GRID / LIST's order.
   arrange_load(root, view, &h->arr);
   home_arrange(h, l);
+  // PLAY ORDER: unless the game in focus is in it, the one being played (the first not done when none is).
+  if (h->special == HOME_SPECIAL_ORDER) {
+    bool in = false;
+    for (int i = 0; i < l->count && *keepPath && !in; i++)
+      in = !strcmp(l->games.paths[i], keepPath);
+    int pick = -1;
+    for (int k = 0; k < m->orderCount && pick < 0; k++)
+      if (h->items[m->order[k]].statusRank == PLAY_PLAYING)
+        pick = m->order[k];
+    for (int k = 0; k < m->orderCount && pick < 0; k++)
+      if (h->items[m->order[k]].statusRank != PLAY_DONE)
+        pick = m->order[k];
+    if ((!in || h->shownSpecial != h->special) && pick >= 0 && pick < l->count) // the tab just opened: that one
+      snprintf(keepPath, sizeof keepPath, "%s", l->games.paths[pick]);
+  }
+  h->shownSpecial = h->special;
   // The game in focus stays in focus (its first place on the shelves).
   for (int sh = 0; sh < m->shelfCount && *keepPath; sh++)
     for (int i = 0; i < m->shelves[sh].count; i++)
-      if (!strcmp(l->games.paths[m->shelves[sh].games[i]], keepPath)) {
+      if (m->shelves[sh].games[i] < l->count && !strcmp(l->games.paths[m->shelves[sh].games[i]], keepPath)) {
         m->shelf = sh, m->index = i;
         sh = m->shelfCount;
         break;
@@ -25726,7 +25866,29 @@ static void home_sheet_build(struct home_state *h, int count) {
   struct home_sheet_row *row = m->sheet;
   memset(m->sheet, 0, sizeof m->sheet);
   int r = 0;
-  if (!h->filterSheet) {
+  if (!h->filterSheet && h->special == HOME_SPECIAL_ORDER) { // PLAY ORDER: which order it shows
+    static char names[PO_FILES + 1][56];
+    m->sheetTitle = "Play order";
+    row[0].title = "Play order";
+    char files[PO_FILES][PO_FILE], active[PO_FILE];
+    int fc = play_order_files(root, files, PO_FILES);
+    play_order_active(root, active, sizeof active);
+    snprintf(names[0], sizeof names[0], "Story climb");
+    row[0].chips[0] = names[0], row[0].on[0] = !*active;
+    int c = 1;
+    for (int f = 0; f < fc && c < HOME_SHEET_CHIPS && c <= PO_FILES; f++) {
+      struct play_order po = {0};
+      if (!play_order_load(root, files[f], &po))
+        continue;
+      snprintf(names[c], sizeof names[c], "%.54s", *po.name ? po.name : files[f]);
+      play_order_free(&po);
+      snprintf(h->orderFiles[c], sizeof h->orderFiles[c], "%s", files[f]);
+      row[0].chips[c] = names[c], row[0].on[c] = !strcmp(active, files[f]);
+      c++;
+    }
+    row[0].count = c;
+    r = 1;
+  } else if (!h->filterSheet) {
     m->sheetTitle = "Sort and group";
     row[0].title = "Sort by", row[0].count = ARRANGE_SORTS;
     for (int i = 0; i < ARRANGE_SORTS; i++)
@@ -25738,6 +25900,15 @@ static void home_sheet_build(struct home_state *h, int count) {
     for (int i = 0; i < ARRANGE_GROUPS; i++)
       row[2].chips[i] = ARRANGE_GROUP_NAMES[i], row[2].on[i] = a->group == i;
     r = 3;
+    bool look = h->special == HOME_SPECIAL_ORIGINALS && h->look != HOME_LOOK_PLAIN;
+    for (int i = 0; look && i < 3; i++) // a look picks its own order and groups
+      memset(row[i].on, 0, sizeof row[i].on);
+    if (h->special == HOME_SPECIAL_ORIGINALS) { // ORIGINALS: its looks (Plain: the rows above)
+      row[3].title = "Originals look", row[3].count = HOME_LOOKS;
+      for (int i = 0; i < HOME_LOOKS; i++)
+        row[3].chips[i] = HOME_LOOK_NAMES[i], row[3].on[i] = h->look == i;
+      r = 4;
+    }
   } else {
     m->sheetTitle = "Filter";
     struct arrange_choice ch[HOME_SHEET_CHIPS];
@@ -25768,6 +25939,22 @@ static void home_sheet_build(struct home_state *h, int count) {
     m->sheetRow = m->sheetRowCount - 1;
 }
 
+/* An item's release year, generation and play order phase (the ORIGINALS and PLAY ORDER tabs' groups). */
+static void home_item_more(struct arrange_item *it, const struct game_info *gi) {
+  static char titles[PO_PHASES][ARRANGE_WORD];
+  bool original = gi && !strcmp(gi->kind, "original");
+  it->year = original && gi->released ? atoi(gi->released) : 0;
+  it->gen = original && gi->gen ? atoi(gi->gen) : 0;
+  it->phase = 0, it->phaseTitle = NULL;
+  const struct play_order *po = play_order_current(root);
+  if (!po || it->playRank < 0 || it->playRank >= po->count)
+    return;
+  int ph = po->games[it->playRank].phase;
+  if (ph < 0 || ph >= po->phaseCount || ph >= PO_PHASES)
+    return;
+  arrange_phase_title(ph, po->phase[ph], titles[ph], sizeof titles[ph]);
+  it->phase = ph, it->phaseTitle = titles[ph];
+}
 /* SORT AND GROUP: LIB's games in the open view's order (h->arr). GRID / LIST get the order and its groups; the
  * shelves get one shelf a group after Keep playing and Favorites ("All games" when not grouped). Also the controls'
  * words and the sheet's chips. */
@@ -25778,8 +25965,8 @@ static void home_arrange(struct home_state *h, struct library *l) {
   struct home_model *m = &h->m;
   free(h->items);
   free(h->order);
-  h->items = calloc((size_t)l->count + 1, sizeof *h->items);
-  h->order = calloc((size_t)l->count + 1, sizeof *h->order);
+  h->items = calloc((size_t)l->count + 65, sizeof *h->items); // and ORIGINALS' COMPLETE adds (home_originals)
+  h->order = calloc((size_t)l->count + 65, sizeof *h->order);
   m->order = NULL, m->orderCount = 0, m->sectionCount = 0;
   m->shelfCount = h->baseShelves;
   if (!h->items || !h->order || !h->games)
@@ -25819,25 +26006,62 @@ static void home_arrange(struct home_state *h, struct library *l) {
     while (gi && tags < GAME_INFO_TAGS && gi->tags[tags])
       tags++;
     arrange_item_tags(it, gi ? gi->tags : NULL, tags);
+    home_item_more(it, gi);
   }
   library_stamps_free(&played);
   library_stamps_free(&added);
   play_cache_free(&statuses);
+  for (int x = 0; x < h->extraCount; x++) { // ORIGINALS' COMPLETE: the originals not in the folder
+    static const int SYS[] = {ARRANGE_GB, ARRANGE_GBC, ARRANGE_GBA, ARRANGE_NDS, ARRANGE_3DS};
+    static const char *const SYS_NAMES[] = {"GB", "GBC", "GBA", "NDS", "3DS"};
+    struct arrange_item *it = &h->items[l->count + x];
+    const struct game_info *e = h->extra[x];
+    memset(it, 0, sizeof *it);
+    it->name = e->title;
+    it->platform = ARRANGE_GBA;
+    for (int k = 0; k < 5; k++)
+      if (!strcmp(e->system, SYS_NAMES[k]))
+        it->platform = SYS[k];
+    it->difficulty = it->playRank = -1;
+    it->type = ARRANGE_ORIGINAL;
+    it->status = "Not started yet";
+    it->region = e->region, it->creatures = e->creatures, it->release = e->status;
+    home_item_more(it, e);
+  }
+  // ORIGINALS in a look: oldest first, a group a generation. PLAY ORDER: the order in use, a group a phase. Both keep
+  // the player's own FILTER picks and folded groups; their own SORT AND GROUP choice is kept for the other tabs.
+  struct arrange eff = h->arr;
+  if (h->special == HOME_SPECIAL_ORDER)
+    eff.sort = ARRANGE_SORT_PLAY_ORDER, eff.group = ARRANGE_GROUP_PHASE, eff.desc = false;
+  else if (h->special == HOME_SPECIAL_ORIGINALS && h->look != HOME_LOOK_PLAIN)
+    eff.sort = ARRANGE_SORT_RELEASE, eff.group = ARRANGE_GROUP_GENERATION, eff.desc = false;
   struct arrange_section secs[ARRANGE_SECTIONS];
-  int sc = 0, n = arrange_items(h->items, l->count, &h->arr, (long long)time(NULL), h->order, secs, &sc);
+  int sc = 0, n = arrange_items(h->items, l->count + h->extraCount, &eff, (long long)time(NULL), h->order, secs, &sc);
   m->order = h->order, m->orderCount = n;
   if (m->view == HOME_VIEW_SHELVES) {
     int groups = sc ? sc : 1;
+    const struct play_order *po = play_order_current(root);
     for (int g = 0; g < groups && m->shelfCount < HOME_SHELVES; g++) {
       struct home_shelf *sh = &m->shelves[m->shelfCount];
       int first = sc ? secs[g].first : 0, count = sc ? secs[g].count : n;
-      sh->count = 0;
+      sh->count = 0, sh->tint = 0, sh->numberFrom = 0;
       for (int k = first; k < first + count && sh->count < HOME_SHELF_MAX; k++)
         sh->games[sh->count++] = h->order[k];
       if (!sh->count)
         continue;
       snprintf(sh->title, sizeof sh->title, "%s", sc ? secs[g].title : h->arr.tagCount ? "Your picks" : "All games");
       snprintf(sh->why, sizeof sh->why, count == 1 ? "1 game" : "%d games", count);
+      const struct arrange_item *lead = &h->items[h->order[first]];
+      if (h->special == HOME_SPECIAL_ORDER && lead->phaseTitle && po && lead->phase < po->phaseCount) {
+        // A phase: on a band of its colour, its covers numbered, how far along it and why it's there.
+        int done = 0, playing = 0;
+        for (int k = first; k < first + count; k++)
+          done += h->items[h->order[k]].statusRank == PLAY_DONE, playing += h->items[h->order[k]].statusRank == PLAY_PLAYING;
+        sh->tint = HOME_PHASE_TINTS[lead->phase % (int)(sizeof HOME_PHASE_TINTS / sizeof HOME_PHASE_TINTS[0])];
+        sh->numberFrom = first + 1;
+        snprintf(sh->why, sizeof sh->why, "%d of %d done%s · %s", done, count, playing ? " · playing now" : "",
+                 po->phaseWhy[lead->phase]);
+      }
       sh->showAll = sc ? HOME_SHOW_GROUP + g : HOME_SHOW_ALL;
       m->shelfCount++;
     }
@@ -25850,11 +26074,17 @@ static void home_arrange(struct home_state *h, struct library *l) {
     m->sectionCount = sc < HOME_SECTIONS ? sc : HOME_SECTIONS;
   }
   // The controls' words.
-  const struct arrange *a = &h->arr;
+  const struct arrange *a = &eff;
   snprintf(m->sortLabel, sizeof m->sortLabel, "Sort: %s, %s", ARRANGE_SORT_NAMES[a->sort],
            arrange_order_name(a->sort, a->desc));
   snprintf(m->sortShort, sizeof m->sortShort, "Sort: %s", ARRANGE_SORT_NAMES[a->sort]);
   snprintf(m->groupLabel, sizeof m->groupLabel, "Group: %s", ARRANGE_GROUP_NAMES[a->group]);
+  if (h->special == HOME_SPECIAL_ORDER) { // the order in use, and its phases
+    const struct play_order *po = play_order_current(root);
+    snprintf(m->sortLabel, sizeof m->sortLabel, "Order: %.48s", po && *po->name ? po->name : "Story climb");
+    snprintf(m->sortShort, sizeof m->sortShort, "%s", m->sortLabel);
+  } else if (h->special == HOME_SPECIAL_ORIGINALS)
+    snprintf(m->groupLabel, sizeof m->groupLabel, "Look: %s", HOME_LOOK_NAMES[h->look]);
   arrange_filter_label(a, m->filterLabel, sizeof m->filterLabel);
   m->filtered = a->tagCount > 0;
   home_sheet_build(h, l->count);
@@ -25979,6 +26209,29 @@ static void home_sheet_pick(struct home_state *h, struct library *l, int row, in
     if (chip < 0 || chip >= m->sheet[row].count)
       return;
     arrange_toggle_filter(a, h->sheetFacet[row], h->sheetWords[row][chip]);
+  } else if (h->special == HOME_SPECIAL_ORDER) { // another play order: the tab's games change with it
+    if (row != 0 || chip < 0 || chip >= m->sheet[0].count)
+      return;
+    play_order_set_active(root, chip ? h->orderFiles[chip] : "");
+    play_order_changed();
+    m->sheetOpen = false;
+    library_show(l);
+    return;
+  } else if (h->special == HOME_SPECIAL_ORIGINALS && (row == 3 || h->look != HOME_LOOK_PLAIN)) {
+    // A look picked, or SORT AND GROUP's own rows in one (back to Plain with that pick).
+    int look = row == 3 ? chip : HOME_LOOK_PLAIN;
+    if (row == 0 && chip >= 0 && chip < ARRANGE_SORTS)
+      a->sort = chip, a->desc = false;
+    else if (row == 1)
+      a->desc = chip == 1;
+    else if (row == 2 && chip >= 0 && chip < ARRANGE_GROUPS)
+      a->group = chip, a->collapsedCount = 0;
+    if (look < 0 || look >= HOME_LOOKS)
+      return;
+    home_look_save(look);
+    arrange_save(root, m->view, a);
+    home_build(h, l); // a new look: the shelves and tags again (the sheet shuts)
+    return;
   } else if (row == 0 && chip >= 0 && chip < ARRANGE_SORTS) {
     if (a->sort != chip)
       a->desc = false;
@@ -26031,7 +26284,7 @@ static void home_sheet_input(struct home_state *h, struct library *l) {
 static void home_open_sheet(struct home_state *h, struct library *l, int control) {
   struct home_model *m = &h->m;
   h->filterSheet = control == HOME_CONTROL_FILTER;
-  m->sheetRow = control == HOME_CONTROL_GROUP ? 2 : 0;
+  m->sheetRow = control == HOME_CONTROL_GROUP ? (h->special == HOME_SPECIAL_ORIGINALS ? 3 : 2) : 0;
   home_sheet_build(h, l->count);
   m->sheetOpen = true;
   m->sheetScroll = 0;
@@ -26053,6 +26306,14 @@ static void home_hero(struct home_state *h, struct library *l) {
   m->meta[0] = m->about[0] = m->where[0] = 0;
   m->progress = -1;
   m->slotsShown = false;
+  m->barHidden = g >= l->count;
+  if (g >= l->count && g < m->gameCount && g - l->count < h->extraCount) { // ORIGINALS' COMPLETE: one not got
+    const struct game_info *e = h->extra[g - l->count];
+    snprintf(m->meta, sizeof m->meta, "Not in your games folder · %s game%s%s%s%s", e->system,
+             e->released ? " · " : "", e->released ? e->released : "", *e->region ? " · " : "", e->region);
+    snprintf(m->about, sizeof m->about, "%s", e->synopsis);
+    return;
+  }
   if (g < 0 || g >= l->count)
     return;
   const char *path = l->games.paths[g];
@@ -26075,6 +26336,21 @@ static void home_hero(struct home_state *h, struct library *l) {
            gi ? gi->author : "", l->versions[g][0] ? " · " : "", l->versions[g]);
   if (gi) // GAME INFO's synopsis (the hero drops it first when room is short)
     snprintf(m->about, sizeof m->about, "%s", gi->synopsis);
+  if (h->special == HOME_SPECIAL_ORDER) { // PLAY ORDER: its place, its phase, and the next one not done
+    int at = -1, climb = 0, next = -1;
+    for (int k = 0; k < m->orderCount; k++)
+      if (m->order[k] == g)
+        at = k;
+    for (int k = 0; k < m->orderCount; k++)
+      climb += h->items[m->order[k]].phaseTitle != NULL;
+    for (int k = at + 1; at >= 0 && k < m->orderCount && next < 0; k++)
+      if (h->items[m->order[k]].statusRank != PLAY_DONE)
+        next = m->order[k];
+    char line[sizeof m->meta];
+    snprintf(line, sizeof line, "Game %d of %d%s%s · %s", at + 1, climb, next >= 0 ? " · Up next: " : "",
+             next >= 0 ? m->games[next].title : "", m->meta);
+    snprintf(m->meta, sizeof m->meta, "%s", line);
+  }
   // The save slots, as SAVE SLOTS reads them.
   struct save_slots sl;
   struct slot_live live;
@@ -26160,13 +26436,15 @@ static bool home_frame(struct home_state *h) {
   return quit;
 }
 /* COLLECTIONS for HOME's grid and list, in sentence case ("ALL 28" "All 28", "GBA 12" kept). */
-static void home_tabs(struct home_model *m, const struct game_grid *grid) {
+static void home_tabs(struct home_model *m, const struct game_grid *grid, const int *ids) {
   static char words[GAME_GRID_TABS_MAX][48];
   static const char *ptrs[GAME_GRID_TABS_MAX];
   int n = grid->tabCount < GAME_GRID_TABS_MAX ? grid->tabCount : GAME_GRID_TABS_MAX;
   for (int i = 0; i < n; i++) {
-    snprintf(words[i], sizeof words[i], "%s", grid->tabs[i]);
+    snprintf(words[i], sizeof words[i], "%.40s", grid->tabs[i]);
     settings_view_case(words[i], false);
+    if ((ids[i] == LIBRARY_PLAY_ORDER || ids[i] == LIBRARY_ORIGINALS) && menu_new(PD_NEW_HOME_TABS))
+      snprintf(words[i] + strlen(words[i]), sizeof words[i] - strlen(words[i]), " · New");
     ptrs[i] = words[i];
   }
   m->tabs = n > 1 ? ptrs : NULL;
@@ -26386,7 +26664,7 @@ static void library_screen(void) {
       int view = grid->layout == APP_LAYOUT_GRID ? HOME_VIEW_GRID : grid->layout == APP_LAYOUT_LIST ? HOME_VIEW_LIST
                                                                                                     : HOME_VIEW_SHELVES;
       home_view_to(&home, &lib, view); // its own SORT AND GROUP, the game in focus kept
-      home_tabs(&home.m, grid);
+      home_tabs(&home.m, grid, lib.tabIds);
     } else
       game_grid_draw(grid, &canvas);
     if (update_prompt(homeOn)) {
@@ -26717,7 +26995,7 @@ static void library_screen(void) {
       int view = grid->layout == APP_LAYOUT_GRID ? HOME_VIEW_GRID : grid->layout == APP_LAYOUT_LIST ? HOME_VIEW_LIST
                                                                                                     : HOME_VIEW_SHELVES;
       home_view_to(&home, &lib, view); // its own SORT AND GROUP, the game in focus kept
-      home_tabs(&home.m, grid);
+      home_tabs(&home.m, grid, lib.tabIds);
       home_hero(&home, &lib);
       if (home_frame(&home))
         break;

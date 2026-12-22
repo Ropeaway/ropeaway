@@ -1,19 +1,19 @@
 /* GPL-3.0, see ../NOTICE. HOME's SORT AND GROUP: how the game list is ordered (name, last played, console, the
- * project's play order, difficulty, date added; either way round), grouped (console, type, region, status, the game
- * a romhack is built on, Fakemon; each group a section with a header that folds away) and narrowed by FILTER's rows
- * (play status, Fakemon, built on, release, console, type, region, difficulty, companion, features: any pick in a
- * row, every row; features: every pick). One choice a view
- * (Shelves, Grid, List), kept in DATA/library-arrange.txt. The Android app's LibraryArrange.kt is the same rules:
- * change one, change both. */
+ * project's play order, difficulty, date added, an original's release year; either way round), grouped (console, type,
+ * region, status, the game a romhack is built on, Fakemon, an original's generation, the play order's phase; each
+ * group a section with a header that folds away) and narrowed by FILTER's rows (play status, Fakemon, built on,
+ * release, console, type, region, difficulty, companion, features: any pick in a row, every row; features: every
+ * pick). One choice a view (Shelves, Grid, List), kept in DATA/library-arrange.txt. The Android app's
+ * LibraryArrange.kt is the same rules: change one, change both. */
 #ifndef POCKET_LIBRARY_ARRANGE_H
 #define POCKET_LIBRARY_ARRANGE_H
 #include <stdbool.h>
 #include <stddef.h>
 
 enum { ARRANGE_SORT_NAME, ARRANGE_SORT_PLAYED, ARRANGE_SORT_PLATFORM, ARRANGE_SORT_PLAY_ORDER, ARRANGE_SORT_DIFFICULTY,
-       ARRANGE_SORT_ADDED, ARRANGE_SORTS };
+       ARRANGE_SORT_ADDED, ARRANGE_SORT_RELEASE, ARRANGE_SORTS };
 enum { ARRANGE_GROUP_NONE, ARRANGE_GROUP_PLATFORM, ARRANGE_GROUP_TYPE, ARRANGE_GROUP_REGION, ARRANGE_GROUP_STATUS,
-       ARRANGE_GROUP_BASE, ARRANGE_GROUP_CREATURES, ARRANGE_GROUPS };
+       ARRANGE_GROUP_BASE, ARRANGE_GROUP_CREATURES, ARRANGE_GROUP_GENERATION, ARRANGE_GROUP_PHASE, ARRANGE_GROUPS };
 /* FILTER's rows. A game has one word in each (or none: not known), and any number of FEATURE words (game info's own
  * tags). A pick is kept as "key:word" ("creatures:Some Fakemon"). */
 enum { ARRANGE_F_STATUS, ARRANGE_F_CREATURES, ARRANGE_F_BASE, ARRANGE_F_RELEASE, ARRANGE_F_PLATFORM, ARRANGE_F_TYPE,
@@ -63,7 +63,13 @@ struct arrange_item {
   const char *release;   // "Complete" | "Beta" | "Demo"
   const char *companion; // how much the companion reads: "Full" | "Partly" | "Beta" | "Play only" | "Untested"
   const char *tags[ARRANGE_ITEM_TAGS]; // FEATURE's words (arrange_item_tags fills them)
+  int year;              // an original's release year (game info's released), 0 = not known
+  int gen;               // an original's generation, 0 = none (a spin-off, or not an original)
+  int phase;             // its phase's place in the play order (play_order.h), with PHASETITLE
+  const char *phaseTitle; // that phase's group title ("Phase 1 · Retro foundations"); NULL: not in the order
 };
+/* A phase's group title: "Phase 1 · Retro foundations" (PHASE counts from 0), into OUT. */
+void arrange_phase_title(int phase, const char *name, char *out, size_t size);
 /* ITEM's features: game info's own TAGS but "Original" (that's TYPE's). */
 void arrange_item_tags(struct arrange_item *item, const char *const *infoTags, int infoCount);
 /* ITEM's word in FILTER's row FACET (not FEATURE), NULL when not known; *RANK its place in the row (may be NULL). */

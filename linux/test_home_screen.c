@@ -11,14 +11,14 @@
 #include "../3ds/desktop/pd_png.h"
 
 static struct home_game GAMES[] = {
-    {"Emerald Extended Cut", "GBA", NULL, 0x2F7A55, 0x7FE0A8, {"Hard", "QoL", "New story", "Big dex"}, {1, 2, 3, 4}},
-    {"Heartfelt Gold", "NDS", NULL, 0xA07A1F, 0xF2D06B, {"QoL", "Vanilla+"}, {2, 2}},
-    {"Tourmaline", "GBA", NULL, 0x7A2F6A, 0xE08AD0, {"Fakemon", "New story"}, {4, 3}},
-    {"Mythic Silver", "NDS", NULL, 0x4B5A73, 0xC8D6EA, {"Hard"}, {1}},
-    {"Saiph", "GBA", NULL, 0x2F4F7A, 0x8AB8E8, {"Mixed", "Open world"}, {4, 3}},
-    {"Crestfall", "GBA", NULL, 0x6A3A2A, 0xE09A6B, {"Hard"}, {1}},
-    {"Starlit Isles", "GB", NULL, 0x2A5A6A, 0x8AD8E0, {"Short"}, {0}},
-    {"Lantern Road", "PC", NULL, 0x5A4A2A, 0xE0C88A, {"Fakemon"}, {4}},
+    {"Emerald Extended Cut", "GBA", NULL, 0x2F7A55, 0x7FE0A8, {"Hard", "QoL", "New story", "Big dex"}, {1, 2, 3, 4}, false},
+    {"Heartfelt Gold", "NDS", NULL, 0xA07A1F, 0xF2D06B, {"QoL", "Vanilla+"}, {2, 2}, false},
+    {"Tourmaline", "GBA", NULL, 0x7A2F6A, 0xE08AD0, {"Fakemon", "New story"}, {4, 3}, false},
+    {"Mythic Silver", "NDS", NULL, 0x4B5A73, 0xC8D6EA, {"Hard"}, {1}, false},
+    {"Saiph", "GBA", NULL, 0x2F4F7A, 0x8AB8E8, {"Mixed", "Open world"}, {4, 3}, false},
+    {"Crestfall", "GBA", NULL, 0x6A3A2A, 0xE09A6B, {"Hard"}, {1}, false},
+    {"Starlit Isles", "GB", NULL, 0x2A5A6A, 0x8AD8E0, {"Short"}, {0}, false},
+    {"Lantern Road", "PC", NULL, 0x5A4A2A, 0xE0C88A, {"Fakemon"}, {4}, false},
 };
 #define NGAMES (int)(sizeof GAMES / sizeof GAMES[0])
 

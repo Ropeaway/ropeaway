@@ -54,9 +54,9 @@ Beside the `View` switch are `Sort`, `Group` and `Filter`. `Sort` and `Group` op
 
 | Row | What it does |
 | --- | --- |
-| `Sort by` | `Name`, `Recently played`, `Platform` (oldest console first), `Play order` (the play order in use: the built-in one, or one you made in `PLAY ORDERS`), `Difficulty` or `Date added`. |
+| `Sort by` | `Name`, `Recently played`, `Platform` (oldest console first), `Play order` (the play order in use: the built-in one, or one you made in `PLAY ORDERS`), `Difficulty`, `Date added` or `Release` (the year an original came out). |
 | `Order` | Either way round, such as `A to Z` or `Z to A`. Games with nothing to sort by always come last. |
-| `Group by` | `None`, `Platform`, `Type` (`Original`, `Romhack`, `Fan game`), `Region`, `Status` (the play status you gave each game: `New`, `Up next`, `Playing`, `On hold`, `Done`, `Dropped`), `Built on` (the game a romhack is made from, such as `FireRed` or `Emerald`) or `Fakemon`. |
+| `Group by` | `None`, `Platform`, `Type` (`Original`, `Romhack`, `Fan game`), `Region`, `Status` (the play status you gave each game: `New`, `Up next`, `Playing`, `On hold`, `Done`, `Dropped`), `Built on` (the game a romhack is made from, such as `FireRed` or `Emerald`), `Fakemon`, `Generation` (an original's) or `Phase` (its phase in the play order). |
 
 `Filter` opens its own `Filter` card, a row for each thing you can narrow the list by. Each choice shows how many games it would leave with the rest of your picks, and a row only shows when your games differ in it.
 
@@ -76,6 +76,22 @@ Beside the `View` switch are `Sort`, `Group` and `Filter`. `Sort` and `Group` op
 Picks in one row add up (`Harder` and `Hardcore` shows both), and picks in different rows narrow each other (`Built on: Emerald` and `Fakemon: Some Fakemon` shows only Emerald hacks with new creatures). In `Features` a game needs every tag you pick. `Clear all` at the foot drops every pick, and the `Filter` button says what's on (`Filter: Done`, or `Filter: 3 on`).
 
 In `Grid` and `List` each group has a header with its name and how many games it holds. The header stays at the top while you scroll through its group; tap it to fold the group away, and again to open it. `Shelves`, `Grid` and `List` each keep their own choice.
+
+### The Play order and Originals tabs
+
+Two tabs on Home's category row show your games in a set way, on both apps.
+
+`Play order` holds every game of yours in the play order in use (`Story climb`, or one you made in `PLAY ORDERS`), a shelf a phase. Each phase sits on a band of its own colour, warmer as the order climbs to its finale, with its name, how many of its games are `Done`, and why those games come at that point. Every cover is numbered with its place in the order. The tab opens on the game you're playing in the order (or the first one not done), and the card says where it is (`Game 6 of 29`) and which game comes next. `Order` above the shelves picks another play order, and the tab follows it at once. `Filter` works here as everywhere else.
+
+`Originals` holds the official games. `Look` above the shelves picks one of three ways to see them, kept until you change it:
+
+| Look | What it shows |
+| --- | --- |
+| `Plain` | Your originals, in your own `Sort` and `Group` choice. |
+| `By generation` | A shelf a generation, oldest first, each game tagged with how many of your hacks are built on it (`3 hacks built on it`). |
+| `Complete` | `By generation`, plus the main series games you don't have yet, faded and tagged `Not in your folder`, so you can see what's missing. One release of the same games is enough: a pair counts once. |
+
+Picking a `Sort by` or `Group by` choice in `By generation` or `Complete` goes back to `Plain` with that choice.
 
 Games the companion can't read yet still show in the library, tagged `Play only`: you can play them, but the second screen has nothing to show for them. `SUPPORTED ONLY` in `SETTINGS` hides them.
 
@@ -132,6 +148,7 @@ The row of coloured buttons under the header narrows the library down to one kin
 | View | What it shows |
 | --- | --- |
 | `ALL` | Every game. |
+| `PLAY ORDER` | The games in the play order in use, a shelf a phase (see [The Play order and Originals tabs](#the-play-order-and-originals-tabs)). |
 | `FAVORITES` | The games you starred (see [Sorting and favorites](#sorting-and-favorites)). |
 | `RECENT` | Every game you've played, the one you played last first, whatever the sort order. |
 | `GB` | Game Boy games, like Red, Blue and Yellow. |
@@ -141,8 +158,9 @@ The row of coloured buttons under the header narrows the library down to one kin
 | `3DS` | Nintendo 3DS games, a beta (see [3DS games on Android](n3ds-android.md)). |
 | `HACKS` | ROM hacks. |
 | `FAN GAMES` | RPG Maker fan games found in your ROMs folders (see [Fan games and 3DS carts in your folders](#fan-games-and-3ds-carts-in-your-folders)). |
+| `ORIGINALS` | The official games, in one of three looks (see [The Play order and Originals tabs](#the-play-order-and-originals-tabs)). |
 
-The console views and `HACKS` use the same colours as the covers of games without art (see [Cover art](#cover-art)), and each one only shows while your library has such a game. A hack is in `HACKS` and in its console's view too, so a FireRed hack shows under `GBA` as well.
+`PLAY ORDER` and `ORIGINALS`, like the console views, only show while your library has such a game. The console views and `HACKS` use the same colours as the covers of games without art (see [Cover art](#cover-art)), and each one only shows while your library has such a game. A hack is in `HACKS` and in its console's view too, so a FireRed hack shows under `GBA` as well.
 
 ![The GBC quick view open: its button filled in yellow stripes, and only the Game Boy Color games listed](shots/library-views.png "A quick view")
 
