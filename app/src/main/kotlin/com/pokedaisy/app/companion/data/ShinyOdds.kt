@@ -118,6 +118,11 @@ object ShinyOdds {
         "32deb6855a9893d10a0bf8136c113de738b4c83a" to 255, // Phoenix Red (shiny value 254 shiny, 255 not)
         "1e27af00f8969375428a4393faccc87eebb93dca" to 32, // Ceruleum (its own 1 in 2048)
         "ab3bc012598d73dce965450df79893aeff97c834" to 32, // Modern Emerald v3.6 (its own 1 in 2048)
+        "a0ebb90257f03fd15c721306c8530f1f8b9b2b52" to 8, // Spirits of the Storm
+        "01392ba25e1d1fe1acd24dcdb0b45cd6313697c3" to 8, // Investigations: Turnabout at Sea
+        "8d864746d3769b1f16308ada6294903184841de5" to 64, // Mu Magma (its own 1 in 1024)
+        "79ee6df0869c1773c8c6a5f764afc1f8d833d8bb" to 8, // Heart & Soul
+        "20e91aecb3243eea7cd610659846f37062f5d709" to 256, // Dreamstone Mysteries (its own 1 in 256)
         "3b0d97f93913244c95623fa4c9b4e27b23d73875" to 8, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
         "033d05374ae34eb84fae62c693ca8f3da23dd1bd" to 8, // FireRed Rocket Edition
         "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9" to 8, // Ash Gray v4.5.3
@@ -326,6 +331,12 @@ object ShinyOdds {
         "2f3e17e55c6afe23da97ec0f96a067eeb142ad15", // Elite Redux 2.65.4.1b
         "5b38a681b6924ef3e0bb9f6cfbf22426c4c4e523", // Elite Redux 2.65.3b
         "81bd0f4bfa1c04ab2c6faab1bddd10e8a390ea77", // R.O.W.E. v2.1.9.1 Experimental
+        "1e27af00f8969375428a4393faccc87eebb93dca", // Ceruleum
+        "a0ebb90257f03fd15c721306c8530f1f8b9b2b52", // Spirits of the Storm
+        "01392ba25e1d1fe1acd24dcdb0b45cd6313697c3", // Investigations: Turnabout at Sea
+        "8d864746d3769b1f16308ada6294903184841de5", // Mu Magma
+        "79ee6df0869c1773c8c6a5f764afc1f8d833d8bb", // Heart & Soul
+        "20e91aecb3243eea7cd610659846f37062f5d709", // Dreamstone Mysteries
     )
 
     /** The CFRU hacks (plaintext boxes) among [HACK_SHINY_BELOW]. */

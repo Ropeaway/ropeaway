@@ -74,8 +74,13 @@ const struct pd_shiny_rom pd_shiny_roms[] = {
     {"1c8aafdaed6d2e0b8346b44f5e6d4df69d3fa329", 8, 0}, // Anime Version (Recharged Yellow grown; it tints its sprites over time)
     {"ab4206b55f9b82c4b09e0d0bcbc684188100ed1f", 8, PD_SHINY_PLAIN}, // Dreams (CFRU)
     {"32deb6855a9893d10a0bf8136c113de738b4c83a", 255, 0}, // Phoenix Red (shiny value 254 shiny, 255 not)
-    {"1e27af00f8969375428a4393faccc87eebb93dca", 32, 0}, // Ceruleum (its own 1 in 2048)
+    {"1e27af00f8969375428a4393faccc87eebb93dca", 32, PD_SHINY_NATIONAL}, // Ceruleum (its own 1 in 2048)
     {"ab3bc012598d73dce965450df79893aeff97c834", 32, 0}, // Modern Emerald v3.6 (its own 1 in 2048)
+    {"a0ebb90257f03fd15c721306c8530f1f8b9b2b52", 8, PD_SHINY_NATIONAL}, // Spirits of the Storm
+    {"01392ba25e1d1fe1acd24dcdb0b45cd6313697c3", 8, PD_SHINY_NATIONAL}, // Investigations: Turnabout at Sea
+    {"8d864746d3769b1f16308ada6294903184841de5", 64, PD_SHINY_NATIONAL}, // Mu Magma (its own 1 in 1024)
+    {"79ee6df0869c1773c8c6a5f764afc1f8d833d8bb", 8, PD_SHINY_NATIONAL}, // Heart & Soul
+    {"20e91aecb3243eea7cd610659846f37062f5d709", 256, PD_SHINY_NATIONAL}, // Dreamstone Mysteries (its own 1 in 256)
     {"3b0d97f93913244c95623fa4c9b4e27b23d73875", 8, 0}, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
     {"033d05374ae34eb84fae62c693ca8f3da23dd1bd", 8, 0}, // FireRed Rocket Edition
     {"1ee1557db1e4c2e0e94c6306efcc40506bc40cc9", 8, 0}, // Ash Gray v4.5.3
