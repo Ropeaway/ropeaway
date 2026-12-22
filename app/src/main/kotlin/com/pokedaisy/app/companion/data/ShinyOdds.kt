@@ -123,6 +123,7 @@ object ShinyOdds {
         "8d864746d3769b1f16308ada6294903184841de5" to 64, // Mu Magma (its own 1 in 1024)
         "79ee6df0869c1773c8c6a5f764afc1f8d833d8bb" to 8, // Heart & Soul
         "20e91aecb3243eea7cd610659846f37062f5d709" to 256, // Dreamstone Mysteries (its own 1 in 256)
+        "7eca3ef1580e21b96027b721ecd3ba1aa36a6ea2" to 8, // Clover (a stored shiny bit of its own; its roll's odds unknown)
         "3b0d97f93913244c95623fa4c9b4e27b23d73875" to 8, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
         "033d05374ae34eb84fae62c693ca8f3da23dd1bd" to 8, // FireRed Rocket Edition
         "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9" to 8, // Ash Gray v4.5.3
@@ -221,6 +222,9 @@ object ShinyOdds {
          * than change the personality; any of [shinyBitsMask] there = already shiny. -1 = none. */
         val shinyBits: Int = -1,
         val shinyBitsMask: Int = 0,
+        /** Shininess as bits of the encrypted Growth substruct's byte 11 ([PartyMonLayout.shinyFillerMask], Clover): set
+         * the lowest of them, the personality untouched; any of them there = already shiny. 0 = none. */
+        val shinyFillerMask: Int = 0,
         val shinyBitSet: Int = 0,
     )
 
@@ -249,6 +253,7 @@ object ShinyOdds {
             eggIvWord = if (l.eggInIvWord) l.plainBox + 0x28 else -1, shinyModifier = l.shinyModifier,
             // The lower of the bits: bit 26 of +0x14 in Elite Redux.
             shinyBits = l.shinyBits, shinyBitsMask = l.shinyBitsMask, shinyBitSet = l.shinyBitsMask and -l.shinyBitsMask,
+            shinyFillerMask = if (plain) 0 else l.shinyFillerMask,
         )
     }
 
@@ -416,6 +421,15 @@ object ShinyOdds {
                     if (!mon.checksumOk || mon.isEgg || mon.species == 0) continue
                     species = mon.species and target.speciesMask
                     rewrite = mon::withPersonality
+                    if (target.shinyFillerMask != 0) {
+                        // A stored shiny bit inside the encrypted data: set it, the personality untouched.
+                        val filler = mon.growthFiller
+                        if (filler and target.shinyFillerMask != 0) continue
+                        if (random.nextDouble() >= chance) continue
+                        val set = target.shinyFillerMask and -target.shinyFillerMask
+                        if (write(at, mon.withGrowthFiller(filler or set))) changed++
+                        continue
+                    }
                 }
                 if (target.shinyBits >= 0) {
                     // Its own shiny bits: set one, the personality untouched.

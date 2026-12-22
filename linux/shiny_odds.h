@@ -19,6 +19,7 @@ struct shiny_target {
   bool save2Static, plain, national;
   int trainerIdOff, shinyBelow, stride, plainSpecies, flags, eggMask, badEggMask, eggIvWord, shinyModifier, shinyBits;
   unsigned speciesMask, shinyBitsMask, shinyBitSet;
+  unsigned shinyFillerMask; // bits of the decrypted Growth substruct's byte 11 (Clover); 0 = none
 };
 
 struct shiny_roller {

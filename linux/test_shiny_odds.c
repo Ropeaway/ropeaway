@@ -100,6 +100,25 @@ int main(void) {
   shiny_roller_init(&r, &t, 7);
   shiny_tick(&r, 1, &core);
   assert(shiny_tick(&r, 1, &core) == 0 && le32(box) == old);
+
+  // Clover: a stored shiny bit in Growth's byte 11. It's set, the checksum redone, the personality and all else kept.
+  ewram[0x30000] = 0;
+  struct shiny_target tc = t;
+  tc.shinyFillerMask = 0x01;
+  put32(box, old);
+  box[0x1C] = (uint8_t)sum, box[0x1D] = (uint8_t)(sum >> 8);
+  box_crypt(box, data, box + 0x20, true);
+  shiny_roller_init(&r, &tc, 7);
+  assert(shiny_tick(&r, 1, &core) == 0);
+  assert(shiny_tick(&r, 1, &core) == 1);
+  assert(le32(box) == old);
+  box_crypt(box, box + 0x20, back, false);
+  assert(back[11] == 0x01 && !memcmp(back, data, 11) && !memcmp(back + 12, data + 12, 36));
+  unsigned sum2 = 0;
+  for (int i = 0; i < 24; i++)
+    sum2 += back[i * 2] | back[i * 2 + 1] << 8;
+  assert((unsigned)(box[0x1C] | box[0x1D] << 8) == (sum2 & 0xFFFF));
+  assert(shiny_tick(&r, 1, &core) == 0 && shiny_tick(&r, 1, &core) == 0);
   puts("shiny odds ok");
   return 0;
 }

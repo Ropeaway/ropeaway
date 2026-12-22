@@ -81,6 +81,7 @@ const struct pd_shiny_rom pd_shiny_roms[] = {
     {"8d864746d3769b1f16308ada6294903184841de5", 64, PD_SHINY_NATIONAL}, // Mu Magma (its own 1 in 1024)
     {"79ee6df0869c1773c8c6a5f764afc1f8d833d8bb", 8, PD_SHINY_NATIONAL}, // Heart & Soul
     {"20e91aecb3243eea7cd610659846f37062f5d709", 256, PD_SHINY_NATIONAL}, // Dreamstone Mysteries (its own 1 in 256)
+    {"7eca3ef1580e21b96027b721ecd3ba1aa36a6ea2", 8, 0}, // Clover (a stored shiny bit of its own; its roll's odds unknown)
     {"3b0d97f93913244c95623fa4c9b4e27b23d73875", 8, 0}, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
     {"033d05374ae34eb84fae62c693ca8f3da23dd1bd", 8, 0}, // FireRed Rocket Edition
     {"1ee1557db1e4c2e0e94c6306efcc40506bc40cc9", 8, 0}, // Ash Gray v4.5.3

@@ -484,7 +484,7 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig): Telemetry {
         val layout = cfg.battleMonLayout
         val monsRaw = client.readCoreMemory(cfg.battleMons, 4 * layout.size)
         // A game that keeps shininess as bits of its own: never from the battlers' personality (matched below).
-        val pidShiny = if (cfg.partyMonLayout.shinyBits < 0) cfg.shinyBelow else 0
+        val pidShiny = if (cfg.partyMonLayout.shinyBits < 0 && cfg.partyMonLayout.shinyFillerMask == 0) cfg.shinyBelow else 0
         val n = (nRaw?.get(0)?.toInt()?.and(0xFF)?.takeIf { it in 1..4 }) ?: 4
         for (battler in 0 until n) {
             val pos = (posRaw?.get(battler)?.toInt()?.and(0xFF)?.takeIf { it < 4 }) ?: battler
@@ -545,7 +545,8 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig): Telemetry {
     val battleFoes = foeRead.map { it.second }
     // A game whose battlers don't tell (Elite Redux and R.O.W.E. keep shininess as bits of the party record alone): the
     // foe's SHINY marks from its gEnemyParty record, matched by species, level and HP.
-    if (cfg.shinyBelow > 0 && (cfg.battleMonLayout.personality < 0 || cfg.partyMonLayout.shinyBits >= 0)) {
+    if (cfg.shinyBelow > 0 && (cfg.battleMonLayout.personality < 0 || cfg.partyMonLayout.shinyBits >= 0 ||
+            cfg.partyMonLayout.shinyFillerMask != 0)) {
         for (pos in listOf(BATTLE_POS_OPPONENT_LEFT, BATTLE_POS_OPPONENT_RIGHT)) {
             val b = battleMons[pos].takeIf { it.species != 0 } ?: continue
             val mon = battleFoes.firstOrNull { it.species == b.species && it.level == b.level && it.hp == b.hp } ?: continue

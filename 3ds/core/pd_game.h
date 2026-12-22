@@ -138,10 +138,13 @@ struct pd_party_layout {
     // shinyBitsMask is set, when that byte at shinyBits has a mask bit. All 0 = not read.
     int shinyBelow, shinyModifier, shinyBits;
     unsigned shinyBitsMask;
+    // Shininess as bits of the decrypted Growth substruct's byte 11 (Clover's stored shiny bit, Gen3Mon.kt
+    // shinyFillerMask); 0 = none.
+    unsigned shinyFillerMask;
 };
 extern const struct pd_party_layout pd_party_layout_vanilla, pd_party_layout_plain_exp, pd_party_layout_quetzal, pd_party_layout_soulgold, pd_party_layout_soulgold_v121,
     pd_party_layout_team_rocket, pd_party_layout_rowe, pd_party_layout_rogue, pd_party_layout_elite_redux,
-    pd_party_layout_monomyth;
+    pd_party_layout_monomyth, pd_party_layout_clover;
 
 // USE on a Pokémon, GIVE and TAKE (the app's PartyItemFns, gamedata's PARTY_ITEMS_* records).
 struct pd_party_fns {

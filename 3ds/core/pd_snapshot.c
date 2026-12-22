@@ -138,6 +138,19 @@ static bool mon_shiny(const uint8_t* raw, const struct pd_party_layout* l) {
     if (below0 <= 0) return false;
     if (l->shinyBitsMask) return (raw[l->shinyBits] & l->shinyBitsMask) != 0;
     uint32_t pid = u32(raw), ot = u32(raw + 4);
+    if (l->shinyFillerMask) {
+        // Growth's byte 11 inside the encrypted data (Gen3Mon.kt gen3GrowthFiller), only from a record whose checksum holds.
+        static const uint8_t growthSlot[24] = {0, 0, 0, 0, 0, 0, 1, 1, 2, 3, 2, 3, 1, 1, 2, 3, 2, 3, 1, 1, 2, 3, 2, 3};
+        uint32_t key = pid ^ ot;
+        unsigned sum = 0;
+        for (int i = 0; i < 12; i++) {
+            uint32_t w = u32(raw + 0x20 + i * 4) ^ key;
+            sum = (sum + (w & 0xFFFF) + (w >> 16)) & 0xFFFF;
+        }
+        if (sum != (unsigned) (raw[0x1C] | raw[0x1D] << 8)) return false;
+        uint32_t w = u32(raw + 0x20 + growthSlot[pid % 24] * 12 + 8) ^ key;
+        return ((w >> 24) & l->shinyFillerMask) != 0;
+    }
     unsigned v = ((ot >> 16) ^ (ot & 0xFFFF) ^ (pid >> 16) ^ (pid & 0xFFFF)) & 0xFFFF;
     bool below = (int) v < below0;
     bool flip = l->shinyModifier > 0 && (raw[l->shinyModifier] & 0x40) != 0;
@@ -615,7 +628,7 @@ void pd_snapshot_read(struct pd_snapshot* s, const struct pd_game* g, pd_read_fn
     gameShinyBelow = g->shinyBelow;
     {
         const struct pd_party_layout* pl = g->cfg && g->cfg->partyLayout ? g->cfg->partyLayout : &pd_party_layout_vanilla;
-        battleShinyBelow = pl->shinyBitsMask ? 0 : g->shinyBelow > 0 ? g->shinyBelow : pl->shinyBelow;
+        battleShinyBelow = pl->shinyBitsMask || pl->shinyFillerMask ? 0 : g->shinyBelow > 0 ? g->shinyBelow : pl->shinyBelow;
     }
     s->partyActive = -1;
     s->money = -1;

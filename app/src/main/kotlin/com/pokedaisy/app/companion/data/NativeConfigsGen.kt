@@ -6958,6 +6958,8 @@ val NATIVE_CLOVER = NATIVE_ULTRA_VIOLET.copy(
     // The fork: Ultra Violet's (rev 0's) POKéDEX tables, which Clover keeps in place, and its own GUIDE tables
     // (gamedata/gen3/records/clover.toml).
     guideTables = GUIDE_TABLES_CLOVER,
+    // Shininess is a stored bit (Growth's byte 11, bit 0: its GetMonData field 0x59), not the personality's shiny value.
+    partyMonLayout = CLOVER_PARTY_MON,
 )
 
 // ---- gamedata/gen3/hacks/crystal_advance_redux.toml ----
