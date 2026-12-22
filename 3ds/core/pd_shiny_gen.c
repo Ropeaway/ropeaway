@@ -56,6 +56,15 @@ const struct pd_shiny_rom pd_shiny_roms[] = {
     {"3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58", 8, 0}, // Ultra Violet v1.22
     {"8bac897de515f88e6ce92d0712ce2c018a394b37", 8, 0}, // Orange Islands
     {"d2e3800e69e44c9649c3d9a15dc1cd12c1d90501", 8, 0}, // Orange Islands, newer build
+    {"8e877dc2a47e8c3eea1b56fac3a8ca3dd05dde46", 8, 0}, // Emerald Wally Version
+    {"1cba867852e3ce5d8b04e1534cabe49344296ad5", 8, 0}, // Emerald Extended Cut
+    {"2a15013b8f8729a903f3b467d6fbee5657a53870", 256, 0}, // RiverTeal (its own 1 in 256: shiny value 255 shiny, 256 not)
+    {"d2440fd6bae5a12dfc3cecc129b9bbff22d74b2e", 8, 0}, // Elysium (Part A)
+    {"71bf40178a1f5c69dc1c22099623434ba1e74318", 8, 0}, // Elysium (Part B)
+    {"cc3032ac4fa45bb475c29ad5d2d6dbbaeee71ebd", 8, 0}, // Liquid Crystal
+    {"62bb900925118796fb963b7df92d02cb548c404e", 8, 0}, // Let's Go Pikachu Eevee
+    {"34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0", 8, PD_SHINY_PLAIN}, // Rhythm v1.7.0 (CFRU)
+    {"9665a41d8f2e0e58bca4c17af6b1b92be9062e8b", 255, PD_SHINY_PLAIN}, // Crystal Advance Redux (shiny value 254 shiny, 255 not) (CFRU)
     {"3b0d97f93913244c95623fa4c9b4e27b23d73875", 8, 0}, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
     {"033d05374ae34eb84fae62c693ca8f3da23dd1bd", 8, 0}, // FireRed Rocket Edition
     {"1ee1557db1e4c2e0e94c6306efcc40506bc40cc9", 8, 0}, // Ash Gray v4.5.3
