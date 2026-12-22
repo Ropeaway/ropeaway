@@ -113,6 +113,8 @@ object ShinyOdds {
         "3e6a338a58976f8798cb0f5d32df1cb1124bc8c6" to 8, // Saiph 2 (CFRU)
         "3c64d4ac7a4f37c4da4117baa67671549b0d205a" to 8, // Sors (CFRU)
         "4ce89980f030d1923be73a24a690368dd241cf51" to 8, // Team Rocket: Jessie & James (its party boxes stay encrypted)
+        "1c8aafdaed6d2e0b8346b44f5e6d4df69d3fa329" to 8, // Anime Version (Recharged Yellow grown; it tints its sprites over time)
+        "ab4206b55f9b82c4b09e0d0bcbc684188100ed1f" to 8, // Dreams (CFRU)
         "3b0d97f93913244c95623fa4c9b4e27b23d73875" to 8, // Light Platinum (Ruby rev 0; most of its own creatures' shiny colours are their normal ones)
         "033d05374ae34eb84fae62c693ca8f3da23dd1bd" to 8, // FireRed Rocket Edition
         "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9" to 8, // Ash Gray v4.5.3
@@ -346,6 +348,7 @@ object ShinyOdds {
         "df958f9d667b4c06c0189ed26e58435ae5de069a", // Aesthetic Red
         "3e6a338a58976f8798cb0f5d32df1cb1124bc8c6", // Saiph 2
         "3c64d4ac7a4f37c4da4117baa67671549b0d205a", // Sors
+        "ab4206b55f9b82c4b09e0d0bcbc684188100ed1f", // Dreams
     )
 
     private fun inRam(addr: Long) = addr in 0x02000000L until 0x02040000L || addr in 0x03000000L until 0x03008000L
