@@ -41,11 +41,11 @@ static void table(void) {
   expect(pick(AUTO_GAME_GB, AUTO_DEVICE_TV), R, WI, BW, false, N, N, N);
   // NDS: TOUCH IN WING on a phone (both screens: cards in a battle), ONE SCREEN on a tablet for a followed game,
   // STACKED upright, the touch screen on the bottom screen with two, WINGS on a TV.
-  expect(pick(AUTO_GAME_NDS, AUTO_DEVICE_PHONE), R, BS, FC, false, AUTO_DS_TOUCH_IN_WING, N, N);
-  expect(pick(AUTO_GAME_NDS, AUTO_DEVICE_TABLET), R, SD, BW, false, AUTO_DS_ONE_SCREEN, N, N);
+  expect(pick(AUTO_GAME_NDS, AUTO_DEVICE_PHONE), R, BS, FC, true, AUTO_DS_TOUCH_IN_WING, N, N);
+  expect(pick(AUTO_GAME_NDS, AUTO_DEVICE_TABLET), R, SD, BW, true, AUTO_DS_ONE_SCREEN, N, N);
   expect(pick(AUTO_GAME_NDS, AUTO_DEVICE_UPRIGHT), UG, BS, SO, false, AUTO_DS_STACKED, N, N);
-  expect(pick(AUTO_GAME_NDS, AUTO_DEVICE_TWO_SCREENS), SS, BS, BW, false, AUTO_DS_ONE_SCREEN, N, N);
-  expect(pick(AUTO_GAME_NDS, AUTO_DEVICE_TV), R, WI, BW, false, AUTO_DS_WINGS, N, N);
+  expect(pick(AUTO_GAME_NDS, AUTO_DEVICE_TWO_SCREENS), SS, BS, BW, true, AUTO_DS_ONE_SCREEN, N, N);
+  expect(pick(AUTO_GAME_NDS, AUTO_DEVICE_TV), R, WI, BW, true, AUTO_DS_WINGS, N, N);
   // 3DS, a Gen 6 / 7 title: TOUCH IN WING on a phone, WINGS on a tablet, STACKED upright, ONE SCREEN with two and TV.
   expect(pick(AUTO_GAME_3DS, AUTO_DEVICE_PHONE), R, BS, FC, false, N, AUTO_3DS_TOUCH_IN_WING, N);
   expect(pick(AUTO_GAME_3DS, AUTO_DEVICE_TABLET), R, WI, BW, false, N, AUTO_3DS_WINGS, N);
@@ -86,19 +86,19 @@ static void fallbacks(void) {
   expect(auto_layout_resolve(AUTO_GAME_GBA, AUTO_DEVICE_TWO_SCREENS, s), SS, GO, SO, true, N, N, N);
   expect(auto_layout_resolve(AUTO_GAME_GB, AUTO_DEVICE_TABLET, s), OV, GO, SO, false, N, N, N);
   expect(auto_layout_resolve(AUTO_GAME_GB, AUTO_DEVICE_UPRIGHT, s), UG, GO, SO, false, N, N, N);
-  expect(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_PHONE, s), OV, BS, SO, false, AUTO_DS_LARGE_SMALL, N, N);
-  expect(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_TV, s), OV, GO, SO, false, AUTO_DS_ONE_SCREEN, N, N);
+  expect(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_PHONE, s), OV, BS, SO, true, AUTO_DS_LARGE_SMALL, N, N);
+  expect(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_TV, s), OV, GO, SO, true, AUTO_DS_ONE_SCREEN, N, N);
   expect(auto_layout_resolve(AUTO_GAME_3DS, AUTO_DEVICE_TABLET, s), OV, BS, SO, false, N, AUTO_3DS_BOTH_SCREENS, N);
 
   // A DS game that isn't followed: never ONE SCREEN, the touch screen always in view.
   s = ALL, s.dsFollowed = false;
   p = auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_TABLET, s);
-  expect(p, R, BS, FC, false, AUTO_DS_LARGE_SMALL, N, N);
+  expect(p, R, BS, FC, true, AUTO_DS_LARGE_SMALL, N, N);
   assert(p.fellBack == AUTO_FELL_NOT_FOLLOWED);
-  expect(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_TV, s), R, BS, FC, false, AUTO_DS_TOUCH_IN_WING, N, N);
-  expect(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_PHONE, s), R, BS, FC, false, AUTO_DS_TOUCH_IN_WING, N, N);
+  expect(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_TV, s), R, BS, FC, true, AUTO_DS_TOUCH_IN_WING, N, N);
+  expect(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_PHONE, s), R, BS, FC, true, AUTO_DS_TOUCH_IN_WING, N, N);
   // With two screens its touch screen is on the bottom one anyway.
-  expect(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_TWO_SCREENS, s), SS, BS, BW, false, AUTO_DS_ONE_SCREEN, N, N);
+  expect(auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_TWO_SCREENS, s), SS, BS, BW, true, AUTO_DS_ONE_SCREEN, N, N);
   // Neither followed nor read: no wings on a TV, and no ONE SCREEN: both screens, one large.
   s.companionReads = false;
   p = auto_layout_resolve(AUTO_GAME_NDS, AUTO_DEVICE_TV, s);

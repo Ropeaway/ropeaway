@@ -5733,7 +5733,9 @@ class PokeDaisyActivity : Activity() {
             val dsIdle = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
             val dsWanted by (engine?.dsTouchWanted ?: dsIdle).collectAsState()
             val dsWindowUp = dsFloats.value && (dsWanted || dsWindowManual.value)
-            val buttonsWanted = battleButtonsOn.value && hudSingleScreen.value && !hudUpright.value && snap.hasData && !snap.unsupported &&
+            // A DS game: FULL SCREEN CARDS ride its battle strip (the foe's card in the message's room), so the strip comes
+            // with them even with BATTLE BUTTONS off.
+            val buttonsWanted = (battleButtonsOn.value || romIsNds && battleCardsOn.value && !cardsOff.value) && hudSingleScreen.value && !hudUpright.value && snap.hasData && !snap.unsupported &&
                 snap.inBattle && !snap.isDoubleBattle && (!romIsNds || dsFloats.value && !dsPip.value)
             androidx.compose.runtime.LaunchedEffect(snap.inBattle) { if (!snap.inBattle) battleCardsHidden.value = false }
             val cardLook = if (battleCardsOn.value) ropeLook() else null

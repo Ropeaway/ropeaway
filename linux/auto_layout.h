@@ -237,6 +237,12 @@ static inline struct auto_picks auto_layout_resolve(int game, int device, struct
     if (!two && ds == AUTO_DS_ONE_SCREEN && !s.dsFollowed)
       ds = AUTO_DS_PICTURE_IN_PICTURE;
     p.ds = ds;
+    // EXPAND where it knows the cart and the game isn't held upright, as for a GBA game.
+    if (!upright) {
+      p.expand = s.expand;
+      if (!s.expand)
+        p.fellBack |= AUTO_FELL_NO_EXPAND;
+    }
     p.overworld = two                       ? AUTO_OVERWORLD_BOTH_SCREENS
                   : ds == AUTO_DS_WINGS     ? AUTO_OVERWORLD_WINGS
                   : ds == AUTO_DS_ONE_SCREEN ? (reads ? AUTO_OVERWORLD_SINGLE_SCREEN_DETAILS : AUTO_OVERWORLD_GAME_ONLY)

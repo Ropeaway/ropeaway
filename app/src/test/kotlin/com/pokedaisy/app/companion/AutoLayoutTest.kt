@@ -52,11 +52,11 @@ class AutoLayoutTest {
     }
 
     @Test fun nds() {
-        expect(pick(AutoGame.NDS, AutoDevice.PHONE), SIDE_PANEL_RIGHT, BOTH_SCREENS, FULL_SCREEN_CARDS, false, ds = DsLayout.TOUCH_IN_WING)
-        expect(pick(AutoGame.NDS, AutoDevice.TABLET), SIDE_PANEL_RIGHT, SINGLE_SCREEN_DETAILS, BATTLE_WINGS, false, ds = DsLayout.ONE_SCREEN)
+        expect(pick(AutoGame.NDS, AutoDevice.PHONE), SIDE_PANEL_RIGHT, BOTH_SCREENS, FULL_SCREEN_CARDS, true, ds = DsLayout.TOUCH_IN_WING)
+        expect(pick(AutoGame.NDS, AutoDevice.TABLET), SIDE_PANEL_RIGHT, SINGLE_SCREEN_DETAILS, BATTLE_WINGS, true, ds = DsLayout.ONE_SCREEN)
         expect(pick(AutoGame.NDS, AutoDevice.UPRIGHT), UNDER_GAME, BOTH_SCREENS, SAME_AS_OVERWORLD, false, ds = DsLayout.STACKED)
-        expect(pick(AutoGame.NDS, AutoDevice.TWO_SCREENS), SECOND_SCREEN, BOTH_SCREENS, BATTLE_WINGS, false, ds = DsLayout.ONE_SCREEN)
-        expect(pick(AutoGame.NDS, AutoDevice.TV), SIDE_PANEL_RIGHT, wings, BATTLE_WINGS, false, ds = DsLayout.WINGS)
+        expect(pick(AutoGame.NDS, AutoDevice.TWO_SCREENS), SECOND_SCREEN, BOTH_SCREENS, BATTLE_WINGS, true, ds = DsLayout.ONE_SCREEN)
+        expect(pick(AutoGame.NDS, AutoDevice.TV), SIDE_PANEL_RIGHT, wings, BATTLE_WINGS, true, ds = DsLayout.WINGS)
     }
 
     @Test fun n3ds() {
@@ -99,8 +99,8 @@ class AutoLayoutTest {
         expect(pick(AutoGame.GBA, AutoDevice.TWO_SCREENS, s), SECOND_SCREEN, GAME_ONLY, SAME_AS_OVERWORLD, true)
         expect(pick(AutoGame.GB, AutoDevice.TABLET, s), OVERLAY, GAME_ONLY, SAME_AS_OVERWORLD, false)
         expect(pick(AutoGame.GB, AutoDevice.UPRIGHT, s), UNDER_GAME, GAME_ONLY, SAME_AS_OVERWORLD, false)
-        expect(pick(AutoGame.NDS, AutoDevice.PHONE, s), OVERLAY, BOTH_SCREENS, SAME_AS_OVERWORLD, false, ds = DsLayout.LARGE_SMALL)
-        expect(pick(AutoGame.NDS, AutoDevice.TV, s), OVERLAY, GAME_ONLY, SAME_AS_OVERWORLD, false, ds = DsLayout.ONE_SCREEN)
+        expect(pick(AutoGame.NDS, AutoDevice.PHONE, s), OVERLAY, BOTH_SCREENS, SAME_AS_OVERWORLD, true, ds = DsLayout.LARGE_SMALL)
+        expect(pick(AutoGame.NDS, AutoDevice.TV, s), OVERLAY, GAME_ONLY, SAME_AS_OVERWORLD, true, ds = DsLayout.ONE_SCREEN)
         expect(pick(AutoGame.N3DS, AutoDevice.TABLET, s), OVERLAY, BOTH_SCREENS, SAME_AS_OVERWORLD, false, n3ds = N3dsScreenLayout.BOTH_SCREENS)
         // A fan game's companion is its own: the console companion's flag doesn't touch it.
         expect(pick(AutoGame.FAN, AutoDevice.PHONE, s), SIDE_PANEL_RIGHT, wings, BATTLE_WINGS, false, fan = AutoFanView.WINGS)
@@ -109,12 +109,12 @@ class AutoLayoutTest {
     @Test fun aDsGameNotFollowedNeverGetsOneScreen() {
         val s = AutoSupport(dsFollowed = false)
         val p = pick(AutoGame.NDS, AutoDevice.TABLET, s)
-        expect(p, SIDE_PANEL_RIGHT, BOTH_SCREENS, FULL_SCREEN_CARDS, false, ds = DsLayout.LARGE_SMALL)
+        expect(p, SIDE_PANEL_RIGHT, BOTH_SCREENS, FULL_SCREEN_CARDS, true, ds = DsLayout.LARGE_SMALL)
         assertEquals(setOf(AutoFallback.NOT_FOLLOWED), p.fellBack)
-        expect(pick(AutoGame.NDS, AutoDevice.TV, s), SIDE_PANEL_RIGHT, BOTH_SCREENS, FULL_SCREEN_CARDS, false, ds = DsLayout.TOUCH_IN_WING)
-        expect(pick(AutoGame.NDS, AutoDevice.PHONE, s), SIDE_PANEL_RIGHT, BOTH_SCREENS, FULL_SCREEN_CARDS, false, ds = DsLayout.TOUCH_IN_WING)
+        expect(pick(AutoGame.NDS, AutoDevice.TV, s), SIDE_PANEL_RIGHT, BOTH_SCREENS, FULL_SCREEN_CARDS, true, ds = DsLayout.TOUCH_IN_WING)
+        expect(pick(AutoGame.NDS, AutoDevice.PHONE, s), SIDE_PANEL_RIGHT, BOTH_SCREENS, FULL_SCREEN_CARDS, true, ds = DsLayout.TOUCH_IN_WING)
         // With two screens its touch screen is on the bottom one anyway.
-        expect(pick(AutoGame.NDS, AutoDevice.TWO_SCREENS, s), SECOND_SCREEN, BOTH_SCREENS, BATTLE_WINGS, false, ds = DsLayout.ONE_SCREEN)
+        expect(pick(AutoGame.NDS, AutoDevice.TWO_SCREENS, s), SECOND_SCREEN, BOTH_SCREENS, BATTLE_WINGS, true, ds = DsLayout.ONE_SCREEN)
         // Neither followed nor read: no wings on a TV, and no ONE SCREEN: both screens, one large.
         val neither = pick(AutoGame.NDS, AutoDevice.TV, s.copy(companionReads = false))
         assertEquals(DsLayout.LARGE_SMALL, neither.ds)
