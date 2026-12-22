@@ -228,8 +228,12 @@ object AutoLayout {
                 }
                 // ONE SCREEN can't bring in a touch screen it doesn't follow (DsLayout.forGame).
                 if (!two) ds = ds.forGame(s.dsFollowed)
+                // EXPAND where it knows the cart and the game isn't held upright, as for a GBA game (the desktop's ASPECT
+                // follows the same rule): the overworld and a battle drawn past the top screen's edges.
+                if (!upright && !s.expand) fell += AutoFallback.NO_EXPAND
                 base.copy(
                     ds = ds,
+                    expand = !upright && s.expand,
                     overworld = when {
                         two -> AutoOverworld.BOTH_SCREENS
                         ds == DsLayout.WINGS -> AutoOverworld.WINGS
