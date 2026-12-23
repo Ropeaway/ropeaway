@@ -58,6 +58,37 @@ DsBattleView read_gen4(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t),b
   return view;
 }
 
+// A hack's own battle engine (Origin HeartGold): the waiting panel's handler says which panel, and the active slot's battle
+// object holds what's on it (the objects as ds_read_battle_companion reads them, below). Its buttons sit where HeartGold's do.
+DsBattleView read_managed(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t)) {
+  if(pk_nds_battle_command(game,read32)!=PK_NDS_BATTLE_SELECTING)return {};
+  const auto mgr=read32(game->battleManagerPtr);
+  if(!in_ram(mgr,0x238))return {};
+  const auto panels=read32(mgr+game->offBattlePanels);
+  if(!in_ram(panels,game->offPanelFn))return {};
+  const auto fn=read32(panels+game->offPanelFn);
+  if(!fn || (fn!=game->commandsFn && fn!=game->movesFn))return {};
+  const auto active=read32(mgr+0x58), setup=read32(mgr+0x10);
+  if(!in_ram(active&~3u) || !in_ram(setup))return {};
+  const auto word=[&](uint32_t addr){return (read32(addr&~3u)>>(8*(addr&2)))&0xffff;};
+  const unsigned slots=(active&1)?0:word(active);
+  if((slots>>8)!=0xff || (slots&0xff)>=6)return {};  // a single battle's one slot
+  const auto mon=read32(mgr+0x60+(slots&0xff)*4);
+  if(!in_ram(mon,0x28c))return {};
+  DsBattleView view;
+  view.species=word(mon);
+  if(view.species<1)return {};
+  const auto record=read32(mon+0x10);
+  view.personality=in_ram(record)?read32(record):0;
+  view.trainer=read32(setup)&1;
+  view.panel=fn==game->commandsFn?DsBattlePanel::Actions:DsBattlePanel::Moves;
+  for(int slot=0;slot<4;++slot){
+    view.moves[slot]=word(mon+0x252+slot*0x12);
+    view.pp[slot]=word(mon+0x254+slot*0x12)&0xff;
+  }
+  return view;
+}
+
 uint32_t gen5_battle_proc(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t)) {
   const auto gs=read32(game->fieldSystemPtr);
   if(!in_ram(gs,game->offProcSys))return {};
@@ -107,8 +138,9 @@ DsBattleView read_gen5(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t),b
 }
 
 DsBattleView ds_read_battle(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t),int scene,bool ownIds) {
-  if(!game || game->battleManagerPtr || !(scene&PK_NDS_FIELD_TOUCH_BATTLE_MENU))return {};
-  const auto view=game->gen==5?read_gen5(game,read32,ownIds):read_gen4(game,read32,ownIds);
+  // The hack with an engine of its own has ids of its own too, past the retail names.
+  if(!game || (game->battleManagerPtr && !ownIds) || !(scene&PK_NDS_FIELD_TOUCH_BATTLE_MENU))return {};
+  const auto view=game->battleManagerPtr?read_managed(game,read32):game->gen==5?read_gen5(game,read32,ownIds):read_gen4(game,read32,ownIds);
   if(view.panel==DsBattlePanel::Moves &&
      std::none_of(view.pp.begin(),view.pp.end(),[](int n){return n>0;}))return {};
   return view;
