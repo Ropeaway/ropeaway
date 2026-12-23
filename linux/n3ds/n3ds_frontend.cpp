@@ -922,7 +922,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     if (act & ACT_SWAP) {
       swapped = !swapped;
       // Ultra Sun / Ultra Moon's pages show the touch screen alone and SWAP SCREENS adds the top one beside it; X / Y's
-      // show both and SWAP SCREENS leaves the touch screen alone.
+      // and Omega Ruby / Alpha Sapphire's show both and SWAP SCREENS leaves the touch screen alone.
       if (pageSwap && !usumGame) showToast(swapped ? "TOUCH SCREEN ONLY" : "BOTH SCREENS");
       else showToast(pageSwap && swapped ? "BOTH SCREENS" : swapped != pageSwap ? "SCREENS SWAPPED" : "SCREENS AS USUAL");
     }
@@ -1215,9 +1215,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     SDL_GetRendererOutputSize(renderer, &outW, &outH);
     lastWanted = touchByHand || stylusShown || wingGrown;
     // The touch-screen pages swap in on ONE SCREEN and WINGS (from the last frame's touch screen): Ultra Sun / Ultra
-    // Moon's alone (their top screen shows a backdrop), X / Y's beside the top screen (it shows the item's or the
-    // Pokemon's text), as FullDex lays them out.
-    const bool pageGame = usumGame || (stripGame && stripGame->greyBarPages);
+    // Moon's alone (their top screen shows a backdrop), X / Y's and Omega Ruby / Alpha Sapphire's beside the top
+    // screen (it shows the item's or the Pokemon's text), as FullDex lays them out.
+    const bool pageGame = usumGame || (stripGame && stripGame->pages != n3ds::PAGES_NONE);
     if (pageGame && (*lay == n3ds::L_ONE || *lay == n3ds::L_WINGS) && (pageSwap || !swapped)) {
       int w = 0, h = 0;
       const uint32_t* px = core->frame(1, w, h);
@@ -1246,8 +1246,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       pageSwap = false, pageHits = 0, swapped = false;
     }
     // Both screens side by side, as large as they fit (the summary's stats beside its moves, the bag's description
-    // beside its list), until the page closes: X / Y's pages as they come, Ultra Sun / Ultra Moon's after a SWAP
-    // SCREENS. SWAP SCREENS during an X / Y page shows the touch screen alone.
+    // beside its list), until the page closes: X / Y's and ORAS's pages as they come, Ultra Sun / Ultra Moon's after
+    // a SWAP SCREENS. SWAP SCREENS during an X / Y or ORAS page shows the touch screen alone.
     const bool combined = pageSwap && (usumGame ? swapped : !swapped);
     lastPlace = combined ? n3ds::place(n3ds::L_SIDE, outW, outH, false, false)
                          : n3ds::place(*lay, outW, outH, swapped != (pageSwap && usumGame), lastWanted, prefs.touchGrow,

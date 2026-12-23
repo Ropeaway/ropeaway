@@ -1305,14 +1305,14 @@ Every change, one line each (a pull request that changes what the fork adds upda
   menu is back. Found by the menu's own colours (Ultra Sun's yellow, Ultra Moon's blue), not game memory.
 - **3DS battle strip, X menu and pages on Android** (`3DS LAYOUT` `ONE SCREEN` and `WINGS`): the desktop's strip
   for X / Y and Omega Ruby / Alpha Sapphire (`N3dsStrip.kt`, the same tables and placement as `n3ds_strip.h`): the
-  battle buttons along the bottom right of the picture, X and Y's X menu in a column at its right edge, and their
+  battle buttons along the bottom right of the picture, the X menu in a column at its right edge, and the games'
   pages beside the game. The touch screen is read about twelve times a second from Azahar's screenshot of it.
-- **X and Y's X menu and pages in `ONE SCREEN`** (desktop host, Azahar and NATIVE 3DS, `ONE SCREEN` and `WINGS`): the
-  X menu the game keeps on the touch screen stands in a column at the right of the top screen, as FullDex lays it
+- **X, Y, Omega Ruby and Alpha Sapphire's X menu and pages in `ONE SCREEN`** (desktop host, Azahar and NATIVE 3DS,
+  `ONE SCREEN` and `WINGS`): the X menu the game keeps on the touch screen stands in a column at the right of the top screen, as FullDex lays it
   out: the six options cut from the touch screen with the game's red cursor round the one it is on, and the close
   button; a click presses one. The pages it opens (party, bag, summary, Pokedex, map, trainer card, save question)
   show both screens side by side while they are up, and SWAP SCREENS shows the touch screen alone. Found by the touch
-  screen's colours (the menu's grey, the pages' grey bar along their foot), not game memory.
+  screen's colours (the menu's grey, the pages' bar along their foot: grey in X / Y, teal in ORAS), not game memory.
 - **3DS `ONE SCREEN` side panel** (desktop host, Azahar and NATIVE 3DS): when the window has room beside the top
   screen (a 16:9 TV's bars), the touch screen shows there small and live, so Omega Ruby and Alpha Sapphire's DexNav
   and AreaNav, X and Y's PSS or the Rotom Dex map stay in sight; a click brings it in over the game.

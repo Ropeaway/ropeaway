@@ -117,6 +117,22 @@ static void check_pages(const StripGame* xy, const StripGame* oras) {
       for (int x = 310 * scale; x < w; x++) field[size_t(y) * w + x] = 0xFFC9C9C9u;
     assert(!strip_page(xy, field.data(), w, h));
   }
+  // Omega Ruby / Alpha Sapphire's: the dark teal bar, or the pale one under a question; not X / Y's grey, nor the
+  // field's grey foot (AreaNav's).
+  for (int scale = 1; scale <= 2; scale++) {
+    const int w = LAYOUT_TOUCH_W * scale, h = LAYOUT_TOUCH_H * scale;
+    auto foot = [&](uint32_t bar) {
+      std::vector<uint32_t> px(size_t(w) * h, 0xFF5C5C5Cu);
+      for (int y = 230 * scale; y < h; y++)
+        for (int x = 0; x < w; x++) px[size_t(y) * w + x] = bar;
+      return px;
+    };
+    for (uint32_t bar : {0xFF224F44u, 0xFFA6B6B3u}) {
+      assert(strip_page(oras, foot(bar).data(), w, h));
+      assert(!strip_page(xy, foot(bar).data(), w, h));
+    }
+    for (uint32_t bar : {0xFF5E5E60u, 0xFFC9C9C9u, 0xFF0B1F4Du}) assert(!strip_page(oras, foot(bar).data(), w, h));
+  }
   std::vector<uint32_t> grey(size_t(LAYOUT_TOUCH_W) * LAYOUT_TOUCH_H, 0xFFC9C9C9u);
   assert(strip_page(xy, grey.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H));
   assert(!strip_page(xy, grey.data(), LAYOUT_TOUCH_W - 1, LAYOUT_TOUCH_H));

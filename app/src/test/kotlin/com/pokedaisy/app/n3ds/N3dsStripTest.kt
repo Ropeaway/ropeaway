@@ -105,11 +105,24 @@ class N3dsStripTest {
             // Lit, a little lighter, or dimmed under a question.
             for (bar in listOf(0xFFC9C9C9, 0xFFE6E6E8, 0xFF525254)) {
                 assertTrue(N3dsStrip.page(xy, foot(bar.toInt()), w, h))
-                assertFalse(N3dsStrip.page(N3dsStrip.ORAS, foot(bar.toInt()), w, h))
                 assertFalse(N3dsStrip.page(null, foot(bar.toInt()), w, h))
             }
             assertFalse(N3dsStrip.page(xy, IntArray(w * h) { 0xFF0B1F4D.toInt() }, w, h))  // the field's dark foot
             assertFalse(N3dsStrip.page(xy, foot(0xFFC9C9C9.toInt(), 310), w, h))  // grey only at the corner: a button
+        }
+        // Omega Ruby / Alpha Sapphire's: the dark teal bar, or the pale one under a question; not X / Y's grey, nor the
+        // field's grey foot (AreaNav's).
+        for (scale in 1..2) {
+            val w = N3dsPlacer.TOUCH_W * scale
+            val h = N3dsPlacer.TOUCH_H * scale
+            fun foot(bar: Long) = IntArray(w * h) { 0xFF5C5C5C.toInt() }.also { px ->
+                for (y in 230 * scale until h) for (x in 0 until w) px[y * w + x] = bar.toInt()
+            }
+            for (bar in listOf(0xFF224F44, 0xFFA6B6B3)) {
+                assertTrue(N3dsStrip.page(N3dsStrip.ORAS, foot(bar), w, h))
+                assertFalse(N3dsStrip.page(xy, foot(bar), w, h))
+            }
+            for (bar in listOf(0xFF5E5E60, 0xFFC9C9C9, 0xFF0B1F4D)) assertFalse(N3dsStrip.page(N3dsStrip.ORAS, foot(bar), w, h))
         }
         val grey = IntArray(N3dsPlacer.TOUCH_W * N3dsPlacer.TOUCH_H) { 0xFFC9C9C9.toInt() }
         assertTrue(N3dsStrip.page(xy, grey, N3dsPlacer.TOUCH_W, N3dsPlacer.TOUCH_H))
