@@ -3000,7 +3000,9 @@ To set it up for a game:
 2. Pick `FULLDEX FOLDER` and choose the folder you unzipped FullDex into (it has `Pokemon Fulldex.exe` in it).
 3. Pick `FULLDEX`. From now on `PLAY` starts this game in FullDex. Pick `ROPEAWAY` to play it here again.
 
-`PLAYER` only shows for games FullDex plays: its DS games and their hacks, every GBA game, and the six 3DS games
+GBA, Game Boy and Game Boy Color games always play in Ropeaway.
+
+`FULLDEX` only shows for the DS games FullDex plays and their hacks, and for the six 3DS games
 above from a decrypted `.3ds` or `.cci` dump. For the 3DS games, use the full FullDex download, which has a `3ds`
 folder beside the program.
 
@@ -3019,7 +3021,7 @@ What happens when you press `PLAY`:
   folder, and Ropeaway remembers the name so your save goes over under it next time.
 - A save that came back blank (nothing written in it) is never copied over yours.
 
-For a hack or a GBA game, Ropeaway works out the name FullDex uses from the file's name. A `.cci` dump is handed to
+For a hack, Ropeaway works out the name FullDex uses from the file's name. A `.cci` dump is handed to
 FullDex as a `.3ds` link in `DATA\fulldex\links`, which takes no extra space when `DATA` is on the same drive as the
 dump. On another drive, rename the dump to `.3ds`.
 

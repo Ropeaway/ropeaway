@@ -2354,6 +2354,11 @@ class LibraryActivity : ComponentActivity() {
         if (RomFolder.native3ds && com.pokedaisy.app.native3ds.Native3ds.plays(rom)) {
             add(RomMenuItem(tr("PLAYER: NATIVE 3DS"), Icons.Filled.SwapHoriz, opens = true, isNew = isNew) { pickNative3ds(rom) })
         }
+        // PLAYER: FULLDEX for a 3DS game: PLAY opens FullDex, whose own list starts it.
+        if (FullDexPlayer.lists(rom)) {
+            val on = rom.absolutePath in prefs.fullDexRoms
+            add(RomMenuItem(tr("PLAY IN {0}", if (on) "ROPEAWAY" else "FULLDEX"), Icons.Filled.SwapHoriz) { setFullDex(rom, !on) })
+        }
         // The save's money, bag and Pokemon, read and edited from the file (the desktop's editor, n3ds/Save3ds.kt).
         if (com.pokedaisy.app.n3ds.Save3ds.editable(rom)) {
             add(RomMenuItem(tr("SAVE EDITOR"), Icons.Filled.Inventory2, opens = true, isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SAVE_EDITOR_3DS)) {
@@ -2873,6 +2878,7 @@ class LibraryActivity : ComponentActivity() {
         // A 3DS cart: never the GBA / DS player (nor its CRC of gigabytes). NATIVE 3DS once its built game is picked (or
         // when it's the only 3DS player in this APK), else Azahar, which reads the cart itself.
         if (com.pokedaisy.app.native3ds.Native3ds.titleId(rom) != null || com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)) {
+            if (rom.absolutePath in prefs.fullDexRoms && FullDexPlayer.lists(rom) && openFullDexList(rom)) return
             if (!playsAzahar(rom)) { launchNative3ds(rom); return }
             // The 3DS player didn't start here last time: say so once, and the next PLAY tries again (it may crash again).
             if (n3dsProblem() != null) {
@@ -2910,7 +2916,9 @@ class LibraryActivity : ComponentActivity() {
             Toast.makeText(this, tr("Install FullDex first: its page is opening"), Toast.LENGTH_LONG).show()
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FullDexPlayer.RELEASES))) }
         } else if (on) {
-            val msg = if (prefs.fullDexSavesDir == null) {
+            val msg = if (FullDexPlayer.lists(rom)) {
+                tr("PLAY now opens FullDex. This game's save there is separate from yours here")
+            } else if (prefs.fullDexSavesDir == null) {
                 tr("PLAY now opens FullDex. Set FULLDEX SAVES FOLDER to bring your save along")
             } else {
                 tr("PLAY now opens FullDex")
@@ -2949,6 +2957,21 @@ class LibraryActivity : ComponentActivity() {
             Toast.makeText(this, tr("FullDex couldn't open this game. Playing here instead"), Toast.LENGTH_LONG).show()
             launchHere(rom)
         }
+    }
+
+    /** A 3DS game in FullDex: nothing can hand it one, so FullDex opens on its list and the player picks it there. */
+    private fun openFullDexList(rom: File): Boolean {
+        val intent = packageManager.getLaunchIntentForPackage(FullDexPlayer.PACKAGE)
+        if (intent == null || runCatching { startActivity(intent) }.isFailure) {
+            Toast.makeText(this, tr("FullDex isn't installed. Playing here instead"), Toast.LENGTH_LONG).show()
+            return false
+        }
+        val msg = if (rom.extension.equals("3ds", true)) tr("Pick {0} in FullDex's 3DS Beta tab", romLabel(rom))
+        else tr("FullDex reads .3ds files. Put a copy of this game with that ending in its ROMs folder")
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        prefs.lastRomPath = rom.absolutePath
+        prefs.pushRecentRom(rom.absolutePath)
+        return true
     }
 
     private fun launch(rom: File) {

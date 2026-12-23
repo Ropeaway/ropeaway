@@ -96,6 +96,15 @@ class FullDexPlayerTest {
     }
 
     @Test
+    fun onlyFullDexsOwn3dsGamesAreListed() {
+        assertTrue(FullDexPlayer.lists(com.pokedaisy.app.n3ds.N3dsCart.POKEMON_X_USA))
+        assertTrue(FullDexPlayer.lists(com.pokedaisy.app.n3ds.N3dsCart.POKEMON_UM_USA))
+        assertTrue(!FullDexPlayer.lists(com.pokedaisy.app.n3ds.N3dsCart.POKEMON_SUN_USA))
+        assertTrue(!FullDexPlayer.lists(com.pokedaisy.app.n3ds.N3dsCart.POKEMON_X_LEGACY))
+        assertTrue(!FullDexPlayer.lists(File(tmp.root, "Game.gba").apply { writeBytes(ByteArray(0x400)) }))
+    }
+
+    @Test
     fun keepsTheNewestTenBackups() {
         val f = File(tmp.root, "s.sav")
         val dir = tmp.newFolder("keep")
