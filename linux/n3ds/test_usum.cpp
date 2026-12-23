@@ -87,6 +87,7 @@ Canvas xmenu_canvas(int sc, bool moon, int page, int sel) {
 
 int main() {
   assert(is_usum(0x00040000001B5000ull) && is_usum(0x00040000001B5100ull) && !is_usum(0x000400000011C500ull));
+  assert(is_usum(0x000400000FF5B100ull));  // Prismatic Moon
   // A blank screen is no battle, at every scale.
   for (int sc = 1; sc <= 3; sc++) assert(!Canvas(sc).read().battle());
   for (int sc = 1; sc <= 3; sc++) {

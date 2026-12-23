@@ -1310,6 +1310,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   placement as `n3ds_usum.h` and its X menu): the battle buttons cut along their outlines at the bottom right, the X
   menu drawn at the right, and their pages with the touch screen alone. The touch screen is read about twelve times a
   second from Azahar's screenshot of it.
+- **3DS hacks in `ONE SCREEN`** (both apps): X Legacy / Y Legacy take X / Y's battle strip, X menu and pages, Rising
+  Ruby / Sinking Sapphire take Omega Ruby / Alpha Sapphire's, and Prismatic Moon takes Ultra Moon's FullDex pieces, by
+  their own title ids (FullDex itself knows only the six originals).
 - **X, Y, Omega Ruby and Alpha Sapphire's X menu and pages in `ONE SCREEN`** (desktop host, Azahar and NATIVE 3DS,
   `ONE SCREEN` and `WINGS`): the X menu the game keeps on the touch screen stands in a column at the right of the top screen, as FullDex lays it
   out: the six options cut from the touch screen with the game's red cursor round the one it is on, and the close

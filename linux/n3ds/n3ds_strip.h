@@ -130,9 +130,13 @@ inline const StripGame* strip_game(uint64_t titleId) {
   switch (uint32_t(titleId)) {
     case 0x0011C400:  // Omega Ruby
     case 0x0011C500:  // Alpha Sapphire
+    case 0x0FF5C400:  // Rising Ruby (built on Omega Ruby)
+    case 0x0FF5C500:  // Sinking Sapphire (built on Alpha Sapphire)
       return &strip_oras::GAME;
     case 0x00055D00:  // X
     case 0x00055E00:  // Y
+    case 0x0E4C3100:  // X Legacy
+    case 0x0E4C3200:  // Y Legacy
       return &strip_xy::GAME;
     default: return nullptr;
   }

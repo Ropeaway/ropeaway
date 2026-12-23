@@ -116,8 +116,8 @@ object N3dsStrip {
 
     /** The strip's game by the cart's title id (low 32 bits); null where none is mapped yet. */
     fun gameFor(titleId: Long): Game? = when ((titleId and 0xFFFFFFFFL).toInt()) {
-        0x0011C400, 0x0011C500 -> ORAS  // Omega Ruby, Alpha Sapphire
-        0x00055D00, 0x00055E00 -> XY  // X, Y
+        0x0011C400, 0x0011C500, 0x0FF5C400, 0x0FF5C500 -> ORAS  // Omega Ruby, Alpha Sapphire, Rising Ruby, Sinking Sapphire
+        0x00055D00, 0x00055E00, 0x0E4C3100, 0x0E4C3200 -> XY  // X, Y, X Legacy, Y Legacy
         else -> null
     }
 
