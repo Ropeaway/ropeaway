@@ -9,5 +9,7 @@ import java.io.File
 object AndroidGames {
     fun syncAndroid(context: Context, coverFor: (File) -> File): Boolean = false
     fun clearAndroid(filesDir: File): Boolean = false
+    const val ARTEMIS_RELEASES = "https://github.com/ClassicOldSong/moonlight-android/releases/latest"
+    fun artemis(pm: PackageManager): String? = null
     fun intent(pm: PackageManager, link: LinkedGames.Link): Intent? = null
 }

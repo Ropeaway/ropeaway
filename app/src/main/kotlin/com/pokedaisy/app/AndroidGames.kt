@@ -110,8 +110,22 @@ object AndroidGames {
         return if (n == 0L) Color.rgb(60, 70, 90) else Color.rgb((r / n).toInt(), (g / n).toInt(), (bl / n).toInt())
     }
 
-    /** What opens [link]: the app's own launcher activity, in its own task. Null when it can't be opened here. */
+    /** Artemis's packages (ClassicOldSong/moonlight-android: release, root build, debug build). */
+    val ARTEMIS = listOf("com.limelight.noir", "com.limelight.root.noir", "com.limelight.noirdebug")
+    const val ARTEMIS_RELEASES = "https://github.com/ClassicOldSong/moonlight-android/releases/latest"
+
+    /** The Artemis installed here, null when none (the manifest's <queries> lists its packages). */
+    fun artemis(pm: PackageManager): String? = ARTEMIS.firstOrNull { p -> runCatching { pm.getPackageInfo(p, 0) }.isSuccess }
+
+    /** What opens [link]: an Android game's own launcher activity, in its own task; a PC game, Artemis's shortcut
+     * screen with the PC's and the game's names (it finds both in its own lists, wakes the PC and starts the game).
+     * Null when it can't be opened here. */
     fun intent(pm: PackageManager, link: Link): Intent? = when (link.kind) {
+        Kind.PC -> artemis(pm)?.let { pkg ->
+            Intent().setClassName(pkg, "com.limelight.ShortcutTrampoline")
+                .putExtra("Name", link.host).putExtra("AppName", link.app.ifEmpty { link.title })
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         Kind.ANDROID -> {
             val explicit = link.activity.takeIf { it.isNotEmpty() }?.let {
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(link.pkg, it))

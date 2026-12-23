@@ -1335,6 +1335,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         set(v) = p.edit().putString("extra_save_dirs", v.distinct().joinToString("\n")).apply()
 
     /** Settings > FOLDERS > SAVE BACKUPS: a backup of the save each time a game starts ([SaveBackups]). */
+    /** ADD PC GAMES: the PC's name as Artemis lists it, for the next games added (LinkedGames). */
+    var pcHostName: String
+        get() = p.getString("pc_host_name", null).orEmpty()
+        set(v) = p.edit().putString("pc_host_name", v.trim()).apply()
+
     /** SETTINGS > LIBRARY > ANDROID GAMES: the device's installed games on Home, opened in their own app (LinkedGames). */
     var androidGames: Boolean
         get() = p.getBoolean("android_games", true)

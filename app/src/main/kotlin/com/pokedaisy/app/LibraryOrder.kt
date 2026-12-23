@@ -144,6 +144,8 @@ enum class LibraryView(val id: Int, val label: String, val platform: RomCategory
     SWITCH(12, "SWITCH", platform = RomCategory.SWITCH),
     /** Android games installed on the device ([LinkedGames]), opened in their own app. */
     ANDROID(13, "ANDROID", platform = RomCategory.ANDROID),
+    /** Games on the player's PC, streamed with Artemis ([LinkedGames]). */
+    MY_PC(14, "MY PC", platform = RomCategory.STREAM),
     /** The official games (not a hack, not a fan game), in HOME's ORIGINALS looks. */
     ORIGINALS(10, "ORIGINALS");
 
