@@ -1186,7 +1186,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   int xmenuBare=0;  // frames the X menu has run without a button drawn (sliding in or out)
   // Gen 4's battle band has a cursor of its own while it shows (bandKeys): the D-pad moves it, A and B tap the game's
   // buttons. bandHeld / bandBlock: the game's keys last frame, and those kept from it until they're let go.
-  DsBattleView bandView{};DsBattleStrip bandStrip;int bandCommand=0,bandSettle=0;bool bandKeys=false;uint32_t bandHeld=0,bandBlock=0;
+  DsBattleView bandView{};DsBattleStrip bandStrip;int bandCommand=0,bandSettle=0,bandLinger=0;std::pair<int,int> bandLast{-1,0};bool bandKeys=false;uint32_t bandHeld=0,bandBlock=0;
   const bool expand=pd_ds_expand && field && nds->wideAvailable();
   if(expand)nds->wideEnable(true);
   std::fprintf(stderr,"DS EXPAND %s\n",expand?"on":"off");
@@ -2195,11 +2195,14 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           bandNow=ds_band_gen5(sequelBand,stripScreen,nds->framebuffer(1),nds->framebuffer(0),place.top,wideShown?ow:place.top.x+place.top.w);
       }else if(stripShown && !peekShown && stripGame && stripGame==unovaMenu && place.used==DSL_ONE)
         bandNow=ds_band_xmenu_gen5(sequelBand,nds->framebuffer(1),place.top,ow);
-      else if(stripShown && !peekShown && !cardsWanted && stripGame && stripGame==pieceGame && bandView.panel!=DsBattlePanel::Native &&
+      else if(stripShown && !peekShown && !cardsWanted && stripGame && stripGame==pieceGame && (bandView.panel!=DsBattlePanel::Native || (bandLinger>0 && bandLast.first==stripScreen)) &&
               place.used==DSL_ONE && ds_pieces_detect(*stripGame,nds->framebuffer(1))==stripScreen){
         const bool moves=stripScreen==1;   // TOUCH PIECES' COMMAND 0, MOVES 1
-        bandNow=ds_band_gen4(*stripGame,stripScreen,nds->framebuffer(1),place.top,ow,moves?bandStrip.moveFocus:bandCommand);
-        bandKeys=bandNow.shown() && !showQuick && !paused && moves==(bandView.panel==DsBattlePanel::Moves);
+        // A pick made, the game wipes its buttons before the next panel: they stay in the band, as they were, till they go.
+        if(bandView.panel!=DsBattlePanel::Native){bandLinger=20;bandLast={stripScreen,moves?bandStrip.moveFocus:bandCommand};}
+        else bandLinger--;
+        bandNow=ds_band_gen4(*stripGame,stripScreen,nds->framebuffer(1),place.top,ow,bandLast.second);
+        bandKeys=bandNow.shown() && !showQuick && !paused && bandView.panel!=DsBattlePanel::Native && moves==(bandView.panel==DsBattlePanel::Moves);
       }
       else if(stripShown && !peekShown && stripGame && place.used==DSL_ONE && place.top.shown() && ds_pieces_detect(*stripGame,nds->framebuffer(1))==stripScreen){
         layGame=stripGame;
