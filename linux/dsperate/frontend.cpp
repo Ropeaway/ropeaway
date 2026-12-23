@@ -2075,6 +2075,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         zoomStep=0;
       }
       DsPlacement place=placeIn(zoomRoom>=0?zoomRoom:pd_ds_wing_room);
+      if((*lay)==DSL_ONE && layout==DSL_PIP && !spread)ds_pip_beside(ow,prefs.wingLeft,place);
       // A BAND page: the top screen's strip over the touch screen, one picture.
       DsBox pageBand{};
       if(pageKind==DS_PAGE_BAND && !stylusShown && !peekShown){

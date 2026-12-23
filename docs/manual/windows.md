@@ -2606,7 +2606,9 @@ the same way as the companion views (`TOUCH IN WING`, `WINGS` and
   screens sit side by side, with nothing dimmed. The controller stylus still
   brings the touch screen in over the game, and `SWAP SCREENS` still shows it
   alone. Other DS games can't say when they want the touch screen, so outside
-  those battle buttons you get `PICTURE IN PICTURE` there.
+  those battle buttons the touch screen sits small beside the picture, level
+  with its foot, so it covers nothing (on a window with no room for it, you
+  get `PICTURE IN PICTURE` there).
 - **`PICTURE IN PICTURE`**: the top screen fills the window and the touch
   screen sits small in its bottom right corner.
 - **`TOUCH IN WING`**: the top screen in the middle at the largest whole size

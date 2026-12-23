@@ -120,6 +120,16 @@ int main(){
   assert(!ds_touch_at(t,99,50,false,x,y));
   assert(ds_touch_at(t,2000,-5,true,x,y) && x==255 && y==0);
   assert(!ds_touch_at(DsBox{},10,10,true,x,y));
+  // ONE SCREEN without touch rules: the small screen beside the picture, never over it, where the window has the room.
+  for(auto wh:{std::pair<int,int>{1920,1080},{1920,1200},{1280,720},{1280,800},{2560,1440}})for(int left=0;left<2;left++)for(int swap=0;swap<2;swap++){
+    const int ow=wh.first,oh=wh.second;const DsPlacement was=ds_place(DSL_PIP,ow,oh,swap,false,left);DsPlacement p=was;ds_pip_beside(ow,left,p);
+    assert(!p.inset && !overlap(p.top,p.touch));within(p.top,ow,oh);within(p.touch,ow,oh);
+    const DsBox &big=swap?p.touch:p.top,&small=swap?p.top:p.touch;
+    assert(big.w==(swap?was.touch.w:was.top.w) && small.w*100>=big.w*18 && small.y+small.h==big.y+big.h);
+    assert((small.x<big.x)==(left!=0));
+  }
+  for(auto wh:{std::pair<int,int>{1024,768},{640,480}}){DsPlacement p=ds_place(DSL_PIP,wh.first,wh.second,false,false);ds_pip_beside(wh.first,false,p);assert(p.inset);}
+  {DsPlacement p=ds_place(DSL_PIP,1920,1080,false,true);ds_pip_beside(1920,false,p);assert(p.touchFloats);}
   // R3's cycle: every layout it lands on is its own (drawn unlike any before it), and it reaches all of those.
   for(auto wh:{std::pair<int,int>{1920,1080},{1920,1200},{1280,720},{1280,800},{720,1280}})for(int rules=0;rules<2;rules++){
     int first[DSL_COUNT];ds_layout_firsts(wh.first,wh.second,false,rules,first);
