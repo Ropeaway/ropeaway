@@ -119,9 +119,9 @@ class N3dsUsumTest {
         val mv = N3dsUsum.Scene().apply { state = N3dsUsum.State.MOVES; bars.fill(true); big = true; sel = 2 }
         val ml = N3dsUsum.place(mv, top)
         assertEquals(6, ml.pieces.size)
-        near(1466.67f, ml.pieces[3].x); near(978.00f, ml.pieces[3].y)
-        near(1306.67f, ml.pieces[4].x); near(1.1429f, ml.pieces[4].k)
-        near(1212.86f, ml.pieces[5].x); near(998.87f, ml.pieces[5].y)
+        near(1453.33f, ml.pieces[3].x); near(963.33f, ml.pieces[3].y)
+        near(1293.33f, ml.pieces[4].x); near(1.1429f, ml.pieces[4].k)
+        near(1199.53f, ml.pieces[5].x); near(990.87f, ml.pieces[5].y)
         assertTrue(ml.pieces[2].lit)
         val tl = N3dsUsum.place(N3dsUsum.Scene().apply { state = N3dsUsum.State.TARGETS }, top)
         near(1525.07f, tl.pieces[3].x); near(953.07f, tl.pieces[3].y); near(1206.99f, tl.pieces[4].x)

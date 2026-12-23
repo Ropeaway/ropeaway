@@ -179,9 +179,14 @@ object N3dsUsum {
     val POLY_NO = poly(10f, 139f, 304f, 139f, 304f, 169f, 10f, 169f)
     val POLY_MOVEINFO = poly(-1f, 36f, 321f, 36f, 321f, 205f, -1f, 205f)
 
+    /**
+     * A move's bar. The effectiveness tab at its foot right hangs 4 below it, over the next bar's top: each bar takes
+     * its own tab and leaves the one above it behind.
+     */
     fun polyBar(bar: Int): Poly {
         val t = 22f + 50 * bar
-        return poly(144f, t, 321f, t, 321f, t + 50, 161f, t + 50, 145f, t + 28)
+        val u = if (bar > 0) t + 4 else t
+        return poly(144f, t, 234f, t, 238f, u, 321f, u, 321f, t + 54, 238f, t + 54, 234f, t + 50, 161f, t + 50, 145f, t + 28)
     }
 
     fun polyHex(i: Int): Poly {
@@ -397,13 +402,15 @@ object N3dsUsum {
 
         fun moves(s: Scene, u: Float) {
             val k = 1.25f * u
-            val gap = 3 * k
-            val bottom = lh - 14 * u
+            // Apart by more than the gold ring round the choice, and in from the picture's edges by more than ring and shadow.
+            val gap = 7 * k
+            val bottom = lh - 20 * u
+            val right = lw - 10 * u
             val wbar = w(polyBar(0), k)
             val hbar = h(polyBar(0), k)
             val n = s.bars.count { it }
             val top = bottom - n * hbar - (n - 1) * gap
-            val stackLeft = lw - wbar
+            val stackLeft = right - wbar
             var y = top
             var leftEdge = stackLeft
             for (bar in 0 until 4) {
@@ -411,12 +418,12 @@ object N3dsUsum {
                 val zb = s.state == State.ZMOVE
                 if (zb && bar == 3) {  // the Z-move in the last move's place
                     val wz = w(POLY_ZBAR, k)
-                    add(POLY_ZBAR, lw - wz, y + (173 - (22 + 150)) * k, k, F_DARK, true).lit = true
-                    leftEdge = lw - wz
+                    add(POLY_ZBAR, right - wz, y + (173 - (22 + 150)) * k, k, F_DARK, true).lit = true
+                    leftEdge = right - wz
                     y += hbar + gap
                     continue
                 }
-                add(polyBar(bar), lw - wbar, y, k, F_DARK, !zb).apply { lit = s.sel == bar; if (zb) alpha = 0.55f }
+                add(polyBar(bar), stackLeft, y, k, F_DARK, !zb).apply { lit = s.sel == bar; if (zb) alpha = 0.55f }
                 y += hbar + gap
             }
             if (s.big && s.state == State.MOVES) {  // Z-Power / Mega Evolution / Ultra Burst, a column beside the moves
