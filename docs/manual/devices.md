@@ -105,7 +105,7 @@ HeartGold and SoulSilver (the USA releases), Platinum, Black, White, Black 2 and
 - **Platinum** opens its X menu, its party and its options on the top screen, so those stay on the game alone. The bag, the trainer card and the Pokédex show side by side, and a battle's bag, party and questions float in, as do the party after one of yours faints, picking a move to forget and the naming screen after a catch.
 - **Black, White, Black 2 and White 2** put their X menu on the touch screen, so it floats in when you press X, and so does its save question. The party, the trainer card and the options float in alone; the bag (the item you pick shows on the top screen) and the Pokédex show side by side. A battle's bag, party and questions float in, as does the party after one of yours faints.
 
-In the German HeartGold and SoulSilver, `ONE SCREEN` keeps the touch screen small in the corner, as `PICTURE IN PICTURE` does, so it's always there.
+In Diamond and Pearl, `ONE SCREEN` keeps the touch screen small beside the game while you walk, so the X menu is always in sight, and a battle fills the screen with the game's buttons on it. Another DS game whose touch screen the app doesn't follow keeps it small beside the game too, or in the corner where there's no room.
 
 In Origin HeartGold, `ONE SCREEN` floats the touch screen in for its X menu, its options and its battles: its battle system is its own, so its battle buttons aren't on the top screen. Whenever a battle waits for you (your moves, your party), its touch screen floats in and you tap the game's own buttons on it. While the battle plays, the game fills the screen again. The companion's `BATTLE` tab still shows the matchups.
 
@@ -164,7 +164,7 @@ A battle shows the way `BATTLE` says (below). `BY CONSOLE` keeps `OVERWORLD`, it
 
 `BATTLE`, just under `OVERWORLD`, picks what shows in a battle. Tap it to pick from a list that says what each one does:
 
-- `BATTLE WINGS`: the game shrinks to the largest whole size that leaves room on both sides, with the battle's details in the wings beside it. DS games get them too, in `DS LAYOUT` `WINGS` (one screen beside the wings); a DS layout that shows both screens shows the cards instead.
+- `BATTLE WINGS`: the game shrinks to the largest whole size that leaves room on both sides, with the battle's details in the wings beside it. DS games get them too, in `DS LAYOUT` `WINGS` (one screen beside the wings); a DS layout that shows both screens shows the cards instead, and in `ONE SCREEN` the game's own battle buttons sit on the picture.
 - `FULL SCREEN CARDS`: the game fills the screen and four cards sit over it, as in a DS game.
 - `SAME AS OVERWORLD`: a battle looks just like the field, as `OVERWORLD` says. With `OVERWORLD` on `WINGS`, the wings stay and fill with the battle's details, as in `BATTLE WINGS`.
 

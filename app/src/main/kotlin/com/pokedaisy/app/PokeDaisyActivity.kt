@@ -4919,13 +4919,18 @@ class PokeDaisyActivity : Activity() {
 
     /**
      * BATTLE in use for this game (LAYOUT FOR's levels): a DS game gets its wings only in DS LAYOUT WINGS, which shows one
-     * screen with room either side; every other DS LAYOUT shows both screens, so BATTLE WINGS is the cards there
+     * screen with room either side; ONE SCREEN has the game's own buttons on the picture then, no wings and no cards
+     * unless they're picked, as on the desktop; every other DS LAYOUT shows both screens, so BATTLE WINGS is the cards there
      * ([com.pokedaisy.app.companion.Battle.inUse], the desktop's pd_battle_in_use).
      */
     private fun battleLookNow(): com.pokedaisy.app.companion.Battle {
         val prefs = Prefs(this)
-        val twoShown = romIsNds && dsLayoutNow() != com.pokedaisy.app.companion.DsLayout.WINGS
-        return com.pokedaisy.app.companion.Battle.inUse(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), twoShown, btAuto())
+        val ds = if (romIsNds) dsLayoutNow() else null
+        val one = ds == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN
+        val twoShown = ds != null && !one && ds != com.pokedaisy.app.companion.DsLayout.WINGS
+        // (AUTO's cards are for the two-screen layout it picks itself, not for ONE SCREEN picked by hand.)
+        val auto = btAuto().let { if (one && it == com.pokedaisy.app.companion.Battle.CARDS) com.pokedaisy.app.companion.Battle.WINGS else it }
+        return com.pokedaisy.app.companion.Battle.inUse(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), twoShown, auto)
     }
 
     /** A battle wing's detail dragged across to the other wing: it stays there, at LAYOUT FOR's level. */
@@ -5182,7 +5187,10 @@ class PokeDaisyActivity : Activity() {
     private fun syncDsStage(aspect: GameAspect) {
         if (!::stage.isInitialized || !::dsBackdropView.isInitialized) return
         val on = dsStageOn
-        val chosen = dsLayoutNow().forGame(com.pokedaisy.app.companion.DsLayout.followed(romCode) || romOrigin)
+        // (Diamond and Pearl's battles are followed though their field isn't.)
+        val picked = dsLayoutNow()
+        val chosen = picked.forGame(com.pokedaisy.app.companion.DsLayout.followed(romCode) || romOrigin ||
+            wingsBattle && com.pokedaisy.app.companion.DsLayout.battlesFollowed(romCode))
         // A menu screen (the party, the bag, the Pokédex...) has something to say on both screens: side by side then, not
         // the touch screen over the top one (whose 4:3 left bars beside it in EXPAND).
         // FULL SCREEN CARDS: a battle plays in ONE SCREEN (the battle strip, the foe's card), and the layout comes back
@@ -5200,7 +5208,8 @@ class PokeDaisyActivity : Activity() {
         dsWing.value = wing
         val room = Prefs(this).wingRoom
         val pieces = com.pokedaisy.app.companion.DsPieces.game(romCode)
-        stage.dsArrange = if (on) dsArranger(layout, fill, beside, room, pieces, Prefs(this).dsWingLeft) else null
+        val small = layout == com.pokedaisy.app.companion.DsLayout.PICTURE_IN_PICTURE && picked == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN
+        stage.dsArrange = if (on) dsArranger(layout, fill, beside, room, pieces, Prefs(this).dsWingLeft, small) else null
         // The wings: the companion's panels (TOUCH IN WING, WINGS) and TOUCH PIECES' touch screen.
         dsWingsView.game = pieces
         dsWingsView.visibility = if (on && (layout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
@@ -5262,10 +5271,14 @@ class PokeDaisyActivity : Activity() {
     private fun dsArranger(
         layout: com.pokedaisy.app.companion.DsLayout, fill: Boolean, beside: Boolean,
         room: com.pokedaisy.app.companion.WingRoom, pieces: com.pokedaisy.app.companion.DsPieceGame?, wingLeft: Boolean,
+        small: Boolean,
     ): (Int, Int) -> com.pokedaisy.app.companion.DsArrangement {
-        val key = listOf(layout, fill, beside, room, pieces, wingLeft)
+        val key = listOf(layout, fill, beside, room, pieces, wingLeft, small)
         dsArrangerFn?.takeIf { dsArrangerKey == key }?.let { return it }
-        val fn = { w: Int, h: Int -> com.pokedaisy.app.companion.DsLayouts.arrange(layout, w, h, fill, beside, room, pieces, wingLeft) }
+        val fn = { w: Int, h: Int ->
+            com.pokedaisy.app.companion.DsLayouts.arrange(layout, w, h, fill, beside, room, pieces, wingLeft)
+                .let { if (small) com.pokedaisy.app.companion.DsLayouts.beside(it, w, wingLeft) else it }
+        }
         dsArrangerKey = key
         dsArrangerFn = fn
         return fn
@@ -5776,6 +5789,7 @@ class PokeDaisyActivity : Activity() {
             val dsWindowUp = dsFloats.value && (dsWanted || dsWindowManual.value)
             // The X menu's panel stands at the right edge, where the HUD's buttons are.
             val dsBandMenu by (engine?.dsBandMenu ?: dsIdle).collectAsState()
+            val dsMenuOpen by (engine?.dsMenuOpen ?: dsIdle).collectAsState()
             // A DS game: FULL SCREEN CARDS ride its battle strip (the foe's card in the message's room), so the strip comes
             // with them even with BATTLE BUTTONS off.
             val buttonsWanted = (battleButtonsOn.value || romIsNds && battleCardsOn.value && !cardsOff.value) && hudSingleScreen.value && !hudUpright.value && snap.hasData && !snap.unsupported &&
@@ -5800,7 +5814,7 @@ class PokeDaisyActivity : Activity() {
                 // The buttons on the other screen's companion (X): the HUD steps back too, under the strip pointing there.
                 val hudAlpha by androidx.compose.animation.core.animateFloatAsState(if (quickMenu.open || bottomFocus.value) 0.25f else 1f, label = "hudAlpha")
                 com.pokedaisy.app.companion.ui.FieldHud(
-                    snap, shown && !dsWindowUp && !dsBandMenu, hudStyle.value,
+                    snap, shown && !dsWindowUp && !dsBandMenu && !dsMenuOpen, hudStyle.value,
                     modifier = androidx.compose.ui.Modifier.graphicsLayer { alpha = hudAlpha },
                     clearTop = hudClear.value.first, clearBottom = hudClear.value.second,
                     itemUse = itemUse, fly = flyAction,

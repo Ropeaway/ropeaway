@@ -39,7 +39,8 @@ enum class DsLayout(val id: Int, val label: String, val subtitle: String) {
     val hasWingSide get() = this == TOUCH_IN_WING || this == WINGS || this == TOUCH_PIECES
 
     /** What this layout is on a game whose touch-screen moments aren't followed ([followed] false): ONE SCREEN can't
-     * float the touch screen in by itself there, so it keeps it small in the corner (PICTURE IN PICTURE). */
+     * float the touch screen in by itself there, so it keeps it small beside the game, or in its corner where there's no
+     * room ([DsLayouts.beside]). */
     fun forGame(followed: Boolean) = if (this == ONE_SCREEN && !followed) PICTURE_IN_PICTURE else this
 
     companion object {
@@ -50,6 +51,10 @@ enum class DsLayout(val id: Int, val label: String, val subtitle: String) {
          * White 2, and the language ports whose menu functions are known ([com.pokedaisy.app.companion.data.NdsPort.followed]). */
         fun followed(gameCode: String) =
             gameCode in FOLLOWED || com.pokedaisy.app.companion.data.NDS_PORTS.any { it.code == gameCode && it.followed }
+
+        /** Diamond and Pearl (USA): their battles alone are followed (pk_nds_battle_game), so ONE SCREEN is itself in
+         * a battle and small-screen-beside elsewhere. */
+        fun battlesFollowed(gameCode: String) = gameCode == "ADAE" || gameCode == "APAE"
 
         private val FOLLOWED =
             setOf("IPKE", "IPKD", "IPKF", "IPGE", "IPGD", "IPGF", "CPUE", "CPUF", "IRBO", "IRBF", "IRAO", "IRAF", "IREO", "IRDO")
@@ -178,6 +183,32 @@ object DsLayouts {
                 DsArrangement(box(x, y, sw, sh), box(x, y + sh, sw, sh))
             }
         }
+    }
+
+    /**
+     * ONE SCREEN in a game whose touch screen isn't followed ([DsLayout.forGame]), on a [w] wide area with room beside
+     * the picture: the small screen of [a] (PICTURE IN PICTURE's) stands there, level with the picture's foot, so it covers
+     * nothing of the game (Diamond's X menu lost its last options under it). The picture moves over only when its own bar
+     * is too narrow. No room: [a] as it was. The desktop's ds_pip_beside.
+     */
+    fun beside(a: DsArrangement, w: Int, left: Boolean): DsArrangement {
+        val big = a.top
+        if (a.touch == null) return a
+        val spare = w - big.width
+        val least = big.width * 22 / 100
+        if (spare < least) return a
+        var x = big.left
+        var side = w - big.right
+        if (side < least) {
+            side = min(spare, maxOf(least, big.width * 28 / 100))
+            x = w - side - big.width
+        }
+        val m = maxOf(4, big.width / 64)
+        val sw = min(side - 2 * m, big.width * 28 / 100)
+        val sh = sw * 3 / 4
+        val sx = x + big.width + (side - sw) / 2
+        val out = a.copy(top = DsBox(x, big.top, x + big.width, big.bottom), touch = DsBox(sx, big.bottom - sh, sx + sw, big.bottom))
+        return if (left) out.mirrored(w) else out
     }
 
     /**

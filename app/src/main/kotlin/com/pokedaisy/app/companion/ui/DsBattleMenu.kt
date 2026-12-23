@@ -125,6 +125,10 @@ class DsBattleMenuState {
     }
 }
 
+/** The menu's action (FIGHT 0, BAG 1, POKéMON 2, RUN 3) at the band's command [place]: Gen 5's band has RUN before POKéMON,
+ * as they stand on its touch screen (ds_band.h). */
+internal fun dsBandAction(place: Int, gen5: Boolean) = if (gen5 && place >= 2) 5 - place else place
+
 /** The controller on the band's commands, FIGHT (0) over BAG (1), RUN (3) and POKéMON (2), as the desktop's
  * ds_band_step: from [from] by ([dx], [dy]); [run] false: RUN can't be picked and is stepped over. */
 internal fun dsBandStep(from: Int, dx: Int, dy: Int, run: Boolean): Int {
@@ -207,6 +211,12 @@ fun DsBattleMenu(
 ) {
     val input = snapshot.battleInputState
     val busy = rememberBattleInputBusy(battleInput)
+    val look = DsLook.of(snapshot.game)
+    val gen5 = look == DsLook.UNOVA || look == DsLook.UNOVA2
+    var picked by remember { mutableStateOf<Pair<DsBand, Int>?>(null) }
+    androidx.compose.runtime.LaunchedEffect(picked, active) {
+        if (picked != null) { if (active) kotlinx.coroutines.delay(PICKED_MS); picked = null }
+    }
     val mode = when {
         !shown || !active || picture == null || battleInput == null -> 0
         input == BATTLE_INPUT_ACTION_SELECT -> 1
@@ -233,7 +243,14 @@ fun DsBattleMenu(
         }
         state.actionEnabled = { it != 3 || wild }
         state.moveEnabled = { moves.getOrNull(it)?.let { m -> m.pp > 0 } == true }
-        state.pickAction = { if (!busy) { if (it == 3) leaving = true; battleInput?.selectAction(it) } }
+        state.pickAction = {
+            if (!busy) {
+                if (it == 3) leaving = true
+                // BAG and POKéMON fade the touch screen out: the buttons stay as they were till the game's screen is up.
+                if (!gen5 && (it == 1 || it == 2)) picked = band?.let { b -> b to it }
+                battleInput?.selectAction(it)
+            }
+        }
         state.pickMove = { if (!busy) { leaving = true; battleInput?.selectMove(it) } }
         state.back = { if (!busy) battleInput?.back() }
     }
@@ -246,8 +263,6 @@ fun DsBattleMenu(
         if (mode != 0) held.intValue = mode
         else if (!holding) { if (!leaving) kotlinx.coroutines.delay(HOLD_MS); held.intValue = 0 }
     }
-    val look = DsLook.of(snapshot.game)
-    val gen5 = look == DsLook.UNOVA || look == DsLook.UNOVA2
     val wantsBand = onBand != null && foeCard == null
     // A battle whose buttons the band can't find on the touch screen for a second (a hack's own art) gets the strip.
     var noBand by remember { mutableStateOf(false) }
@@ -255,7 +270,7 @@ fun DsBattleMenu(
         noBand = false
         if (mode != 0 && band == null) { kotlinx.coroutines.delay(NO_BAND_MS); noBand = true }
     }
-    val bandUp = wantsBand && !noBand
+    val bandUp = wantsBand && (!noBand || picked != null)
     SideEffect {
         state.band = bandUp
         state.gameKeys = bandUp && !busy && (gen5 || band == null)
@@ -272,13 +287,16 @@ fun DsBattleMenu(
             if (gen5) -1 else if (what == 2) state.moveCursor else state.actionCursor,
         )
         SideEffect { onBand?.invoke(ask) }
-        if (bandUp && band != null && ask != null && band.what == ask.what && picture != null) {
+        // (Moved off the pick: the game said no, and the live buttons show it.)
+        val still = picked?.takeIf { it.second == state.actionCursor }?.first
+        if (still != null && ask != null && ask.what == still.what && picture != null) DsBandPicture(still, picture.height / 192f)
+        else if (bandUp && band != null && ask != null && band.what == ask.what && picture != null) {
             val ds = picture.height / 192f
             DsBandPicture(band, ds)
             if (band.what == DsBandAsk.MOVES) DsBandHints(band, moves, ds)
             DsBandPresses(band) { i, x, y, down ->
                 if (down || band.placeAt(x, y) != i || mode == 0) return@DsBandPresses
-                if (mode == 1) { if (state.actionEnabled(i)) { state.actionCursor = i; state.pickAction(i) } }
+                if (mode == 1) dsBandAction(i, gen5).let { a -> if (state.actionEnabled(a)) { state.actionCursor = a; state.pickAction(a) } }
                 else if (i > 3) state.back()
                 else if (state.moveEnabled(i)) { state.moveCursor = i; state.pickMove(i) }
             }
@@ -459,6 +477,8 @@ private const val HOLD_MS = 300L
 private const val LEAVE_MS = 1000L
 /** How long the menu is up with none of its buttons found before the strip stands in for the band. */
 private const val NO_BAND_MS = 1000L
+/** The most the buttons stay as they were after BAG or POKéMON while the game's screen fades in. */
+private const val PICKED_MS = 2500L
 
 /** The DS cursors' pulse in whole pixels (0 .. [PULSE_PX]), breathing out and back: for the companion's battle buttons. */
 @Composable

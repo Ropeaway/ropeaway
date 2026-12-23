@@ -93,4 +93,11 @@ class DsBattleMenuStateTest {
         assertFalse(state.key(MenuKey.A))
         assertTrue(picked.isEmpty())
     }
+
+    /** A tap on a command: Gen 4's band has POKéMON before RUN, Gen 5's RUN before POKéMON (ds_band.h). */
+    @Test
+    fun aTapPicksTheCommandUnderIt() {
+        assertEquals(listOf(0, 1, 2, 3), (0..3).map { dsBandAction(it, gen5 = false) })
+        assertEquals(listOf(0, 1, 3, 2), (0..3).map { dsBandAction(it, gen5 = true) })
+    }
 }

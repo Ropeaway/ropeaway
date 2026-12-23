@@ -93,7 +93,8 @@ class PlayerLookRunner(private val context: Context, private val onPatch: (Playe
             Thread({
                 try {
                     val filesDir = context.filesDir
-                    MonArt.keep(filesDir, rom.readBytes())
+                    // (Its sources are GBA hacks: a DS game's ROM is far too big to read whole for nothing.)
+                    if (rom.length() <= GBA_ROM_MAX) MonArt.keep(filesDir, rom.readBytes())
                     if (MonArt.sources(filesDir).size < MonArt.Source.entries.size) scanLibrary(rom)
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                         if (gen == generation) offeredMons.value = party.filter { it in MonArt.available(filesDir) }
@@ -277,6 +278,9 @@ class PlayerLookRunner(private val context: Context, private val onPatch: (Playe
         /** In every `scanned.txt` line: a bump looks through the library again (2: Ruby / Sapphire's heroes, 3: Heart
          * and Soul's, 4: the text looks, 5: Heart and Soul's Pokémon, 6: R.O.W.E.'s, Recharged Yellow's, Seaglass's). */
         private const val LIBRARY_SCAN_VERSION = 6
+
+        /** The biggest GBA ROM, 32 MB. */
+        private const val GBA_ROM_MAX = 32L * 1024 * 1024
 
         /**
          * The save's player gender (SaveBlock2 +8: after the 8-byte name in every Gen 3 game) from the save file's newer
