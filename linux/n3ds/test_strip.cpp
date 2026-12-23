@@ -16,6 +16,8 @@ static std::vector<uint32_t> painted(const StripScreen& sc, int scale) {
   return px;
 }
 
+static void check_menu(const StripGame* g, int s, const StripLayout& l, const DsBox& top);
+
 static void check(const StripGame* g) {
   for (int scale = 1; scale <= 3; scale++)
     for (int s = 0; s < g->count; s++) {
@@ -33,6 +35,14 @@ static void check(const StripGame* g) {
       const StripLayout l = strip_place(g, s, p.top, sz[0]);
       assert(l.shown());
       const StripScreen& sc = g->screens[s];
+      assert(strip_battle(g, s) == !sc.menu);
+      if (sc.menu) {
+        check_menu(g, s, l, p.top);
+        if (sz[0] == 1920 && sz[1] == 1200)
+          std::printf("%s at 1920x1200: column %d,%d %dx%d, first piece %dx%d\n", sc.name, l.band.x, l.band.y,
+                      l.band.w, l.band.h, l.placed[0].w, l.placed[0].h);
+        continue;
+      }
       assert(l.band.x >= p.top.x + int(p.top.w * STRIP_CLEAR_LEFT) && l.band.x + l.band.w <= p.top.x + p.top.w);
       assert(l.band.y + l.band.h == p.top.y + p.top.h && l.band.h <= p.top.h * STRIP_MAX_H / LAYOUT_TOP_H + 2);
       for (int i = 0; i < sc.count; i++) {
@@ -64,6 +74,54 @@ static void check(const StripGame* g) {
     for (int i = 0; i < g->screens[s].count; i++) assert(!g->screens[s].pieces[i].opensTouch);
 }
 
+// A menu's column: inside the top screen against its right edge, no taller than its share, every piece its own
+// shape at one scale, none overlapping, a tap on each landing on its own button.
+static void check_menu(const StripGame* g, int s, const StripLayout& l, const DsBox& top) {
+  const StripScreen& sc = g->screens[s];
+  assert(l.band.x >= top.x && l.band.x + l.band.w <= top.x + top.w && l.band.y >= top.y && l.band.y + l.band.h <= top.y + top.h);
+  assert(top.x + top.w - (l.band.x + l.band.w) <= top.h / 20 + 1);
+  assert(l.band.h <= top.h * STRIP_MENU_H + 2 && l.band.w <= top.w * STRIP_MENU_W + 2);
+  const double k = double(l.placed[0].h) / sc.pieces[0].h;
+  for (int i = 0; i < sc.count; i++) {
+    const DsBox& b = l.placed[size_t(i)];
+    assert(b.shown() && b.x >= l.band.x && b.x + b.w <= l.band.x + l.band.w && b.y >= l.band.y && b.y + b.h <= l.band.y + l.band.h);
+    assert(std::abs(b.w - sc.pieces[i].w * k) <= 2 && std::abs(b.h - sc.pieces[i].h * k) <= 2);
+    for (int j = 0; j < i; j++) {
+      const DsBox& o = l.placed[size_t(j)];
+      assert(!(b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h));
+      if (sc.pieces[j].row < sc.pieces[i].row) assert(o.y < b.y);  // top down in row order
+    }
+    int tx = -1, ty = -1;
+    bool opens = true;
+    assert(strip_tap(g, l, b.x + b.w / 2, b.y + b.h / 2, tx, ty, &opens) && !opens);
+    const StripPiece& sp = sc.pieces[i];
+    assert(tx >= sp.x && tx < sp.x + sp.w && ty >= sp.y && ty < sp.y + sp.h);
+  }
+}
+
+// X / Y's pages: the grey bar at the touch screen's foot, lit or dimmed, at any scale; not the field's dark foot.
+static void check_pages(const StripGame* xy, const StripGame* oras) {
+  for (int scale = 1; scale <= 2; scale++) {
+    const int w = LAYOUT_TOUCH_W * scale, h = LAYOUT_TOUCH_H * scale;
+    for (uint32_t bar : {0xFFC9C9C9u, 0xFFE6E6E8u, 0xFF525254u}) {
+      std::vector<uint32_t> px(size_t(w) * h, 0xFF0B1F4Du);
+      for (int y = 230 * scale; y < h; y++)
+        for (int x = 0; x < w; x++) px[size_t(y) * w + x] = bar;
+      assert(strip_page(xy, px.data(), w, h));  // lit, a little lighter, or dimmed under a question
+      assert(!strip_page(oras, px.data(), w, h) && !strip_page(nullptr, px.data(), w, h));
+    }
+    std::vector<uint32_t> field(size_t(w) * h, 0xFF0B1F4Du);
+    assert(!strip_page(xy, field.data(), w, h));
+    // Grey only at the right end (a button), not along the bar: not a page.
+    for (int y = 230 * scale; y < h; y++)
+      for (int x = 310 * scale; x < w; x++) field[size_t(y) * w + x] = 0xFFC9C9C9u;
+    assert(!strip_page(xy, field.data(), w, h));
+  }
+  std::vector<uint32_t> grey(size_t(LAYOUT_TOUCH_W) * LAYOUT_TOUCH_H, 0xFFC9C9C9u);
+  assert(strip_page(xy, grey.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H));
+  assert(!strip_page(xy, grey.data(), LAYOUT_TOUCH_W - 1, LAYOUT_TOUCH_H));
+}
+
 int main() {
   const StripGame* oras = strip_game(0x000400000011C500ull);
   assert(oras && strip_game(0x000400000011C400ull) == oras);
@@ -72,6 +130,7 @@ int main() {
   assert(!strip_game(0x00040000001B5100ull));  // Ultra Moon: not mapped yet
   check(oras);
   check(xy);
+  check_pages(xy, oras);
   // Each game's screens are its own: X's dots aren't taken for an ORAS screen, nor the other way round.
   for (int s = 0; s < xy->count; s++) {
     const auto px = painted(xy->screens[s], 1);
