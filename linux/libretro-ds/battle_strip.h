@@ -21,8 +21,9 @@ struct DsBattleView {
   bool enabled(int slot) const;
 };
 
-// Call only after the exact supported ROM identity has been established.
-DsBattleView ds_read_battle(const PkNdsFieldGame*,uint32_t (*read32)(uint32_t),int scene);
+// Call only after the exact supported ROM identity has been established. ownIds: a hack's species and moves past the
+// retail games' are kept (never look those up in the retail name tables, as ds_draw_battle_strip does).
+DsBattleView ds_read_battle(const PkNdsFieldGame*,uint32_t (*read32)(uint32_t),int scene,bool ownIds=false);
 void ds_read_battle_companion(const PkNdsFieldGame*,uint32_t (*read32)(uint32_t),
                               const uint8_t* ram,size_t ramSize,const DsCompanion&,pd_snapshot&);
 const char* ds_battle_species(const DsBattleView&);

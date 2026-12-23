@@ -30,7 +30,7 @@ uint32_t gen4_battle_system(const PkNdsFieldGame* game,uint32_t (*read32)(uint32
   return read32(child+battle_offAppData);
 }
 
-DsBattleView read_gen4(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t)) {
+DsBattleView read_gen4(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t),bool ownIds) {
   const auto system=gen4_battle_system(game,read32);
   if(!in_ram(system,game->offBattleContext))return {};
   const auto type=read32(system+battle_offBattleType);
@@ -44,14 +44,14 @@ DsBattleView read_gen4(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t)) 
   const auto mon=ctx+battle_offBattleMons;
   DsBattleView view;
   view.species=read32(mon)&0xffff;
-  if(view.species<1 || view.species>=int(std::size(species)))return {};
+  if(view.species<1 || (!ownIds && view.species>=int(std::size(species))))return {};
   view.personality=read32(mon+0x68);
   view.trainer=type&1;
   view.panel=step<=2?DsBattlePanel::Actions:DsBattlePanel::Moves;
   const auto pp=read32(mon+0x2c);
   for(int slot=0;slot<4;++slot){
     const auto move=(read32(mon+0x0c+4*(slot/2))>>(16*(slot%2)))&0xffff;
-    if(move>=std::size(moves))return {};
+    if(!ownIds && move>=std::size(moves))return {};
     view.moves[slot]=move;
     view.pp[slot]=(pp>>(8*slot))&0xff;
   }
@@ -68,7 +68,7 @@ uint32_t gen5_battle_proc(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t
   return proc;
 }
 
-DsBattleView read_gen5(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t)) {
+DsBattleView read_gen5(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t),bool ownIds) {
   const auto proc=gen5_battle_proc(game,read32);
   if(!proc)return {};
   // Gen5Reader.Gen5Battle: the setup's competitor and rule, and the
@@ -92,12 +92,12 @@ DsBattleView read_gen5(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t)) 
   result.gen5=true;
   result.trainer=read32(setup)!=0;
   result.species=read32(mon+0x0c)&0xffff;
-  if(result.species<1 || result.species>=int(std::size(unovaSpecies)))return {};
+  if(result.species<1 || (!ownIds && result.species>=int(std::size(unovaSpecies))))return {};
   result.panel=panel==1?DsBattlePanel::Actions:DsBattlePanel::Moves;
   for(int slot=0;slot<4;++slot){
     const auto offset=0x104+slot*14;
     const auto id=(read32(mon+(offset&~3u))>>((offset&3)*8))&0xffff;
-    if(id>=std::size(unovaMoves))return {};
+    if(!ownIds && id>=std::size(unovaMoves))return {};
     const auto pp=offset+2;
     result.moves[slot]=id;
     result.pp[slot]=(read32(mon+(pp&~3u))>>((pp&3)*8))&0xff;
@@ -106,9 +106,9 @@ DsBattleView read_gen5(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t)) 
 }
 }
 
-DsBattleView ds_read_battle(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t),int scene) {
+DsBattleView ds_read_battle(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t),int scene,bool ownIds) {
   if(!game || game->battleManagerPtr || !(scene&PK_NDS_FIELD_TOUCH_BATTLE_MENU))return {};
-  const auto view=game->gen==5?read_gen5(game,read32):read_gen4(game,read32);
+  const auto view=game->gen==5?read_gen5(game,read32,ownIds):read_gen4(game,read32,ownIds);
   if(view.panel==DsBattlePanel::Moves &&
      std::none_of(view.pp.begin(),view.pp.end(),[](int n){return n>0;}))return {};
   return view;

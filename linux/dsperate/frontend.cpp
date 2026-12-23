@@ -1557,7 +1557,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(!fsBattle){peekPin=peekHold=false;pointerDown=false;}
     }
     useHost.fieldBits=fieldBits;inBattleNow=inBattle;
-    bandView=inBattle?ds_read_battle(battleField,read32,fieldBits):DsBattleView{};
+    bandView=inBattle?ds_read_battle(battleField,read32,fieldBits,true):DsBattleView{};
     if(expand){
       // The margins: the overworld with nothing over it (a text box keeps it), or a battle's (its background; Gen 5's
       // all 3D, as the overworld).
