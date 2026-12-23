@@ -191,6 +191,8 @@ class N3dsActivity : ComponentActivity() {
                 addView(N3dsFrameView(this@N3dsActivity).also { frame = it }, FrameLayout.LayoutParams(-1, -1))
                 // ONE SCREEN's battle strip and X / Y's X menu column, over the top screen.
                 addView(N3dsStripView(this@N3dsActivity).also { v -> stripView = v; v.onTap = this@N3dsActivity::stripTap }, FrameLayout.LayoutParams(-1, -1))
+                // Ultra Sun / Ultra Moon's battle buttons and X menu (FullDex's), over the top screen.
+                addView(N3dsUsumView(this@N3dsActivity).also { v -> usumView = v; v.onTap = { t -> usumFromMenu = xmenu.up; stripTap(t) } }, FrameLayout.LayoutParams(-1, -1))
                 // DOCKED's stylus pointer, over the touch screen wherever it's placed.
                 addView(N3dsStylusView(this@N3dsActivity).also { stylusView = it }, FrameLayout.LayoutParams(-1, -1))
             }
@@ -209,7 +211,8 @@ class N3dsActivity : ComponentActivity() {
         s.topTouch = ::outsideTouch
         setContentView(view)
         stripGame = if (presentation == null) N3dsStrip.gameFor(titleId) else null
-        if (stripGame != null) startStripReader()
+        usumGame = presentation == null && N3dsUsum.isUsum(titleId)
+        if (stripGame != null || usumGame) startStripReader()
         makeSidePanel(view)
         syncOverlay()
         syncLook()
@@ -261,10 +264,11 @@ class N3dsActivity : ComponentActivity() {
             return
         }
         // X / Y and ORAS's touch-screen pages (the party, the bag...) show beside the game on ONE SCREEN and WINGS while
-        // they're up.
+        // they're up; Ultra Sun / Ultra Moon's alone (their top screen shows a backdrop).
         val oneUp = layout == N3dsScreenLayout.ONE_SCREEN || layout == N3dsScreenLayout.WINGS
         val p = N3dsCompanion.shifted(N3dsPlacer.place(
-            if (pageUp && oneUp) N3dsScreenLayout.SIDE_BY_SIDE else layout, roomW, view.height, swapped = false,
+            if (pageUp && oneUp && !usumGame) N3dsScreenLayout.SIDE_BY_SIDE else layout, roomW, view.height,
+            swapped = pageUp && oneUp && usumGame,
             touchWanted = touchByHand || wingGrown, growBeside = prefs.dsTouchGrowsBeside, room = N3dsWingRoom.AUTO,
         ), ml)
         if (!p.used.winged) wingGrown = false
@@ -272,8 +276,9 @@ class N3dsActivity : ComponentActivity() {
         moveTo(s.topView, p.top, view)
         moveTo(s.touchView, if (p.touch.shown) p.touch else p.side, view)
         frame?.show(p)
-        stripWanted = stripGame != null && oneUp
+        stripWanted = (stripGame != null || usumGame) && oneUp
         if (!stripWanted || (p.touch.shown && !pageUp)) stripView?.hide()
+        if (!stripWanted || p.touch.shown) usumView?.hide()
         wingsView?.visibility = if (p.used.winged) View.VISIBLE else View.GONE
         syncLook()
         // The game boots once its surfaces are where the layout puts them (moved later, they'd wait on the boot).
@@ -372,6 +377,7 @@ class N3dsActivity : ComponentActivity() {
     }
 
     private fun stripRead(raw: IntArray) {
+        if (usumGame) { usumRead(raw); return }
         val g = stripGame ?: return
         if (!stripWanted || leaving) return
         val w = N3dsPlacer.TOUCH_W
@@ -423,6 +429,95 @@ class N3dsActivity : ComponentActivity() {
         val lay = N3dsStrip.place(g, stripScreen, p.top, v.width)
         if (!lay.shown) { v.hide(); return }
         v.show(g, lay, android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888))
+    }
+
+    // ---- Ultra Sun / Ultra Moon (N3dsUsum, the desktop's n3ds_usum*.h) -------------------------------------------
+
+    private var usumGame = false
+    private var usumView: N3dsUsumView? = null
+    /** The battle screen shown (kept a moment while a message plays), and the touch screen it was cut from. */
+    private var usumScene = N3dsUsum.Scene()
+    private var usumKnownAt = 0L
+    private var usumPic: android.graphics.Bitmap? = null
+    /** The X menu shown, and its art from the last read where all six options came out clean. */
+    private var xmenu = N3dsUsum.XMenu()
+    private var xmKnownAt = 0L
+    private var xmArt: android.graphics.Bitmap? = null
+    private var xmMask: android.graphics.Bitmap? = null
+    private var xmRaw: android.graphics.Bitmap? = null
+    /** The float a press opened came from the X menu (it ends when the menu is back), not a battle button. */
+    private var usumFromMenu = false
+
+    private fun usumRead(raw: IntArray) {
+        if (!stripWanted || leaving) return
+        val w = N3dsPlacer.TOUCH_W
+        val h = N3dsPlacer.TOUCH_H
+        var px = if (stripSwapRB) swapRB(raw) else raw
+        var f = N3dsUsum.Frame(px, w, h)
+        var s = N3dsUsum.readScene(f)
+        var m = if (s.battle) N3dsUsum.XMenu() else N3dsUsum.readXMenu(f)
+        var page = if (s.battle) N3dsUsum.Page.NONE else N3dsUsum.readPage(f)
+        if (!stripSwapRB && !s.battle && !m.up && page == N3dsUsum.Page.NONE) {
+            // the colours may have come back red for blue: learned from the first screen found that way
+            val other = swapRB(raw)
+            val g = N3dsUsum.Frame(other, w, h)
+            val t = N3dsUsum.readScene(g)
+            val tm = if (t.battle) N3dsUsum.XMenu() else N3dsUsum.readXMenu(g)
+            val tp = if (t.battle) N3dsUsum.Page.NONE else N3dsUsum.readPage(g)
+            if (t.battle || tm.up || tp != N3dsUsum.Page.NONE) { stripSwapRB = true; px = other; f = g; s = t; m = tm; page = tp }
+        }
+        val now = android.os.SystemClock.uptimeMillis()
+        // The pages: the touch screen alone while one is up.
+        if (page != N3dsUsum.Page.NONE) {
+            pageSeenAt = now
+            if (!pageUp && ++pageHits >= 2) {
+                pageUp = true
+                stripOpened = false
+                touchByHand = false
+                usumView?.hide()
+                applyLayout()
+            }
+        } else if (pageUp && (s.battle || now - pageSeenAt >= PAGE_GONE_MS)) {
+            pageUp = false
+            pageHits = 0
+            applyLayout()
+        } else if (!pageUp) {
+            pageHits = 0
+        }
+        // The X menu: its art kept from the last clean read; gone a moment after the last read that saw it.
+        if (m.up) {
+            val art = N3dsUsum.xmenuArt(px, w, h, m)
+            if (m.clean) {
+                xmArt = android.graphics.Bitmap.createBitmap(art, w, h, android.graphics.Bitmap.Config.ARGB_8888)
+                xmMask = android.graphics.Bitmap.createBitmap(IntArray(art.size) { art[it] or 0xFFFFFF }, w, h, android.graphics.Bitmap.Config.ARGB_8888)
+                xmRaw = android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            }
+            if (m.sel < 0 && xmenu.up) m.sel = xmenu.sel  // the cursor sliding: keep its last place
+            xmenu = m
+            xmKnownAt = now
+            if (usumFromMenu && stripOpened && stripLeft) { stripOpened = false; touchByHand = false; applyLayout() }  // back from the page
+        } else if (now - xmKnownAt >= STRIP_READ_MS * 8) {
+            if (usumFromMenu && stripOpened) stripLeft = true  // the page is up
+            xmenu = N3dsUsum.XMenu()
+        }
+        // The battle: kept while the arrow bobs or a message plays.
+        if (s.sel < 0 && s.state == usumScene.state) s.sel = usumScene.sel
+        if (s.battle) {
+            usumScene = s
+            usumKnownAt = now
+            usumPic = android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            stripMisses = 0
+            if (!usumFromMenu && stripOpened && stripLeft) { stripOpened = false; touchByHand = false; applyLayout() }
+        } else {
+            if (!usumFromMenu && stripOpened && ++stripMisses >= 6) stripLeft = true
+            if (now - usumKnownAt >= STRIP_READ_MS * 3) usumScene = N3dsUsum.Scene()
+        }
+        val p = placement
+        val v = usumView ?: return
+        if (pageUp || p.touch.shown || !p.top.shown) { v.hide(); return }
+        v.showBattle(if (usumScene.battle) N3dsUsum.place(usumScene, p.top) else N3dsUsum.Layout(), usumPic)
+        v.showMenu(if (xmenu.up && xmArt != null) N3dsUsum.placeXMenu(xmenu, p.top) else N3dsUsum.XLayout(), xmArt, xmMask, xmRaw,
+            p.top.h / 720f)
     }
 
     /** A press on a strip piece: that point of the touch screen pressed for a few frames. BAG and POKEMON's page brings
