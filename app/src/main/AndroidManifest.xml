@@ -123,6 +123,37 @@
             android:taskAffinity=""
             android:theme="@style/Theme.PokeDaisy.Launch" />
 
+        <!-- HOME SCREEN MODE: Home as Android's home screen, and the place other apps pin game shortcuts to (GeForce NOW,
+             Artemis). Both stay off until the player turns the mode on (AndroidGames.setHomeMode). -->
+        <activity
+            android:name=".HomeScreenActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.ropeaway.app.home"
+            android:stateNotNeeded="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.PokeDaisy">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".PinShortcutActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.PokeDaisy.Launch">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+            </intent-filter>
+        </activity>
+
         <!-- An app under the companion (its bars can't be hidden from a Presentation), and AYANEO's bottom screen: an app opened there, so its launcher's panel steps aside for the companion. -->
         <activity
             android:name=".SecondScreenHolder"

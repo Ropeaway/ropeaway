@@ -30,7 +30,7 @@ fun CategoryArt(category: RomCategory, modifier: Modifier = Modifier) {
         }
         fun plot(gx: Int, gy: Int, c: Color) = drawRect(c, Offset(left + gx * cell, top + gy * cell), Size(cell, cell))
         // The initials, centred, a shadow one cell below (a diagonal one tangled with the one-cell strokes).
-        val glyphs = (when (category) { RomCategory.SWITCH -> "SW"; RomCategory.ANDROID -> "APP"; RomCategory.STREAM -> "PC"; else -> category.label }).map { PixelFont.glyph(it) }
+        val glyphs = (when (category) { RomCategory.SWITCH -> "SW"; RomCategory.ANDROID -> "APP"; RomCategory.STREAM -> "PC"; RomCategory.CLOUD -> "GFN"; else -> category.label }).map { PixelFont.glyph(it) }
         val width = glyphs.sumOf { it.first().length } + glyphs.size - 1
         val y0 = (GRID - PixelFont.HEIGHT) / 2
         for (pass in 0..1) {
@@ -66,6 +66,7 @@ object CategoryLooks {
     private val HACK = CategoryLook(c(0xD9302E), c(0xC22422), c(0xFFFFFF), c(0x5C0A0A))
     private val PC = CategoryLook(c(0x3E8E4A), c(0x347A3F), c(0xFFFFFF), c(0x123A18))
     private val SWITCH = CategoryLook(c(0xE0322E), c(0xC92724), c(0xFFFFFF), c(0x5A0B0A))
+    private val CLOUD = CategoryLook(c(0x5A9A1E), c(0x4E8818), c(0xFFFFFF), c(0x1E3A08))
     private val STREAM = CategoryLook(c(0x2F5FA8), c(0x28529A), c(0xFFFFFF), c(0x0C2448))
     private val ANDROID = CategoryLook(c(0x3C8C5A), c(0x327A4D), c(0xFFFFFF), c(0x10361F))
 
@@ -80,6 +81,7 @@ object CategoryLooks {
         RomCategory.SWITCH -> SWITCH
         RomCategory.ANDROID -> ANDROID
         RomCategory.STREAM -> STREAM
+        RomCategory.CLOUD -> CLOUD
     }
 }
 
@@ -93,6 +95,7 @@ private object PixelFont {
         'B' to listOf("110", "101", "110", "101", "110"),
         'C' to listOf("011", "100", "100", "100", "011"),
         'D' to listOf("110", "101", "101", "101", "110"),
+        'F' to listOf("111", "100", "110", "100", "100"),
         'G' to listOf("011", "100", "101", "101", "011"),
         'H' to listOf("101", "101", "111", "101", "101"),
         'K' to listOf("101", "101", "110", "101", "101"),

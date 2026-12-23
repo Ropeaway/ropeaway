@@ -3,7 +3,7 @@ title: Your game library
 summary: Add games, sort and favorite them, set covers, and use each game's menu for saves, info, cheats and more.
 section: start
 order: 4
-keywords: [pc games, my pc, artemis, moonlight, apollo, vibepollo, sunshine, streaming, stream from pc, add pc games, android games, android apps, installed games, play store games, apps on home, steam like, switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, export to es-de, update es-de, keep it updated, gamelist, es-de covers, es-de names, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
+keywords: [home screen mode, home app, default launcher, android home screen, all apps, app drawer, geforce now, gfn, cloud, cloud games, pinned shortcut, game shortcuts, pc games, my pc, artemis, moonlight, apollo, vibepollo, sunshine, streaming, stream from pc, add pc games, android games, android apps, installed games, play store games, apps on home, steam like, switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, export to es-de, update es-de, keep it updated, gamelist, es-de covers, es-de names, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
 ---
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
@@ -360,6 +360,14 @@ What you need:
 - Apollo, Vibepollo or Sunshine on your PC, with each game added there as its own app.
 
 To add them, open `TOOLS` > `ADD PC GAMES`. Type your PC's name as Artemis shows it, then the games, one a line, named exactly as your PC's app list names them. `SAVE` makes a tile for each, and a game you take off the list loses its tile. Open the list again any time to change it. Each tile starts with a plain card: use `Box art` on its card to pick a cover.
+
+## Ropeaway as your home screen
+
+On Android, Ropeaway can be your home screen, so pressing the home button brings you to your games. Turn on Settings > `LIBRARY` > `HOME SCREEN MODE`, and Android's page for picking a home app opens: pick Ropeaway there. A game you start from it gets its own place in Recents, so the home button always comes back to Home.
+
+While Ropeaway is your home screen, a game shortcut that another app makes lands on Home as a tile. That's how you get your GeForce NOW games one by one: a shortcut maker app for GeForce NOW (or the GeForce NOW app itself) offers to add a game to your home screen, and you press `Add`. Those games get a `CLOUD` tab. Shortcuts from Artemis join `MY PC`, and the rest join `ANDROID`. Pressing `PLAY` opens the game in its app, and the time counts toward its `PLAY STATUS`.
+
+To reach your other apps, open `TOOLS` > `ALL APPS`. Its first row, `ANDROID SETTINGS`, is always there, so you can switch back to another home screen from Android's settings at any time. Turning `HOME SCREEN MODE` off does it too.
 
 ## Switch games in Peanuts Native
 

@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +66,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -165,7 +167,7 @@ private val PHASE_TINTS = listOf(0xFF3F6E8C, 0xFF3F7A63, 0xFF6A5BC9, 0xFF9A4F86,
  * `Android/data/<pkg>/files/roms/`; a save + savestates folder is keyed per ROM
  * by CRC32, so importing/removing ROMs never disturbs progress.
  */
-class LibraryActivity : ComponentActivity() {
+open class LibraryActivity : ComponentActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var romsDir: File
@@ -221,7 +223,7 @@ class LibraryActivity : ComponentActivity() {
         val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(label)
         val system = when (platformOf(rom)) {
             RomCategory.GB -> "GB"; RomCategory.GBC -> "GBC"; RomCategory.NDS -> "DS"; RomCategory.N3DS -> "3DS"
-            RomCategory.SWITCH -> "Switch"; RomCategory.PC -> "PC"; RomCategory.ANDROID -> "Android"; RomCategory.STREAM -> "PC"; else -> "GBA"
+            RomCategory.SWITCH -> "Switch"; RomCategory.PC -> "PC"; RomCategory.ANDROID -> "Android"; RomCategory.STREAM -> "PC"; RomCategory.CLOUD -> "GeForce NOW"; else -> "GBA"
         }
         val kind = when { system == "PC" -> "fan game"; GameTitles.category(this, rom) == RomCategory.HACK -> "romhack"; else -> "" }
         PlayOrders.listed(label, system, kind, info) to PlayOrders.keys(label, info)
@@ -421,6 +423,9 @@ class LibraryActivity : ComponentActivity() {
     /** [rom] is a game on the player's PC, streamed with Artemis. */
     private fun isPcLink(rom: File) = rom.absolutePath in linkedRoms && LinkedGames.read(rom)?.kind == LinkedGames.Kind.PC
 
+    /** What a link on Home is: ANDROID, STREAM (a PC game) or CLOUD (GeForce NOW, from a pinned shortcut). */
+    private fun linkCategory(rom: File) = LinkedGames.read(rom)?.category ?: RomCategory.ANDROID
+
     /** Home > TOOLS > ADD PC GAMES open (internal for ui-preview). */
     internal var pcGamesOpen by mutableStateOf(false)
 
@@ -442,6 +447,48 @@ class LibraryActivity : ComponentActivity() {
         for (f in LinkedGames.files(filesDir)) if (f.name !in keep && LinkedGames.read(f)?.kind == LinkedGames.Kind.PC) f.delete()
         bump()
         Toast.makeText(this, if (games.size == 1) tr("1 PC game on Home") else tr("{0} PC games on Home", games.size), Toast.LENGTH_SHORT).show()
+    }
+
+    /** Home > TOOLS > ALL APPS open (internal for ui-preview), and its list (read when it opens). */
+    internal var allAppsOpen by mutableStateOf(false)
+    internal var allApps by mutableStateOf<List<LinkedGames.App>>(emptyList())
+
+    private fun openAllApps() {
+        allApps = AndroidGames.launchableApps(this)
+        allAppsOpen = true
+    }
+
+    /** ALL APPS: every app on the device, by name, with Android's settings first, so a player using Ropeaway as the home
+     * screen can always reach the rest of the phone. */
+    @Composable
+    private fun AllAppsDialog(m: GbaTextMetrics) {
+        val settingsRow = LinkedGames.App("", "", tr("ANDROID SETTINGS"))
+        val rows = listOf(settingsRow) + allApps
+        val close = { allAppsOpen = false }
+        val pick: (LinkedGames.App) -> Unit = { app ->
+            close()
+            val opened = if (app === settingsRow) runCatching { startActivity(AndroidGames.androidSettings()) }.isSuccess else AndroidGames.openApp(this, app)
+            if (!opened) Toast.makeText(this, tr("This app couldn't be opened"), Toast.LENGTH_SHORT).show()
+        }
+        com.pokedaisy.app.companion.ui.look.LocalPopupLook.current?.let { look ->
+            com.pokedaisy.app.companion.ui.look.LookSelect(
+                look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, "ALL APPS", rows, null, { it.title }, pick, close,
+                twoColumnsFrom = 12,
+            )
+            return
+        }
+        OptionOverlay(close, Modifier.widthIn(max = 620.dp)) {
+            Column {
+                OptionTitleWindow(tr("ALL APPS"), m)
+                Spacer(Modifier.height(m.u * 4))
+                OptionListWindow(m, Modifier.fillMaxWidth()) {
+                    Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+                        rows.forEach { app -> OptionLine(app.title, null, selected = false, m) { pick(app) } }
+                        OptionLine(tr("CANCEL"), null, selected = true, m, onClick = close)
+                    }
+                }
+            }
+        }
     }
 
     /** ADD PC GAMES: the PC's name (as Artemis lists it) and its games, one a line, as the PC's host lists them. */
@@ -614,6 +661,8 @@ class LibraryActivity : ComponentActivity() {
         unsupportedRoms = RomFolder.unsupported(this)
         partialRoms = RomFolder.partial(this)
         switchGame?.let { (rom, at) -> switchGame = null; backFromPeanuts(rom, at) }
+        // A shortcut pinned meanwhile (HOME SCREEN MODE) or a link gone: Home shows it now (a folder listing, no reads).
+        if (linkedGameFiles().map { it.absolutePath }.toSet() != linkedRoms) bump()
         // The support window, once its play time has come (back from a game, usually); never on WHAT'S NEW's visit.
         if (!supportAsk && whatsNew == null) {
             supportAsk = com.pokedaisy.app.companion.SupportAsk.ENABLED && com.pokedaisy.app.companion.SupportAsk.due(prefs.playMillis, prefs.supportAskAt, prefs.supportAskDone)
@@ -769,6 +818,9 @@ class LibraryActivity : ComponentActivity() {
             },
             com.pokedaisy.app.companion.ui.LibraryTool("IMPORT", "IMPORT SAVES", "Bring in saves from other emulators", nf.badge(nf.SAVE_IMPORT)) {
                 showImport(null)
+            },
+            com.pokedaisy.app.companion.ui.LibraryTool("APPS", "ALL APPS", "Every app on this device", nf.badge(nf.ALL_APPS)) {
+                openAllApps()
             },
             com.pokedaisy.app.companion.ui.LibraryTool("PCGAMES", "ADD PC GAMES", "Games on your PC, streamed with Artemis", nf.badge(nf.PC_GAMES)) {
                 pcGamesOpen = true
@@ -1126,9 +1178,12 @@ class LibraryActivity : ComponentActivity() {
                 val kind = if (facts.category == RomCategory.HACK) "romhack" else "game"
                 val meta = listOf(
                     agoText(played[rom] ?: 0L).let { if (it.isEmpty()) "" else "Played $it" },
-                    if (linked) (if (isPcLink(rom)) "Game on your PC" else "Android game") else "${games[i].console} $kind",
+                    if (linked) when (linkCategory(rom)) { RomCategory.STREAM -> "Game on your PC"; RomCategory.CLOUD -> "GeForce NOW game"; else -> "Android game" }
+                    else "${games[i].console} $kind",
                     if (rom.absolutePath in switchRoms) "Plays in Peanuts Native"
-                    else if (linked) (if (isPcLink(rom)) "Streams with Artemis" else "Opens in its own app")
+                    else if (linked) when (linkCategory(rom)) {
+                        RomCategory.STREAM -> "Streams with Artemis"; RomCategory.CLOUD -> "Streams with GeForce NOW"; else -> "Opens in its own app"
+                    }
                     else info?.let { com.pokedaisy.app.companion.ui.look.RopeGameInfo.supportText(it.android) }.orEmpty(),
                     info?.region.orEmpty(),
                     info?.author?.takeIf { it.isNotEmpty() }?.let { "by $it" }.orEmpty(),
@@ -1142,7 +1197,9 @@ class LibraryActivity : ComponentActivity() {
                 val edit3ds = rom.absolutePath !in fanDirs && !linked && remember(rom.absolutePath) { com.pokedaisy.app.n3ds.Save3ds.editable(rom) }
                 val where = when {
                     rom.absolutePath in switchRoms -> switchSentence(rom)
-                    linked && isPcLink(rom) -> tr("A game on your PC: PLAY wakes the PC and streams it with Artemis, and leaving it brings you back here.")
+                    linked && linkCategory(rom) == RomCategory.CLOUD ->
+                        tr("A GeForce NOW game, from a shortcut you added: PLAY opens it there, and leaving it brings you back here.")
+                    linked && linkCategory(rom) == RomCategory.STREAM -> tr("A game on your PC: PLAY wakes the PC and streams it with Artemis, and leaving it brings you back here.")
                     linked -> tr("An Android game on this device: PLAY opens it, and leaving it brings you back here.")
                     rom.absolutePath in fanDirs -> tr("A fan game in your games folder: PLAY starts it where it is, on the FAN GAMES player.")
                     skippedRoms[rom.absolutePath]?.let { it.why != RomFolder.Skip.ENCRYPTED } == true -> skipSentence(skippedRoms.getValue(rom.absolutePath))
@@ -1494,6 +1551,7 @@ class LibraryActivity : ComponentActivity() {
             RomCategory.PC -> LibraryArrange.Platform.PC
             RomCategory.ANDROID -> LibraryArrange.Platform.ANDROID
             RomCategory.STREAM -> LibraryArrange.Platform.STREAM
+            RomCategory.CLOUD -> LibraryArrange.Platform.CLOUD
             else -> LibraryArrange.Platform.GBA
         }
         val type = when {
@@ -1556,6 +1614,7 @@ class LibraryActivity : ComponentActivity() {
         RomCategory.SWITCH -> androidx.compose.ui.graphics.Color(0xFF8C1C1C) to androidx.compose.ui.graphics.Color(0xFFE8605A)
         RomCategory.ANDROID -> androidx.compose.ui.graphics.Color(0xFF245A3A) to androidx.compose.ui.graphics.Color(0xFF7FCF9A)
         RomCategory.STREAM -> androidx.compose.ui.graphics.Color(0xFF1F3F73) to androidx.compose.ui.graphics.Color(0xFF6FA0E0)
+        RomCategory.CLOUD -> androidx.compose.ui.graphics.Color(0xFF3E6A12) to androidx.compose.ui.graphics.Color(0xFF9AD04A)
         else -> androidx.compose.ui.graphics.Color(0xFF3B2F8F) to androidx.compose.ui.graphics.Color(0xFF8A7FE0)
     }
 
@@ -2091,6 +2150,7 @@ class LibraryActivity : ComponentActivity() {
             }
 
             if (pcGamesOpen) PcGamesDialog(m, small)
+            if (allAppsOpen) AllAppsDialog(m)
             if (esDeAsk) {
                 OptionConfirm(
                     title = tr("EXPORT TO ES-DE?"),
@@ -2541,6 +2601,18 @@ class LibraryActivity : ComponentActivity() {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AndroidGames.ARTEMIS_RELEASES))) }
             return
         }
+        if (link?.kind == LinkedGames.Kind.SHORTCUT) {
+            // Only the home screen app may open a pinned shortcut.
+            if (!AndroidGames.startShortcut(this, link)) {
+                Toast.makeText(this, tr(if (AndroidGames.isDefaultHome(this)) "This shortcut is gone: add it again from its app"
+                    else "Shortcuts open while Ropeaway is your home screen: turn on HOME SCREEN MODE"), Toast.LENGTH_LONG).show()
+                return
+            }
+            prefs.lastRomPath = rom.absolutePath
+            prefs.pushRecentRom(rom.absolutePath)
+            switchGame = rom to System.currentTimeMillis()
+            return
+        }
         val intent = link?.let { AndroidGames.intent(packageManager, it) }
         if (intent == null) {
             Toast.makeText(this, tr("This game isn't installed any more"), Toast.LENGTH_LONG).show()
@@ -2657,7 +2729,8 @@ class LibraryActivity : ComponentActivity() {
         val intent = Intent(this, com.pokedaisy.app.native3ds.Native3dsActivity::class.java)
             .putExtra(com.pokedaisy.app.native3ds.Native3dsActivity.EXTRA_ROM, rom.absolutePath)
             .putExtra(com.pokedaisy.app.native3ds.Native3dsActivity.EXTRA_SAVE, SavesLocation.saveFor(this, prefs, rom).absolutePath)
-        if (onMain != null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // As the home screen, a game gets its own task: the home button comes back to Home and the game waits in Recents.
+        if (onMain != null || this is HomeScreenActivity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent, onMain)
     }
 
@@ -3042,7 +3115,9 @@ class LibraryActivity : ComponentActivity() {
     private fun foundBadge(rom: File): Pair<String, androidx.compose.ui.graphics.Color>? = when {
         rom.absolutePath in fanDirs -> tk("FAN GAME") to OptionColors.muted
         rom.absolutePath in switchRoms -> tk("SWITCH GAME") to OptionColors.muted
-        rom.absolutePath in linkedRoms -> (if (isPcLink(rom)) tk("PC GAME") else tk("ANDROID GAME")) to OptionColors.muted
+        rom.absolutePath in linkedRoms -> when (linkCategory(rom)) {
+            RomCategory.STREAM -> tk("PC GAME"); RomCategory.CLOUD -> tk("GEFORCE NOW"); else -> tk("ANDROID GAME")
+        } to OptionColors.muted
         else -> skippedRoms[rom.absolutePath]?.let { tk(skipTag(it).uppercase()) to OptionColors.value }
     }
 
@@ -3315,7 +3390,8 @@ class LibraryActivity : ComponentActivity() {
             Intent(this, PokeDaisyActivity::class.java).putExtra(EXTRA_ROM, rom.absolutePath)
                 .putExtra(EXTRA_LAUNCHED_FROM, CrashReports.LAUNCHED_FROM_LIBRARY)
         }
-        if (onMain != null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // As the home screen, a game gets its own task: the home button comes back to Home and the game waits in Recents.
+        if (onMain != null || this is HomeScreenActivity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent, onMain)
     }
 
@@ -3779,7 +3855,7 @@ class LibraryActivity : ComponentActivity() {
         get() = searching || pickingSort || addMenu || renaming != null || deleting != null || gameInfo != null || coverPickerFor != null ||
             pendingImport != null || patcher.step != null || saveLoad != null || backupPick != null || updates.release != null || crashAsk ||
             (expandIntro && !crashAsk) || battleStyleIntroShown || ssIntroShown || whatsNewShown || supportShown || seasonalShown ||
-            ropeMenuFor != null || ropeToolsOpen || esDeAsk || esDeDone != null || pcGamesOpen
+            ropeMenuFor != null || ropeToolsOpen || esDeAsk || esDeDone != null || pcGamesOpen || allAppsOpen
 
     /** BACK for the library's windows (OptionOverlay & co.): the newest open one closes. */
     private val libraryBack = com.pokedaisy.app.companion.ui.CompanionBack()
