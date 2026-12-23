@@ -1793,6 +1793,8 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "ES-DE: EXPORT TO ES-DE names every game on Android, and UPDATE keeps names and covers current.",
+                    "Android games: games installed on the device show on Home and open in their own app.",
+                    "ADD PC GAMES: put games on your PC on Home, streamed with Artemis.",
                     "3DS ONE SCREEN: X and Y, Omega Ruby, Alpha Sapphire, Ultra Sun and Ultra Moon get their X menu and pages, and 3DS hacks get their base game's pieces.",
                 ),
             ),
