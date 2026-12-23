@@ -2595,6 +2595,14 @@ fun main(args: Array<String>) {
                 Shot("ds-battle-${dsGame.name.lowercase()}-$what", tw, th, td, { { DsBattlePreview(dsGame, state) } })
             }
         }.toTypedArray(),
+        // The same with ONE SCREEN's band and X menu panel, where -PdsBattleShots has them.
+        *listOf(GameKind.HEARTGOLD, GameKind.PLATINUM, GameKind.BLACK, GameKind.WHITE2, GameKind.BLACK2).flatMap { dsGame ->
+            listOf(1920 to 1080, 1920 to 1200).flatMap { (w, h) ->
+                listOf(BATTLE_INPUT_ACTION_SELECT to "commands", com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT to "moves", 0 to "menu").map { (state, what) ->
+                    Shot("ds-band-${dsGame.name.lowercase()}-$what-${w}x$h", w, h, 2f, { { DsBattlePreview(dsGame, state) } })
+                }
+            }
+        }.toTypedArray(),
         // COMPANION VIEW > FULL SCREEN in a DS battle: the look's foe card in the strip's message room, at 16:9 and 16:10.
         *listOf(GameKind.HEARTGOLD, GameKind.PLATINUM, GameKind.BLACK).flatMap { dsGame ->
             com.pokedaisy.app.companion.ui.look.RopeLook.values().flatMap { l ->
@@ -4070,6 +4078,20 @@ private fun fakePatch(state: String): com.pokedaisy.app.RomPatchFlow.Step {
     }
 }
 
+/** ONE SCREEN's band for a shot this size, from <game>-<commands|moves|menu>-<w>x<h>.band in -PdsBattleShots' folder (the
+ * numbers the core hands the app: linux/dsperate/test_android_band.cpp writes them), or null. */
+private fun dsBandFile(dsGame: GameKind, state: Int, w: Int, h: Int): com.pokedaisy.app.companion.ui.DsBand? {
+    val (name, what) = when (state) {
+        0 -> "menu" to com.pokedaisy.app.companion.ui.DsBandAsk.MENU
+        com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT -> "moves" to com.pokedaisy.app.companion.ui.DsBandAsk.MOVES
+        else -> "commands" to com.pokedaisy.app.companion.ui.DsBandAsk.COMMANDS
+    }
+    val dir = System.getProperty("dsBattleShots").orEmpty().ifBlank { return null }
+    val f = File(dir, "${dsGame.name.lowercase()}-$name-${w}x$h.band").takeIf { it.exists() } ?: return null
+    val ints = java.nio.ByteBuffer.wrap(f.readBytes()).order(java.nio.ByteOrder.LITTLE_ENDIAN).asIntBuffer()
+    return com.pokedaisy.app.companion.ui.DsBand.read(what, IntArray(ints.remaining()).also { ints.get(it) })
+}
+
 /** DsBattleMenu over a DS battle at the Thor's top screen (EXPAND's 4:3 top screen in the middle, the strip across): the
  * frame from -PdsBattleShots/<game>.png when given, else a plain stand-in. */
 @Composable
@@ -4091,6 +4113,7 @@ fun DsBattlePreview(dsGame: GameKind, state: Int, card: com.pokedaisy.app.compan
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
         val pw = h * 4f / 3f
+        val band = dsBandFile(dsGame, state, constraints.maxWidth, constraints.maxHeight)
         val picture = androidx.compose.ui.geometry.Rect((w - pw) / 2f, 0f, (w + pw) / 2f, h)
         androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
             if (wide != null) {
@@ -4107,9 +4130,11 @@ fun DsBattlePreview(dsGame: GameKind, state: Int, card: com.pokedaisy.app.compan
         val foe = if (card != null) com.pokedaisy.app.companion.ui.look.BattleCardInfo(
             "Emberpup", 23, 17, 52, listOf("Fire"), com.pokedaisy.app.companion.ui.look.catchHint(17, 52, ""), emptyList(),
         ) else null
+        if (state == 0 && band != null) com.pokedaisy.app.companion.ui.DsMenuBand(band, h / 192f) { _, _, _ -> }
         com.pokedaisy.app.companion.ui.DsBattleMenu(
             snap, menu, FakeBattleInput(false), picture, shown = true, gameFills = wide != null,
             foeCard = foe, cardLook = card, cardDark = card == com.pokedaisy.app.companion.ui.look.RopeLook.NIGHT,
+            band = band, onBand = if (band != null) ({}) else null,
         )
     }
 }
