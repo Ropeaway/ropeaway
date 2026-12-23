@@ -601,6 +601,8 @@ class LibraryActivity : ComponentActivity() {
     /** EXPORT TO ES-DE: its question is open; then what it did (the notice's words), or null. */
     internal var esDeAsk by mutableStateOf(false)
     internal var esDeDone by mutableStateOf<String?>(null)
+    /** The finished export's box also offers UPDATE ES-DE (it worked, and the setting is off). */
+    internal var esDeOffer by mutableStateOf(false)
 
     /** EXPORT TO ES-DE ([EsDeExport]), off the UI thread: every game Ropeaway names, into ES-DE's own folder. */
     private fun exportToEsDe() {
@@ -609,50 +611,73 @@ class LibraryActivity : ComponentActivity() {
             StorageAccess.requestAllFilesAccess(this)
             return
         }
-        val volumes = (listOf(android.os.Environment.getExternalStorageDirectory()) +
-            (File("/storage").listFiles()?.filter { it.isDirectory && it.name != "emulated" && it.name != "self" }.orEmpty()))
-        val root = EsDeExport.findRoot(EsDeExport.candidates(volumes))
+        val root = esDeRoot()
         if (root == null) {
             esDeDone = tr("Ropeaway couldn't find ES-DE's folder. Open ES-DE once to set it up, then try again.")
             return
         }
         val roms = RomFolder.allRomFiles(this, prefs).filter { it.isFile }
         Thread({
-            val games = roms.map { rom ->
-                val label = romLabel(rom)
-                val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(label)
-                val known = info != null || GameTitles.title(this, rom) != null
-                EsDeExport.Game(
-                    rom,
-                    name = label.takeIf { known },
-                    desc = info?.synopsis?.takeIf { it.isNotBlank() },
-                    developer = info?.author?.takeIf { it.isNotBlank() },
-                    released = info?.released?.takeIf { it.isNotBlank() },
-                    genre = info?.kind?.takeIf { it.isNotBlank() },
-                    cover = coverFile(rom).takeIf { it.isFile && it.length() > 0 },
-                )
-            }
-            val setup = listOf("es_find_rules.xml", "es_systems.xml").mapNotNull { name ->
-                runCatching { assets.open(name).use { it.readBytes().decodeToString() } }.getOrNull()?.let { name to it }
-            }.toMap()
+            val r = runCatching { esDeExport(root, roms) }.getOrNull()
+            val text = r?.let { esDeText(it) } ?: tr("Couldn't write to ES-DE's folder: nothing was changed.")
+            runOnUiThread { esDeOffer = r != null && !prefs.esDeAutoExport; esDeDone = text }
+        }, "ropeaway-es-de").apply { isDaemon = true; start() }
+    }
+
+    /** UPDATE ES-DE on: the same export after a library scan, on the scan's thread, with no window (nothing when ES-DE
+     * or the access is missing). */
+    private fun autoExportToEsDe(roms: List<File>) {
+        if (!prefs.esDeAutoExport || !StorageAccess.hasAllFilesAccess(this)) return
+        val root = esDeRoot() ?: return
+        runCatching { esDeExport(root, roms.filter { it.isFile }) }
+            .onFailure { android.util.Log.w("pokedaisy", "UPDATE ES-DE: export failed", it) }
+    }
+
+    /** ES-DE's folder on internal storage or a card ([EsDeExport.findRoot]). */
+    private fun esDeRoot(): File? {
+        val volumes = listOf(android.os.Environment.getExternalStorageDirectory()) +
+            File("/storage").listFiles()?.filter { it.isDirectory && it.name != "emulated" && it.name != "self" }.orEmpty()
+        return EsDeExport.findRoot(EsDeExport.candidates(volumes))
+    }
+
+    /** [roms] as Ropeaway knows them, written into ES-DE's folder [root] (any thread). */
+    private fun esDeExport(root: File, roms: List<File>): EsDeExport.Result {
+        val games = roms.map { rom ->
+            val label = romLabel(rom)
+            val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(label)
+            val known = info != null || GameTitles.title(this, rom) != null
+            EsDeExport.Game(
+                rom,
+                name = label.takeIf { known },
+                desc = info?.synopsis?.takeIf { it.isNotBlank() },
+                developer = info?.author?.takeIf { it.isNotBlank() },
+                released = info?.released?.takeIf { it.isNotBlank() },
+                genre = info?.kind?.takeIf { it.isNotBlank() },
+                cover = coverFile(rom).takeIf { it.isFile && it.length() > 0 },
+            )
+        }
+        val setup = listOf("es_find_rules.xml", "es_systems.xml").mapNotNull { name ->
+            runCatching { assets.open(name).use { it.readBytes().decodeToString() } }.getOrNull()?.let { name to it }
+        }.toMap()
+        synchronized(EsDeExport) {
             val recordFile = File(getExternalFilesDir(null) ?: filesDir, "es-de-export.json")
             val record = HashMap<String, String>()
             runCatching { org.json.JSONObject(recordFile.readText()).let { o -> o.keys().forEach { k -> record[k] = o.getString(k) } } }
-            val text = runCatching {
-                val r = EsDeExport.export(root, games, record, setup)
-                runCatching { recordFile.writeText(org.json.JSONObject(record as Map<*, *>).toString()) }
-                buildList {
-                    add(tr("{0} games named, {1} described, {2} covers added.", r.named.toString(), r.described.toString(), r.covers.toString()))
-                    if (r.setupAdded) add(tr("Ropeaway is now ES-DE's player for Game Boy, GBA and DS games."))
-                    if (r.setupLeft) add(tr("ES-DE already has its own setup files: add Ropeaway to them (see the manual)."))
-                    if (r.outside > 0) add(tr("{0} games are outside ES-DE's ROMs folder, so ES-DE doesn't list them.", r.outside.toString()))
-                    if (r.failed.isNotEmpty()) add(tr("Couldn't change {0}: left as it was.", r.failed.joinToString(", ")))
-                    add(tr("Start ES-DE again to see them."))
-                }.joinToString(" ")
-            }.getOrElse { tr("Couldn't write to ES-DE's folder: nothing was changed.") }
-            runOnUiThread { esDeDone = text }
-        }, "ropeaway-es-de").apply { isDaemon = true; start() }
+            val r = EsDeExport.export(root, games, record, setup)
+            runCatching { recordFile.writeText(org.json.JSONObject(record as Map<*, *>).toString()) }
+            return r
+        }
     }
+
+    /** The result box's words for [r]. */
+    private fun esDeText(r: EsDeExport.Result): String = buildList {
+        add(tr("{0} games named, {1} described, {2} covers added.", r.named.toString(), r.described.toString(), r.covers.toString()))
+        if (r.setupAdded) add(tr("Ropeaway is now ES-DE's player for Game Boy, GBA and DS games."))
+        if (r.setupLeft) add(tr("ES-DE already has its own setup files: add Ropeaway to them (see the manual)."))
+        if (r.outside > 0) add(tr("{0} games are outside ES-DE's ROMs folder, so ES-DE doesn't list them.", r.outside.toString()))
+        if (r.failed.isNotEmpty()) add(tr("Couldn't change {0}: left as it was.", r.failed.joinToString(", ")))
+        add(tr("Start ES-DE again to see them."))
+    }.joinToString(" ")
 
     /** The library's TOOLS, in the order they're shown. */
     private fun libraryTools(): List<com.pokedaisy.app.companion.ui.LibraryTool> {
@@ -1983,14 +2008,16 @@ class LibraryActivity : ComponentActivity() {
                 )
             }
             esDeDone?.let { text ->
+                // A finished export offers UPDATE ES-DE while it's off: from then on every scan exports by itself.
+                val offer = esDeOffer
                 OptionConfirm(
                     title = tr("EXPORT TO ES-DE"),
-                    message = text,
-                    confirmLabel = tk("OK"),
+                    message = if (offer) text + " " + tr("Keep ES-DE up to date by itself? New games and covers then go to ES-DE each time Ropeaway checks your folders.") else text,
+                    confirmLabel = if (offer) tr("KEEP IT UPDATED") else tk("OK"),
                     m = m,
-                    cancelLabel = null,
-                    onDismiss = { esDeDone = null },
-                    onConfirm = { esDeDone = null },
+                    cancelLabel = if (offer) tr("NOT NOW") else null,
+                    onDismiss = { esDeDone = null; esDeOffer = false },
+                    onConfirm = { if (offer) prefs.esDeAutoExport = true; esDeDone = null; esDeOffer = false },
                 )
             }
 
@@ -4425,6 +4452,8 @@ class LibraryActivity : ComponentActivity() {
             GameBuilds.scan(this, roms)
             // Box art the player keeps beside the games (synced in, or picked on the desktop): no network, so every scan.
             val arted = runCatching { CoverArtSync.folderPass(roms.filter { it.isFile }, ::coverFile, prefs, ::romLabel) }.getOrDefault(false)
+            // UPDATE ES-DE: new games and covers reach ES-DE without a press of EXPORT TO ES-DE.
+            autoExportToEsDe(roms)
             // The linked folders' ROMs are dated now (as the library being set up, not NEW).
             if (result.readable) linkingFolder = false
             val found = RomFolder.found(this, prefs).map(::romLabel)

@@ -2808,6 +2808,10 @@ fun main(args: Array<String>) {
         Shot("library-tools-open", tw, th, td, activity { platformLibrary(); LibraryActivity().apply { toolsOpen = true } }),
         Shot("library-look-tools", tw, th, td, activity { platformLibrary(); LibraryActivity().apply { ropeToolsOpen = true } }),
         Shot("library-esde-ask", tw, th, td, activity { platformLibrary(); LibraryActivity().apply { esDeAsk = true } }),
+        Shot("library-esde-offer", tw, th, td, activity { platformLibrary(); LibraryActivity().apply {
+            esDeOffer = true
+            esDeDone = "41 games named, 33 described, 38 covers added. Start ES-DE again to see them."
+        } }),
         Shot("library-esde-done", tw, th, td, activity { platformLibrary(); LibraryActivity().apply {
             esDeDone = "41 games named, 33 described, 38 covers added. Ropeaway is now ES-DE's player for Game Boy, GBA and DS games. Start ES-DE again to see them."
         } }),
@@ -3668,6 +3672,11 @@ fun main(args: Array<String>) {
         Shot("settings-folders", tw, th, td, activity { SettingsActivity() }) {
             onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
+        // FOLDERS page with UPDATE ES-DE on.
+        Shot("settings-folders-esde", tw, th, td, activity {
+            Prefs(android.content.Context()).esDeAutoExport = true
+            SettingsActivity().apply { previewScreen("FOLDERS") }
+        }) { onNodeWithText("Update ES-DE", substring = true, ignoreCase = true).performScrollTo() },
         // FOLDERS > ROMS FOLDERS with two folders linked, then empty.
         Shot("settings-folders-roms", tw, th, td, activity {
             Prefs(android.content.Context()).romsFolders = listOf("/storage/XXXX-XXXX/ROMs/gba", "/storage/emulated/0/ROMs/nds")
