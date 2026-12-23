@@ -23,6 +23,11 @@ struct StripPiece {
   short tapX = -1, tapY = -1;  // where a tap goes when not the middle (FIGHT's burst)
   bool opensTouch = false;     // the game's answer is a touch-screen page (BAG, POKEMON): it floats in
 };
+// A button's rough outline on the touch screen, an ellipse a little larger than the button: the cut keeps what is
+// inside one and isn't the background (strip_mask).
+struct StripShape {
+  short cx, cy, rx, ry;
+};
 struct StripDot {
   short x, y;
   uint32_t rgb;
@@ -36,6 +41,10 @@ struct StripScreen {
   // A field menu (the X menu), not a battle: its pieces go in one column at the top screen's right edge, top down in
   // row order, each at the same scale (FullDex's "Menus: Laid out"), and the game isn't in a battle while it's up.
   bool menu = false;
+  // A battle menu cut to shape (the owner's pick, 2026-12-23): its buttons stay where the touch screen has them, in
+  // one cluster at the top screen's bottom right, each cut along its own edge (strip_mask) instead of as a box.
+  const StripShape* shapes = nullptr;
+  int shapeCount = 0;
 };
 // How a game's touch-screen pages (the party, the bag, the Pokedex...) are told apart: by the bar along the touch
 // screen's foot, light grey in X / Y, dark teal in Omega Ruby / Alpha Sapphire (strip_page).
@@ -55,6 +64,8 @@ inline constexpr StripPiece COMMAND[] = {
     {116, 202, 88, 38, 0},
     {234, 180, 86, 60, 0, -1, -1, true},
 };
+// FIGHT's burst, BAG's case, RUN's tab and POKEMON's disc, a little larger than each.
+inline constexpr StripShape COMMAND_SHAPES[] = {{160, 104, 112, 82}, {30, 236, 80, 60}, {160, 222, 60, 28}, {300, 262, 84, 84}};
 inline constexpr StripDot COMMAND_DOTS[] = {{146, 30, 0xFFFFFF}, {314, 210, 0x81D483}, {24, 212, 0xEEC460},
                                            {306, 44, 0xFFFFFF},  {206, 144, 0xF03500}, {4, 60, 0xFDFDFD},
                                            {90, 116, 0xED0000},  {138, 216, 0x59B5E6}};
@@ -79,7 +90,7 @@ inline constexpr StripDot XMENU_DOTS[] = {{80, 88, 0xECECF0},   {240, 88, 0xEBEC
                                          {240, 148, 0xDCDCE7},  {160, 120, 0xE3E3EE}, {160, 180, 0xD5D4E8},
                                          {303, 226, 0xEBF2FF},  {160, 10, 0x5C5C5C}};
 inline constexpr StripScreen SCREENS[] = {
-    {"COMMAND", COMMAND, 4, COMMAND_DOTS, 8},
+    {"COMMAND", COMMAND, 4, COMMAND_DOTS, 8, false, COMMAND_SHAPES, 4},
     {"MOVES", MOVES, 6, MOVES_DOTS, 8},
     {"MOVES", MOVES, 6, MEGA_DOTS, 8},
     {"X MENU", XMENU, 7, XMENU_DOTS, 8, true},
@@ -96,6 +107,8 @@ inline constexpr StripPiece COMMAND[] = {
     {112, 190, 96, 50, 0, 160, 218},
     {232, 178, 88, 62, 0, 278, 212, true},
 };
+// FIGHT's oval and the three discs below it, a little larger than each.
+inline constexpr StripShape COMMAND_SHAPES[] = {{160, 100, 116, 78}, {28, 268, 88, 88}, {160, 262, 64, 64}, {292, 268, 88, 88}};
 inline constexpr StripDot COMMAND_DOTS[] = {{46, 28, 0xE9E9E9},  {234, 232, 0x2DAC28}, {212, 58, 0xF54645},
                                            {112, 150, 0xFA3F2E}, {264, 118, 0xC33025}, {84, 234, 0xF2A605},
                                            {160, 204, 0x1FCCEF}, {118, 54, 0xF84A49}};
@@ -118,7 +131,7 @@ inline constexpr StripDot XMENU_DOTS[] = {{80, 88, 0xCFCCC4},   {240, 88, 0xD1CB
                                          {240, 148, 0xCCC6BF},  {160, 120, 0xD2CACF}, {160, 60, 0xD4D1C6},
                                          {160, 180, 0xCDCDC4},  {297, 225, 0xEBF7FF}};
 inline constexpr StripScreen SCREENS[] = {
-    {"COMMAND", COMMAND, 4, COMMAND_DOTS, 8},
+    {"COMMAND", COMMAND, 4, COMMAND_DOTS, 8, false, COMMAND_SHAPES, 4},
     {"MOVES", MOVES, 5, MOVES_DOTS, 8},
     {"X MENU", XMENU, 7, XMENU_DOTS, 8, true},
 };
@@ -200,6 +213,55 @@ inline bool strip_page(const StripGame* game, const uint32_t* px, int w, int h) 
   return n >= 3;
 }
 
+// A cut-to-shape menu's cluster: its share of the top screen's width, and of its height at most.
+constexpr float STRIP_CLUSTER_W = 0.30f, STRIP_CLUSTER_H = 0.45f;
+
+// The touch-screen rows a cut-to-shape screen shows: from its highest button to the foot.
+inline int strip_cluster_top(const StripScreen& sc) {
+  int y0 = LAYOUT_TOUCH_H;
+  for (int i = 0; i < sc.count; i++) y0 = std::min(y0, int(sc.pieces[i].y));
+  return y0;
+}
+
+// The cut for a cut-to-shape screen, at the touch screen's own 320 x 240 (alpha by pixel, 0 or 255): inside one of its
+// shapes and not the background, where the background is every light, grey-white pixel that joins up with the
+// outside of the shapes. The buttons' dark rims stop it, so FIGHT's spikes and the discs' edges come out clean.
+inline bool strip_mask(const StripScreen& sc, const uint32_t* px, int w, int h, std::vector<unsigned char>& out) {
+  constexpr int W = LAYOUT_TOUCH_W, H = LAYOUT_TOUCH_H;
+  out.assign(size_t(W) * H, 0);
+  if (!sc.shapeCount || !px || w < W || h < H) return false;
+  const int sx = w / W, sy = h / H;
+  std::vector<unsigned char> in(size_t(W) * H, 0), bg(size_t(W) * H, 0), seen(size_t(W) * H, 0);
+  std::vector<int> q;
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      const size_t i = size_t(y) * W + x;
+      for (int k = 0; k < sc.shapeCount && !in[i]; k++) {
+        const StripShape& e = sc.shapes[k];
+        const double dx = (x + 0.5 - e.cx) / e.rx, dy = (y + 0.5 - e.cy) / e.ry;
+        in[i] = dx * dx + dy * dy <= 1;
+      }
+      const uint32_t p = px[size_t(y * sy) * w + size_t(x * sx)];
+      const int r = int(p >> 16 & 255), g = int(p >> 8 & 255), b = int(p & 255);
+      const int mx = std::max({r, g, b}), mn = std::min({r, g, b});
+      bg[i] = mx - mn <= 60 && (299 * r + 587 * g + 114 * b) / 1000 >= 90;
+      if (!in[i] && bg[i]) seen[i] = 1, q.push_back(int(i));
+    }
+  for (size_t n = 0; n < q.size(); n++) {
+    const int x = q[n] % W, y = q[n] / W;
+    static constexpr int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    for (auto& d : D) {
+      const int xx = x + d[0], yy = y + d[1];
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      const size_t k = size_t(yy) * W + xx;
+      if (seen[k] || !bg[k]) continue;
+      seen[k] = 1, q.push_back(int(k));
+    }
+  }
+  for (size_t i = 0; i < out.size(); i++) out[i] = in[i] && !seen[i] ? 255 : 0;
+  return true;
+}
+
 // A menu's column: its share of the top screen's height at most, and of its width.
 constexpr float STRIP_MENU_H = 0.85f, STRIP_MENU_W = 0.34f;
 
@@ -255,6 +317,24 @@ inline StripLayout strip_place(const StripGame* game, int s, const DsBox& top, i
         x += w;
       }
       y += int(std::lround(rowH[size_t(r)] * k)) + gap;
+    }
+    return out;
+  }
+  if (sc.shapeCount > 0) {
+    // One cluster at the bottom right, the buttons where the touch screen has them, at one scale.
+    const int y0 = strip_cluster_top(sc), rh = LAYOUT_TOUCH_H - y0;
+    const double k = std::min(top.w * STRIP_CLUSTER_W / LAYOUT_TOUCH_W, top.h * STRIP_CLUSTER_H / rh);
+    const int cw = int(std::lround(LAYOUT_TOUCH_W * k)), ch = int(std::lround(rh * k));
+    if (ch < 24 || rh <= 0) return out;
+    const int edge = px(8), right = std::min(ow, top.x + top.w) - edge;
+    out.band = {right - cw, top.y + top.h - edge - ch, cw, ch};
+    out.screen = s;
+    out.placed.resize(size_t(sc.count));
+    for (int i = 0; i < sc.count; i++) {
+      const StripPiece& p = sc.pieces[i];
+      const int x0 = int(std::lround(p.x * k)), y = int(std::lround((p.y - y0) * k));
+      out.placed[size_t(i)] = {out.band.x + x0, out.band.y + y, int(std::lround((p.x + p.w) * k)) - x0,
+                               int(std::lround((p.y + p.h - y0) * k)) - y};
     }
     return out;
   }

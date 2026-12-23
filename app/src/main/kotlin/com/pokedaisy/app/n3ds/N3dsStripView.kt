@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
@@ -20,6 +22,12 @@ class N3dsStripView(context: Context) : View(context) {
     private var game: N3dsStrip.Game? = null
     private var lay = N3dsStrip.Layout()
     private var art: Bitmap? = null
+    /** A cut-to-shape screen's buttons, cut along their edges (alpha 0 elsewhere), at the touch screen's size. */
+    private var cut: Bitmap? = null
+    private val shadow = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = PorterDuffColorFilter(0xFF000000.toInt(), PorterDuff.Mode.SRC_IN)
+        alpha = 110
+    }
     private val back = Paint().apply { color = 0xD714141C.toInt() }
     private val pic = Paint(Paint.FILTER_BITMAP_FLAG)
     private val src = Rect()
@@ -31,10 +39,10 @@ class N3dsStripView(context: Context) : View(context) {
 
     /** The strip for [layout] of [game], its pieces cut from [touch] (the touch screen, 320 x 240 or a whole multiple);
      * a layout not shown hides it. */
-    fun show(game: N3dsStrip.Game?, layout: N3dsStrip.Layout, touch: Bitmap?) {
+    fun show(game: N3dsStrip.Game?, layout: N3dsStrip.Layout, touch: Bitmap?, cutPic: Bitmap? = null) {
         this.game = game
         lay = layout
-        if (touch != null) art = touch
+        if (touch != null) { art = touch; cut = cutPic }
         invalidate()
     }
 
@@ -53,6 +61,19 @@ class N3dsStripView(context: Context) : View(context) {
         val sc = g.screens[lay.screen]
         val sx = a.width / N3dsPlacer.TOUCH_W
         val sy = a.height / N3dsPlacer.TOUCH_H
+        val c = cut
+        if (sc.shapes.isNotEmpty() && c != null) {
+            // Cut to shape: the buttons where the touch screen has them, each along its own edge, over a soft shadow.
+            val b = lay.band
+            val csy = c.height / N3dsPlacer.TOUCH_H
+            src.set(0, sc.clusterTop * csy, c.width, c.height)
+            val off = maxOf(2, b.h / 50)
+            dst.set(b.x + off, b.y + 3 * off / 2, b.right + off, b.bottom + 3 * off / 2)
+            canvas.drawBitmap(c, src, dst, shadow)
+            dst.set(b.x, b.y, b.right, b.bottom)
+            canvas.drawBitmap(c, src, dst, pic)
+            return
+        }
         for ((i, b) in lay.placed.withIndex()) {
             if (i >= sc.pieces.size || !b.shown) continue
             val p = sc.pieces[i]

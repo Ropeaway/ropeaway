@@ -647,7 +647,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     fs::remove(resumePath, ec);
   }
 
-  Texture tex[2], toastTex, stripTex, cardTex;
+  Texture tex[2], toastTex, stripTex, cardTex, cutTex;
   // ONE SCREEN's battle strip (n3ds_strip.h): the touch screen's battle buttons along the top screen's foot while a
   // battle menu waits. Shown after two frames that match, gone after four that don't (a message plays).
   const n3ds::StripGame* stripGame = header.cart ? n3ds::strip_game(header.titleId) : nullptr;
@@ -1398,7 +1398,32 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         const n3ds::StripScreen& sc = stripGame->screens[stripScreen];
         const int sx = stripW / n3ds::LAYOUT_TOUCH_W, sy = stripH / n3ds::LAYOUT_TOUCH_H;
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-        for (int i = 0; i < sc.count; i++) {
+        // Cut to shape: the buttons where the touch screen has them, each along its own edge, over a soft shadow.
+        std::vector<unsigned char> mask;
+        bool cutDrawn = false;
+        if (sc.shapeCount && n3ds::strip_mask(sc, stripPx.data(), stripW, stripH, mask) && cutTex.fit(renderer, stripW, stripH)) {
+          std::vector<uint32_t> cut(stripPx.size());
+          for (int y = 0; y < stripH; y++)
+            for (int x = 0; x < stripW; x++) {
+              const size_t i = size_t(y) * stripW + x;
+              cut[i] = (stripPx[i] & 0xFFFFFFu) | uint32_t(mask[size_t(y / sy) * n3ds::LAYOUT_TOUCH_W + x / sx]) << 24;
+            }
+          SDL_UpdateTexture(cutTex.p, nullptr, cut.data(), stripW * 4);
+          SDL_SetTextureBlendMode(cutTex.p, SDL_BLENDMODE_BLEND);
+          const int y0 = n3ds::strip_cluster_top(sc);
+          const SDL_Rect src{0, y0 * sy, stripW, (n3ds::LAYOUT_TOUCH_H - y0) * sy};
+          const DsBox& b = stripLay.band;
+          const int off = std::max(2, b.h / 50);
+          const SDL_Rect shadow{b.x + off, b.y + 3 * off / 2, b.w, b.h}, dst{b.x, b.y, b.w, b.h};
+          SDL_SetTextureColorMod(cutTex.p, 0, 0, 0);
+          SDL_SetTextureAlphaMod(cutTex.p, 110);
+          SDL_RenderCopy(renderer, cutTex.p, &src, &shadow);
+          SDL_SetTextureColorMod(cutTex.p, 255, 255, 255);
+          SDL_SetTextureAlphaMod(cutTex.p, 255);
+          SDL_RenderCopy(renderer, cutTex.p, &src, &dst);
+          cutDrawn = true;
+        }
+        for (int i = 0; i < sc.count && !cutDrawn; i++) {
           const DsBox& b = stripLay.placed[size_t(i)];
           const int f = std::max(2, b.h / 28);
           const SDL_Rect back{b.x - f, b.y - f, b.w + 2 * f, b.h + 2 * f};

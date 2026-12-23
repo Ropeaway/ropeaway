@@ -39,7 +39,12 @@ class N3dsStripTest {
             assertEquals(!sc.menu, N3dsStrip.battle(g, s))
             if (sc.menu) checkMenu(g, s, l, top) else {
                 assertTrue(l.band.x >= top.x + (top.w * N3dsStrip.CLEAR_LEFT).toInt() && l.band.right <= top.right)
-                assertTrue(l.band.bottom == top.bottom && l.band.h <= top.h * N3dsStrip.MAX_H / N3dsPlacer.TOP_H + 2)
+                if (sc.shapes.isNotEmpty()) {  // cut to shape: one cluster at the bottom right, inside the top screen
+                    assertTrue(l.band.y >= top.y && l.band.bottom <= top.bottom)
+                    assertTrue(l.band.w <= top.w * N3dsStrip.CLUSTER_W + 2 && l.band.h <= top.h * N3dsStrip.CLUSTER_H + 2)
+                } else {
+                    assertTrue(l.band.bottom == top.bottom && l.band.h <= top.h * N3dsStrip.MAX_H / N3dsPlacer.TOP_H + 2)
+                }
                 for ((i, b) in l.placed.withIndex()) {
                     val p = sc.pieces[i]
                     assertTrue(b.shown && b.x >= l.band.x && b.right <= l.band.right && b.y >= l.band.y && b.bottom <= l.band.bottom)
@@ -141,6 +146,30 @@ class N3dsStripTest {
         assertEquals(N3dsBox(1322, 193, 422, 108), xm.placed[0])
         assertEquals(N3dsBox(1484, 937, 97, 70), xm.placed[6])
         val cmd = N3dsStrip.place(N3dsStrip.ORAS, 0, top, 1920)
-        assertEquals(N3dsBox(704, 904, 1056, 176), cmd.band)
+        assertEquals(N3dsBox(1248, 730, 480, 318), cmd.band)
+        assertEquals(N3dsBox(1248, 733, 480, 315), N3dsStrip.place(N3dsStrip.XY, 0, top, 1920).band)
+        assertEquals(N3dsBox(704, 824, 1056, 256), N3dsStrip.place(N3dsStrip.XY, 1, top, 1920).band)
+    }
+
+    /** The cut: a button drawn on the light grey background, ringed dark, comes out whole; the grey round it doesn't. */
+    @Test
+    fun cutToShape() {
+        for (g in listOf(N3dsStrip.XY, N3dsStrip.ORAS)) {
+            val sc = g.screens[0]
+            val e = sc.shapes[0]
+            val w = N3dsPlacer.TOUCH_W
+            val px = IntArray(w * N3dsPlacer.TOUCH_H) { 0xFFC8C8C8.toInt() }
+            for (y in 0 until N3dsPlacer.TOUCH_H) for (x in 0 until w) {
+                val dx = (x + 0.5 - e.cx) / (e.rx - 12.0)
+                val dy = (y + 0.5 - e.cy) / (e.ry - 12.0)
+                val d = dx * dx + dy * dy
+                if (d <= 1) px[y * w + x] = if (d <= 0.8) 0xFFE03020.toInt() else 0xFF303030.toInt()
+            }
+            val m = N3dsStrip.mask(sc, px, w, N3dsPlacer.TOUCH_H)!!
+            assertTrue(m[e.cy * w + e.cx])
+            assertFalse(m[e.cy * w + e.cx + e.rx - 4])
+            assertFalse(m[2 * w + 2])
+            assertNull(N3dsStrip.mask(g.screens[1], px, w, N3dsPlacer.TOUCH_H))
+        }
     }
 }

@@ -428,7 +428,12 @@ class N3dsActivity : ComponentActivity() {
         val v = stripView ?: return
         val lay = N3dsStrip.place(g, stripScreen, p.top, v.width)
         if (!lay.shown) { v.hide(); return }
-        v.show(g, lay, android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888))
+        // A cut-to-shape screen (the command menu): its buttons along their own edges, nothing else.
+        val cut = N3dsStrip.mask(g.screens[stripScreen], px, w, h)?.let { m ->
+            android.graphics.Bitmap.createBitmap(IntArray(w * h) { i -> if (m[i]) px[i] or 0xFF000000.toInt() else 0 }, w, h,
+                android.graphics.Bitmap.Config.ARGB_8888)
+        }
+        v.show(g, lay, android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888), cut)
     }
 
     // ---- Ultra Sun / Ultra Moon (N3dsUsum, the desktop's n3ds_usum*.h) -------------------------------------------

@@ -27,11 +27,19 @@ object N3dsStrip {
         val opensTouch: Boolean = false,
     )
     class Dot(val x: Int, val y: Int, val rgb: Int)
+    /** A button's rough outline, an ellipse a little larger than the button ([mask]). */
+    class Shape(val cx: Int, val cy: Int, val rx: Int, val ry: Int)
     class Screen(
         val name: String, val pieces: List<Piece>, val dots: List<Dot>,
         /** A field menu (the X menu), not a battle: its pieces go in one column at the top screen's right edge. */
         val menu: Boolean = false,
-    )
+        /** A battle menu cut to shape: its buttons stay where the touch screen has them, in one cluster at the top
+         * screen's bottom right, each cut along its own edge ([mask]) instead of as a box. */
+        val shapes: List<Shape> = emptyList(),
+    ) {
+        /** The touch-screen rows a cut-to-shape screen shows: from its highest button to the foot. */
+        val clusterTop get() = pieces.minOf { it.y }
+    }
     /** How a game's touch-screen pages are told apart: by the bar along the touch screen's foot ([page]). */
     enum class Pages { NONE, GREY_BAR, TEAL_BAR }
     class Game(val screens: List<Screen>, val pages: Pages = Pages.NONE)
@@ -73,7 +81,8 @@ object N3dsStrip {
         D(160, 120, 0xE3E3EE), D(160, 180, 0xD5D4E8), D(303, 226, 0xEBF2FF), D(160, 10, 0x5C5C5C),
     )
     val ORAS = Game(listOf(
-        Screen("COMMAND", ORAS_COMMAND, ORAS_COMMAND_DOTS),
+        Screen("COMMAND", ORAS_COMMAND, ORAS_COMMAND_DOTS,
+            shapes = listOf(Shape(160, 104, 112, 82), Shape(30, 236, 80, 60), Shape(160, 222, 60, 28), Shape(300, 262, 84, 84))),
         Screen("MOVES", ORAS_MOVES, ORAS_MOVES_DOTS),
         Screen("MOVES", ORAS_MOVES, ORAS_MEGA_DOTS),
         Screen("X MENU", ORAS_XMENU, ORAS_XMENU_DOTS, menu = true),
@@ -109,7 +118,8 @@ object N3dsStrip {
         D(160, 120, 0xD2CACF), D(160, 60, 0xD4D1C6), D(160, 180, 0xCDCDC4), D(297, 225, 0xEBF7FF),
     )
     val XY = Game(listOf(
-        Screen("COMMAND", XY_COMMAND, XY_COMMAND_DOTS),
+        Screen("COMMAND", XY_COMMAND, XY_COMMAND_DOTS,
+            shapes = listOf(Shape(160, 100, 116, 78), Shape(28, 268, 88, 88), Shape(160, 262, 64, 64), Shape(292, 268, 88, 88))),
         Screen("MOVES", XY_MOVES, XY_MOVES_DOTS),
         Screen("X MENU", XY_XMENU, XY_XMENU_DOTS, menu = true),
     ), Pages.GREY_BAR)
@@ -182,6 +192,53 @@ object N3dsStrip {
     const val MARGIN = 4
     const val GAP = 4
     const val CLEAR_LEFT = 0.34f
+    /** A cut-to-shape menu's cluster: its share of the top screen's width, and of its height at most. */
+    const val CLUSTER_W = 0.30f
+    const val CLUSTER_H = 0.45f
+
+    /** The cut for a cut-to-shape screen at the touch screen's own 320 x 240 (true: kept): inside one of its shapes and
+     * not the background, every light grey-white pixel that joins up with the outside of the shapes (strip_mask). */
+    fun mask(sc: Screen, px: IntArray, w: Int, h: Int): BooleanArray? {
+        val W = N3dsPlacer.TOUCH_W
+        val H = N3dsPlacer.TOUCH_H
+        if (sc.shapes.isEmpty() || w < W || h < H || px.size < w * h) return null
+        val sx = w / W
+        val sy = h / H
+        val inside = BooleanArray(W * H)
+        val bg = BooleanArray(W * H)
+        val seen = BooleanArray(W * H)
+        val q = IntArray(W * H)
+        var qn = 0
+        for (y in 0 until H) for (x in 0 until W) {
+            val i = y * W + x
+            inside[i] = sc.shapes.any { e ->
+                val dx = (x + 0.5 - e.cx) / e.rx
+                val dy = (y + 0.5 - e.cy) / e.ry
+                dx * dx + dy * dy <= 1
+            }
+            val p = px[y * sy * w + x * sx]
+            val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255
+            bg[i] = maxOf(r, g, b) - minOf(r, g, b) <= 60 && (299 * r + 587 * g + 114 * b) / 1000 >= 90
+            if (!inside[i] && bg[i]) { seen[i] = true; q[qn++] = i }
+        }
+        var n = 0
+        while (n < qn) {
+            val x = q[n] % W
+            val y = q[n] / W
+            n++
+            for ((dx, dy) in DIRS) {
+                val xx = x + dx; val yy = y + dy
+                if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue
+                val k = yy * W + xx
+                if (seen[k] || !bg[k]) continue
+                seen[k] = true; q[qn++] = k
+            }
+        }
+        return BooleanArray(W * H) { inside[it] && !seen[it] }
+    }
+
+    private val DIRS = arrayOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
+
     /** A menu's column: its share of the top screen's height at most, and of its width. */
     const val MENU_H = 0.85f
     const val MENU_W = 0.34f
@@ -228,6 +285,23 @@ object N3dsStrip {
                     x += w
                 }
                 y += (rowH[r] * k).roundToInt() + gap
+            }
+            return Layout(s, band, placed)
+        }
+        if (sc.shapes.isNotEmpty()) {
+            // One cluster at the bottom right, the buttons where the touch screen has them, at one scale.
+            val y0 = sc.clusterTop
+            val rh = N3dsPlacer.TOUCH_H - y0
+            val k = min(top.w * CLUSTER_W.toDouble() / N3dsPlacer.TOUCH_W, top.h * CLUSTER_H.toDouble() / rh)
+            val cw = (N3dsPlacer.TOUCH_W * k).roundToInt()
+            val ch = (rh * k).roundToInt()
+            if (ch < 24 || rh <= 0) return Layout()
+            val edge = px(8)
+            val band = N3dsBox(min(ow, top.x + top.w) - edge - cw, top.y + top.h - edge - ch, cw, ch)
+            for ((i, p) in sc.pieces.withIndex()) {
+                val x0 = (p.x * k).roundToInt()
+                val y = ((p.y - y0) * k).roundToInt()
+                placed[i] = N3dsBox(band.x + x0, band.y + y, ((p.x + p.w) * k).roundToInt() - x0, ((p.y + p.h - y0) * k).roundToInt() - y)
             }
             return Layout(s, band, placed)
         }
