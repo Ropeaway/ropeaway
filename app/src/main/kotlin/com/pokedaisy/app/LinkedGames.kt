@@ -20,6 +20,20 @@ object LinkedGames {
         ANDROID("android", RomCategory.ANDROID),
         /** A game on the player's PC, streamed with Artemis (Moonlight's fork) from Apollo / Vibepollo / Sunshine. */
         PC("pc", RomCategory.STREAM),
+        /** A shortcut another app pinned to Ropeaway as the home screen (HOME SCREEN MODE): a GeForce NOW game, a PC
+         * game from Artemis, or any app's. Opened through Android's LauncherApps by its package and id. */
+        SHORTCUT("shortcut", RomCategory.ANDROID),
+    }
+
+    /** What a pinned shortcut is, by the app that made it and its target ([intentHint]: its activity or package as
+     * far as Android shows it): GeForce NOW games are CLOUD, Artemis's PC games STREAM, the rest ANDROID. Pure. */
+    fun shortcutCategory(pkg: String, intentHint: String = ""): RomCategory {
+        val all = "$pkg $intentHint".lowercase()
+        return when {
+            "geforce" in all || "nvidia" in all || "gfn" in all -> RomCategory.CLOUD
+            "limelight" in all || "moonlight" in all || "artemis" in all -> RomCategory.STREAM
+            else -> RomCategory.ANDROID
+        }
     }
 
     /** A link: its kind, the name Home shows and what opening it needs ([fields]: an Android game's package and
@@ -30,6 +44,10 @@ object LinkedGames {
         /** A PC game's: the PC's name as Artemis lists it, and the game's name as the PC's host lists it. */
         val host get() = fields["host"].orEmpty()
         val app get() = fields["app"].orEmpty()
+        /** A pinned shortcut's id, and what it is ([shortcutCategory], kept as its name). */
+        val shortcutId get() = fields["shortcut"].orEmpty()
+        val category: RomCategory get() =
+            if (kind == Kind.SHORTCUT) RomCategory.entries.firstOrNull { it.name == fields["category"] } ?: RomCategory.ANDROID else kind.category
     }
 
     /** ADD PC GAMES' list: one game a line, trimmed, blank lines and repeats (any case) left out, in the order typed. */

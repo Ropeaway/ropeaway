@@ -422,6 +422,29 @@ internal object ToolIcons {
         mapOf('k' to OUTLINE, 'w' to WHITE, 's' to Color(0xFFB8C0CC), 'b' to Color(0xFF3A78C8)),
     )
 
+    /** ALL APPS: nine app squares. */
+    private val allApps = TabIcons.TabIcon(
+        listOf(
+            "................",
+            ".kkkk.kkkk.kkkk.",
+            ".kgck.kyck.kbck.",
+            ".kcck.kcck.kcck.",
+            ".kkkk.kkkk.kkkk.",
+            "................",
+            ".kkkk.kkkk.kkkk.",
+            ".kbck.kgck.kyck.",
+            ".kcck.kcck.kcck.",
+            ".kkkk.kkkk.kkkk.",
+            "................",
+            ".kkkk.kkkk.kkkk.",
+            ".kyck.kbck.kgck.",
+            ".kcck.kcck.kcck.",
+            ".kkkk.kkkk.kkkk.",
+            "................",
+        ),
+        mapOf('k' to OUTLINE, 'c' to WHITE, 'g' to Color(0xFF5AB04A), 'y' to Color(0xFFE8C040), 'b' to Color(0xFF3A78C8)),
+    )
+
     fun of(id: String): TabIcons.TabIcon? = when (id) {
         "ORDER" -> playOrders
         "IMPORT" -> importSaves
@@ -432,6 +455,7 @@ internal object ToolIcons {
         "COLLECTION" -> collection
         "ESDE" -> esDe
         "PCGAMES" -> pcGames
+        "APPS" -> allApps
         else -> null
     }
 

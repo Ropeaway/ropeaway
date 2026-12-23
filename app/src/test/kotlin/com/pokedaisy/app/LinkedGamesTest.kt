@@ -53,4 +53,22 @@ class LinkedGamesTest {
         assertEquals("God of War", back.app)
         assertEquals(RomCategory.STREAM, back.kind.category)
     }
+
+    @Test fun pinnedShortcutsSortByTheirApp() {
+        assertEquals(RomCategory.CLOUD, LinkedGames.shortcutCategory("com.nvidia.geforcenow"))
+        assertEquals(RomCategory.CLOUD, LinkedGames.shortcutCategory("com.example.shortcuts", "com.example.GfnLauncher"))
+        assertEquals(RomCategory.STREAM, LinkedGames.shortcutCategory("com.limelight.noir"))
+        assertEquals(RomCategory.ANDROID, LinkedGames.shortcutCategory("com.example.game"))
+    }
+
+    @Test fun shortcutLinkKeepsItsCategory() {
+        val link = LinkedGames.Link(LinkedGames.Kind.SHORTCUT, "Sky Racer",
+            linkedMapOf("package" to "com.example.gfn", "shortcut" to "abc:1", "category" to "CLOUD"))
+        val back = LinkedGames.parse(LinkedGames.format(link))!!
+        assertEquals("abc:1", back.shortcutId)
+        assertEquals("com.example.gfn", back.pkg)
+        assertEquals(RomCategory.CLOUD, back.category)
+        assertEquals(RomCategory.ANDROID, LinkedGames.Link(LinkedGames.Kind.SHORTCUT, "X", linkedMapOf("category" to "BOGUS")).category)
+        assertEquals("shortcut-com.example.gfn-abc_1.ropelink", LinkedGames.fileName(LinkedGames.Kind.SHORTCUT, "com.example.gfn-abc:1"))
+    }
 }

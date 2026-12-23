@@ -2396,6 +2396,17 @@ class SettingsActivity : ComponentActivity() {
                 prefs.androidGames = !prefs.androidGames
                 revision++
             },
+            // Ropeaway as Android's home screen: Home comes up with the home button, and game shortcuts other apps make
+            // (GeForce NOW, Artemis) land on it as tiles. Turning it on opens Android's page for picking the home app.
+            SettingRow(
+                tk("HOME SCREEN MODE"), onOff(AndroidGames.homeModeOn(this)), subtitle = "Home as your home screen, with shortcuts from other apps",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.HOME_SCREEN_MODE),
+            ) {
+                val on = !AndroidGames.homeModeOn(this)
+                AndroidGames.setHomeMode(this, on)
+                if (on) runCatching { startActivity(AndroidGames.homeSettings()) }
+                revision++
+            },
             // Two screens: the game list on one, the game you're on (its media) on the other. X swaps them.
             SettingRow(tk("DUAL-SCREEN LAUNCHER"), onOff(prefs.dualScreenLauncher), subtitle = "Game list on one screen, its art on the other") {
                 prefs.dualScreenLauncher = !prefs.dualScreenLauncher

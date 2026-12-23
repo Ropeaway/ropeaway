@@ -146,6 +146,8 @@ enum class LibraryView(val id: Int, val label: String, val platform: RomCategory
     ANDROID(13, "ANDROID", platform = RomCategory.ANDROID),
     /** Games on the player's PC, streamed with Artemis ([LinkedGames]). */
     MY_PC(14, "MY PC", platform = RomCategory.STREAM),
+    /** GeForce NOW games, from shortcuts pinned to Ropeaway as the home screen ([LinkedGames]). */
+    CLOUD(15, "CLOUD", platform = RomCategory.CLOUD),
     /** The official games (not a hack, not a fan game), in HOME's ORIGINALS looks. */
     ORIGINALS(10, "ORIGINALS");
 

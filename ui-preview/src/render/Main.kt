@@ -1058,6 +1058,28 @@ fun switchActivity(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.Libra
     }
 }
 
+/** HOME SCREEN MODE: three GeForce NOW games pinned from a shortcut maker, as their links (no covers yet, so the
+ * GFN card), on the CLOUD view; [apps] opens ALL APPS with a few apps. */
+fun cloudGamesActivity(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.LibraryView.CLOUD, apps: Boolean = false): com.pokedaisy.app.LibraryActivity {
+    platformLibrary(view)
+    val ctx = android.content.Context()
+    val dir = com.pokedaisy.app.LinkedGames.dir(ctx.filesDir).apply { deleteRecursively(); mkdirs() }
+    val files = listOf("Sky Racer", "Iron Vale", "Star Forge").mapIndexed { i, g ->
+        com.pokedaisy.app.LinkedGames.write(dir, com.pokedaisy.app.LinkedGames.fileName(com.pokedaisy.app.LinkedGames.Kind.SHORTCUT, "gfn-$i"),
+            com.pokedaisy.app.LinkedGames.Link(com.pokedaisy.app.LinkedGames.Kind.SHORTCUT, g,
+                linkedMapOf("package" to "com.example.gfnshortcuts", "shortcut" to "gfn-$i", "category" to "CLOUD")))!!
+    }
+    com.pokedaisy.app.AndroidGames.homeMode = true
+    com.pokedaisy.app.AndroidGames.apps = listOf("Artemis", "Calculator", "Camera", "Chrome", "Clock", "Files", "GeForce NOW", "Maps", "Messages", "Music", "Photos", "Play Store")
+        .map { com.pokedaisy.app.LinkedGames.App("com.example.${it.lowercase().replace(" ", "")}", "Main", it) }
+    com.pokedaisy.app.companion.NewFeatures.init(Prefs(ctx))
+    return com.pokedaisy.app.LibraryActivity().apply {
+        linkedRoms = files.map { it.absolutePath }.toSet()
+        ropeFocus = files[1].absolutePath
+        if (apps) { allApps = com.pokedaisy.app.AndroidGames.apps; allAppsOpen = true }
+    }
+}
+
 /** ADD PC GAMES: four games on the player's PC as links beside the ROMs, the card on one. */
 fun pcGamesActivity(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.LibraryView.ALL, open: Boolean = false): com.pokedaisy.app.LibraryActivity {
     platformLibrary(view)
@@ -2845,6 +2867,11 @@ fun main(args: Array<String>) {
         Shot("library-views-switch-1200", 1920, 1200, td, activity { switchActivity() }),
         Shot("library-views-switch-phone", 1080, 2400, 2.625f, activity { switchActivity() }),
         Shot("library-views-switch-all", 1920, 1080, td, activity { switchActivity(com.pokedaisy.app.LibraryView.ALL) }),
+        Shot("library-cloud-games", 1920, 1080, td, activity { cloudGamesActivity() }),
+        Shot("library-cloud-games-1200", 1920, 1200, td, activity { cloudGamesActivity() }),
+        Shot("library-cloud-games-phone", 1080, 2400, 2.625f, activity { cloudGamesActivity() }),
+        Shot("library-all-apps", 1920, 1080, td, activity { cloudGamesActivity(apps = true) }),
+        Shot("library-all-apps-phone", 1080, 2400, 2.625f, activity { cloudGamesActivity(apps = true) }),
         Shot("library-pc-games", 1920, 1080, td, activity { pcGamesActivity(com.pokedaisy.app.LibraryView.MY_PC) }),
         Shot("library-pc-games-1200", 1920, 1200, td, activity { pcGamesActivity(com.pokedaisy.app.LibraryView.MY_PC) }),
         Shot("library-pc-games-add", 1920, 1080, td, activity { pcGamesActivity(open = true) }),

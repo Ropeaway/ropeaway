@@ -225,6 +225,12 @@ object NewFeatures {
     /** Home > TOOLS > ADD PC GAMES: games on the player's PC as Home tiles, streamed with Artemis (LinkedGames). */
     const val PC_GAMES = "pc_games"
 
+    /** SETTINGS > LIBRARY > HOME SCREEN MODE: Home as Android's home screen, pinned shortcuts as tiles (AndroidGames). */
+    const val HOME_SCREEN_MODE = "home_screen_mode"
+
+    /** Home > TOOLS > ALL APPS: every app on the device, for HOME SCREEN MODE. */
+    const val ALL_APPS = "all_apps"
+
     /** Android games installed on the device on Home, each opened in its own app (LinkedGames). */
     const val ANDROID_GAMES = "android_games"
 
@@ -500,6 +506,8 @@ object NewFeatures {
         ESDE_EXPORT,
         ANDROID_GAMES,
         PC_GAMES,
+        HOME_SCREEN_MODE,
+        ALL_APPS,
         DATA_PACKS,
         SAVE_IMPORT,
         TEAM_CHECK,
