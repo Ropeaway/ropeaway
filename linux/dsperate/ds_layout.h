@@ -227,17 +227,36 @@ inline bool ds_same_placement(const DsPlacement& a,const DsPlacement& b){
 }
 // What a layout is drawn as: a game without touch rules has PICTURE IN PICTURE for ONE SCREEN (frontend.cpp).
 inline int ds_layout_drawn(int layout,bool touchRules){return layout==DSL_ONE && !touchRules?DSL_PIP:layout;}
+// ONE SCREEN in such a game, on a window with room beside the picture: the small screen stands there, level with the
+// picture's foot, so it covers nothing of the game (Diamond's X menu lost its last options under it). The picture moves
+// over only when its own bar is too narrow. No room, or anything but an inset: as it was.
+inline void ds_pip_beside(int ow,bool left,DsPlacement& p){
+  if(!p.inset || p.touchFloats || !p.top.shown() || !p.touch.shown())return;
+  DsBox& big=p.top.w>=p.touch.w?p.top:p.touch;DsBox& small=p.top.w>=p.touch.w?p.touch:p.top;
+  const int spare=ow-big.w,least=big.w*22/100;
+  if(spare<least)return;
+  int side=ow-big.x-big.w;
+  if(side<least){side=std::min(spare,std::max(least,big.w*28/100));big.x=ow-side-big.w;}
+  const int m=std::max(4,big.w/64),w=std::min(side-2*m,big.w*28/100),h=w*3/4;
+  small={big.x+big.w+(side-w)/2,big.y+big.h-h,w,h};
+  if(left){big.x=ow-big.x-big.w;small.x=ow-small.x-small.w;}
+  p.inset=false;
+}
 // first[l]: the first layout in the picker's order drawn exactly like l on an ow x oh window, with the touch screen
 // wanted and not (a fallback, or two layouts that come out the same on this shape). first[l]==l: l is its own.
 inline void ds_layout_firsts(int ow,int oh,bool touchLeft,bool touchRules,int first[DSL_COUNT]){
+  auto drawn=[&](int l,bool want){
+    DsPlacement p=ds_place(ds_layout_drawn(l,touchRules),ow,oh,false,want,touchLeft);
+    if(l==DSL_ONE && !touchRules)ds_pip_beside(ow,touchLeft,p);
+    return p;
+  };
   for(int l=0;l<DSL_COUNT;l++){
     first[l]=l;
     for(int k=0;k<l && first[l]==l;k++){
       if(first[k]!=k)continue;
       bool same=true;
       for(int want=0;want<2 && same;want++)
-        same=ds_same_placement(ds_place(ds_layout_drawn(k,touchRules),ow,oh,false,want,touchLeft),
-                               ds_place(ds_layout_drawn(l,touchRules),ow,oh,false,want,touchLeft));
+        same=ds_same_placement(drawn(k,want),drawn(l,want));
       if(same)first[l]=k;
     }
   }
