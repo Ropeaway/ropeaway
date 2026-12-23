@@ -856,6 +856,15 @@ void pk_nds_field_reset_wild(void)
 static void gen5Wild(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), void (*write32)(uint32_t, uint32_t),
                      uint32_t gd, int wildOff, int* bits);
 
+int pk_nds_xmenu_open(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t))
+{
+    const PkNdsGen5Touch* touch = g && g->gen == 5 ? gen5Touch(g) : nullptr;
+    if (!touch) return 0;
+    uint32_t gs = read32(g->fieldSystemPtr);
+    uint32_t event = inMainRam(gs) ? read32(gs + g->offEvent) : 0;
+    return inMainRam(event) && read32(event + 4) == touch->startMenuEvent;
+}
+
 // Gen 5's field bits: the scene from the running proc, the field map and the event; the form from the GameData.
 static int gen5FieldState(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), void (*write32)(uint32_t, uint32_t),
                           int wildOff)

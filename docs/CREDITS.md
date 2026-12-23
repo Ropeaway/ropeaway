@@ -132,8 +132,10 @@ code, so each counts as Lidor's design and work too:
   and rename, settings, hotkeys and button remapping, shortcuts, ZIP and 7z games, BPS patching.
 - PC fan games: RPG Maker XP and VX games through mkxp-z, with the companion beside them and controller support.
 - Screens and looks: shaders and xBRZ, bezels, backdrops, wing looks, screen fitting and layouts, DS layouts, touch
-  pieces, the layout picker, DOCKED mode. `ONE SCREEN`'s battle strip and side-by-side spread follow the one-screen
-  view of [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, none of its code. The
+  pieces, the layout picker, DOCKED mode. `ONE SCREEN`'s side-by-side spread follows the one-screen
+  view of [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, none of its code. Its DS
+  battle buttons and the Black / White X menu panel (`linux/dsperate/ds_band.h`) are ported from FullDex
+  (`frontend/main.cpp`, `gen5strip.h`, `bw1.h`): the layout, the button cuts and how each is widened. The
   `BATTLE` tab's damage ranges in DS games and on Android (`3ds/core/pd_battle_calc.c`, `DamageCalc.kt`) follow
   FullDex's damage ranges for Platinum and Black / White: the idea only, the math written from the games' own
   formulas. Ultra

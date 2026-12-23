@@ -2579,11 +2579,19 @@ the same way as the companion views (`TOUCH IN WING`, `WINGS` and
 - **`ONE SCREEN`** (the first choice): one picture, with no second screen
   beside it. The top screen fills the window. In a battle in HeartGold,
   SoulSilver, Platinum, Diamond or Pearl, while you choose a command or a move, the battle
-  stays in view and the game's own buttons (the four commands, or the four
-  moves and `CANCEL`) stand in a row along its foot, over the message box.
-  Click or tap one to press it, or use the D-pad and A as usual. When the
-  battle wants the touch screen for something the row can't hold (the bag or
-  your party), the two screens sit side by side until you're back. In
+  stays in view and the foot of the picture splits in two: the game's question
+  at the left, and its own buttons at the right (`FIGHT` across the top with
+  `BAG`, `RUN` and `POKéMON` under it, or the four moves two by two). Move
+  with the D-pad: the button you're on has a white outline and the others are
+  darker. A picks it, B goes back, and you can click or tap any of them. In a
+  double battle the buttons stand in a row along the foot instead, over the
+  message box. In Black, White, Black 2 and White 2 the buttons stand on the
+  battle's own text band, right of the question, in the game's colours, and
+  the game's own cursor marks your choice. When the
+  battle wants the touch screen for something else (the bag or
+  your party), the two screens sit side by side until you're back. In Black,
+  White and their sequels the X menu's buttons open in a panel at the right
+  edge, over the world. In
   HeartGold and SoulSilver the X menu's panel sits at the right edge over the
   world, and the save question shows its message along the foot with `YES`
   and `NO` at the right, so you can answer without the touch screen. Their
