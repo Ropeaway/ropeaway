@@ -25,6 +25,7 @@ object RomFolder {
     /** A DS cart up to a DS cart's size; a 3DS cart, or an archive (which may hold a DS cart: GitHub #315, zipped DS
      * games went missing; or a 3DS cart, listed to say it must be unzipped), up to a 3DS cart's. */
     private fun maxBytes(f: File): Long = when {
+        SwitchGames.isSwitchName(f) -> SwitchGames.MAX_BYTES
         isN3ds(f) || RomArchive.isArchive(f) -> MAX_3DS_ROM_BYTES
         f.name.endsWith(".nds", ignoreCase = true) -> MAX_DS_ROM_BYTES
         else -> MAX_ROM_BYTES
@@ -66,11 +67,15 @@ object RomFolder {
         val fan: Boolean = false,
         /** A 3DS cart's own verdict, whatever this device and APK can do ([n3dsVerdict]): its cache code, else null. */
         val n3ds: String? = null,
+        /** A Switch game Peanuts Native plays ([SwitchGames.identify]): listed, played there. */
+        val switch: Boolean = false,
     ) {
-        val listed get() = supported || partial || tryable || playOnly || fan || n3ds != null
+        val listed get() = supported || partial || tryable || playOnly || fan || n3ds != null || switch
     }
 
     internal fun entryOf(size: Long, modified: Long, f: File): Entry = when {
+        // A Switch game: known by its file name alone (never opened: gigabytes, and its contents need the console's keys).
+        SwitchGames.isSwitchName(f) -> Entry(size, modified, false, switch = SwitchGames.identify(f) != null)
         // A 3DS cart: its header alone (never hashed, it's gigabytes). Whether it plays here is [skipOf]'s, at each look.
         isN3ds(f) -> Entry(size, modified, false, n3ds = runCatching { n3dsVerdict(f) }.getOrDefault(N3DS_OTHER))
         // An archive with no GBA / GB / DS ROM in it: a 3DS cart inside is listed, to say it must be unzipped first.
@@ -127,6 +132,9 @@ object RomFolder {
     /** The linked folders' 3DS carts that don't play here, and why ([Skip]): listed, tagged, a tap says why. Cheap. */
     fun skipped(context: Context): Map<String, Skipped> =
         load(context).mapNotNull { (path, e) -> skipOf(path, e)?.let { path to it } }.toMap()
+
+    /** The Switch games the library lists, per the last scan (played in Peanuts Native). Cheap. */
+    fun switchGames(context: Context): Set<String> = load(context).filterValues { it.switch }.keys
 
     /** The fan games' folders the library lists, per the last scan. Cheap. */
     fun fanGameDirs(context: Context): Set<String> = load(context).filterValues { it.fan }.keys
@@ -239,7 +247,7 @@ object RomFolder {
             root.walkTopDown().maxDepth(MAX_DEPTH)
                 .onEnter { it == root || !it.name.startsWith(".") }
                 .filter { f ->
-                    f.isFile && (f.name.substringAfterLast('.', "").lowercase() in EXTENSIONS || isN3ds(f)) &&
+                    f.isFile && (f.name.substringAfterLast('.', "").lowercase() in EXTENSIONS || isN3ds(f) || SwitchGames.isSwitchName(f)) &&
                         f.length() in 0x200L..maxBytes(f)
                 }
                 .toList()
@@ -291,7 +299,7 @@ object RomFolder {
 
     /** Paths the cache knows the second screen can't read - cheap, never reads a ROM. */
     fun unsupported(context: Context): Set<String> =
-        load(context).filterValues { !it.supported && !it.partial && !it.fan }.keys
+        load(context).filterValues { !it.supported && !it.partial && !it.fan && !it.switch }.keys
 
     /** Paths read through a PARTIAL best-effort match - the PARTIALLY SUPPORTED tag. */
     fun partial(context: Context): Set<String> =
@@ -368,13 +376,15 @@ object RomFolder {
                 if (p.size != 4) return@mapNotNull null
                 val size = p[1].toLongOrNull() ?: return@mapNotNull null
                 val modified = p[2].toLongOrNull() ?: return@mapNotNull null
-                if (stale && p[3] != "1" && p[3] != "F") return@mapNotNull null
+                if (stale && p[3] != "1" && p[3] != "F" && p[3] != "W") return@mapNotNull null
                 val cart = isN3dsName(p[0])
                 if (cart) {
                     val code = p[3]
                     val known = code == N3DS_PLAYS || code == N3DS_ENCRYPTED || code.startsWith(N3DS_OTHER)
                     return@mapNotNull p[0] to Entry(size, modified, false, n3ds = code.takeIf { known }, legacy = n3dsStale || !known)
                 }
+                // A Switch game goes by its name, read again each time: a game added to [SwitchGames.KNOWN] joins at once.
+                if (SwitchGames.isSwitchName(File(p[0]))) return@mapNotNull p[0] to Entry(size, modified, false, switch = SwitchGames.identify(File(p[0])) != null)
                 if (p[3] == N3DS_ZIPPED) return@mapNotNull p[0] to Entry(size, modified, false, n3ds = N3DS_ZIPPED, legacy = n3dsStale)
                 p[0] to Entry(
                     size, modified, p[3] == "1" || p[3] == "M", partial = p[3] == "P", matched = p[3] == "M", tryable = p[3] == "T",
@@ -392,7 +402,7 @@ object RomFolder {
         val tmp = File(f.parentFile, "${f.name}.tmp")
         runCatching {
             tmp.writeText(SUPPORTED + "\n" + N3DS_KNOWN + "\n" + entries.entries.joinToString("") { (path, e) ->
-                "$path\t${e.size}\t${e.modified}\t${e.n3ds ?: if (e.fan) "F" else if (e.matched) "M" else if (e.supported) "1" else if (e.partial) "P" else if (e.tryable) "T" else if (e.playOnly) "G" else "N"}\n"
+                "$path\t${e.size}\t${e.modified}\t${e.n3ds ?: if (e.switch) "W" else if (e.fan) "F" else if (e.matched) "M" else if (e.supported) "1" else if (e.partial) "P" else if (e.tryable) "T" else if (e.playOnly) "G" else "N"}\n"
             })
             // Windows (the unit tests) won't rename over a file; Android does.
             if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }

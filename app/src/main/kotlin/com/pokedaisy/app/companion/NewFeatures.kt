@@ -219,6 +219,9 @@ object NewFeatures {
     /** A DS game's menu > PLAY IN FULLDEX: the game in the player's own FullDex app (FullDexPlayer), as the desktop's. */
     const val FULLDEX_PLAYER = "fulldex_player"
 
+    /** Switch games on Home, played in the player's own Peanuts Native app (SwitchGames). */
+    const val SWITCH_GAMES = "switch_games"
+
     /** SETTINGS > APP > DATA PACKS: signed game data downloaded for hacks the app doesn't know yet (data/DataPacks.kt). */
     const val DATA_PACKS = "data_packs"
 
@@ -484,6 +487,7 @@ object NewFeatures {
         HOTKEY_COMBOS,
         SETUP_DOCTOR,
         FULLDEX_PLAYER,
+        SWITCH_GAMES,
         DATA_PACKS,
         SAVE_IMPORT,
         TEAM_CHECK,

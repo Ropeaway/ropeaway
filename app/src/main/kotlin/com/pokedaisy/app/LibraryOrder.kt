@@ -140,6 +140,8 @@ enum class LibraryView(val id: Int, val label: String, val platform: RomCategory
     HACKS(7, "HACKS", category = RomCategory.HACK),
     /** The fan games found in the linked folders (FanGameFolder). */
     FAN(9, "FAN GAMES", platform = RomCategory.PC),
+    /** Switch games, played in Peanuts Native ([SwitchGames]). */
+    SWITCH(12, "SWITCH", platform = RomCategory.SWITCH),
     /** The official games (not a hack, not a fan game), in HOME's ORIGINALS looks. */
     ORIGINALS(10, "ORIGINALS");
 

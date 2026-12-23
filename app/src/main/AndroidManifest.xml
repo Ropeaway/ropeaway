@@ -52,6 +52,8 @@
         </intent>
         <!-- PLAYER: FULLDEX: whether the player's own FullDex app is installed, to hand it a DS game (FullDexPlayer). -->
         <package android:name="io.github.mamesj.pokemonds" />
+        <!-- Switch games: whether the player's own Peanuts Native app is installed, to hand it a game (SwitchGames). -->
+        <package android:name="dev.nxnative.android.peanuts" />
     </queries>
 
     <application

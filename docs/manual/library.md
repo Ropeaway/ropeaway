@@ -3,7 +3,7 @@ title: Your game library
 summary: Add games, sort and favorite them, set covers, and use each game's menu for saves, info, cheats and more.
 section: start
 order: 4
-keywords: [fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
+keywords: [switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
 ---
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
@@ -343,6 +343,21 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 `IMPORT SAVE`, `RESTORE BACKUP` and `SAVE FOLDER` are explained in [Saves, backups and save states](saves.md#import-saves-from-other-emulators).
 
 With the device held upright, or if the menu doesn't fit the screen's height, it spreads over two columns.
+
+## Switch games in Peanuts Native
+
+On Android, the Switch games Peanuts Native plays show on Home like your other games, with a `Peanuts Native` tag and a `SWITCH` tab. [Peanuts Native](https://github.com/igawa6/peanuts-native) is a separate free app that turns your own Switch dump into a game that runs natively on your device. Ropeaway never includes it, and never reads your keys, firmware or the game itself.
+
+What you need:
+
+- An Android 13 device with a Snapdragon GPU. 12 GB of memory is best.
+- Peanuts Native installed, with your own `prod.keys` and firmware added in it once.
+- The game in one of your linked folders, as `.nsp`, `.xci`, `.nsz`, `.xcz` or `.nup`. Ropeaway knows it by the title id in its file name, or else by its name. Updates and DLC files are left off Home: Peanuts Native finds them beside the game.
+- The exact update Peanuts Native asks for. The game's card says which one.
+
+To play, tap the game. If Peanuts Native has already built it, the game starts at once, and when you stop it you're back in Ropeaway. If it hasn't, Peanuts Native opens on that game so you can build it once (5 to 40 minutes), then start it again from Ropeaway. If Peanuts Native isn't installed, its download page opens, and the game's menu has `GET PEANUTS NATIVE`.
+
+Your saves, mods and cheats for these games stay in Peanuts Native. Time spent there counts toward the game's `PLAY STATUS` when you come back.
 
 ## Playing in FullDex
 

@@ -1036,6 +1036,28 @@ fun n3dsLibrary(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.LibraryV
     com.pokedaisy.app.companion.NewFeatures.init(Prefs(ctx))
 }
 
+/** [platformLibrary] with two Switch games in a linked folder (empty stand-ins, named as a dump set names them), as the
+ * scan cache lists them: Peanuts Native plays them. */
+fun switchActivity(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.LibraryView.SWITCH): com.pokedaisy.app.LibraryActivity {
+    platformLibrary(view)
+    val ctx = android.content.Context()
+    val folder = File(ctx.filesDir, "linked").apply { deleteRecursively(); mkdirs() }
+    val games = listOf("switch/Pokemon - Scarlet.nsp", "switch/Pokemon Legends Z-A.xci", "switch/Pokemon - Shield.nsp").map {
+        File(folder, it).apply { parentFile.mkdirs(); writeBytes(ByteArray(0x400)); setLastModified(1_700_000_000_000L) }
+    }
+    Prefs(ctx).romsFolders = listOf(folder.absolutePath)
+    com.pokedaisy.app.RomFolder.save(File(ctx.filesDir, "rom-folder-scan.tsv"),
+        games.associate { it.absolutePath to com.pokedaisy.app.RomFolder.Entry(it.length(), it.lastModified(), false, switch = true) })
+    val titles = File(ctx.filesDir, "rom-titles.tsv")
+    for (g in games) titles.appendText("${g.absolutePath}\t${g.length()}\t${g.lastModified()}\t${com.pokedaisy.app.SwitchGames.identify(g)!!.title}\tSWITCH\tSWITCH\n")
+    com.pokedaisy.app.GameTitles.reload()
+    com.pokedaisy.app.companion.NewFeatures.init(Prefs(ctx))
+    return com.pokedaisy.app.LibraryActivity().apply {
+        switchRoms = com.pokedaisy.app.RomFolder.switchGames(ctx)
+        unsupportedRoms = com.pokedaisy.app.RomFolder.unsupported(ctx)
+    }
+}
+
 fun pcBoxes(icons: Boolean = false): () -> (@Composable () -> Unit) = {
     val state = pcBoxesDemo()
     val content: @Composable () -> Unit = {
@@ -2767,6 +2789,10 @@ fun main(args: Array<String>) {
         Shot("library-views-hacks", tw, th, td, activity { platformLibrary(com.pokedaisy.app.LibraryView.HACKS); LibraryActivity() }),
         // 3DS games (a build with -Ppokedaisy.n3ds=true): the 3DS view and the card's colours, at both desktop-class sizes.
         Shot("library-views-3ds", 1920, 1080, td, activity { n3dsLibrary(); LibraryActivity() }),
+        Shot("library-views-switch", 1920, 1080, td, activity { switchActivity() }),
+        Shot("library-views-switch-1200", 1920, 1200, td, activity { switchActivity() }),
+        Shot("library-views-switch-phone", 1080, 2400, 2.625f, activity { switchActivity() }),
+        Shot("library-views-switch-all", 1920, 1080, td, activity { switchActivity(com.pokedaisy.app.LibraryView.ALL) }),
         Shot("library-views-3ds-1200", 1920, 1200, td, activity { n3dsLibrary(); LibraryActivity() }),
         Shot("library-views-3ds-all", 1920, 1080, td, activity { n3dsLibrary(com.pokedaisy.app.LibraryView.ALL); LibraryActivity() }),
         // GAMES / TOOLS / SETTINGS: a rail down the left of a wide screen, a bar along the bottom of an upright one. Each with
