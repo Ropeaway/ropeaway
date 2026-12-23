@@ -1,44 +1,38 @@
-# Launch PokeDaisy from ES-DE
+# Launch Ropeaway from ES-DE
 
-[ES-DE](https://es-de.org) can open a game straight in PokeDaisy, with no library
-screen in between. Leaving the game (hold BACK, or the exit hotkey) takes you back
-to ES-DE. This guide adds PokeDaisy as an emulator for GBA in ES-DE's custom
-systems folder, so it shows up next to the emulators you already use.
+[ES-DE](https://es-de.org) can open a game straight in Ropeaway, with no library screen in between. Leaving the game
+(hold BACK, or the exit hotkey) takes you back to ES-DE. ES-DE can also be your home screen and list your Android
+games, so it can be the one place you start everything from.
 
-Not yet tried from a real ES-DE. If something doesn't work,
-[open an issue](https://github.com/lidor30/pokedaisy/issues).
+## 1. Copy the two files
 
-## 1. Tell ES-DE where PokeDaisy is
+Copy both files from [`custom_systems/`](custom_systems/) into the `ES-DE/custom_systems/` folder on your device
+(ES-DE made it when you set it up, next to `ES-DE/gamelists/`):
 
-In `ES-DE/custom_systems/`, add a find rule to `es_find_rules.xml` (create the file
-if it isn't there):
+- [`es_find_rules.xml`](custom_systems/es_find_rules.xml) tells ES-DE where Ropeaway is (`com.ropeaway.app`), and
+  Peanuts Native for Switch games.
+- [`es_systems.xml`](custom_systems/es_systems.xml) adds **Ropeaway (Standalone)** to Game Boy, Game Boy Color, GBA
+  and DS, as the first player, and **Peanuts Native (Standalone)** to Switch.
 
-```xml
-<ruleList>
-    <emulator name="POKEDAISY">
-        <rule type="androidpackage">
-            <entry>com.pokedaisy.app/.LaunchActivity</entry>
-        </rule>
-    </emulator>
-</ruleList>
-```
+If you already have your own files there, copy only the `<emulator>` and `<system>` blocks you need into them.
 
-## 2. Add a launch command for GBA
+Restart ES-DE. Ropeaway is now the player for those systems. Every player ES-DE already offered is still there.
 
-In `ES-DE/custom_systems/`, put a copy of ES-DE's bundled `gba` system entry in
-`es_systems.xml` and add this line to its commands:
+## 2. Pick a different player for one game
 
-```xml
-<command label="PokeDaisy (Standalone)">%EMULATOR_POKEDAISY% %ACTION%=android.intent.action.VIEW %DATA%=%ROMSAF%</command>
-```
+Open a game's menu in ES-DE (hold SELECT, or the button your theme shows), choose **Edit this game's metadata**,
+then **Alternative emulator**. Pick FullDex, melonDS or anything else for that game alone. To pick for a whole
+system, use ES-DE's **Other settings > Alternative emulators**.
 
-Then pick **PokeDaisy (Standalone)** as the alternative emulator for the GBA system,
-or for single games from their menu.
+## What Ropeaway does with the ROM
 
-## What PokeDaisy does with the ROM
+A ROM it can read is played where it is (a `.zip` or `.7z` too). Anything else is copied into Ropeaway's games
+folder once and reused. Saves are found by the ROM's file name in your save folders, as usual. 3DS games aren't
+taken from ES-DE yet: leave them on Azahar.
 
-See [Launch from a frontend](../DEVELOPMENT.md#launch-from-a-frontend-cocoon-iisu-es-de-)
-for the full list. In short: a ROM it can read is played where it is, anything else
-is copied into PokeDaisy's library once. Saves are found by the ROM's file name, so
-point PokeDaisy's Settings > Folders at your other emulator's saves folder (RetroArch's,
-for example) to share them.
+## Notes
+
+- The `<system>` blocks are copies of ES-DE's own (ES-DE is MIT licensed) with Ropeaway added. When a new ES-DE adds
+  an emulator, delete that system from your `es_systems.xml` to get ES-DE's own list back.
+- Hack names: ES-DE names games from their file names and its scraper, which knows few hacks. Give your files the
+  hack's name (`Pokemon - Radical Red.gba`) until Ropeaway can fill those in for you.

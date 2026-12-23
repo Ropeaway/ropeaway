@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- ES-DE find rules for Ropeaway on Android. Copy this file and es_systems.xml into ES-DE/custom_systems/. -->
+<ruleList>
+    <emulator name="ROPEAWAY">
+        <!-- Ropeaway (GB, GBC, GBA and DS games) -->
+        <rule type="androidpackage">
+            <entry>com.ropeaway.app/com.pokedaisy.app.LaunchActivity</entry>
+        </rule>
+    </emulator>
+    <emulator name="PEANUTS-NATIVE">
+        <!-- Peanuts Native (Switch games), its frontend entry -->
+        <rule type="androidpackage">
+            <entry>dev.nxnative.android.peanuts/dev.nxnative.android.peanuts.Launch</entry>
+        </rule>
+    </emulator>
+</ruleList>
