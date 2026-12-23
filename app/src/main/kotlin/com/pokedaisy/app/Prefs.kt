@@ -1335,6 +1335,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         set(v) = p.edit().putString("extra_save_dirs", v.distinct().joinToString("\n")).apply()
 
     /** Settings > FOLDERS > SAVE BACKUPS: a backup of the save each time a game starts ([SaveBackups]). */
+    /** SETTINGS > LIBRARY > ANDROID GAMES: the device's installed games on Home, opened in their own app (LinkedGames). */
+    var androidGames: Boolean
+        get() = p.getBoolean("android_games", true)
+        set(v) = p.edit().putBoolean("android_games", v).apply()
+
     /** EXPORT TO ES-DE after every library scan, quietly (EsDeExport; Home > TOOLS, SETTINGS > FOLDERS > UPDATE ES-DE). */
     var esDeAutoExport: Boolean
         get() = p.getBoolean("es_de_auto_export", false)

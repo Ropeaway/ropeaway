@@ -30,7 +30,7 @@ fun CategoryArt(category: RomCategory, modifier: Modifier = Modifier) {
         }
         fun plot(gx: Int, gy: Int, c: Color) = drawRect(c, Offset(left + gx * cell, top + gy * cell), Size(cell, cell))
         // The initials, centred, a shadow one cell below (a diagonal one tangled with the one-cell strokes).
-        val glyphs = (if (category == RomCategory.SWITCH) "SW" else category.label).map { PixelFont.glyph(it) }
+        val glyphs = (when (category) { RomCategory.SWITCH -> "SW"; RomCategory.ANDROID -> "APP"; else -> category.label }).map { PixelFont.glyph(it) }
         val width = glyphs.sumOf { it.first().length } + glyphs.size - 1
         val y0 = (GRID - PixelFont.HEIGHT) / 2
         for (pass in 0..1) {
@@ -66,6 +66,7 @@ object CategoryLooks {
     private val HACK = CategoryLook(c(0xD9302E), c(0xC22422), c(0xFFFFFF), c(0x5C0A0A))
     private val PC = CategoryLook(c(0x3E8E4A), c(0x347A3F), c(0xFFFFFF), c(0x123A18))
     private val SWITCH = CategoryLook(c(0xE0322E), c(0xC92724), c(0xFFFFFF), c(0x5A0B0A))
+    private val ANDROID = CategoryLook(c(0x3C8C5A), c(0x327A4D), c(0xFFFFFF), c(0x10361F))
 
     fun of(category: RomCategory): CategoryLook = when (category) {
         RomCategory.GB -> GB
@@ -76,6 +77,7 @@ object CategoryLooks {
         RomCategory.HACK -> HACK
         RomCategory.PC -> PC
         RomCategory.SWITCH -> SWITCH
+        RomCategory.ANDROID -> ANDROID
     }
 }
 

@@ -2388,6 +2388,14 @@ class SettingsActivity : ComponentActivity() {
                 prefs.librarySupportedOnly = !prefs.librarySupportedOnly
                 revision++
             },
+            // The device's installed games (Android marks them so) as tiles on Home, each opened in its own app.
+            SettingRow(
+                tk("ANDROID GAMES"), onOff(prefs.androidGames), subtitle = "Your installed games on Home, opened in their own app",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.ANDROID_GAMES),
+            ) {
+                prefs.androidGames = !prefs.androidGames
+                revision++
+            },
             // Two screens: the game list on one, the game you're on (its media) on the other. X swaps them.
             SettingRow(tk("DUAL-SCREEN LAUNCHER"), onOff(prefs.dualScreenLauncher), subtitle = "Game list on one screen, its art on the other") {
                 prefs.dualScreenLauncher = !prefs.dualScreenLauncher

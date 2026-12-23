@@ -222,6 +222,9 @@ object NewFeatures {
     /** Switch games on Home, played in the player's own Peanuts Native app (SwitchGames). */
     const val SWITCH_GAMES = "switch_games"
 
+    /** Android games installed on the device on Home, each opened in its own app (LinkedGames). */
+    const val ANDROID_GAMES = "android_games"
+
     /** Home > TOOLS > EXPORT TO ES-DE: every game's name, details and cover written into ES-DE's folder (EsDeExport). */
     const val ESDE_EXPORT = "esde_export"
 
@@ -492,6 +495,7 @@ object NewFeatures {
         FULLDEX_PLAYER,
         SWITCH_GAMES,
         ESDE_EXPORT,
+        ANDROID_GAMES,
         DATA_PACKS,
         SAVE_IMPORT,
         TEAM_CHECK,

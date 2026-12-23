@@ -1,0 +1,44 @@
+package com.pokedaisy.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LinkedGamesTest {
+    @Test fun formatThenParseKeepsEverything() {
+        val link = LinkedGames.Link(LinkedGames.Kind.ANDROID, "Tiny Farm", linkedMapOf("package" to "com.example.farm", "activity" to "com.example.farm.Main"), auto = true)
+        assertEquals(link, LinkedGames.parse(LinkedGames.format(link)))
+    }
+
+    @Test fun lineBreaksInANameCantAddFields() {
+        val link = LinkedGames.Link(LinkedGames.Kind.ANDROID, "Bad\nkind=other", linkedMapOf("package" to "p"))
+        val back = LinkedGames.parse(LinkedGames.format(link))!!
+        assertEquals("Bad kind=other", back.title)
+        assertEquals(LinkedGames.Kind.ANDROID, back.kind)
+    }
+
+    @Test fun unknownKindOrNoTitleIsNoLink() {
+        assertNull(LinkedGames.parse("kind=nope\ntitle=x\n"))
+        assertNull(LinkedGames.parse("kind=android\n"))
+        assertNull(LinkedGames.parse(""))
+    }
+
+    @Test fun fileNameIsSafe() {
+        assertEquals("android-com.example_game.ropelink", LinkedGames.fileName(LinkedGames.Kind.ANDROID, "com.example/game"))
+        assertTrue(LinkedGames.isLinkName(java.io.File("x/android-a.ROPELINK")))
+    }
+
+    @Test fun planAddsNewGamesAndDropsUninstalledOnesButNeverThisApp() {
+        val games = listOf(
+            LinkedGames.App("com.a", "com.a.Main", "A"),
+            LinkedGames.App("com.b", "com.b.Main", "B"),
+            LinkedGames.App("com.ropeaway.app", "x", "Ropeaway"),
+            LinkedGames.App("com.a", "com.a.Other", "A again"),
+        )
+        val have = mapOf("android-com.b.ropelink" to "com.b", "android-com.gone.ropelink" to "com.gone")
+        val (add, remove) = LinkedGames.plan(games, have, "com.ropeaway.app")
+        assertEquals(listOf("com.a"), add.map { it.pkg })
+        assertEquals(listOf("android-com.gone.ropelink"), remove)
+    }
+}

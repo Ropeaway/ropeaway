@@ -35,7 +35,7 @@ object LibraryArrange {
 
     /** Consoles, oldest first (the PLATFORM sort's order and its groups'). */
     enum class Platform(val title: String) {
-        GB("Game Boy"), GBC("Game Boy Color"), GBA("Game Boy Advance"), NDS("Nintendo DS"), N3DS("Nintendo 3DS"), SWITCH("Nintendo Switch"), PC("PC fan games"),
+        GB("Game Boy"), GBC("Game Boy Color"), GBA("Game Boy Advance"), NDS("Nintendo DS"), N3DS("Nintendo 3DS"), SWITCH("Nintendo Switch"), PC("PC fan games"), ANDROID("Android games"),
     }
 
     enum class Type(val title: String) { ORIGINAL("Original"), ROMHACK("Romhack"), FAN_GAME("Fan game") }

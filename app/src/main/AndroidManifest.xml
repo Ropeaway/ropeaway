@@ -54,6 +54,11 @@
         <package android:name="io.github.mamesj.pokemonds" />
         <!-- Switch games: whether the player's own Peanuts Native app is installed, to hand it a game (SwitchGames). -->
         <package android:name="dev.nxnative.android.peanuts" />
+        <!-- ANDROID GAMES: the launcher apps, to list the ones Android marks as games on Home (LinkedGames). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application
