@@ -26,7 +26,7 @@ namespace usum {
 
 inline bool is_usum(uint64_t titleId) {
   const uint32_t lo = uint32_t(titleId);
-  return lo == 0x001B5000 || lo == 0x001B5100;  // Ultra Sun, Ultra Moon
+  return lo == 0x001B5000 || lo == 0x001B5100 || lo == 0x0FF5B100;  // Ultra Sun, Ultra Moon, Prismatic Moon (on Ultra Moon)
 }
 
 // ---- the touch screen, as read: 320 x 240 or a whole multiple, ARGB (0x00RRGGBB)

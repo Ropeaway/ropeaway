@@ -86,6 +86,8 @@ class N3dsStripTest {
         val xy = N3dsStrip.gameFor(N3dsCart.POKEMON_X_USA)
         assertTrue(xy != null && N3dsStrip.gameFor(N3dsCart.POKEMON_Y_USA) === xy && xy !== oras)
         assertNull(N3dsStrip.gameFor(N3dsCart.POKEMON_UM_USA))
+        assertTrue(N3dsStrip.gameFor(N3dsCart.POKEMON_RISING_RUBY) === oras && N3dsStrip.gameFor(N3dsCart.POKEMON_SINKING_SAPPHIRE) === oras)
+        assertTrue(N3dsStrip.gameFor(N3dsCart.POKEMON_X_LEGACY) === xy && N3dsStrip.gameFor(N3dsCart.POKEMON_Y_LEGACY) === xy)
         check(oras!!)
         check(xy!!)
         // Each game's screens are its own.

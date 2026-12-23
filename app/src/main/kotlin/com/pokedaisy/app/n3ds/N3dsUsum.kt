@@ -21,7 +21,7 @@ object N3dsUsum {
 
     fun isUsum(titleId: Long): Boolean {
         val lo = titleId and 0xFFFFFFFFL
-        return lo == 0x001B5000L || lo == 0x001B5100L  // Ultra Sun, Ultra Moon
+        return lo == 0x001B5000L || lo == 0x001B5100L || lo == 0x0FF5B100L  // Ultra Sun, Ultra Moon, Prismatic Moon
     }
 
     // ---- the touch screen, as read

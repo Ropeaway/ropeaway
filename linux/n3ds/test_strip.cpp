@@ -143,7 +143,10 @@ int main() {
   assert(oras && strip_game(0x000400000011C400ull) == oras);
   const StripGame* xy = strip_game(0x0004000000055D00ull);
   assert(xy && strip_game(0x0004000000055E00ull) == xy && xy != oras);
-  assert(!strip_game(0x00040000001B5100ull));  // Ultra Moon: not mapped yet
+  assert(!strip_game(0x00040000001B5100ull));  // Ultra Moon: n3ds_usum.h's
+  // The hacks by their own title ids: Rising Ruby / Sinking Sapphire as ORAS, X / Y Legacy as X / Y.
+  assert(strip_game(0x000400000FF5C400ull) == oras && strip_game(0x000400000FF5C500ull) == oras);
+  assert(strip_game(0x000400000E4C3100ull) == xy && strip_game(0x000400000E4C3200ull) == xy);
   check(oras);
   check(xy);
   check_pages(xy, oras);

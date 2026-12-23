@@ -30,6 +30,7 @@ class N3dsUsumTest {
         assertTrue(N3dsUsum.isUsum(0x00040000001B5000L))
         assertTrue(N3dsUsum.isUsum(0x00040000001B5100L))
         assertFalse(N3dsUsum.isUsum(0x000400000011C500L))
+        assertTrue(N3dsUsum.isUsum(N3dsCart.POKEMON_PRISMATIC_MOON))
     }
 
     @Test fun scenes() {
