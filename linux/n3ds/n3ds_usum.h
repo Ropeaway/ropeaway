@@ -144,12 +144,12 @@ inline bool red_in(const Frame& f, int x0, int y0, int x1, int y1) {
 // ---- outlines on the touch screen (usumfix.c POLY_*)
 struct Poly {
   int n = 0;
-  float p[8][2] = {};
+  float p[10][2] = {};
 };
 inline Poly poly(std::initializer_list<std::pair<float, float>> pts) {
   Poly q;
   for (auto& v : pts)
-    if (q.n < 8) q.p[q.n][0] = v.first, q.p[q.n][1] = v.second, q.n++;
+    if (q.n < 10) q.p[q.n][0] = v.first, q.p[q.n][1] = v.second, q.n++;
   return q;
 }
 inline const Poly POLY_MON = poly({{-1, 84}, {68, 84}, {81, 120}, {68, 156}, {-1, 156}});
@@ -167,9 +167,12 @@ inline const Poly POLY_YES = poly({{8, 73}, {306, 73}, {306, 104}, {8, 104}});
 inline const Poly POLY_NO = poly({{10, 139}, {304, 139}, {304, 169}, {10, 169}});
 // A move's details: the wavy panel's whole height (usum_masks.h MI_TOP / MI_BOT, their outer ends).
 inline const Poly POLY_MOVEINFO = poly({{-1, 36}, {321, 36}, {321, 205}, {-1, 205}});
+// A move's bar. The effectiveness tab at its foot right hangs 4 below it, over the next bar's top: each bar takes
+// its own tab and leaves the one above it behind.
 inline Poly poly_bar(int b) {
-  const float T = 22.0f + 50 * b;
-  return poly({{144, T}, {321, T}, {321, T + 50}, {161, T + 50}, {145, T + 28}});
+  const float T = 22.0f + 50 * b, U = b ? T + 4 : T;
+  return poly({{144, T}, {234, T}, {238, U}, {321, U}, {321, T + 54}, {238, T + 54}, {234, T + 50}, {161, T + 50},
+               {145, T + 28}});
 }
 inline Poly poly_hex(int i) {
   const float x0 = (i & 1) ? 165.0f : 12.0f, y0 = i < 2 ? 42.0f : 126.0f;
@@ -433,12 +436,13 @@ struct Placer {
     b->fx = 13.5f, b->fy = 224.5f;
   }
   void moves(const Scene& s, float u) {
-    const float k = 1.25f * u, gap = 3 * k, bottom = lh - 14 * u;
+    // Apart by more than the gold ring round the choice, and in from the picture's edges by more than ring and shadow.
+    const float k = 1.25f * u, gap = 7 * k, bottom = lh - 20 * u, right = lw - 10 * u;
     float wbar, hbar;
     size(poly_bar(0), k, wbar, hbar);
     int n = 0;
     for (bool b : s.bars) n += b;
-    const float top = bottom - n * hbar - (n - 1) * gap, stackLeft = lw - wbar;
+    const float top = bottom - n * hbar - (n - 1) * gap, stackLeft = right - wbar;
     float y = top, leftEdge = stackLeft;
     for (int b = 0; b < 4; b++) {
       if (!s.bars[b]) continue;
@@ -446,12 +450,12 @@ struct Placer {
       if (zb && b == 3) {  // the Z-move in the last move's place
         float wz, hz;
         size(POLY_ZBAR, k, wz, hz);
-        add(POLY_ZBAR, lw - wz, y + (173 - (22 + 150)) * k, k, F_DARK, true)->lit = true;
-        leftEdge = lw - wz;
+        add(POLY_ZBAR, right - wz, y + (173 - (22 + 150)) * k, k, F_DARK, true)->lit = true;
+        leftEdge = right - wz;
         y += hbar + gap;
         continue;
       }
-      Piece* c = add(poly_bar(b), lw - wbar, y, k, F_DARK, !zb);
+      Piece* c = add(poly_bar(b), stackLeft, y, k, F_DARK, !zb);
       c->lit = s.sel == b;
       if (zb) c->alpha = 0.55f;
       y += hbar + gap;

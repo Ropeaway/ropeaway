@@ -132,6 +132,25 @@ int main() {
   s = {};
   s.state = S_MOVES, s.bars[0] = s.bars[1] = s.bars[2] = s.bars[3] = true, s.big = true, s.sel = 1;
   check_layout(s, "moves + Z-Power");
+  {  // the bars apart by more than the gold ring (5k), in from the picture's edges by more than ring and shadow
+    const DsBox top{160, 120, 1600, 960};
+    const usum::Layout ml = place(s, top);
+    for (int i = 0; i < 4; i++) {
+      float b[4];
+      poly_box(ml.pieces[i].poly, b);
+      const Piece& c = ml.pieces[i];
+      const float r = c.x + (b[2] - b[0]) * c.k, bot = c.y + (b[3] - b[1]) * c.k, ring = 5 * c.k;
+      assert(r + ring <= top.x + top.w - 4 && bot + ring + 3 * c.k <= top.y + top.h);
+      if (i) {
+        const Piece& p = ml.pieces[i - 1];
+        float pb[4];
+        poly_box(p.poly, pb);
+        assert(c.y - 2 * c.k >= p.y + (pb[3] - pb[1]) * p.k + ring - 1);  // one lit, next to a dark rim
+      }
+      printf("moves piece %d: %.2f %.2f %.4f\n", i, c.x, c.y, c.k);
+    }
+    for (int i = 4; i < 6; i++) printf("moves piece %d: %.2f %.2f %.4f\n", i, ml.pieces[i].x, ml.pieces[i].y, ml.pieces[i].k);
+  }
   s = {};
   s.state = S_ZMOVE;
   for (bool& b : s.bars) b = true;

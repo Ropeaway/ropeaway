@@ -215,7 +215,7 @@ static void draw_usum_piece(SDL_Renderer* r, SDL_Texture* t, const n3ds::usum::P
   float cx = 0, cy = 0;
   for (int i = 0; i < n; i++) cx += c.poly.p[i][0] / n, cy += c.poly.p[i][1] / n;
   auto fill = [&](float grow, float dx, float dy, SDL_Color col, bool art) {
-    SDL_Vertex v[8];
+    SDL_Vertex v[10];
     for (int i = 0; i < n; i++) {
       float x = std::clamp(c.poly.p[i][0], 0.f, float(n3ds::LAYOUT_TOUCH_W));
       float y = std::clamp(c.poly.p[i][1], 0.f, float(n3ds::LAYOUT_TOUCH_H));
@@ -225,7 +225,7 @@ static void draw_usum_piece(SDL_Renderer* r, SDL_Texture* t, const n3ds::usum::P
       v[i].color = col;
       v[i].tex_coord = {x / n3ds::LAYOUT_TOUCH_W, y / n3ds::LAYOUT_TOUCH_H};
     }
-    int idx[18], m = 0;
+    int idx[24], m = 0;
     for (int i = 1; i + 1 < n; i++) idx[m++] = 0, idx[m++] = i, idx[m++] = i + 1;
     SDL_RenderGeometry(r, art ? t : nullptr, v, n, idx, m);
   };
