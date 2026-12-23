@@ -100,4 +100,8 @@ object N3dsNative {
     @JvmStatic external fun setVolume(thousandths: Int)
     /** Frames shown so far on the main surface. */
     @JvmStatic external fun frames(): Long
+    /** The top screen ([bottom] false) or the touch screen of the next frame at [w] x [h] (ARGB, top row first); null
+     * without a running game, while paused, while another is pending or when no frame came within a second. Blocks:
+     * never on the UI thread. */
+    @JvmStatic external fun screenshot(w: Int, h: Int, bottom: Boolean): IntArray?
 }

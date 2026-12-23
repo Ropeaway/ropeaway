@@ -77,7 +77,7 @@ the one you pick is kept for your next 3DS game.
 | Layout | What you see |
 | --- | --- |
 | `BOTH SCREENS` | Both screens one over the other or side by side, whichever draws them larger. The default. |
-| `ONE SCREEN` | The game fills the screen. When there's room beside it, the touch screen is there, live; otherwise it floats in when you ask for it. |
+| `ONE SCREEN` | The game fills the screen. When there's room beside it, the touch screen is there, live; otherwise it floats in when you ask for it. In X, Y, Omega Ruby and Alpha Sapphire, while a battle waits on you, its buttons (`FIGHT`, `BAG`, `RUN`, `POKEMON`, then your moves and back) line up along the bottom right of the picture, clear of your HP box. Tap one to press it. `BAG` and `POKEMON` bring the touch screen in for their pages. In X and Y the X menu stands in a column at the right of the picture, with the game's red cursor round the option it is on; tap one or use the D-pad and A. Their pages (your party, the bag, a summary, the Pokedex, the map, your trainer card, the save question) show both screens side by side while they are up, and the game comes back when you leave them. `WINGS` does the same. |
 | `PICTURE IN PICTURE` | The touch screen small in a corner of the game. |
 | `LARGE + SMALL` | The game large, the touch screen small beside it. |
 | `STACKED` | The touch screen under the game. |
@@ -207,7 +207,8 @@ app's own storage, backed up before each start, as on Windows.
 ## What isn't there yet
 
 - The companion's `DEX`, `MAP`, `GUIDE` and `BATTLE` in 3DS games, the HUD,
-  the battle strip and `SWAP SCREENS`.
+  `SWAP SCREENS`, and the one screen battle buttons, X menu and pages of Ultra
+  Sun and Ultra Moon.
 - Fast forward from a controller, more state slots, the game's own settings
   and texture packs.
 - A home screen shortcut, `LINK PLAY`, `SAVE SLOTS`, `IMPORT SAVE` and
