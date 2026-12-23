@@ -81,6 +81,14 @@ class DsBattleMenuState {
     var actionCursor by mutableIntStateOf(0)
     var moveCursor by mutableIntStateOf(0)
 
+    /** ONE SCREEN's band ([DsBand]) is what shows: FIGHT stands over BAG, RUN and POKéMON. */
+    internal var band = false
+    /** The keys are the game's although the menu is up: Gen 5's band keeps the game's own cursor, and a band whose buttons
+     * aren't drawn yet has nothing to move on. */
+    internal var gameKeys by mutableStateOf(false)
+    /** The D-pad, A and B are the menu's now. */
+    val takesKeys get() = mode != 0 && !gameKeys
+
     internal var actionEnabled: (Int) -> Boolean = { true }
     internal var moveEnabled: (Int) -> Boolean = { true }
     internal var pickAction: (Int) -> Unit = {}
@@ -90,11 +98,18 @@ class DsBattleMenuState {
     /** A button while the menu is up: true = it's the menu's (kept from the game). */
     fun key(k: MenuKey): Boolean {
         val moves = mode == 2
-        if (mode == 0) return false
+        if (!takesKeys) return false
         val c = if (moves) moveCursor else actionCursor
         fun to(n: Int) {
             if (n == c || moves && !moveEnabled(n)) return
             if (moves) moveCursor = n else actionCursor = n
+        }
+        if (band && !moves) when (k) {
+            MenuKey.UP -> return true.also { to(dsBandStep(c, 0, -1, actionEnabled(3))) }
+            MenuKey.DOWN -> return true.also { to(dsBandStep(c, 0, 1, actionEnabled(3))) }
+            MenuKey.LEFT -> return true.also { to(dsBandStep(c, -1, 0, actionEnabled(3))) }
+            MenuKey.RIGHT -> return true.also { to(dsBandStep(c, 1, 0, actionEnabled(3))) }
+            else -> {}
         }
         when (k) {
             // Gen 3's grids don't wrap: UP / DOWN keep the column, LEFT / RIGHT the row.
@@ -108,6 +123,22 @@ class DsBattleMenuState {
         }
         return true
     }
+}
+
+/** The controller on the band's commands, FIGHT (0) over BAG (1), RUN (3) and POKéMON (2), as the desktop's
+ * ds_band_step: from [from] by ([dx], [dy]); [run] false: RUN can't be picked and is stepped over. */
+internal fun dsBandStep(from: Int, dx: Int, dy: Int, run: Boolean): Int {
+    val row = intArrayOf(1, 3, 2)
+    if (from !in 0..3) return 0
+    if (from == 0) return if (dy > 0) row[if (run) 1 else 0] else if (dx < 0) 1 else if (dx > 0) 2 else 0
+    if (dy < 0) return 0
+    var col = row.indexOf(from)
+    if (dx != 0) {
+        var to = col + dx
+        if (to == 1 && !run) to += dx
+        if (to in 0..2) col = to
+    }
+    return row[col]
 }
 
 /**
@@ -169,6 +200,10 @@ fun DsBattleMenu(
     foeCard: com.pokedaisy.app.companion.ui.look.BattleCardInfo? = null,
     cardLook: com.pokedaisy.app.companion.ui.look.RopeLook? = null,
     cardDark: Boolean = false,
+    /** ONE SCREEN's band of the game's own buttons, laid out as FullDex's, in place of the strip: what to make ([onBand]:
+     * null = nothing) and what came ([band]). Null [onBand]: the strip. FULL SCREEN CARDS keep the strip. */
+    band: DsBand? = null,
+    onBand: ((DsBandAsk?) -> Unit)? = null,
 ) {
     val input = snapshot.battleInputState
     val busy = rememberBattleInputBusy(battleInput)
@@ -211,10 +246,48 @@ fun DsBattleMenu(
         if (mode != 0) held.intValue = mode
         else if (!holding) { if (!leaving) kotlinx.coroutines.delay(HOLD_MS); held.intValue = 0 }
     }
+    val look = DsLook.of(snapshot.game)
+    val gen5 = look == DsLook.UNOVA || look == DsLook.UNOVA2
+    val wantsBand = onBand != null && foeCard == null
+    // A battle whose buttons the band can't find on the touch screen for a second (a hack's own art) gets the strip.
+    var noBand by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(mode, band == null) {
+        noBand = false
+        if (mode != 0 && band == null) { kotlinx.coroutines.delay(NO_BAND_MS); noBand = true }
+    }
+    val bandUp = wantsBand && !noBand
+    SideEffect {
+        state.band = bandUp
+        state.gameKeys = bandUp && !busy && (gen5 || band == null)
+    }
+    if (wantsBand) BoxWithConstraints(Modifier.fillMaxSize()) {
+        val windowW = with(LocalDensity.current) { maxWidth.toPx() }.toInt()
+        // Asked for while the menu is up, and Gen 4's (told by its buttons) a moment longer: they stay till the game
+        // takes them off. Gen 5's goes with the battle's word.
+        val what = if (mode != 0) mode else if (!gen5 && shown && active) held.intValue else 0
+        val ask = if (what == 0 || picture == null) null else DsBandAsk(
+            if (what == 2) DsBandAsk.MOVES else DsBandAsk.COMMANDS,
+            Math.round(picture.left), Math.round(picture.top), Math.round(picture.width), Math.round(picture.height),
+            windowW, if (gameFills) windowW else Math.round(picture.right),
+            if (gen5) -1 else if (what == 2) state.moveCursor else state.actionCursor,
+        )
+        SideEffect { onBand?.invoke(ask) }
+        if (bandUp && band != null && ask != null && band.what == ask.what && picture != null) {
+            val ds = picture.height / 192f
+            DsBandPicture(band, ds)
+            if (band.what == DsBandAsk.MOVES) DsBandHints(band, moves, ds)
+            DsBandPresses(band) { i, x, y, down ->
+                if (down || band.placeAt(x, y) != i || mode == 0) return@DsBandPresses
+                if (mode == 1) { if (state.actionEnabled(i)) { state.actionCursor = i; state.pickAction(i) } }
+                else if (i > 3) state.back()
+                else if (state.moveEnabled(i)) { state.moveCursor = i; state.pickMove(i) }
+            }
+        }
+    } else SideEffect { onBand?.invoke(null) }
+    if (bandUp) return
     val shownMode = if (leaving) 0 else if (mode != 0) mode else if (shown && picture != null) held.intValue else 0
     if (shownMode == 0 || picture == null) return
     val idle = busy || mode == 0
-    val look = DsLook.of(snapshot.game)
     val density = LocalDensity.current
     val m = rememberGbaTextMetrics(TEXT_SCALE)
     val u = rememberGbaTextMetrics().u
@@ -312,6 +385,23 @@ fun DsBattleMenu(
     }
 }
 
+/** BATTLE HINTS on the band's moves: how hard each hits the foe, in its button's top right corner. */
+@Composable
+private fun DsBandHints(band: DsBand, moves: List<MoveView>, ds: Float) {
+    val small = dsTextMetrics(ds, SMALL_SCALE)
+    with(LocalDensity.current) {
+        for (i in 0..3) {
+            val b = band.places.getOrNull(i)?.box?.takeIf { !it.isEmpty } ?: continue
+            val v = moves.getOrNull(i)?.vs?.firstOrNull() ?: continue
+            Box(Modifier.offset(b.left.toDp(), b.top.toDp()).size(b.width.toDp(), b.height.toDp()), contentAlignment = Alignment.TopEnd) {
+                Box(Modifier.background(verdictColor(v.pct), PixelRoundedShape(ds.toDp())).padding(horizontal = ds.toDp())) {
+                    GbaText(v.label, Color.White, Color.Transparent, small)
+                }
+            }
+        }
+    }
+}
+
 /** HeartGold's battle message window (sampled headless): a dark outline, a gold line lit top-left, a slate frame, white
  * inside, its words dark grey over a light shadow; SoulSilver's ([silver]) is the same with that line silver-blue.
  * [ds]: screen px a DS pixel. */
@@ -367,6 +457,8 @@ private const val GAME_MESSAGE_END = 0.62f
 private const val HOLD_MS = 300L
 /** How long a picked strip stays away with the game still on its menu. */
 private const val LEAVE_MS = 1000L
+/** How long the menu is up with none of its buttons found before the strip stands in for the band. */
+private const val NO_BAND_MS = 1000L
 
 /** The DS cursors' pulse in whole pixels (0 .. [PULSE_PX]), breathing out and back: for the companion's battle buttons. */
 @Composable

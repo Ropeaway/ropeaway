@@ -60,4 +60,37 @@ class DsBattleMenuStateTest {
         assertFalse(state.key(MenuKey.A))
         assertFalse(state.key(MenuKey.DOWN))
     }
+
+    @Test
+    fun theBandHasFightOverBagRunAndPokemon() {
+        state.mode = 1
+        state.band = true
+        state.key(MenuKey.DOWN)
+        assertEquals(3, state.actionCursor)   // RUN, under FIGHT's middle
+        state.key(MenuKey.RIGHT)
+        assertEquals(2, state.actionCursor)   // POKéMON at the right end
+        state.key(MenuKey.RIGHT)
+        assertEquals(2, state.actionCursor)
+        state.key(MenuKey.LEFT)
+        state.key(MenuKey.LEFT)
+        assertEquals(1, state.actionCursor)   // BAG
+        state.key(MenuKey.UP)
+        assertEquals(0, state.actionCursor)
+        // A trainer battle: RUN is stepped over.
+        state.actionEnabled = { it != 3 }
+        state.key(MenuKey.DOWN)
+        assertEquals(1, state.actionCursor)
+        state.key(MenuKey.RIGHT)
+        assertEquals(2, state.actionCursor)
+    }
+
+    @Test
+    fun aBandWithTheGamesOwnCursorLeavesTheKeysToTheGame() {
+        state.mode = 1
+        state.band = true
+        state.gameKeys = true
+        assertFalse(state.takesKeys)
+        assertFalse(state.key(MenuKey.A))
+        assertTrue(picked.isEmpty())
+    }
 }

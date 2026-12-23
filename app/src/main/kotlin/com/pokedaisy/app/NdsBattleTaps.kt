@@ -123,7 +123,8 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit =
         )
 
         /** The panels of the DS game with this header code. */
-        fun layoutFor(gameCode: String) = if (gameCode.startsWith("IR")) GEN5 else GEN4
+        fun layoutFor(gameCode: String) = if (gameCode.startsWith("IR") || gameCode == BOUNDLESS_BLACK2) GEN5 else GEN4
+        private const val BOUNDLESS_BLACK2 = "IMWE"
 
         private const val TAP_FRAMES = 3
         private const val GAP_FRAMES = 2

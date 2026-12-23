@@ -10,6 +10,7 @@
 
 #include "pk_nds.h"
 #include "pk_nds_platform.h"
+#include "pk_nds_band.h"
 #include "pk_nds_field.h"
 #include "pk_nds_call.h"
 #include "pk_nds_wide.h"
@@ -73,6 +74,7 @@ struct Ds {
     bool draw = true, drawNext = true;       // this frame / the next one is shown (pk_nds_set_draw: fast-forward's skips)
     bool drawn = true;                       // the last frame was drawn (pk_nds_frame_drawn)
     int fieldBits = 0;                       // the field read after the last frame
+    PkNdsBandGame band {};                   // what ONE SCREEN's band is cut from in this game (pk_nds_band.h)
     PkNdsShiny shiny {};                     // SHINY ODDS' search (pk_nds_shiny.h)
     bool shinyInit = false;
     bool wildOff = false;                    // WILD ENCOUNTERS OFF (pk_nds_field.cpp holds the map's rates at 0)
@@ -89,6 +91,8 @@ struct Ds {
 Ds* ds = nullptr;
 // The stylus, set from any thread (the bottom screen's view): bit 31 = down, x in bits 8-15, y in bits 0-7.
 std::atomic<u32> touch {0};
+// The screens and the ask the last band was made from (pk_nds_band).
+u64 bandKey = 0;
 
 void onSave(PkNdsHost* host, const uint8_t* data, uint32_t len, uint32_t, uint32_t)
 {
@@ -260,6 +264,8 @@ bool pk_nds_init(const char* romPath, const char* savePath, int sampleRate)
         ds->field = pk_nds_field_game_rom(c->GetROM(), c->GetROMLength());
         const u8* rom = c->GetROM();
         ds->battleField = !ds->field && rom && c->GetROMLength() >= 0x20 ? pk_nds_battle_game((const char*) rom + 0xC, rom[0x1E]) : nullptr;
+        if (rom && c->GetROMLength() >= 0x20) ds->band = pk_nds_band_game(ds->field, ds->battleField, (const char*) rom + 0xC);
+        bandKey = 0;
     }
     LOGI("DS up: save %u bytes, %d Hz", ds->nds->GetNDSSaveLength(), sampleRate);
     return true;
@@ -558,6 +564,56 @@ int pk_nds_field_bits(void)
     if ((bits & PK_NDS_FIELD_BATTLE) && pk_nds_battle_command(ds->field, mainRead32) == pk_nds_battle_selecting(ds->field))
         bits |= PK_NDS_FIELD_BATTLE_INPUT;
     return bits;
+}
+
+// melonDS's own order (0xAARRGGBB), which the desktop's band code reads, from the app's.
+static const u32* argb(const u32* px, std::vector<u32>& to)
+{
+    to.resize(PK_NDS_W * PK_NDS_H);
+    for (int i = 0; i < PK_NDS_W * PK_NDS_H; i++) {
+        const u32 p = px[i];
+        to[i] = 0xFF000000u | ((p & 0xFF) << 16) | (p & 0xFF00) | ((p >> 16) & 0xFF);
+    }
+    return to.data();
+}
+
+int pk_nds_band_menu(void)
+{
+    if (!ds || !ds->field || (ds->fieldBits & PK_NDS_FIELD_BATTLE)) return 0;
+    if (ds->band.gen5 ? !pk_nds_xmenu_open(ds->field, mainRead32) : !ds->band.menu || !(ds->fieldBits & PK_NDS_FIELD_SCREEN)) return 0;
+    static std::vector<u32> touchPx;
+    return pk_nds_band_menu_drawn(ds->band, argb(ds->bottom, touchPx)) ? 2 : ds->band.gen5 ? 1 : 3;
+}
+
+int pk_nds_band(int what, int x, int y, int w, int h, int windowW, int right, int chosen, const int32_t** out)
+{
+    if (!ds || !ds->band.any()) return 0;
+    // The same screens asked about the same way make the same band: nothing to draw again.
+    u64 key = 14695981039346656037ull;
+    auto mix = [&](u64 v) { key = (key ^ v) * 1099511628211ull; };
+    for (int v : {what, x, y, w, h, windowW, right, chosen}) mix((u32) v);
+    for (int i = 0; i + 1 < PK_NDS_W * PK_NDS_H; i += 2) mix(ds->bottom[i] | (u64) ds->bottom[i + 1] << 32);
+    static std::vector<u32> topPx, touchPx;
+    if (what != PK_NDS_BAND_MENU && ds->band.gen5) mix((u32) pk_nds_band_message_end(argb(ds->top, topPx)));
+    else if (what != PK_NDS_BAND_MENU) {
+        // The message box's rows of the top screen.
+        for (int i = 144 * PK_NDS_W; i + 1 < PK_NDS_W * PK_NDS_H; i += 2) mix(ds->top[i] | (u64) ds->top[i + 1] << 32);
+    }
+    static std::vector<int32_t> made;
+    if (key == bandKey) return made.empty() ? 0 : -1;
+    bandKey = key;
+    PkNdsBandAsk ask;
+    ask.what = what;
+    ask.x = x;
+    ask.y = y;
+    ask.w = w;
+    ask.h = h;
+    ask.windowW = windowW;
+    ask.right = right;
+    ask.chosen = chosen;
+    pk_nds_band_make(ds->band, ask, argb(ds->top, topPx), argb(ds->bottom, touchPx), made);
+    *out = made.data();
+    return (int) made.size();
 }
 
 int pk_nds_bgm(void)
