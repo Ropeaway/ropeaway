@@ -142,6 +142,8 @@ code, so each counts as Lidor's design and work too:
   `ONE SCREEN` X menu (`linux/n3ds/n3ds_usum_xmenu.h`) is ported from the same add-on's X menu: its background test,
   the options cut out of the menu's background with their labels white on a dark edge, the L and R keys with the other
   page's news, back and SAVE.
+  X and Y's `ONE SCREEN` X menu column and their pages beside the game (`linux/n3ds/n3ds_strip.h`) follow FullDex's
+  "Menus: Laid out" view for those games; the idea only, written here (FullDex's X / Y layout code isn't published).
 - The NUZLOCKE tab's `LEVEL CAP` (the next boss's top level, and the team's Pokemon past it) follows the level cap
   idea in [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, written here, none of its
   code (`3ds/core/pd_ui_nuzlocke.c`, `NuzlockeScreen.kt`).

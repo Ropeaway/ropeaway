@@ -33,10 +33,16 @@ struct StripScreen {
   int count;
   const StripDot* dots;
   int dotCount;
+  // A field menu (the X menu), not a battle: its pieces go in one column at the top screen's right edge, top down in
+  // row order, each at the same scale (FullDex's "Menus: Laid out"), and the game isn't in a battle while it's up.
+  bool menu = false;
 };
 struct StripGame {
   const StripScreen* screens;
   int count;
+  // The game's touch-screen pages (the party, the bag, the Pokedex...) end in a light grey bar along the touch
+  // screen's foot, which strip_page knows (X / Y).
+  bool greyBarPages = false;
 };
 
 // ---- Omega Ruby / Alpha Sapphire (measured on Alpha Sapphire, 2026-12-13) ----
@@ -90,11 +96,22 @@ inline constexpr StripPiece MOVES[] = {
 inline constexpr StripDot MOVES_DOTS[] = {{160, 78, 0xBF7070},  {4, 234, 0xC09960},  {314, 188, 0x769676},
                                          {182, 232, 0x698EB2}, {92, 160, 0x877777}, {216, 164, 0x847575},
                                          {256, 218, 0x79AB7D}, {100, 234, 0x67716E}};
+// The X menu (measured on X, 2026-12-23; Y's has another colour round it, so only its grey and the close button's
+// white are looked at): POKEMON, POKEDEX, BAG, the trainer, SAVE and OPTIONS in two columns of three, the close
+// button at the bottom right. Each pill is cut with the game's red cursor round it, so the column shows the cursor.
+inline constexpr StripPiece XMENU[] = {
+    {2, 40, 156, 40, 0},   {162, 40, 156, 40, 1},  {2, 100, 156, 40, 2}, {162, 100, 156, 40, 3},
+    {2, 160, 156, 40, 4},  {162, 160, 156, 40, 5}, {284, 214, 36, 26, 6, 297, 225},
+};
+inline constexpr StripDot XMENU_DOTS[] = {{80, 88, 0xCFCCC4},   {240, 88, 0xD1CBC4},  {80, 148, 0xCCC6BF},
+                                         {240, 148, 0xCCC6BF},  {160, 120, 0xD2CACF}, {160, 60, 0xD4D1C6},
+                                         {160, 180, 0xCDCDC4},  {297, 225, 0xEBF7FF}};
 inline constexpr StripScreen SCREENS[] = {
     {"COMMAND", COMMAND, 4, COMMAND_DOTS, 8},
     {"MOVES", MOVES, 5, MOVES_DOTS, 8},
+    {"X MENU", XMENU, 7, XMENU_DOTS, 8, true},
 };
-inline constexpr StripGame GAME = {SCREENS, 2};
+inline constexpr StripGame GAME = {SCREENS, 3, true};
 }  // namespace strip_xy
 
 // The strip's game by the cart's title id (low 32 bits); nullptr where none is mapped yet.
@@ -130,6 +147,32 @@ inline int strip_detect(const StripGame* game, const uint32_t* px, int w, int h)
   return -1;
 }
 
+// Screen s is one of the game's battle menus (not its X menu).
+inline bool strip_battle(const StripGame* game, int s) { return game && s >= 0 && s < game->count && !game->screens[s].menu; }
+
+// A touch-screen page (the party, the bag, the summary, the Pokedex, the map, the trainer card, the save question):
+// the light grey bar along its foot, lit or dimmed under a question ("Do what with..."), on three or more of twelve
+// points across it, the last of them at its right end. The field's own touch screen (PSS, Amie, Super Training), the
+// X menu and every battle screen have none (checked on the touch-screen catalogue's 42 X screens).
+inline bool strip_page(const StripGame* game, const uint32_t* px, int w, int h) {
+  if (!game || !game->greyBarPages || !px || w < LAYOUT_TOUCH_W || h < LAYOUT_TOUCH_H) return false;
+  const int sx = w / LAYOUT_TOUCH_W, sy = h / LAYOUT_TOUCH_H, y = 238;
+  auto grey = [&](int x, int lo, int hi) {
+    const uint32_t p = px[size_t(y * sy) * w + size_t(x * sx)];
+    const int r = int(p >> 16 & 255), g = int(p >> 8 & 255), b = int(p & 255);
+    return r >= lo && r <= hi && std::abs(r - g) <= 12 && std::abs(r - b) <= 12;
+  };
+  const bool lit = grey(316, 180, 245), dim = !lit && grey(316, 70, 95);
+  if (!lit && !dim) return false;
+  static constexpr int XS[] = {4, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 316};
+  int n = 0;
+  for (int x : XS) n += grey(x, lit ? 150 : 60, lit ? 245 : 100);
+  return n >= 3;
+}
+
+// A menu's column: its share of the top screen's height at most, and of its width.
+constexpr float STRIP_MENU_H = 0.85f, STRIP_MENU_W = 0.34f;
+
 // The band's share of the top screen's height at most, its margins and the gap between pieces (top-screen pixels),
 // and the share of the top screen's width on its left that the strip keeps clear: the player's HP box.
 constexpr int STRIP_MAX_H = 64, STRIP_MARGIN = 4, STRIP_GAP = 4;
@@ -152,6 +195,39 @@ inline StripLayout strip_place(const StripGame* game, int s, const DsBox& top, i
   const double u = double(top.h) / LAYOUT_TOP_H;
   auto px = [&](int n) { return std::max(1, int(std::lround(n * u))); };
   const int margin = px(STRIP_MARGIN), gap = px(STRIP_GAP), maxH = px(STRIP_MAX_H);
+  if (sc.menu) {
+    // One column at the right edge, centred on the top screen's height: every piece at one scale, centred in it.
+    int rows = 0, sumH = 0, maxW = 0;
+    for (int i = 0; i < sc.count; i++) rows = std::max(rows, sc.pieces[i].row + 1);
+    std::vector<int> rowH(size_t(rows), 0), rowW(size_t(rows), 0);
+    for (int i = 0; i < sc.count; i++) {
+      const StripPiece& p = sc.pieces[i];
+      rowH[size_t(p.row)] = std::max(rowH[size_t(p.row)], int(p.h)), rowW[size_t(p.row)] += p.w;
+    }
+    for (int r = 0; r < rows; r++) sumH += rowH[size_t(r)], maxW = std::max(maxW, rowW[size_t(r)]);
+    if (rows <= 0 || sumH <= 0 || maxW <= 0) return out;
+    const int right = std::min(ow, top.x + top.w) - margin;
+    const double k = std::min((top.h * STRIP_MENU_H - (rows - 1) * gap) / sumH, top.w * STRIP_MENU_W / maxW);
+    if (k * rowH[0] < 12) return out;
+    int colW = 0, colH = (rows - 1) * gap;
+    for (int r = 0; r < rows; r++) colW = std::max(colW, int(std::lround(rowW[size_t(r)] * k))), colH += int(std::lround(rowH[size_t(r)] * k));
+    out.band = {right - colW, top.y + (top.h - colH) / 2, colW, colH};
+    out.screen = s;
+    out.placed.resize(size_t(sc.count));
+    int y = out.band.y;
+    for (int r = 0; r < rows; r++) {
+      const int rw = int(std::lround(rowW[size_t(r)] * k));
+      int x = out.band.x + (colW - rw) / 2;
+      for (int i = 0; i < sc.count; i++) {
+        if (sc.pieces[i].row != r) continue;
+        const int w = int(std::lround(sc.pieces[i].w * k)), h = int(std::lround(sc.pieces[i].h * k));
+        out.placed[size_t(i)] = {x, y, w, h};
+        x += w;
+      }
+      y += int(std::lround(rowH[size_t(r)] * k)) + gap;
+    }
+    return out;
+  }
   const int left = top.x + int(top.w * STRIP_CLEAR_LEFT), right = std::min(ow, top.x + top.w);
   const int room = right - left - 2 * margin;
   int rows = 0;

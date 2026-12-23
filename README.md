@@ -1303,6 +1303,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   page's green "!" on its key), back and SAVE. A gold ring follows the game's cursor so a controller on a TV plays it
   with the D-pad, A and Y; a click presses an option. The page an option opens brings the touch screen in until the X
   menu is back. Found by the menu's own colours (Ultra Sun's yellow, Ultra Moon's blue), not game memory.
+- **X and Y's X menu and pages in `ONE SCREEN`** (desktop host, Azahar and NATIVE 3DS, `ONE SCREEN` and `WINGS`): the
+  X menu the game keeps on the touch screen stands in a column at the right of the top screen, as FullDex lays it
+  out: the six options cut from the touch screen with the game's red cursor round the one it is on, and the close
+  button; a click presses one. The pages it opens (party, bag, summary, Pokedex, map, trainer card, save question)
+  show both screens side by side while they are up, and SWAP SCREENS shows the touch screen alone. Found by the touch
+  screen's colours (the menu's grey, the pages' grey bar along their foot), not game memory.
 - **3DS `ONE SCREEN` side panel** (desktop host, Azahar and NATIVE 3DS): when the window has room beside the top
   screen (a 16:9 TV's bars), the touch screen shows there small and live, so Omega Ruby and Alpha Sapphire's DexNav
   and AreaNav, X and Y's PSS or the Rotom Dex map stay in sight; a click brings it in over the game.
