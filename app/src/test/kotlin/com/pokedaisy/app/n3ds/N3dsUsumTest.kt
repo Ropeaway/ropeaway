@@ -1,0 +1,144 @@
+package com.pokedaisy.app.n3ds
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+/**
+ * Ultra Sun / Ultra Moon's ONE SCREEN pieces ([N3dsUsum]): the desktop's test_usum.cpp cases on drawn touch screens,
+ * and the pieces of each scene where the desktop puts them (numbers from n3ds_usum.h at a 1600 x 960 top screen).
+ */
+class N3dsUsumTest {
+    private class Canvas(val scale: Int) {
+        val w = N3dsPlacer.TOUCH_W * scale
+        val h = N3dsPlacer.TOUCH_H * scale
+        val px = IntArray(w * h) { 0xFF101010.toInt() }
+        fun put(x: Int, y: Int, r: Int, g: Int, b: Int) {
+            for (dy in 0 until scale) for (dx in 0 until scale) px[(y * scale + dy) * w + x * scale + dx] = 0xFF000000.toInt() or (r shl 16) or (g shl 8) or b
+        }
+        fun pts(p: List<N3dsUsum.Pt>, dy: Int = 0) = p.forEach { put(it.x, it.y + dy, it.r, it.g, it.b) }
+        fun rect(x0: Int, y0: Int, x1: Int, y1: Int, r: Int, g: Int, b: Int) { for (y in y0 until y1) for (x in x0 until x1) put(x, y, r, g, b) }
+        val frame get() = N3dsUsum.Frame(px, w, h)
+        fun read() = N3dsUsum.readScene(frame)
+    }
+
+    @Test fun titles() {
+        assertTrue(N3dsUsum.isUsum(0x00040000001B5000L))
+        assertTrue(N3dsUsum.isUsum(0x00040000001B5100L))
+        assertFalse(N3dsUsum.isUsum(0x000400000011C500L))
+    }
+
+    @Test fun scenes() {
+        for (sc in 1..3) {
+            assertFalse(Canvas(sc).read().battle)
+            val c = Canvas(sc)
+            c.pts(N3dsUsum.PT_ARENA)
+            c.rect(262, 36, 316, 76, 230, 40, 40)
+            c.rect(262, 160, 316, 200, 230, 40, 40)
+            c.rect(5, 135, 55, 175, 240, 170, 40)
+            c.pts(N3dsUsum.PT_RUN)
+            var s = c.read()
+            assertEquals(N3dsUsum.State.CMD, s.state)
+            assertTrue(s.bag && s.run && !s.back)
+            val m = Canvas(sc)
+            m.pts(N3dsUsum.PT_ARENA_DIM)
+            m.pts(N3dsUsum.PT_BACK)
+            for (b in 0 until 3) m.pts(N3dsUsum.PT_ICIRC, 50 * (b - 1))
+            s = m.read()
+            assertEquals(N3dsUsum.State.MOVES, s.state)
+            assertTrue(s.bars[0] && s.bars[2] && !s.bars[3])
+            val z = Canvas(sc)
+            z.pts(N3dsUsum.PT_ARENA_DIM)
+            z.pts(N3dsUsum.PT_BACK)
+            for (i in 0 until 4) z.pts(N3dsUsum.PT_HEX[i])
+            z.rect(100, 182, 300, 214, 240, 200, 60)
+            assertEquals(N3dsUsum.State.ZMOVE, z.read().state)
+            val y = Canvas(sc)
+            y.pts(N3dsUsum.PT_ARENA_DIM)
+            y.pts(N3dsUsum.PT_YESNO)
+            assertEquals(N3dsUsum.State.YESNO, y.read().state)
+            // A page: the back button alone.
+            val p = Canvas(sc)
+            p.pts(N3dsUsum.PT_BACK)
+            assertEquals(N3dsUsum.Page.PAGE, N3dsUsum.readPage(p.frame))
+            assertEquals(N3dsUsum.Page.NONE, N3dsUsum.readPage(Canvas(sc).frame))
+        }
+    }
+
+    /** An X menu drawn the way the game draws it (test_usum.cpp's xmenu_canvas). */
+    private fun xmenu(sc: Int, moon: Boolean, page: Int, sel: Int): Canvas {
+        val c = Canvas(sc)
+        c.rect(0, 0, 320, 240, if (moon) 90 else 235, 190, if (moon) 235 else 80)
+        for (s in 0 until 6) {
+            val x0 = N3dsUsum.XM_COLS[s % 2][0] + 20; val x1 = N3dsUsum.XM_COLS[s % 2][1] - 12
+            val y0 = N3dsUsum.XM_ROWS[s / 2][0] + 6; val y1 = N3dsUsum.XM_ROWS[s / 2][1] - 6
+            c.rect(x0, y0, x1, y1, 20, 30, 20)
+            c.rect(x0 + 2, y0 + 2, x1 - 2, y1 - 2, 40, 200, 90)
+            c.rect(x0 + 40, y0 + 8, x0 + 60, y1 - 8, 250, 250, 250)
+            for (k in 0 until 6) c.rect(x0 + 10 + 12 * k, N3dsUsum.XM_ROWS[s / 2][2] + 4, x0 + 17 + 12 * k, N3dsUsum.XM_ROWS[s / 2][3] - 4, 40, 40, 50)
+        }
+        c.rect(136, 10, 152, 20, if (page != 0) 0 else 240, if (page != 0) 99 else 250, if (page != 0) 108 else 255)
+        c.rect(164, 10, 180, 20, if (page != 0) 240 else 0, if (page != 0) 250 else 99, if (page != 0) 255 else 108)
+        val ax = N3dsUsum.XM_COLS[sel % 2][0] + 14; val ay = N3dsUsum.XM_ROWS[sel / 2][0] + 16
+        c.rect(ax, ay, ax + 12, ay + 12, 255, 120, 120)
+        return c
+    }
+
+    @Test fun xMenu() {
+        for (sc in 1..2) for (moon in listOf(true, false)) {
+            val c = xmenu(sc, moon, 1, 3)
+            val m = N3dsUsum.readXMenu(c.frame)
+            assertTrue(m.up)
+            assertEquals(1, m.page)
+            assertEquals(3, m.sel)
+            assertEquals(N3dsUsum.Page.NONE, N3dsUsum.readPage(c.frame))  // the menu isn't a page
+            val art = N3dsUsum.xmenuArt(c.px, c.w, c.h, m)
+            assertTrue(m.clean)
+            assertTrue(art.any { it ushr 24 != 0 })
+        }
+        assertFalse(N3dsUsum.readXMenu(Canvas(1).frame).up)
+    }
+
+    private val top = N3dsBox(160, 120, 1600, 960)
+
+    private fun near(e: Float, a: Float) = assertTrue("$e vs $a", abs(e - a) < 0.02f)
+
+    @Test fun sameAsDesktop() {
+        val c = N3dsUsum.Scene().apply { state = N3dsUsum.State.CMD; bag = true; run = true; ball = true; info[0] = true }
+        val l = N3dsUsum.place(c, top)
+        val want = listOf(floatArrayOf(1449.87f, 731.07f, 1.7333f), floatArrayOf(1449.87f, 829.87f, 1.7333f),
+            floatArrayOf(1595.47f, 740.60f, 1.7333f), floatArrayOf(1460.27f, 984.13f, 1.7333f),
+            floatArrayOf(1372.21f, 996.27f, 2.08f), floatArrayOf(1296.08f, 1004.67f, 1.2f))
+        assertEquals(want.size, l.pieces.size)
+        for ((i, wv) in want.withIndex()) { near(wv[0], l.pieces[i].x); near(wv[1], l.pieces[i].y); near(wv[2], l.pieces[i].k) }
+        val mv = N3dsUsum.Scene().apply { state = N3dsUsum.State.MOVES; bars.fill(true); big = true; sel = 2 }
+        val ml = N3dsUsum.place(mv, top)
+        assertEquals(6, ml.pieces.size)
+        near(1466.67f, ml.pieces[3].x); near(978.00f, ml.pieces[3].y)
+        near(1306.67f, ml.pieces[4].x); near(1.1429f, ml.pieces[4].k)
+        near(1212.86f, ml.pieces[5].x); near(998.87f, ml.pieces[5].y)
+        assertTrue(ml.pieces[2].lit)
+        val tl = N3dsUsum.place(N3dsUsum.Scene().apply { state = N3dsUsum.State.TARGETS }, top)
+        near(1525.07f, tl.pieces[3].x); near(953.07f, tl.pieces[3].y); near(1206.99f, tl.pieces[4].x)
+        val xl = N3dsUsum.placeXMenu(N3dsUsum.XMenu().apply { up = true }, top)
+        assertEquals(10, xl.pieces.size)
+        near(1408.50f, xl.pieces[5].x); near(661.92f, xl.pieces[5].y); near(314.17f, xl.pieces[5].w); near(125.67f, xl.pieces[5].h)
+        near(1313.00f, xl.pieces[6].x); near(324.42f, xl.pieces[6].y)
+        near(1425.83f, xl.pieces[9].x); near(296.83f, xl.pieces[9].w)
+        // Taps: POKEMON's press as on the desktop; nothing at the top screen's corner; the dimmed L key does nothing.
+        val f = l.pieces[0]
+        val b = f.poly.box
+        val t = N3dsUsum.tap(l, (f.x + (40 - b[0]) * f.k).toInt(), (f.y + (90 - b[1]) * f.k).toInt())
+        assertNotNull(t)
+        assertEquals(39, t!!.x); assertEquals(89, t.y); assertTrue(t.opensTouch)
+        assertNull(N3dsUsum.tap(l, top.x + 2, top.y + 2))
+        assertNull(N3dsUsum.tapXMenu(xl, 1313 + 10, 330))
+        val r = N3dsUsum.tapXMenu(xl, 1433 + 10, 330)
+        assertEquals(N3dsUsum.XM_PAGE_TAP[1][0], r!!.x)
+        assertFalse(r.opensTouch)
+    }
+}
