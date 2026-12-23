@@ -1058,6 +1058,40 @@ fun switchActivity(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.Libra
     }
 }
 
+/** ANDROID GAMES: three installed games as links (with covers like the app makes) beside the ROMs, the card on one. */
+fun androidGamesActivity(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.LibraryView.ALL): com.pokedaisy.app.LibraryActivity {
+    platformLibrary(view)
+    val ctx = android.content.Context()
+    val dir = com.pokedaisy.app.LinkedGames.dir(ctx.filesDir).apply { deleteRecursively(); mkdirs() }
+    val covers = File(ctx.getExternalFilesDir(null), "covers").apply { mkdirs() }
+    val apps = listOf(
+        Triple("Tiny Farm", "com.example.tinyfarm", java.awt.Color(0x3d8a4a)),
+        Triple("Sky Racer", "com.example.skyracer", java.awt.Color(0x2f6fa8)),
+        Triple("Star Forge", "com.example.starforge", java.awt.Color(0x7a3d8a)),
+    )
+    val files = apps.map { (title, pkg, tone) ->
+        val f = com.pokedaisy.app.LinkedGames.write(dir, com.pokedaisy.app.LinkedGames.fileName(com.pokedaisy.app.LinkedGames.Kind.ANDROID, pkg),
+            com.pokedaisy.app.LinkedGames.Link(com.pokedaisy.app.LinkedGames.Kind.ANDROID, title, linkedMapOf("package" to pkg, "activity" to "$pkg.Main"), auto = true))!!
+        // The app's cover: its icon on a tall card in its own colour (AndroidGames.saveCover's look).
+        val img = java.awt.image.BufferedImage(300, 450, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        val g = img.createGraphics()
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+        g.paint = java.awt.GradientPaint(0f, 0f, tone.brighter(), 0f, 450f, tone.darker().darker())
+        g.fillRect(0, 0, 300, 450)
+        g.color = java.awt.Color(255, 255, 255, 235); g.fillRoundRect(45, 120, 210, 210, 48, 48)
+        g.color = tone; g.fillOval(95, 170, 110, 110)
+        g.dispose()
+        javax.imageio.ImageIO.write(img, "png", File(covers, "${f.name}.png"))
+        f
+    }
+    Prefs(ctx).androidGames = true
+    com.pokedaisy.app.companion.NewFeatures.init(Prefs(ctx))
+    return com.pokedaisy.app.LibraryActivity().apply {
+        linkedRoms = files.map { it.absolutePath }.toSet()
+        ropeFocus = files[1].absolutePath
+    }
+}
+
 fun pcBoxes(icons: Boolean = false): () -> (@Composable () -> Unit) = {
     val state = pcBoxesDemo()
     val content: @Composable () -> Unit = {
@@ -2793,6 +2827,10 @@ fun main(args: Array<String>) {
         Shot("library-views-switch-1200", 1920, 1200, td, activity { switchActivity() }),
         Shot("library-views-switch-phone", 1080, 2400, 2.625f, activity { switchActivity() }),
         Shot("library-views-switch-all", 1920, 1080, td, activity { switchActivity(com.pokedaisy.app.LibraryView.ALL) }),
+        Shot("library-android-games", 1920, 1080, td, activity { androidGamesActivity() }),
+        Shot("library-android-games-1200", 1920, 1200, td, activity { androidGamesActivity() }),
+        Shot("library-android-games-phone", 1080, 2400, 2.625f, activity { androidGamesActivity() }),
+        Shot("library-android-games-tab", 1920, 1080, td, activity { androidGamesActivity(com.pokedaisy.app.LibraryView.ANDROID) }),
         Shot("library-views-3ds-1200", 1920, 1200, td, activity { n3dsLibrary(); LibraryActivity() }),
         Shot("library-views-3ds-all", 1920, 1080, td, activity { n3dsLibrary(com.pokedaisy.app.LibraryView.ALL); LibraryActivity() }),
         // GAMES / TOOLS / SETTINGS: a rail down the left of a wide screen, a bar along the bottom of an upright one. Each with

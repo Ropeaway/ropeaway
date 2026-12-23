@@ -3,7 +3,7 @@ title: Your game library
 summary: Add games, sort and favorite them, set covers, and use each game's menu for saves, info, cheats and more.
 section: start
 order: 4
-keywords: [switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, export to es-de, update es-de, keep it updated, gamelist, es-de covers, es-de names, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
+keywords: [android games, android apps, installed games, play store games, apps on home, steam like, switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, export to es-de, update es-de, keep it updated, gamelist, es-de covers, es-de names, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
 ---
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
@@ -343,6 +343,12 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 `IMPORT SAVE`, `RESTORE BACKUP` and `SAVE FOLDER` are explained in [Saves, backups and save states](saves.md#import-saves-from-other-emulators).
 
 With the device held upright, or if the menu doesn't fit the screen's height, it spreads over two columns.
+
+## Android games on Home
+
+On Android, the games installed on your device show on Home beside your ROMs, each with its own cover and an `ANDROID` tab. Ropeaway lists the apps that Android marks as games, and adds new ones and takes away removed ones each time you open it. Nothing is read over the internet for this, so Home opens as fast as before.
+
+Tap one to play. It opens in its own app, and when you leave it you're back in Ropeaway. The time you spend in it counts toward the game's `PLAY STATUS`. Its menu has `FAVORITE`, `STATUS`, `RENAME`, `SET COVER` and `HIDE`, like your other games. To leave them off Home, turn off Settings > `LIBRARY` > `ANDROID GAMES`.
 
 ## Switch games in Peanuts Native
 

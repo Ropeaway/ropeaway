@@ -142,6 +142,8 @@ enum class LibraryView(val id: Int, val label: String, val platform: RomCategory
     FAN(9, "FAN GAMES", platform = RomCategory.PC),
     /** Switch games, played in Peanuts Native ([SwitchGames]). */
     SWITCH(12, "SWITCH", platform = RomCategory.SWITCH),
+    /** Android games installed on the device ([LinkedGames]), opened in their own app. */
+    ANDROID(13, "ANDROID", platform = RomCategory.ANDROID),
     /** The official games (not a hack, not a fan game), in HOME's ORIGINALS looks. */
     ORIGINALS(10, "ORIGINALS");
 

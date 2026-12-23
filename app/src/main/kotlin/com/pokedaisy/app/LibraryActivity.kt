@@ -221,7 +221,7 @@ class LibraryActivity : ComponentActivity() {
         val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(label)
         val system = when (platformOf(rom)) {
             RomCategory.GB -> "GB"; RomCategory.GBC -> "GBC"; RomCategory.NDS -> "DS"; RomCategory.N3DS -> "3DS"
-            RomCategory.SWITCH -> "Switch"; RomCategory.PC -> "PC"; else -> "GBA"
+            RomCategory.SWITCH -> "Switch"; RomCategory.PC -> "PC"; RomCategory.ANDROID -> "Android"; else -> "GBA"
         }
         val kind = when { system == "PC" -> "fan game"; GameTitles.category(this, rom) == RomCategory.HACK -> "romhack"; else -> "" }
         PlayOrders.listed(label, system, kind, info) to PlayOrders.keys(label, info)
@@ -384,6 +384,7 @@ class LibraryActivity : ComponentActivity() {
         skippedRoms = RomFolder.skipped(this)
         fanDirs = RomFolder.fanGameDirs(this)
         switchRoms = RomFolder.switchGames(this)
+        linkedRoms = linkedGameFiles().map { it.absolutePath }.toSet()
         revision++
         if (launcherOn) refreshLauncherGames()
     }
@@ -405,6 +406,17 @@ class LibraryActivity : ComponentActivity() {
     /** The Switch games the library lists ([SwitchGames]): played in the player's own Peanuts Native app (internal for
      * ui-preview). */
     internal var switchRoms by mutableStateOf(emptySet<String>())
+
+    /** The games Home lists that live in another app ([LinkedGames]: Android games), by path (internal for ui-preview). */
+    internal var linkedRoms by mutableStateOf(emptySet<String>())
+
+    /** The link files Home lists: ANDROID GAMES on ([Prefs.androidGames]), minus the hidden ones. One folder listing. */
+    private fun linkedGameFiles(): List<File> {
+        val hidden = prefs.hiddenRoms
+        return LinkedGames.files(filesDir).filter { f ->
+            f.absolutePath !in hidden && LinkedGames.read(f)?.let { it.kind != LinkedGames.Kind.ANDROID || prefs.androidGames } == true
+        }
+    }
 
     /** A Switch game handed to Peanuts Native and when, till the library is back: its minutes count for PLAY STATUS. */
     private var switchGame: Pair<File, Long>? = null
@@ -772,7 +784,7 @@ class LibraryActivity : ComponentActivity() {
 
     /** Ropeaway's HOME (Shelves): which game the card shows (its path), and Grid / List picked from its bar, which show
      * the library below until BACK. */
-    private var ropeFocus by mutableStateOf<String?>(null)
+    internal var ropeFocus by mutableStateOf<String?>(null)
     /** ORIGINALS' Complete look: the game in focus when it's one the player hasn't got (its index in Home's games). */
     private var ropeFocusExtra by mutableStateOf<Int?>(null)
     /** HOME's ORIGINALS look ([Prefs.originalsLook]): 0 Plain, 1 By generation, 2 Complete. */
@@ -948,7 +960,7 @@ class LibraryActivity : ComponentActivity() {
         LaunchedEffect(heroRom?.absolutePath, revision) {
             ropeSlots = null
             ropeSlotsFor = heroRom?.absolutePath
-            heroRom?.takeIf { !com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) && it.absolutePath !in fanDirs && it.absolutePath !in switchRoms }?.let { loadRopeSlots(it) }
+            heroRom?.takeIf { !com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) && it.absolutePath !in fanDirs && it.absolutePath !in switchRoms && it.absolutePath !in linkedRoms }?.let { loadRopeSlots(it) }
         }
         // PATCH A ROM's record: a patched game whose hack GAME INFO knows a newer release of says NEW VERSION.
         val patched = androidx.compose.runtime.remember(revision) { PatchNaming.load(RomPatchFlow.patchedIni(this)) }
@@ -1003,6 +1015,9 @@ class LibraryActivity : ComponentActivity() {
                             com.pokedaisy.app.companion.ui.look.HomeTag("Fan game", com.pokedaisy.app.companion.ui.look.HomeTagKind.TAN).takeIf { rom.absolutePath in fanDirs },
                             com.pokedaisy.app.companion.ui.look.HomeTag("Peanuts Native", com.pokedaisy.app.companion.ui.look.HomeTagKind.TAN).takeIf { rom.absolutePath in switchRoms },
                             com.pokedaisy.app.companion.ui.look.HomeTag("New", com.pokedaisy.app.companion.ui.look.HomeTagKind.GREEN).takeIf {
+                                rom.absolutePath in linkedRoms && com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.ANDROID_GAMES)
+                            },
+                            com.pokedaisy.app.companion.ui.look.HomeTag("New", com.pokedaisy.app.companion.ui.look.HomeTagKind.GREEN).takeIf {
                                 rom.absolutePath in switchRoms && com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SWITCH_GAMES)
                             },
                             skippedRoms[rom.absolutePath]?.let { com.pokedaisy.app.companion.ui.look.HomeTag(skipTag(it), com.pokedaisy.app.companion.ui.look.HomeTagKind.RED) },
@@ -1037,11 +1052,13 @@ class LibraryActivity : ComponentActivity() {
                 val i = library.indexOf(rom)
                 val facts = factsFor(rom)
                 val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
+                val linked = rom.absolutePath in linkedRoms
                 val kind = if (facts.category == RomCategory.HACK) "romhack" else "game"
                 val meta = listOf(
                     agoText(played[rom] ?: 0L).let { if (it.isEmpty()) "" else "Played $it" },
-                    "${games[i].console} $kind",
+                    if (linked) "Android game" else "${games[i].console} $kind",
                     if (rom.absolutePath in switchRoms) "Plays in Peanuts Native"
+                    else if (linked) "Opens in its own app"
                     else info?.let { com.pokedaisy.app.companion.ui.look.RopeGameInfo.supportText(it.android) }.orEmpty(),
                     info?.region.orEmpty(),
                     info?.author?.takeIf { it.isNotEmpty() }?.let { "by $it" }.orEmpty(),
@@ -1051,10 +1068,11 @@ class LibraryActivity : ComponentActivity() {
                     }.orEmpty(),
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
                 // A 3DS game keeps one save beside it (no slots); the save editor reads X to Ultra Moon's.
-                val n3ds = com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) || rom.absolutePath in fanDirs || rom.absolutePath in switchRoms
-                val edit3ds = rom.absolutePath !in fanDirs && remember(rom.absolutePath) { com.pokedaisy.app.n3ds.Save3ds.editable(rom) }
+                val n3ds = com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) || rom.absolutePath in fanDirs || rom.absolutePath in switchRoms || linked
+                val edit3ds = rom.absolutePath !in fanDirs && !linked && remember(rom.absolutePath) { com.pokedaisy.app.n3ds.Save3ds.editable(rom) }
                 val where = when {
                     rom.absolutePath in switchRoms -> switchSentence(rom)
+                    linked -> tr("An Android game on this device: PLAY opens it, and leaving it brings you back here.")
                     rom.absolutePath in fanDirs -> tr("A fan game in your games folder: PLAY starts it where it is, on the FAN GAMES player.")
                     skippedRoms[rom.absolutePath]?.let { it.why != RomFolder.Skip.ENCRYPTED } == true -> skipSentence(skippedRoms.getValue(rom.absolutePath))
                     rom !in azaharRoms -> ""
@@ -1065,7 +1083,7 @@ class LibraryActivity : ComponentActivity() {
                     game = i, meta = meta, about = info?.synopsis.orEmpty(), where = where, progress = null,
                     slots = ropeSlots.takeIf { ropeSlotsFor == rom.absolutePath && !n3ds },
                     editSave = !n3ds || edit3ds,
-                    backUp = rom.absolutePath !in switchRoms,
+                    backUp = rom.absolutePath !in switchRoms && !linked,
                 )
             }
             val week = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
@@ -1403,6 +1421,7 @@ class LibraryActivity : ComponentActivity() {
             RomCategory.N3DS -> LibraryArrange.Platform.N3DS
             RomCategory.SWITCH -> LibraryArrange.Platform.SWITCH
             RomCategory.PC -> LibraryArrange.Platform.PC
+            RomCategory.ANDROID -> LibraryArrange.Platform.ANDROID
             else -> LibraryArrange.Platform.GBA
         }
         val type = when {
@@ -1463,6 +1482,7 @@ class LibraryActivity : ComponentActivity() {
         RomCategory.N3DS -> androidx.compose.ui.graphics.Color(0xFF7A1F2B) to androidx.compose.ui.graphics.Color(0xFFE07A86)
         RomCategory.PC -> androidx.compose.ui.graphics.Color(0xFF2F5E36) to androidx.compose.ui.graphics.Color(0xFF8CCB8F)
         RomCategory.SWITCH -> androidx.compose.ui.graphics.Color(0xFF8C1C1C) to androidx.compose.ui.graphics.Color(0xFFE8605A)
+        RomCategory.ANDROID -> androidx.compose.ui.graphics.Color(0xFF245A3A) to androidx.compose.ui.graphics.Color(0xFF7FCF9A)
         else -> androidx.compose.ui.graphics.Color(0xFF3B2F8F) to androidx.compose.ui.graphics.Color(0xFF8A7FE0)
     }
 
@@ -2274,6 +2294,7 @@ class LibraryActivity : ComponentActivity() {
     private fun romMenuItems(rom: File, onRename: () -> Unit, onDelete: () -> Unit): List<RomMenuItem> {
         if (rom.absolutePath in fanDirs) return foundMenuItems(rom, onRename, cover = true)
         if (rom.absolutePath in switchRoms) return switchMenuItems(rom, onRename)
+        if (rom.absolutePath in linkedRoms) return foundMenuItems(rom, onRename, cover = true)
         if (skippedRoms[rom.absolutePath]?.let { it.why != RomFolder.Skip.ENCRYPTED } == true) return foundMenuItems(rom, onRename, cover = false)
         if (com.pokedaisy.app.native3ds.Native3ds.titleId(rom) != null) return native3dsMenuItems(rom, onRename)
         return buildList {
@@ -2434,6 +2455,26 @@ class LibraryActivity : ComponentActivity() {
             switchGame = rom to System.currentTimeMillis()
         } catch (e: Exception) {
             Toast.makeText(this, tr("Peanuts Native couldn't open this game"), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** A linked game ([LinkedGames]: an Android game) opened in its own app; the time away counts as play, as a
+     * Switch game's does. Uninstalled since: say so, and the next folder check takes its tile away. */
+    private fun openLinked(rom: File) {
+        val link = LinkedGames.read(rom)
+        val intent = link?.let { AndroidGames.intent(packageManager, it) }
+        if (intent == null) {
+            Toast.makeText(this, tr("This game isn't installed any more"), Toast.LENGTH_LONG).show()
+            rescanRomsFolder()
+            return
+        }
+        prefs.lastRomPath = rom.absolutePath
+        prefs.pushRecentRom(rom.absolutePath)
+        try {
+            startActivity(intent)
+            switchGame = rom to System.currentTimeMillis()
+        } catch (e: Exception) {
+            Toast.makeText(this, tr("This game couldn't be opened"), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -2896,7 +2937,7 @@ class LibraryActivity : ComponentActivity() {
     /** [listRoms] as the library shows it: SUPPORTED ONLY leaves out what the companion can't read. */
     private fun shownRoms(): List<File> = listRoms().let { roms ->
         if (prefs.librarySupportedOnly) roms.filterNot { it.absolutePath in unsupportedRoms } else roms
-    }.let { roms ->
+    }.let { it + linkedGameFiles() }.let { roms ->
         val query = searchQuery
         if (query.isBlank()) roms else roms.filter { matchesSearch(query, listOf(romLabel(it), it.name)) }
     }
@@ -2922,6 +2963,7 @@ class LibraryActivity : ComponentActivity() {
     private fun foundBadge(rom: File): Pair<String, androidx.compose.ui.graphics.Color>? = when {
         rom.absolutePath in fanDirs -> tk("FAN GAME") to OptionColors.muted
         rom.absolutePath in switchRoms -> tk("SWITCH GAME") to OptionColors.muted
+        rom.absolutePath in linkedRoms -> tk("ANDROID GAME") to OptionColors.muted
         else -> skippedRoms[rom.absolutePath]?.let { tk(skipTag(it).uppercase()) to OptionColors.value }
     }
 
@@ -2979,6 +3021,7 @@ class LibraryActivity : ComponentActivity() {
         // Found in a linked folder: a fan game plays on FAN GAMES' player, and a 3DS cart that can't play here says why.
         if (rom.absolutePath in fanDirs) { playFanGame(rom); return }
         if (rom.absolutePath in switchRoms) { launchInPeanuts(rom); return }
+        if (rom.absolutePath in linkedRoms) { openLinked(rom); return }
         skippedRoms[rom.absolutePath]?.takeIf { it.why != RomFolder.Skip.ENCRYPTED }?.let {
             Toast.makeText(this, skipSentence(it), Toast.LENGTH_LONG).show()
             return
@@ -4492,6 +4535,10 @@ class LibraryActivity : ComponentActivity() {
      * redrawing once any name changed. The folder scan does the same for what it finds. */
     private fun identifyGames() {
         Thread({
+            // ANDROID GAMES: a link and a cover for each game installed since, and none for one removed; read from
+            // Android only (no network), on this thread, so Home never waits for it.
+            val apps = prefs.androidGames && runCatching { AndroidGames.syncAndroid(this, ::coverFile) }.getOrDefault(false)
+            if (apps) runOnUiThread { bump() }
             val roms = listRoms() + RomFolder.hiddenRoms(this, prefs)
             val named = GameTitles.identify(this, roms)
             // Which build each ROM is (its version on the card, NEW VERSION): hashed once, kept by size and time.
