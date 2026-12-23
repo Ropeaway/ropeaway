@@ -260,7 +260,8 @@ class N3dsActivity : ComponentActivity() {
             fitTop(s.topView, ml, mr)
             return
         }
-        // X / Y's touch-screen pages (the party, the bag...) show beside the game on ONE SCREEN and WINGS while they're up.
+        // X / Y and ORAS's touch-screen pages (the party, the bag...) show beside the game on ONE SCREEN and WINGS while
+        // they're up.
         val oneUp = layout == N3dsScreenLayout.ONE_SCREEN || layout == N3dsScreenLayout.WINGS
         val p = N3dsCompanion.shifted(N3dsPlacer.place(
             if (pageUp && oneUp) N3dsScreenLayout.SIDE_BY_SIDE else layout, roomW, view.height, swapped = false,
@@ -346,7 +347,7 @@ class N3dsActivity : ComponentActivity() {
     private var stripLeft = false
     /** The colours came back red for blue (a renderer's own byte order): learned from the first screen found that way. */
     private var stripSwapRB = false
-    /** X / Y's touch-screen page is up (two reads with its grey bar; gone 400 ms after the last), shown beside the game. */
+    /** A touch-screen page is up (two reads with its bar; gone 400 ms after the last), shown beside the game. */
     private var pageUp = false
     private var pageHits = 0
     private var pageSeenAt = 0L
@@ -383,7 +384,7 @@ class N3dsActivity : ComponentActivity() {
             if (t >= 0) { stripSwapRB = true; px = other; s = t }
         }
         val battle = N3dsStrip.battle(g, s)
-        // X / Y's pages: beside the game while one is up.
+        // The pages: beside the game while one is up.
         val now = android.os.SystemClock.uptimeMillis()
         if (!battle && N3dsStrip.page(g, px, w, h)) {
             pageSeenAt = now
@@ -425,7 +426,7 @@ class N3dsActivity : ComponentActivity() {
     }
 
     /** A press on a strip piece: that point of the touch screen pressed for a few frames. BAG and POKEMON's page brings
-     * the touch screen in (X / Y's shows beside the game instead, once it's read). */
+     * the touch screen in (a field page shows beside the game instead, once it's read). */
     private fun stripTap(t: N3dsStrip.Tap) {
         val s = session ?: return
         if (!s.stylusTouch(t.x, t.y, N3dsNative.TOUCH_DOWN)) return

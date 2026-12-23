@@ -37,12 +37,13 @@ struct StripScreen {
   // row order, each at the same scale (FullDex's "Menus: Laid out"), and the game isn't in a battle while it's up.
   bool menu = false;
 };
+// How a game's touch-screen pages (the party, the bag, the Pokedex...) are told apart: by the bar along the touch
+// screen's foot, light grey in X / Y, dark teal in Omega Ruby / Alpha Sapphire (strip_page).
+enum StripPages { PAGES_NONE, PAGES_GREY_BAR, PAGES_TEAL_BAR };
 struct StripGame {
   const StripScreen* screens;
   int count;
-  // The game's touch-screen pages (the party, the bag, the Pokedex...) end in a light grey bar along the touch
-  // screen's foot, which strip_page knows (X / Y).
-  bool greyBarPages = false;
+  int pages = PAGES_NONE;
 };
 
 // ---- Omega Ruby / Alpha Sapphire (measured on Alpha Sapphire, 2026-12-13) ----
@@ -68,12 +69,22 @@ inline constexpr StripDot MOVES_DOTS[] = {{156, 26, 0x9D9494}, {12, 228, 0xBBA65
 inline constexpr StripDot MEGA_DOTS[] = {{46, 22, 0x676767},  {314, 194, 0x286C3A}, {4, 234, 0x8F8530},
                                         {266, 22, 0x6A6A6A}, {156, 124, 0x900D09}, {64, 164, 0x636863},
                                         {4, 100, 0x8E8E8E},  {240, 232, 0x2C7242}};
+// The X menu (measured on Alpha Sapphire, 2026-12-23): as X / Y's, two columns of three and the close button, on a
+// pale grey with dark grey bands above and below.
+inline constexpr StripPiece XMENU[] = {
+    {4, 40, 152, 40, 0},   {164, 40, 152, 40, 1},  {4, 100, 152, 40, 2}, {164, 100, 152, 40, 3},
+    {4, 160, 152, 40, 4},  {164, 160, 152, 40, 5}, {286, 214, 34, 26, 6, 303, 226},
+};
+inline constexpr StripDot XMENU_DOTS[] = {{80, 88, 0xECECF0},   {240, 88, 0xEBECF2},  {80, 148, 0xDCDCE7},
+                                         {240, 148, 0xDCDCE7},  {160, 120, 0xE3E3EE}, {160, 180, 0xD5D4E8},
+                                         {303, 226, 0xEBF2FF},  {160, 10, 0x5C5C5C}};
 inline constexpr StripScreen SCREENS[] = {
     {"COMMAND", COMMAND, 4, COMMAND_DOTS, 8},
     {"MOVES", MOVES, 6, MOVES_DOTS, 8},
     {"MOVES", MOVES, 6, MEGA_DOTS, 8},
+    {"X MENU", XMENU, 7, XMENU_DOTS, 8, true},
 };
-inline constexpr StripGame GAME = {SCREENS, 3};
+inline constexpr StripGame GAME = {SCREENS, 4, PAGES_TEAL_BAR};
 }  // namespace strip_oras
 
 // ---- X / Y (measured on X, 2026-12-13) ----
@@ -111,7 +122,7 @@ inline constexpr StripScreen SCREENS[] = {
     {"MOVES", MOVES, 5, MOVES_DOTS, 8},
     {"X MENU", XMENU, 7, XMENU_DOTS, 8, true},
 };
-inline constexpr StripGame GAME = {SCREENS, 3, true};
+inline constexpr StripGame GAME = {SCREENS, 3, PAGES_GREY_BAR};
 }  // namespace strip_xy
 
 // The strip's game by the cart's title id (low 32 bits); nullptr where none is mapped yet.
@@ -150,21 +161,36 @@ inline int strip_detect(const StripGame* game, const uint32_t* px, int w, int h)
 // Screen s is one of the game's battle menus (not its X menu).
 inline bool strip_battle(const StripGame* game, int s) { return game && s >= 0 && s < game->count && !game->screens[s].menu; }
 
-// A touch-screen page (the party, the bag, the summary, the Pokedex, the map, the trainer card, the save question):
-// the light grey bar along its foot, lit or dimmed under a question ("Do what with..."), on three or more of twelve
-// points across it, the last of them at its right end. The field's own touch screen (PSS, Amie, Super Training), the
-// X menu and every battle screen have none (checked on the touch-screen catalogue's 42 X screens).
+// A touch-screen page (the party, the bag, the summary, the Pokedex, the map, the trainer card, the save question),
+// by the bar along its foot at twelve points across it. X / Y: light grey, lit or dimmed under a question ("Do what
+// with..."), on three or more points, the last of them at its right end. Omega Ruby / Alpha Sapphire: dark teal on
+// three or more, or, under a question, a pale grey-green on four or more. The field's own touch screen (PSS, Amie,
+// Super Training, AreaNav, DexNav, PlayNav), the X menu and every battle screen have neither (checked on the
+// touch-screen catalogue's 42 X and 29 Alpha Sapphire screens).
 inline bool strip_page(const StripGame* game, const uint32_t* px, int w, int h) {
-  if (!game || !game->greyBarPages || !px || w < LAYOUT_TOUCH_W || h < LAYOUT_TOUCH_H) return false;
+  if (!game || game->pages == PAGES_NONE || !px || w < LAYOUT_TOUCH_W || h < LAYOUT_TOUCH_H) return false;
   const int sx = w / LAYOUT_TOUCH_W, sy = h / LAYOUT_TOUCH_H, y = 238;
-  auto grey = [&](int x, int lo, int hi) {
+  static constexpr int XS[] = {4, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 316};
+  auto at = [&](int x, int& r, int& g, int& b) {
     const uint32_t p = px[size_t(y * sy) * w + size_t(x * sx)];
-    const int r = int(p >> 16 & 255), g = int(p >> 8 & 255), b = int(p & 255);
+    r = int(p >> 16 & 255), g = int(p >> 8 & 255), b = int(p & 255);
+  };
+  int r, g, b;
+  if (game->pages == PAGES_TEAL_BAR) {
+    int teal = 0, pale = 0;
+    for (int x : XS) {
+      at(x, r, g, b);
+      teal += r >= 0x10 && r <= 0x30 && g >= 0x3C && g <= 0x5A && b >= 0x30 && b <= 0x50 && g - r >= 24;
+      pale += r >= 150 && r <= 185 && g - r >= 5 && g - r <= 25 && b - r >= 0 && b - r <= 20;
+    }
+    return teal >= 3 || pale >= 4;
+  }
+  auto grey = [&](int x, int lo, int hi) {
+    at(x, r, g, b);
     return r >= lo && r <= hi && std::abs(r - g) <= 12 && std::abs(r - b) <= 12;
   };
   const bool lit = grey(316, 180, 245), dim = !lit && grey(316, 70, 95);
   if (!lit && !dim) return false;
-  static constexpr int XS[] = {4, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 316};
   int n = 0;
   for (int x : XS) n += grey(x, lit ? 150 : 60, lit ? 245 : 100);
   return n >= 3;

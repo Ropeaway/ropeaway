@@ -32,7 +32,9 @@ object N3dsStrip {
         /** A field menu (the X menu), not a battle: its pieces go in one column at the top screen's right edge. */
         val menu: Boolean = false,
     )
-    class Game(val screens: List<Screen>, /** Pages end in a light grey bar along the touch screen's foot (X / Y). */ val greyBarPages: Boolean = false)
+    /** How a game's touch-screen pages are told apart: by the bar along the touch screen's foot ([page]). */
+    enum class Pages { NONE, GREY_BAR, TEAL_BAR }
+    class Game(val screens: List<Screen>, val pages: Pages = Pages.NONE)
 
     private fun P(x: Int, y: Int, w: Int, h: Int, row: Int, tapX: Int = -1, tapY: Int = -1, opensTouch: Boolean = false) =
         Piece(x, y, w, h, row, tapX, tapY, opensTouch)
@@ -61,11 +63,21 @@ object N3dsStrip {
         D(46, 22, 0x676767), D(314, 194, 0x286C3A), D(4, 234, 0x8F8530), D(266, 22, 0x6A6A6A), D(156, 124, 0x900D09),
         D(64, 164, 0x636863), D(4, 100, 0x8E8E8E), D(240, 232, 0x2C7242),
     )
+    /** The X menu (measured on Alpha Sapphire, 2026-12-23): as X / Y's, on a pale grey with dark grey bands. */
+    private val ORAS_XMENU = listOf(
+        P(4, 40, 152, 40, 0), P(164, 40, 152, 40, 1), P(4, 100, 152, 40, 2), P(164, 100, 152, 40, 3),
+        P(4, 160, 152, 40, 4), P(164, 160, 152, 40, 5), P(286, 214, 34, 26, 6, 303, 226),
+    )
+    private val ORAS_XMENU_DOTS = listOf(
+        D(80, 88, 0xECECF0), D(240, 88, 0xEBECF2), D(80, 148, 0xDCDCE7), D(240, 148, 0xDCDCE7),
+        D(160, 120, 0xE3E3EE), D(160, 180, 0xD5D4E8), D(303, 226, 0xEBF2FF), D(160, 10, 0x5C5C5C),
+    )
     val ORAS = Game(listOf(
         Screen("COMMAND", ORAS_COMMAND, ORAS_COMMAND_DOTS),
         Screen("MOVES", ORAS_MOVES, ORAS_MOVES_DOTS),
         Screen("MOVES", ORAS_MOVES, ORAS_MEGA_DOTS),
-    ))
+        Screen("X MENU", ORAS_XMENU, ORAS_XMENU_DOTS, menu = true),
+    ), Pages.TEAL_BAR)
 
     // ---- X / Y (measured on X, 2026-12-13; the X menu 2026-12-23) ----
     /** The command menu: FIGHT's red oval, BAG, RUN and POKEMON, in one row. */
@@ -100,7 +112,7 @@ object N3dsStrip {
         Screen("COMMAND", XY_COMMAND, XY_COMMAND_DOTS),
         Screen("MOVES", XY_MOVES, XY_MOVES_DOTS),
         Screen("X MENU", XY_XMENU, XY_XMENU_DOTS, menu = true),
-    ), greyBarPages = true)
+    ), Pages.GREY_BAR)
 
     /** The strip's game by the cart's title id (low 32 bits); null where none is mapped yet. */
     fun gameFor(titleId: Long): Game? = when ((titleId and 0xFFFFFFFFL).toInt()) {
@@ -132,12 +144,26 @@ object N3dsStrip {
 
     private val BAR_XS = intArrayOf(4, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 316)
 
-    /** A touch-screen page (party, bag, summary, Pokedex, map, trainer card, save question): the light grey bar along its
-     * foot, lit or dimmed under a question, on three or more of twelve points across it, the last at its right end. */
+    /** A touch-screen page (party, bag, summary, Pokedex, map, trainer card, save question), by the bar along its foot at
+     * twelve points across it. X / Y: light grey, lit or dimmed under a question, on three or more, the last at its right
+     * end. Omega Ruby / Alpha Sapphire: dark teal on three or more, or a pale grey-green on four or more under a question. */
     fun page(game: Game?, px: IntArray?, w: Int, h: Int): Boolean {
-        if (game == null || !game.greyBarPages || px == null || w < N3dsPlacer.TOUCH_W || h < N3dsPlacer.TOUCH_H || px.size < w * h) return false
+        if (game == null || game.pages == Pages.NONE || px == null || w < N3dsPlacer.TOUCH_W || h < N3dsPlacer.TOUCH_H || px.size < w * h) return false
         val sx = w / N3dsPlacer.TOUCH_W
         val row = 238 * (h / N3dsPlacer.TOUCH_H) * w
+        if (game.pages == Pages.TEAL_BAR) {
+            var teal = 0
+            var pale = 0
+            for (x in BAR_XS) {
+                val p = px[row + x * sx]
+                val r = p shr 16 and 255
+                val g = p shr 8 and 255
+                val b = p and 255
+                if (r in 0x10..0x30 && g in 0x3C..0x5A && b in 0x30..0x50 && g - r >= 24) teal++
+                if (r in 150..185 && g - r in 5..25 && b - r in 0..20) pale++
+            }
+            return teal >= 3 || pale >= 4
+        }
         fun grey(x: Int, lo: Int, hi: Int): Boolean {
             val p = px[row + x * sx]
             val r = p shr 16 and 255
