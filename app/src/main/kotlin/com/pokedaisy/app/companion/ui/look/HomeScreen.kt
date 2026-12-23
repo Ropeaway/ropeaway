@@ -99,6 +99,8 @@ data class HomeHero(
     val editSave: Boolean = true,
     /** The Play bar: off for a game not in the folder (ORIGINALS' Complete look). */
     val bar: Boolean = true,
+    /** Back up on the Play bar: off for a game whose save another app keeps (a Switch game, in Peanuts Native). */
+    val backUp: Boolean = true,
 )
 
 /** [showAll]: the shelf ends in "Show all", which opens its games in Grid or List. */
@@ -584,7 +586,7 @@ private fun PlayBar(t: LookTheme, hero: HomeHero, actions: HomeActions, phone: B
             Row(horizontalArrangement = Arrangement.spacedBy(t.em * 0.5f)) {
                 if (hero.editSave) LookButton(t, "Edit save", false, Modifier.weight(1f), true, actions.onEditSave)
                 LookButton(t, "Box art", false, Modifier.weight(1f), true, actions.onBoxArt)
-                LookButton(t, "Back up", false, Modifier.weight(1f), true, actions.onBackUp)
+                if (hero.backUp) LookButton(t, "Back up", false, Modifier.weight(1f), true, actions.onBackUp)
             }
         }
         return
@@ -594,7 +596,7 @@ private fun PlayBar(t: LookTheme, hero: HomeHero, actions: HomeActions, phone: B
         if (hero.editSave) LookButton(t, "Edit save", false, onClick = actions.onEditSave)
         LookButton(t, "Box art", false, onClick = actions.onBoxArt)
         Spacer(Modifier.weight(1f))
-        LookButton(t, "Back up", false, onClick = actions.onBackUp)
+        if (hero.backUp) LookButton(t, "Back up", false, onClick = actions.onBackUp)
     }
 }
 

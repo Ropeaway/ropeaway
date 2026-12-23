@@ -312,16 +312,19 @@ object GameTitles {
     fun category(context: Context, rom: File): RomCategory? =
         if (rom.isDirectory) RomCategory.PC else cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.category
             ?: RomCategory.N3DS.takeIf { com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) }
+            ?: RomCategory.SWITCH.takeIf { SwitchGames.isSwitchName(rom) }
 
     /** Which console [rom] runs on (GB / GBC / GBA / NDS, never HACK: a hack is its base game's), if [identify] has
      * looked at this exact file. Cheap. The library's quick views filter on it. */
     fun platform(context: Context, rom: File): RomCategory? =
         if (rom.isDirectory) RomCategory.PC else cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.platform
             ?: RomCategory.N3DS.takeIf { com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) }
+            ?: RomCategory.SWITCH.takeIf { SwitchGames.isSwitchName(rom) }
 
     /** [rom]'s console from its header: [categoryOf] without the hack check. */
     internal fun platformOf(rom: File, sha1: () -> String?): RomCategory = when {
         com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) -> RomCategory.N3DS
+        SwitchGames.isSwitchName(rom) -> RomCategory.SWITCH
         RomIdentity.isNds(rom) -> RomCategory.NDS
         RomIdentity.isGameBoy(rom) -> gameBoyPlatform(rom, sha1)
         else -> RomCategory.GBA
@@ -387,6 +390,13 @@ object GameTitles {
             if (com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)) {
                 val title = com.pokedaisy.app.n3ds.N3dsCart.header(rom)?.let { com.pokedaisy.app.n3ds.N3dsCart.title(it.titleId) }
                 synchronized(this) { cache(context)[rom.absolutePath] = Entry(rom.length(), rom.lastModified(), title, RomCategory.N3DS) }
+                changed = true
+                continue
+            }
+            // A Switch game: named from its file name (Peanuts Native's list), never opened.
+            if (SwitchGames.isSwitchName(rom)) {
+                val title = SwitchGames.identify(rom)?.title
+                synchronized(this) { cache(context)[rom.absolutePath] = Entry(rom.length(), rom.lastModified(), title, RomCategory.SWITCH) }
                 changed = true
                 continue
             }
@@ -519,4 +529,4 @@ object GameTitles {
 
 /** What kind of game a ROM is, for the library's tag when it has no cover art: its platform, or a hack. */
 /** PC: a fan game's folder (FanGameFolder), played by FAN GAMES' player. */
-enum class RomCategory(val label: String) { GB("GB"), GBC("GBC"), GBA("GBA"), NDS("NDS"), N3DS("3DS"), HACK("HACK"), PC("PC") }
+enum class RomCategory(val label: String) { GB("GB"), GBC("GBC"), GBA("GBA"), NDS("NDS"), N3DS("3DS"), HACK("HACK"), PC("PC"), SWITCH("SWITCH") }

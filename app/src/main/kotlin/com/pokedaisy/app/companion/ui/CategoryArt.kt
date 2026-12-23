@@ -30,7 +30,7 @@ fun CategoryArt(category: RomCategory, modifier: Modifier = Modifier) {
         }
         fun plot(gx: Int, gy: Int, c: Color) = drawRect(c, Offset(left + gx * cell, top + gy * cell), Size(cell, cell))
         // The initials, centred, a shadow one cell below (a diagonal one tangled with the one-cell strokes).
-        val glyphs = category.label.map { PixelFont.glyph(it) }
+        val glyphs = (if (category == RomCategory.SWITCH) "SW" else category.label).map { PixelFont.glyph(it) }
         val width = glyphs.sumOf { it.first().length } + glyphs.size - 1
         val y0 = (GRID - PixelFont.HEIGHT) / 2
         for (pass in 0..1) {
@@ -65,6 +65,7 @@ object CategoryLooks {
     private val N3DS = CategoryLook(c(0x2A7FD4), c(0x2070C0), c(0xFFFFFF), c(0x0A2E55))
     private val HACK = CategoryLook(c(0xD9302E), c(0xC22422), c(0xFFFFFF), c(0x5C0A0A))
     private val PC = CategoryLook(c(0x3E8E4A), c(0x347A3F), c(0xFFFFFF), c(0x123A18))
+    private val SWITCH = CategoryLook(c(0xE0322E), c(0xC92724), c(0xFFFFFF), c(0x5A0B0A))
 
     fun of(category: RomCategory): CategoryLook = when (category) {
         RomCategory.GB -> GB
@@ -74,6 +75,7 @@ object CategoryLooks {
         RomCategory.N3DS -> N3DS
         RomCategory.HACK -> HACK
         RomCategory.PC -> PC
+        RomCategory.SWITCH -> SWITCH
     }
 }
 
@@ -93,6 +95,7 @@ private object PixelFont {
         'N' to listOf("1001", "1101", "1011", "1001", "1001"),
         'P' to listOf("110", "101", "110", "100", "100"),
         'S' to listOf("011", "100", "010", "001", "110"),
+        'W' to listOf("1001", "1001", "1011", "1111", "1001"),
     )
 
     fun glyph(c: Char): List<String> = GLYPHS[c] ?: listOf("000", "000", "000", "000", "000")

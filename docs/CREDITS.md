@@ -183,6 +183,10 @@ and the download carries the license texts in its `licenses` folder.
 - **Credit to Noxwell and DSperate's contributors** for [DSperate](https://github.com/beebono/DSperate) (GPL 3.0 or
   later), the Linux DS experiment, and **to Thwonp** for [dsperate-lr](https://github.com/thwonp/dsperate-lr), the
   NXRedux collection's DS core.
+- **Credit to igawa6, moceure and the Peanuts Native contributors** for
+  [Peanuts Native](https://github.com/igawa6/peanuts-native) (GPL 3.0 or later): Android Switch games are handed to the
+  player's own copy of it (`SwitchGames.kt`, through its launcher entry in its `FRONTENDS.md`); nothing of it is
+  bundled. Its list of games and the updates they need come from its README.
 - **Credit to RetroAchievements.org** for [rcheevos](https://github.com/RetroAchievements/rcheevos) (MIT): achievements.
 - **Credit to Ronny Chan and the librashader contributors** for
   [librashader](https://github.com/SnowflakePowered/librashader) (MPL 2.0 or GPL 3.0): RetroArch shader presets.
