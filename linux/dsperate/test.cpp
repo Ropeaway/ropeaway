@@ -29,9 +29,7 @@ extern "C" {
 #include "pd_ui.h"
 #include "pd_battle.h"
 }
-// The BATTLE tab's reader (linux/libretro-ds/battle_strip.cpp), as frontend.cpp declares it.
-void ds_read_battle_companion(const PkNdsFieldGame*,uint32_t (*read32)(uint32_t),const uint8_t* ram,size_t ramSize,
-                              const DsCompanion&,pd_snapshot&);
+#include "../libretro-ds/battle_strip.h"  // the battle's buttons, and the BATTLE tab's reader
 static std::vector<uint8_t> battleRam;
 static uint32_t battle_read32(uint32_t addr){
   if(addr<0x02000000 || addr>0x023ffffc)return 0;
@@ -1072,6 +1070,25 @@ int main(int argc,char** argv){
       assert(me.moves[0]==372 && me.moves[1]==506 && me.moves[2]==97 && me.moves[3]==458);
       assert(me.stats[0]==83 && me.stats[1]==68 && me.stats[2]==112 && me.stats[3]==79 && me.stats[4]==74);
       assert(foe.species==16 && foe.level==50 && foe.type1==0 && foe.type2==2);
+      {
+        // Its buttons for ONE SCREEN's band: the fixture is mid-turn, so nothing waits; with a panel's handler in place, that
+        // panel shows with the active slot's moves.
+        auto word=[&](uint32_t a){uint32_t v;std::memcpy(&v,battleRam.data()+(a-0x02000000),4);return v;};
+        auto put=[&](uint32_t a,uint32_t v){std::memcpy(battleRam.data()+(a-0x02000000),&v,4);};
+        auto view=[&](bool own){return ds_read_battle(origin,battle_read32,pk_nds_field_state(origin,battle_read32,nullptr,0),own);};
+        assert(view(true).panel==DsBattlePanel::Native);
+        const uint32_t mgr=word(origin->battleManagerPtr);
+        put(word(mgr+origin->offBattleUi)+origin->offUiHandler,0x0220368D);
+        put(word(mgr+origin->offBattlePanels)+origin->offPanelFn,origin->commandsFn);
+        auto v=view(true);
+        assert(v.panel==DsBattlePanel::Actions && v.species==887 && !v.trainer && v.enabled(3) && v.personality);
+        assert(v.moves[0]==372 && v.moves[1]==506 && v.moves[2]==97 && v.moves[3]==458 && v.pp[0]>0);
+        put(word(mgr+origin->offBattlePanels)+origin->offPanelFn,origin->movesFn);
+        assert(view(true).panel==DsBattlePanel::Moves);
+        assert(view(false).panel==DsBattlePanel::Native);              // no names for its ids there
+        put(word(mgr+origin->offBattlePanels)+origin->offPanelFn,0x0220270D);
+        assert(view(true).panel==DsBattlePanel::Native);               // its party
+      }
       battleRam=read_file_bytes((fixtures/"origin_heartgold_trainer"/"mainram.bin").string());
       save=ds_read_companion(battleRam.data(),battleRam.size(),DsGame::Johto);
       ds_read_battle_companion(origin,battle_read32,battleRam.data(),battleRam.size(),save,fight);
@@ -1081,6 +1098,27 @@ int main(int argc,char** argv){
     }
     ds_set_origin(nullptr);
     assert(ds_egg_icon(DsGame::Johto)==494);
+    {
+      // Boundless Black 2 on Black 2's battle: a species past 649 and Fairy (its 18th type) only with its tables set.
+      const auto fixtures=std::filesystem::path(argv[1]).parent_path().parent_path();
+      battleRam=read_file_bytes((fixtures/"black2_wild"/"mainram.bin").string());
+      const auto* black2=pk_nds_field_game("IREO",0);
+      const auto save=ds_read_companion(battleRam.data(),battleRam.size(),DsGame::Black2);
+      pd_snapshot fight{};
+      ds_read_battle_companion(black2,battle_read32,battleRam.data(),battleRam.size(),save,fight);
+      assert(save.valid && fight.valid && fight.battlers[1].species);
+      const auto word=[&](uint32_t a){return battle_read32(a);};
+      const uint32_t gs=word(black2->fieldSystemPtr),proc=word(word(gs+black2->offProcSys)+black2->offCurrentProc);
+      const uint32_t foe=word(word(proc+black2->offProcWork)+0xe8)-0x02000000;
+      battleRam[foe+0x0c]=700&255;battleRam[foe+0x0d]=700>>8;battleRam[foe+0xf8]=battleRam[foe+0xf9]=17;
+      ds_read_battle_companion(black2,battle_read32,battleRam.data(),battleRam.size(),save,fight);
+      assert(!fight.valid);
+      DsOrigin b;b.lastSpecies=dsBoundlessLastSpecies;ds_set_boundless(&b);
+      ds_read_battle_companion(black2,battle_read32,battleRam.data(),battleRam.size(),save,fight);
+      assert(fight.valid && fight.battlers[1].species==700 && fight.battlers[1].type1==9);
+      ds_set_boundless(nullptr);
+      std::puts("PASS Boundless Black 2's battles: Black 2's, with its added species and Fairy");
+    }
     std::puts("PASS Origin HeartGold's save: party past 493 and a form's id, its bag's pockets, its wider Pokedex");
     // Its tables and art from the cart, when one is given (PD_ORIGIN_ROM; nothing of it is in the repo).
     if(const char* path=std::getenv("PD_ORIGIN_ROM")){

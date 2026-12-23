@@ -13,6 +13,8 @@
 #include "pk_nds_wide.h"
 #include "ds_layout.h"
 #include "touch_pieces.h"
+#include "ds_band.h"
+#include "battle_strip.h"
 #include "companion_ui.h"
 #include "guide_view.h"
 #include "map_view.h"
@@ -426,6 +428,47 @@ void draw_pieces(SDL_Renderer* r,SDL_Texture* art,SDL_Texture* label,const DsPie
     fill_card(r,pl.art,step,face);
     SDL_Rect src{0,0,lw,lh},dst{pl.art.x,pl.art.y,pl.art.w,pl.art.h};SDL_RenderCopy(r,label,&src,&dst);
   }
+}
+// ONE SCREEN's battle band and X menu panel (ds_band.h): its backing, then each face at its place. A face drawn larger
+// is first enlarged by whole pixels, so the game's art stays sharp; tex is BAND_TEX_W x BAND_TEX_H, smoothed.
+constexpr int BAND_TEX_W=1024,BAND_TEX_H=512;
+void draw_band(SDL_Renderer* r,SDL_Texture* tex,const DsBand& band,double u){
+  SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
+  auto outline=[&](const DsBox& b,int t,uint32_t color,int corner){
+    set_color(r,color,255);
+    if(corner<=0){
+      const SDL_Rect sides[4]={{b.x-t,b.y-t,b.w+2*t,t},{b.x-t,b.y+b.h,b.w+2*t,t},{b.x-t,b.y,t,b.h},{b.x+b.w,b.y,t,b.h}};
+      SDL_RenderFillRects(r,sides,4);return;
+    }
+    const int c=std::min({corner,b.w/3,b.h/2});
+    for(int k=0;k<4;k++){
+      const int x=k&1?b.x+b.w+t-c:b.x-t,y=k&2?b.y+b.h:b.y-t,x2=k&1?b.x+b.w:b.x-t,y2=k&2?b.y+b.h+t-c:b.y-t;
+      const SDL_Rect arms[2]={{x,y,c,t},{x2,y2,t,c}};SDL_RenderFillRects(r,arms,2);
+    }
+  };
+  if(band.panel.shown()){
+    set_color(r,band.panelColor,255);
+    const SDL_Rect p{band.panel.x,band.panel.y,band.panel.w,band.panel.h};SDL_RenderFillRect(r,&p);
+    if(band.panelBorder)outline(band.panel,std::max(1,int(std::lround(u*0.75))),0x101218,0);
+  }
+  static std::vector<uint32_t> big;
+  for(const DsBandFace& f:band.faces){
+    if(!f.box.shown() || f.w<=0 || f.h<=0 || f.w>BAND_TEX_W || f.h>BAND_TEX_H)continue;
+    if(f.ring && !f.brackets)outline(f.box,std::max(1,int(std::lround(u*(f.shaded || f.ring!=0xffffffffu?0.75:2)))),f.ring&0xffffff,0);
+    int k=std::max(1,int(std::ceil(double(f.box.w)/f.w)));
+    k=std::max(1,std::min({k,BAND_TEX_W/f.w,BAND_TEX_H/f.h}));
+    const int w=f.w*k,h=f.h*k;const uint32_t* px=f.art.data();
+    if(k>1){
+      big.resize(size_t(w)*h);
+      for(int y=0;y<h;y++)for(int x=0;x<w;x++)big[size_t(y)*w+x]=f.art[size_t(y/k)*f.w+x/k];
+      px=big.data();
+    }
+    const SDL_Rect src{0,0,w,h},dst{f.box.x,f.box.y,f.box.w,f.box.h};
+    SDL_UpdateTexture(tex,&src,px,w*4);SDL_RenderCopy(r,tex,&src,&dst);
+    if(f.shaded){SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);SDL_SetRenderDrawColor(r,0,0,0,120);SDL_RenderFillRect(r,&dst);}
+    if(f.ring && f.brackets)outline(f.box,std::max(2,int(std::lround(u*1.2))),f.ring&0xffffff,int(std::lround(u*6)));
+  }
+  SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_NONE);
 }
 // A DS touch point to the window: the middle of where it lands on a laid out piece, false when it's on none.
 bool ds_pieces_to_window(const DsPieceGame& game,const DsPieceLayout& lay,int x,int y,int& wx,int& wy){
@@ -1108,6 +1151,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   Texture pieceLabel{SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,128,32)};
   Texture cardLabel{SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGB888,SDL_TEXTUREACCESS_STREAMING,192,24)};
   if(pieceTex.p)SDL_SetTextureBlendMode(pieceTex.p,SDL_BLENDMODE_BLEND);
+  Texture bandTex{SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,BAND_TEX_W,BAND_TEX_H)};
+  if(bandTex.p){SDL_SetTextureBlendMode(bandTex.p,SDL_BLENDMODE_BLEND);SDL_SetTextureScaleMode(bandTex.p,SDL_ScaleModeLinear);}
   const DsPieceGame* pieceGame=diamond?&ds_pieces_diamond::GAME:ds_pieces_game(code);
   // ONE SCREEN's overlays (HGSS: the X menu and the save prompt's YES / NO, lifted off the touch screen onto the top).
   const DsPieceGame* overlayGame=ds_pieces_overlays(code);
@@ -1124,14 +1169,24 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // touch-app function's bytes match US SoulSilver's) and overlay 1 the same where the field map's template and the
   // menus sit; it keeps retail's FieldSystem pointer, battle template, BattleSystem and battle mons (a headless
   // trainer fight). So BATTLE, auto battles, touch moments and EXPAND work as HeartGold's.
+  // Boundless Black 2 is Black 2 edited in place (its statics and overlays where Black 2 has them, as PokeDaisy found), so
+  // it runs on Black 2's.
   const auto* field=diamond?nullptr:supported?pk_nds_field_game(code,!std::strcmp(code,"CPUE")?1:revision):
-    origin?originField:heartfelt?pk_nds_field_game("IPKE",0):other?pk_nds_field_game(code,portOn?revision:0):nullptr;
+    origin?originField:heartfelt?pk_nds_field_game("IPKE",0):other?pk_nds_field_game(boundless?"IREO":code,portOn?revision:0):nullptr;
   // Diamond / Pearl: no field rules, but their battles are read (pk_nds_battle_game's table: the BATTLE tab, the cards,
   // the battle's touch bits).
   const auto* battleField=diamond?pk_nds_battle_game(code,revision):field;
   // EXPAND (ASPECT on EXPAND, melonDS, a game with field rules): the world drawn past the top screen's edges, with the
   // GBA's camera (wide_camera.h): ZOOM IN / OUT step it on the overworld; battles, menus and (AUTO ZOOM IN) text boxes
   // pull in to the closest view.
+  // ONE SCREEN's Gen 5 battle buttons and X menu (ds_band.h), told by the game's memory.
+  const bool unovaBand=field && field->gen==5,sequelBand=unovaBand && field->battleOverlay==167;
+  const DsPieceGame* unovaBattle=!unovaBand?nullptr:sequelBand?&ds_band_black2::GAME:&ds_band_black::GAME;
+  const DsPieceGame* unovaMenu=!unovaBand?nullptr:sequelBand?&ds_band_xmenu::BLACK2_GAME:&ds_band_xmenu::BLACK_GAME;
+  int xmenuBare=0;  // frames the X menu has run without a button drawn (sliding in or out)
+  // Gen 4's battle band has a cursor of its own while it shows (bandKeys): the D-pad moves it, A and B tap the game's
+  // buttons. bandHeld / bandBlock: the game's keys last frame, and those kept from it until they're let go.
+  DsBattleView bandView{};DsBattleStrip bandStrip;int bandCommand=0,bandSettle=0,bandLinger=0;std::pair<int,int> bandLast{-1,0};bool bandKeys=false;uint32_t bandHeld=0,bandBlock=0;
   const bool expand=pd_ds_expand && field && nds->wideAvailable();
   if(expand)nds->wideEnable(true);
   std::fprintf(stderr,"DS EXPAND %s\n",expand?"on":"off");
@@ -1205,6 +1260,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   int touchOn=0,touchOff=0;bool touchWanted=false;
   // ONE SCREEN's battle strip (touch_pieces.h): the command or move screen showing on the touch screen, once seen two
   // frames running, and gone after three without it.
+  bool inBattleNow=false;
   int stripScreen=-1,stripSeen=-1,stripOn=0,stripOff=0;bool pageSeen=false;int pageOn=0,choiceOn=0;
   // TOUCH IN WING's pop out: a tap on the wing's TOUCH SCREEN card grows the touch screen over the dimmed game (the
   // game keeps running), where taps press it; a tap outside it, or B, puts it back. Neither of those taps reaches the
@@ -1502,7 +1558,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       fsBattle=inBattle;pointLay();
       if(!fsBattle){peekPin=peekHold=false;pointerDown=false;}
     }
-    useHost.fieldBits=fieldBits;
+    useHost.fieldBits=fieldBits;inBattleNow=inBattle;
+    bandView=inBattle?ds_read_battle(battleField,read32,fieldBits,true):DsBattleView{};
     if(expand){
       // The margins: the overworld with nothing over it (a text box keeps it), or a battle's (its background; Gen 5's
       // all 3D, as the overworld).
@@ -1522,8 +1579,18 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       }else bottom=!bottom;
     }
     view=ds_battle_view(prefs.battle,inBattle,choosing,bottom,overrideScreen);
+    if(!choosing)bandCommand=0;
     bool wants=field && !inBattle && (fieldBits&PK_NDS_FIELD_TOUCH);
-    if(wants){touchOff=0;if(++touchOn>=2)touchWanted=true;}else{touchOn=0;if(++touchOff>=6)touchWanted=false;}
+    // Gen 5's X menu: its panel once its buttons are drawn; while it slides in or out the game stays as it is.
+    const bool xmenuOpen=unovaMenu && !inBattle && pk_nds_xmenu_open(field,read32);
+    const bool xmenuDrawn=xmenuOpen && ds_band_xmenu_gen5(sequelBand,nds->framebuffer(1),DsBox{0,0,256,192},256).shown();
+    xmenuBare=xmenuOpen && !xmenuDrawn?xmenuBare+1:0;
+    if(xmenuOpen && (*lay)==DSL_ONE && xmenuBare<45)wants=false;
+    // A game whose X menu ONE SCREEN lifts off the touch screen (HGSS) gets a moment longer: its buttons take a few frames
+    // to draw, and to go again, and the second screen must not flash up meanwhile.
+    const bool lifts=(*lay)==DSL_ONE && overlayGame && !inBattle;
+    if(lifts && stripScreen>=0 && stripGame==overlayGame){touchOn=0;touchWanted=false;}
+    if(wants){touchOff=0;if(++touchOn>=(lifts?12:2))touchWanted=true;}else{touchOn=0;if(++touchOff>=6)touchWanted=false;}
     int layout=(*lay)==DSL_ONE && !field && !fsBattle?DSL_PIP:(*lay);
     // ONE SCREEN's battle strip: the battle stays on the top screen with its buttons along the foot, in every game whose
     // buttons TOUCH PIECES knows (by their outlines, so the games without touch rules too). SWAP SCREENS still shows
@@ -1541,13 +1608,17 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         const int sc=ds_pieces_detect(*overlayGame,nds->framebuffer(1));
         if(sc>=0){seen=sc;seenGame=overlayGame;}
       }
+      if(seen<0 && (*lay)==DSL_ONE && unovaBattle && !pop.win){
+        if(bandView.gen5 && bandView.panel!=DsBattlePanel::Native){seen=bandView.panel==DsBattlePanel::Moves;seenGame=unovaBattle;}
+        else if(xmenuDrawn){seen=0;seenGame=unovaMenu;}
+      }
       if(seen>=0){
         stripOff=0;stripOn=seen==stripSeen && seenGame==stripGame?stripOn+1:1;stripSeen=seen;
         if(stripOn==1)stripGame=seenGame;
         if(stripOn>=2)stripScreen=seen;
       }else{stripOn=0;stripSeen=-1;if(++stripOff>=3)stripScreen=-1;}
       // A battle's strip ends with the battle, not three frames later.
-      if(battleField && !inBattle && stripGame==pieceGame)stripScreen=-1;
+      if(battleField && !inBattle && (stripGame==pieceGame || stripGame==unovaBattle))stripScreen=-1;
       pageOn=pageSeen?pageOn+1:0;
       if(stripScreen>=0 && !bottom && overrideScreen<0){layout=DSL_ONE;view.bottom=false;}
     }
@@ -1790,6 +1861,22 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       else if(stylus.down && (ds_touch_shown(touchPlace) || pop.win))nds->setTouch(touchX,touchY,true);
       else nds->setTouch(touchX,touchY,touchMode && (gameKeys&1));
       uint32_t held=touchMode?0:gameKeys&4095u;if(!autosaveAsk)for(auto p:script)if(frame>=p.at && frame<p.at+p.n)held|=p.mask;
+      {
+        constexpr uint32_t CHOICE=0xf3;   // A, B and the D-pad
+        const uint32_t fresh=held&~bandHeld;bandHeld=held;bandBlock&=held;
+        if(bandKeys && !pointerDown && !stylus.down){
+          const int dx=((fresh&16)?1:0)-((fresh&32)?1:0),dy=((fresh&128)?1:0)-((fresh&64)?1:0);
+          const bool commands=bandView.panel==DsBattlePanel::Actions;
+          if(commands){bandCommand=ds_band_step(bandCommand,dx,dy,bandView.enabled(3));bandStrip.actionFocus=bandCommand;}
+          bandStrip.select(bandView,commands?0:dx,commands?0:dy,(fresh&1)!=0,(fresh&2)!=0);
+          if(bandStrip.tapFrames)bandSettle=12;
+          bandBlock|=held&CHOICE;
+        }else if(bandSettle>0){bandSettle--;bandBlock|=held&CHOICE;}   // the game turning from one panel to the next
+        held&=~bandBlock;
+        const DsBattleTap tap=bandStrip.tick();
+        if(tap.down && inBattleNow)nds->setTouch(tap.x,tap.y,true);
+        bandKeys=false;   // until it's drawn again
+      }
       bool rewindScripted=rewindAt>=0 && frame>=rewindAt && frame<rewindAt+rewindFor;
       bool rewinding=pd_ds_rewind_on && ((pd_ds_rewind_held && pd_ds_rewind_held()) || rewindScripted) && !rewindRing.empty();
       if(rewinding){
@@ -2099,9 +2186,24 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       // free then and the foe's card goes to the strip's left end.
       auto cardGame=[&]{return wideShown?view_rect{0,place.top.y,ow,place.top.h}:view_rect{place.top.x,place.top.y,place.top.w,place.top.h};};
       DsPieceLayout lay;
+      DsBand bandNow;  // ONE SCREEN's band as FullDex lays it out (ds_band.h), when it's what shows
       const DsPieceGame* layGame=pieceGame;
       int keep=0;  // the band's left end the foe's card takes
       if(place.pieces){int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));if(sc>=0)lay=ds_pieces_arrange(*pieceGame,sc,place.wing);}
+      else if(stripShown && !peekShown && stripGame && stripGame==unovaBattle && place.used==DSL_ONE){
+        if(bandView.panel!=DsBattlePanel::Native && stripScreen==(bandView.panel==DsBattlePanel::Moves))
+          bandNow=ds_band_gen5(sequelBand,stripScreen,nds->framebuffer(1),nds->framebuffer(0),place.top,wideShown?ow:place.top.x+place.top.w);
+      }else if(stripShown && !peekShown && stripGame && stripGame==unovaMenu && place.used==DSL_ONE)
+        bandNow=ds_band_xmenu_gen5(sequelBand,nds->framebuffer(1),place.top,ow);
+      else if(stripShown && !peekShown && !cardsWanted && stripGame && stripGame==pieceGame && (bandView.panel!=DsBattlePanel::Native || (bandLinger>0 && bandLast.first==stripScreen)) &&
+              place.used==DSL_ONE && ds_pieces_detect(*stripGame,nds->framebuffer(1))==stripScreen){
+        const bool moves=stripScreen==1;   // TOUCH PIECES' COMMAND 0, MOVES 1
+        // A pick made, the game wipes its buttons before the next panel: they stay in the band, as they were, till they go.
+        if(bandView.panel!=DsBattlePanel::Native){bandLinger=20;bandLast={stripScreen,moves?bandStrip.moveFocus:bandCommand};}
+        else bandLinger--;
+        bandNow=ds_band_gen4(*stripGame,stripScreen,nds->framebuffer(1),place.top,ow,bandLast.second);
+        bandKeys=bandNow.shown() && !showQuick && !paused && bandView.panel!=DsBattlePanel::Native && moves==(bandView.panel==DsBattlePanel::Moves);
+      }
       else if(stripShown && !peekShown && stripGame && place.used==DSL_ONE && place.top.shown() && ds_pieces_detect(*stripGame,nds->framebuffer(1))==stripScreen){
         layGame=stripGame;
         DsBox band;
@@ -2111,6 +2213,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         else lay=ds_pieces_strip(*stripGame,stripScreen,place.top,ow,band,keep);                              // along its foot
         if(lay.shown()){place.pieces=true;place.strip=true;place.band=band;}
       }
+      if(bandNow.shown()){layGame=stripGame;lay=bandNow.lay;place.pieces=true;place.strip=true;}
       // FULL SCREEN CARDS: the band carries the battle boxes (../battle_box.h) instead of the game's own button art:
       // FIGHT / BAG / POKeMON / RUN, or the moves tinted by kind with the newer games' words, each pressing the game's
       // own button under it (the piece's place becomes the box's, so a press lands on the game's button).
@@ -2190,12 +2293,27 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(boxesShown){
         if(!cardKit)cardKit=uk_open(renderer);
         if(cardKit){uk_look boxLook;uk_look_for(pd_ds_app_theme,pd_ds_dark,&boxLook);battle_box_draw(cardKit,&boxLook,&dsBoxAt,&dsBox);}
+      }else if(bandNow.shown()){
+        const double u=double(place.top.h)/192;
+        if(bandNow.message.shown()){
+          // The game's message box: its left part at the window's edge, closed with its own left edge mirrored.
+          const DsBox &m=bandNow.message,&e=bandNow.messageEdge;
+          const SDL_Rect clip{m.x,m.y,m.w,m.h};SDL_RenderSetClipRect(renderer,&clip);
+          drawDs(0,top.p,{m.x,place.top.y,place.top.w,place.top.h});
+          SDL_RenderSetClipRect(renderer,nullptr);
+          int hw=0,hh=0;const uint32_t* hi=nds->framebufferHi(0,&hw,&hh);
+          const bool sharp=hi && hiTex[0].p && hw==hiW[0];const int k=sharp?std::max(1,hw/256):1;
+          if(!sharp)SDL_UpdateTexture(top.p,nullptr,nds->framebuffer(0),256*4);
+          const SDL_Rect src{0,DS_BAND_Y*k,DS_BAND_EDGE*k,DS_BAND_H*k},dst{e.x,e.y,e.w,e.h};
+          SDL_RenderCopyEx(renderer,sharp?hiTex[0].p:top.p,&src,&dst,0,nullptr,SDL_FLIP_HORIZONTAL);
+        }
+        if(bandTex.p)draw_band(renderer,bandTex.p,bandNow,u);
       }else if(lay.shown() && pieceTex.p && pieceLabel.p)draw_pieces(renderer,pieceTex.p,pieceLabel.p,*layGame,lay,nds->framebuffer(1),look);
       else if(place.split()){for(int i=0;i<2;i++)gutter_screen(renderer,place.half[i],look);draw_halves(renderer,touchTex.p,nds->framebuffer(1),place);}
       // FULL SCREEN's battle cards over ONE SCREEN's battle: the foe's card at the strip's left end (or in the side bars,
       // with the moves' card), and how each move does on the strip's own move buttons.
       if(cardsWanted && cardInfo.foe[0] && place.used==DSL_ONE && place.top.shown() && !place.touchFloats && !spread &&
-         !view.bottom){
+         !view.bottom && !bandNow.shown()){
         if(!cardKit)cardKit=uk_open(renderer);
         if(cardKit){
           uk_look cardLook;uk_look_for(pd_ds_app_theme,pd_ds_dark,&cardLook);
