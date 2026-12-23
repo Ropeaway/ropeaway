@@ -240,7 +240,8 @@ object EsDeExport {
         val body = xml.replaceFirst(Regex("""^\uFEFF?\s*<\?xml[^>]*\?>"""), "")
         val f = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
-            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            // Android's parser knows few features and throws on the rest; it reads no DTDs anyway.
+            runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
             isExpandEntityReferences = false
         }
         return f.newDocumentBuilder().parse(InputSource(StringReader("<ropeaway-wrapper>$body</ropeaway-wrapper>")))
