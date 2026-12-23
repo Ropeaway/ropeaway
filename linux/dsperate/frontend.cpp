@@ -1584,7 +1584,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     const bool xmenuDrawn=xmenuOpen && ds_band_xmenu_gen5(sequelBand,nds->framebuffer(1),DsBox{0,0,256,192},256).shown();
     xmenuBare=xmenuOpen && !xmenuDrawn?xmenuBare+1:0;
     if(xmenuOpen && (*lay)==DSL_ONE && xmenuBare<45)wants=false;
-    if(wants){touchOff=0;if(++touchOn>=2)touchWanted=true;}else{touchOn=0;if(++touchOff>=6)touchWanted=false;}
+    // A game whose X menu ONE SCREEN lifts off the touch screen (HGSS) gets a moment longer: its buttons take a few frames
+    // to draw, and to go again, and the second screen must not flash up meanwhile.
+    const bool lifts=(*lay)==DSL_ONE && overlayGame && !inBattle;
+    if(lifts && stripScreen>=0 && stripGame==overlayGame){touchOn=0;touchWanted=false;}
+    if(wants){touchOff=0;if(++touchOn>=(lifts?12:2))touchWanted=true;}else{touchOn=0;if(++touchOff>=6)touchWanted=false;}
     int layout=(*lay)==DSL_ONE && !field && !fsBattle?DSL_PIP:(*lay);
     // ONE SCREEN's battle strip: the battle stays on the top screen with its buttons along the foot, in every game whose
     // buttons TOUCH PIECES knows (by their outlines, so the games without touch rules too). SWAP SCREENS still shows

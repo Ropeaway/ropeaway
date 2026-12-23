@@ -142,7 +142,7 @@ inline constexpr DsPieceGame GAME={SCREENS,4,ds_pieces_hgss_edge};
 
 // ---- Diamond / Pearl (USA rev 5): Platinum's bag and party; the commands and the moves a pixel lower at the top, as
 // HeartGold's are (headless, a wild battle on Route 201: FIGHT's outline 20-235 x 35-126, BAG / POKEMON 145-190, RUN and
-// CANCEL from 153, the moves' top cards 25-78, the lower ones from 88). Picked by the cart's identity
+// CANCEL from 153, the moves' top cards 25-78, the lower ones 89-142 with four moves filled). Picked by the cart's identity
 // (ds_diamond_cart), not its code alone. ----
 namespace ds_pieces_diamond {
 constexpr unsigned char ALL=15,TOP=3;
@@ -156,11 +156,11 @@ inline constexpr DsPieceCheck COMMAND_CHECK[]={{20,35,216,92},{1,145,78,46},{177
 inline constexpr DsPiece MOVES[]={
   {2,25,124,54,0,0,nullptr,false,0,0,ALL},
   {130,25,124,54,1,0,nullptr,false,0,0,ALL},
-  {2,88,124,55,0,1,nullptr,false,0,0,ALL},
-  {130,88,124,55,1,1,nullptr,false,0,0,ALL},
+  {2,89,124,54,0,1,nullptr,false,0,0,ALL},
+  {130,89,124,54,1,1,nullptr,false,0,0,ALL},
   {9,153,238,39,1,2,"CANCEL",true,124,24,0},
 };
-inline constexpr DsPieceCheck MOVES_CHECK[]={{2,25,124,54},{130,25,124,54},{2,88,124,55},{130,88,124,55}};
+inline constexpr DsPieceCheck MOVES_CHECK[]={{2,25,124,54},{130,25,124,54},{2,89,124,54},{130,89,124,54}};
 inline constexpr DsPieceScreen SCREENS[]={
   {"COMMAND",COMMAND,4,COMMAND_CHECK,3},
   {"MOVES",MOVES,5,MOVES_CHECK,4},
