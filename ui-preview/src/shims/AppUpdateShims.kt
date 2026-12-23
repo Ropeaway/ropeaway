@@ -6,6 +6,7 @@ class PackageManager {
     fun queryIntentActivities(i: android.content.Intent, flags: Int): List<ResolveInfo> = emptyList()
     fun getPackageArchiveInfo(path: String, flags: Int): PackageInfo? = null
     fun getPackageInfo(name: String, flags: Int) = PackageInfo()
+    fun getLaunchIntentForPackage(name: String): android.content.Intent? = null
 
     companion object {
         const val GET_SIGNATURES = 0x40
