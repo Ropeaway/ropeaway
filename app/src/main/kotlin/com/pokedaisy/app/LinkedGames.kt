@@ -18,6 +18,8 @@ object LinkedGames {
     /** Where the game plays. [id] is what the link file keeps (stable, never renamed). */
     enum class Kind(val id: String, val category: RomCategory) {
         ANDROID("android", RomCategory.ANDROID),
+        /** A game on the player's PC, streamed with Artemis (Moonlight's fork) from Apollo / Vibepollo / Sunshine. */
+        PC("pc", RomCategory.STREAM),
     }
 
     /** A link: its kind, the name Home shows and what opening it needs ([fields]: an Android game's package and
@@ -25,7 +27,14 @@ object LinkedGames {
     data class Link(val kind: Kind, val title: String, val fields: Map<String, String>, val auto: Boolean = false) {
         val pkg get() = fields["package"].orEmpty()
         val activity get() = fields["activity"].orEmpty()
+        /** A PC game's: the PC's name as Artemis lists it, and the game's name as the PC's host lists it. */
+        val host get() = fields["host"].orEmpty()
+        val app get() = fields["app"].orEmpty()
     }
+
+    /** ADD PC GAMES' list: one game a line, trimmed, blank lines and repeats (any case) left out, in the order typed. */
+    fun gameLines(text: String): List<String> =
+        text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.take(500).toList()
 
     fun dir(filesDir: File) = File(filesDir, "linked-games")
 

@@ -3,7 +3,7 @@ title: Your game library
 summary: Add games, sort and favorite them, set covers, and use each game's menu for saves, info, cheats and more.
 section: start
 order: 4
-keywords: [android games, android apps, installed games, play store games, apps on home, steam like, switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, export to es-de, update es-de, keep it updated, gamelist, es-de covers, es-de names, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
+keywords: [pc games, my pc, artemis, moonlight, apollo, vibepollo, sunshine, streaming, stream from pc, add pc games, android games, android apps, installed games, play store games, apps on home, steam like, switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, export to es-de, update es-de, keep it updated, gamelist, es-de covers, es-de names, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
 ---
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
@@ -349,6 +349,17 @@ With the device held upright, or if the menu doesn't fit the screen's height, it
 On Android, the games installed on your device show on Home beside your ROMs, each with its own cover and an `ANDROID` tab. Ropeaway lists the apps that Android marks as games, and adds new ones and takes away removed ones each time you open it. Nothing is read over the internet for this, so Home opens as fast as before.
 
 Tap one to play. It opens in its own app, and when you leave it you're back in Ropeaway. The time you spend in it counts toward the game's `PLAY STATUS`. Its menu has `FAVORITE`, `STATUS`, `RENAME`, `SET COVER` and `HIDE`, like your other games. To leave them off Home, turn off Settings > `LIBRARY` > `ANDROID GAMES`.
+
+## Games on your PC, streamed with Artemis
+
+On Android, the games on your PC can be tiles on Home too, with a `MY PC` tab. Pressing `PLAY` on one hands it to [Artemis](https://github.com/ClassicOldSong/moonlight-android), which wakes your PC and streams that game. When you leave it you're back in Ropeaway, and the time counts toward its `PLAY STATUS`.
+
+What you need:
+
+- Artemis installed on this device, with your PC added and opened in it at least once.
+- Apollo, Vibepollo or Sunshine on your PC, with each game added there as its own app.
+
+To add them, open `TOOLS` > `ADD PC GAMES`. Type your PC's name as Artemis shows it, then the games, one a line, named exactly as your PC's app list names them. `SAVE` makes a tile for each, and a game you take off the list loses its tile. Open the list again any time to change it. Each tile starts with a plain card: use `Box art` on its card to pick a cover.
 
 ## Switch games in Peanuts Native
 

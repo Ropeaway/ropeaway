@@ -530,5 +530,5 @@ object GameTitles {
 
 /** What kind of game a ROM is, for the library's tag when it has no cover art: its platform, or a hack. */
 /** PC: a fan game's folder (FanGameFolder), played by FAN GAMES' player. ANDROID: an Android game, a link Home opens
- * ([LinkedGames]). */
-enum class RomCategory(val label: String) { GB("GB"), GBC("GBC"), GBA("GBA"), NDS("NDS"), N3DS("3DS"), HACK("HACK"), PC("PC"), SWITCH("SWITCH"), ANDROID("ANDROID") }
+ * ([LinkedGames]). STREAM: a game on the player's PC, streamed with Artemis (a link too). */
+enum class RomCategory(val label: String) { GB("GB"), GBC("GBC"), GBA("GBA"), NDS("NDS"), N3DS("3DS"), HACK("HACK"), PC("PC"), SWITCH("SWITCH"), ANDROID("ANDROID"), STREAM("MY PC") }

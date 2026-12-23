@@ -222,6 +222,9 @@ object NewFeatures {
     /** Switch games on Home, played in the player's own Peanuts Native app (SwitchGames). */
     const val SWITCH_GAMES = "switch_games"
 
+    /** Home > TOOLS > ADD PC GAMES: games on the player's PC as Home tiles, streamed with Artemis (LinkedGames). */
+    const val PC_GAMES = "pc_games"
+
     /** Android games installed on the device on Home, each opened in its own app (LinkedGames). */
     const val ANDROID_GAMES = "android_games"
 
@@ -496,6 +499,7 @@ object NewFeatures {
         SWITCH_GAMES,
         ESDE_EXPORT,
         ANDROID_GAMES,
+        PC_GAMES,
         DATA_PACKS,
         SAVE_IMPORT,
         TEAM_CHECK,

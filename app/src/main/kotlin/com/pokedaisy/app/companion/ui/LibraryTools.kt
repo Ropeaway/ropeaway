@@ -399,6 +399,29 @@ internal object ToolIcons {
         mapOf('k' to OUTLINE, 'w' to WHITE, 'r' to Color(0xFFE04848), 'y' to Color(0xFFF0B84A), 'b' to Color(0xFF9A6A3A)),
     )
 
+    /** ADD PC GAMES: a monitor with a play mark, on its stand. */
+    private val pcGames = TabIcons.TabIcon(
+        listOf(
+            "................",
+            "kkkkkkkkkkkkkkkk",
+            "kssssssssssssssk",
+            "ksbbbbbbbbbbbbsk",
+            "ksbbbbwbbbbbbbsk",
+            "ksbbbbwwbbbbbbsk",
+            "ksbbbbwwwbbbbbsk",
+            "ksbbbbwwwwbbbbsk",
+            "ksbbbbwwwbbbbbsk",
+            "ksbbbbwwbbbbbbsk",
+            "ksbbbbwbbbbbbbsk",
+            "kssssssssssssssk",
+            "kkkkkkkkkkkkkkkk",
+            "......kssk......",
+            "....kkkkkkkk....",
+            "....kkkkkkkk....",
+        ),
+        mapOf('k' to OUTLINE, 'w' to WHITE, 's' to Color(0xFFB8C0CC), 'b' to Color(0xFF3A78C8)),
+    )
+
     fun of(id: String): TabIcons.TabIcon? = when (id) {
         "ORDER" -> playOrders
         "IMPORT" -> importSaves
@@ -408,6 +431,7 @@ internal object ToolIcons {
         "TRADE" -> trade
         "COLLECTION" -> collection
         "ESDE" -> esDe
+        "PCGAMES" -> pcGames
         else -> null
     }
 

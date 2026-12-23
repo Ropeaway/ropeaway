@@ -1058,6 +1058,24 @@ fun switchActivity(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.Libra
     }
 }
 
+/** ADD PC GAMES: four games on the player's PC as links beside the ROMs, the card on one. */
+fun pcGamesActivity(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.LibraryView.ALL, open: Boolean = false): com.pokedaisy.app.LibraryActivity {
+    platformLibrary(view)
+    val ctx = android.content.Context()
+    val dir = com.pokedaisy.app.LinkedGames.dir(ctx.filesDir).apply { deleteRecursively(); mkdirs() }
+    val files = listOf("Sky Racer", "Iron Vale", "Dune Run", "Star Forge").map { g ->
+        com.pokedaisy.app.LinkedGames.write(dir, com.pokedaisy.app.LinkedGames.fileName(com.pokedaisy.app.LinkedGames.Kind.PC, g.lowercase()),
+            com.pokedaisy.app.LinkedGames.Link(com.pokedaisy.app.LinkedGames.Kind.PC, g, linkedMapOf("host" to "GAMING-PC", "app" to g)))!!
+    }
+    Prefs(ctx).pcHostName = "GAMING-PC"
+    com.pokedaisy.app.companion.NewFeatures.init(Prefs(ctx))
+    return com.pokedaisy.app.LibraryActivity().apply {
+        linkedRoms = files.map { it.absolutePath }.toSet()
+        ropeFocus = files[1].absolutePath
+        pcGamesOpen = open
+    }
+}
+
 /** ANDROID GAMES: three installed games as links (with covers like the app makes) beside the ROMs, the card on one. */
 fun androidGamesActivity(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.LibraryView.ALL): com.pokedaisy.app.LibraryActivity {
     platformLibrary(view)
@@ -2827,6 +2845,10 @@ fun main(args: Array<String>) {
         Shot("library-views-switch-1200", 1920, 1200, td, activity { switchActivity() }),
         Shot("library-views-switch-phone", 1080, 2400, 2.625f, activity { switchActivity() }),
         Shot("library-views-switch-all", 1920, 1080, td, activity { switchActivity(com.pokedaisy.app.LibraryView.ALL) }),
+        Shot("library-pc-games", 1920, 1080, td, activity { pcGamesActivity(com.pokedaisy.app.LibraryView.MY_PC) }),
+        Shot("library-pc-games-1200", 1920, 1200, td, activity { pcGamesActivity(com.pokedaisy.app.LibraryView.MY_PC) }),
+        Shot("library-pc-games-add", 1920, 1080, td, activity { pcGamesActivity(open = true) }),
+        Shot("library-pc-games-add-phone", 1080, 2400, 2.625f, activity { pcGamesActivity(open = true) }),
         Shot("library-android-games", 1920, 1080, td, activity { androidGamesActivity() }),
         Shot("library-android-games-1200", 1920, 1200, td, activity { androidGamesActivity() }),
         Shot("library-android-games-phone", 1080, 2400, 2.625f, activity { androidGamesActivity() }),

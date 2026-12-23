@@ -41,4 +41,16 @@ class LinkedGamesTest {
         assertEquals(listOf("com.a"), add.map { it.pkg })
         assertEquals(listOf("android-com.gone.ropelink"), remove)
     }
+
+    @Test fun gameLinesTrimDropBlanksAndRepeats() {
+        assertEquals(listOf("Days Gone", "God of War", "Minecraft"), LinkedGames.gameLines("  Days Gone \n\nGod of War\ndays gone\r\nMinecraft\n"))
+    }
+
+    @Test fun pcLinkKeepsHostAndGame() {
+        val link = LinkedGames.Link(LinkedGames.Kind.PC, "God of War", linkedMapOf("host" to "AYON-PC", "app" to "God of War"))
+        val back = LinkedGames.parse(LinkedGames.format(link))!!
+        assertEquals("AYON-PC", back.host)
+        assertEquals("God of War", back.app)
+        assertEquals(RomCategory.STREAM, back.kind.category)
+    }
 }
