@@ -1,0 +1,254 @@
+package com.pokedaisy.app.n3ds
+
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * ONE SCREEN's battle strip and X menu for X / Y and Omega Ruby / Alpha Sapphire: the desktop's linux/n3ds/n3ds_strip.h
+ * in Kotlin, the same tables and the same placement, so both apps lay a 3DS game out alike. While the touch screen waits
+ * on a battle menu its buttons are cut out of it and laid along the foot of the top screen, clear of the player's HP box;
+ * X / Y's X menu stands in a column at the top screen's right edge (FullDex's "Menus: Laid out"), and their touch-screen
+ * pages (party, bag, summary...) are told by the grey bar along their foot, so they can show beside the game.
+ *
+ * A screen is recognised by a few touch-screen pixels (colour dots measured on the owner's frames), never by game memory.
+ * Each piece is a button's rectangle on the 320 x 240 touch screen: its picture is cut from there and a tap on it presses
+ * the button's middle (or its own point). Pure, so N3dsStripTest checks it.
+ */
+object N3dsStrip {
+    class Piece(
+        val x: Int, val y: Int, val w: Int, val h: Int,
+        /** Rows in the strip, top down (a menu's column: one per row). */
+        val row: Int,
+        /** Where a tap goes when not the middle (FIGHT's burst). */
+        val tapX: Int = -1, val tapY: Int = -1,
+        /** The game's answer is a touch-screen page (BAG, POKEMON): the touch screen floats in. */
+        val opensTouch: Boolean = false,
+    )
+    class Dot(val x: Int, val y: Int, val rgb: Int)
+    class Screen(
+        val name: String, val pieces: List<Piece>, val dots: List<Dot>,
+        /** A field menu (the X menu), not a battle: its pieces go in one column at the top screen's right edge. */
+        val menu: Boolean = false,
+    )
+    class Game(val screens: List<Screen>, /** Pages end in a light grey bar along the touch screen's foot (X / Y). */ val greyBarPages: Boolean = false)
+
+    private fun P(x: Int, y: Int, w: Int, h: Int, row: Int, tapX: Int = -1, tapY: Int = -1, opensTouch: Boolean = false) =
+        Piece(x, y, w, h, row, tapX, tapY, opensTouch)
+    private fun D(x: Int, y: Int, rgb: Int) = Dot(x, y, rgb)
+
+    // ---- Omega Ruby / Alpha Sapphire (measured on Alpha Sapphire, 2026-12-13) ----
+    /** The command menu: FIGHT's red burst, BAG, RUN and POKEMON, in one row. */
+    private val ORAS_COMMAND = listOf(
+        P(56, 28, 208, 150, 0, 160, 100), P(0, 184, 90, 56, 0, -1, -1, opensTouch = true), P(116, 202, 88, 38, 0),
+        P(234, 180, 86, 60, 0, -1, -1, opensTouch = true),
+    )
+    private val ORAS_COMMAND_DOTS = listOf(
+        D(146, 30, 0xFFFFFF), D(314, 210, 0x81D483), D(24, 212, 0xEEC460), D(306, 44, 0xFFFFFF),
+        D(206, 144, 0xF03500), D(4, 60, 0xFDFDFD), D(90, 116, 0xED0000), D(138, 216, 0x59B5E6),
+    )
+    /** Picking a move: two moves and MEGA EVOLUTION above, two moves and the back arrow below (Mega on or off). */
+    private val ORAS_MOVES = listOf(
+        P(0, 44, 155, 54, 0), P(165, 44, 155, 54, 0), P(105, 162, 110, 78, 0), P(0, 104, 155, 54, 1),
+        P(165, 104, 155, 54, 1), P(260, 198, 60, 42, 1),
+    )
+    private val ORAS_MOVES_DOTS = listOf(
+        D(156, 26, 0x9D9494), D(12, 228, 0xBBA652), D(310, 192, 0x3AB65B), D(208, 104, 0xE90A02),
+        D(238, 234, 0x54A976), D(156, 142, 0xF8600D), D(80, 212, 0xA98754), D(92, 44, 0xBEB3B3),
+    )
+    private val ORAS_MEGA_DOTS = listOf(
+        D(46, 22, 0x676767), D(314, 194, 0x286C3A), D(4, 234, 0x8F8530), D(266, 22, 0x6A6A6A), D(156, 124, 0x900D09),
+        D(64, 164, 0x636863), D(4, 100, 0x8E8E8E), D(240, 232, 0x2C7242),
+    )
+    val ORAS = Game(listOf(
+        Screen("COMMAND", ORAS_COMMAND, ORAS_COMMAND_DOTS),
+        Screen("MOVES", ORAS_MOVES, ORAS_MOVES_DOTS),
+        Screen("MOVES", ORAS_MOVES, ORAS_MEGA_DOTS),
+    ))
+
+    // ---- X / Y (measured on X, 2026-12-13; the X menu 2026-12-23) ----
+    /** The command menu: FIGHT's red oval, BAG, RUN and POKEMON, in one row. */
+    private val XY_COMMAND = listOf(
+        P(48, 30, 224, 140, 0, 160, 100), P(0, 178, 88, 62, 0, 42, 212, opensTouch = true),
+        P(112, 190, 96, 50, 0, 160, 218), P(232, 178, 88, 62, 0, 278, 212, opensTouch = true),
+    )
+    private val XY_COMMAND_DOTS = listOf(
+        D(46, 28, 0xE9E9E9), D(234, 232, 0x2DAC28), D(212, 58, 0xF54645), D(112, 150, 0xFA3F2E),
+        D(264, 118, 0xC33025), D(84, 234, 0xF2A605), D(160, 204, 0x1FCCEF), D(118, 54, 0xF84A49),
+    )
+    /** Picking a move: two moves above, two moves and the back arrow below. */
+    private val XY_MOVES = listOf(
+        P(0, 42, 157, 56, 0), P(162, 42, 158, 56, 0), P(0, 102, 157, 56, 1), P(162, 102, 158, 56, 1),
+        P(258, 196, 62, 44, 1, 290, 218),
+    )
+    private val XY_MOVES_DOTS = listOf(
+        D(160, 78, 0xBF7070), D(4, 234, 0xC09960), D(314, 188, 0x769676), D(182, 232, 0x698EB2),
+        D(92, 160, 0x877777), D(216, 164, 0x847575), D(256, 218, 0x79AB7D), D(100, 234, 0x67716E),
+    )
+    /** The X menu: POKEMON, POKEDEX, BAG, the trainer, SAVE and OPTIONS (each cut with the game's red cursor round it),
+     * then the close button. Y's menu has another colour round it, so only its grey and the close button's white count. */
+    private val XY_XMENU = listOf(
+        P(2, 40, 156, 40, 0), P(162, 40, 156, 40, 1), P(2, 100, 156, 40, 2), P(162, 100, 156, 40, 3),
+        P(2, 160, 156, 40, 4), P(162, 160, 156, 40, 5), P(284, 214, 36, 26, 6, 297, 225),
+    )
+    private val XY_XMENU_DOTS = listOf(
+        D(80, 88, 0xCFCCC4), D(240, 88, 0xD1CBC4), D(80, 148, 0xCCC6BF), D(240, 148, 0xCCC6BF),
+        D(160, 120, 0xD2CACF), D(160, 60, 0xD4D1C6), D(160, 180, 0xCDCDC4), D(297, 225, 0xEBF7FF),
+    )
+    val XY = Game(listOf(
+        Screen("COMMAND", XY_COMMAND, XY_COMMAND_DOTS),
+        Screen("MOVES", XY_MOVES, XY_MOVES_DOTS),
+        Screen("X MENU", XY_XMENU, XY_XMENU_DOTS, menu = true),
+    ), greyBarPages = true)
+
+    /** The strip's game by the cart's title id (low 32 bits); null where none is mapped yet. */
+    fun gameFor(titleId: Long): Game? = when ((titleId and 0xFFFFFFFFL).toInt()) {
+        0x0011C400, 0x0011C500 -> ORAS  // Omega Ruby, Alpha Sapphire
+        0x00055D00, 0x00055E00 -> XY  // X, Y
+        else -> null
+    }
+
+    const val TOLERANCE = 24  // per channel
+
+    /** The touch screen (ARGB, [w] x [h], 320 x 240 or a whole multiple) against each screen's dots: the first screen
+     * whose every dot matches, or -1. */
+    fun detect(game: Game?, px: IntArray?, w: Int, h: Int): Int {
+        if (game == null || px == null || w < N3dsPlacer.TOUCH_W || h < N3dsPlacer.TOUCH_H || px.size < w * h) return -1
+        val sx = w / N3dsPlacer.TOUCH_W
+        val sy = h / N3dsPlacer.TOUCH_H
+        for ((s, sc) in game.screens.withIndex()) {
+            val all = sc.dots.isNotEmpty() && sc.dots.all { d ->
+                val p = px[d.y * sy * w + d.x * sx]
+                (0..16 step 8).all { c -> abs((p shr c and 255) - (d.rgb shr c and 255)) <= TOLERANCE }
+            }
+            if (all) return s
+        }
+        return -1
+    }
+
+    /** Screen [s] is one of the game's battle menus (not its X menu). */
+    fun battle(game: Game?, s: Int) = game != null && s >= 0 && s < game.screens.size && !game.screens[s].menu
+
+    private val BAR_XS = intArrayOf(4, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 316)
+
+    /** A touch-screen page (party, bag, summary, Pokedex, map, trainer card, save question): the light grey bar along its
+     * foot, lit or dimmed under a question, on three or more of twelve points across it, the last at its right end. */
+    fun page(game: Game?, px: IntArray?, w: Int, h: Int): Boolean {
+        if (game == null || !game.greyBarPages || px == null || w < N3dsPlacer.TOUCH_W || h < N3dsPlacer.TOUCH_H || px.size < w * h) return false
+        val sx = w / N3dsPlacer.TOUCH_W
+        val row = 238 * (h / N3dsPlacer.TOUCH_H) * w
+        fun grey(x: Int, lo: Int, hi: Int): Boolean {
+            val p = px[row + x * sx]
+            val r = p shr 16 and 255
+            val g = p shr 8 and 255
+            val b = p and 255
+            return r in lo..hi && abs(r - g) <= 12 && abs(r - b) <= 12
+        }
+        val lit = grey(316, 180, 245)
+        if (!lit && !grey(316, 70, 95)) return false
+        return BAR_XS.count { grey(it, if (lit) 150 else 60, if (lit) 245 else 100) } >= 3
+    }
+
+    // The band's share of the top screen's height at most, its margins and the gap between pieces (top-screen pixels),
+    // and the share of the top screen's width on its left that the strip keeps clear: the player's HP box.
+    const val MAX_H = 64
+    const val MARGIN = 4
+    const val GAP = 4
+    const val CLEAR_LEFT = 0.34f
+    /** A menu's column: its share of the top screen's height at most, and of its width. */
+    const val MENU_H = 0.85f
+    const val MENU_W = 0.34f
+
+    class Layout(val screen: Int = -1, val band: N3dsBox = N3dsBox.NONE, val placed: List<N3dsBox> = emptyList()) {
+        val shown get() = screen >= 0 && band.shown
+    }
+
+    /** The strip for screen [s] of [game] over a top screen at [top] in an [ow] wide screen (n3ds_strip.h's strip_place):
+     * a battle's pieces all one height along the top screen's foot, right of the HP box; a menu's in one column at the
+     * right edge, all one scale. */
+    fun place(game: Game?, s: Int, top: N3dsBox, ow: Int): Layout {
+        if (game == null || s < 0 || s >= game.screens.size || !top.shown || ow <= 0) return Layout()
+        val sc = game.screens[s]
+        val u = top.h.toDouble() / N3dsPlacer.TOP_H
+        fun px(n: Int) = max(1, (n * u).roundToInt())
+        val margin = px(MARGIN)
+        val gap = px(GAP)
+        val maxH = px(MAX_H)
+        val rows = (sc.pieces.maxOfOrNull { it.row } ?: -1) + 1
+        if (rows <= 0) return Layout()
+        val placed = MutableList(sc.pieces.size) { N3dsBox.NONE }
+        if (sc.menu) {
+            val rowH = IntArray(rows)
+            val rowW = IntArray(rows)
+            for (p in sc.pieces) { rowH[p.row] = max(rowH[p.row], p.h); rowW[p.row] += p.w }
+            val sumH = rowH.sum()
+            val maxW = rowW.max()
+            if (sumH <= 0 || maxW <= 0) return Layout()
+            val right = min(ow, top.x + top.w) - margin
+            val k = min((top.h * MENU_H.toDouble() - (rows - 1) * gap) / sumH, top.w * MENU_W.toDouble() / maxW)
+            if (k * rowH[0] < 12) return Layout()
+            var colW = 0
+            var colH = (rows - 1) * gap
+            for (r in 0 until rows) { colW = max(colW, (rowW[r] * k).roundToInt()); colH += (rowH[r] * k).roundToInt() }
+            val band = N3dsBox(right - colW, top.y + (top.h - colH) / 2, colW, colH)
+            var y = band.y
+            for (r in 0 until rows) {
+                var x = band.x + (colW - (rowW[r] * k).roundToInt()) / 2
+                for ((i, p) in sc.pieces.withIndex()) {
+                    if (p.row != r) continue
+                    val w = (p.w * k).roundToInt()
+                    placed[i] = N3dsBox(x, y, w, (p.h * k).roundToInt())
+                    x += w
+                }
+                y += (rowH[r] * k).roundToInt() + gap
+            }
+            return Layout(s, band, placed)
+        }
+        val left = top.x + (top.w * CLEAR_LEFT).toInt()
+        val right = min(ow, top.x + top.w)
+        val room = right - left - 2 * margin
+        if (room <= 0) return Layout()
+        // The height every row can take: the widest row fits the room, and all rows fit maxH.
+        var h = (maxH - 2 * margin - (rows - 1) * gap).toDouble() / rows
+        for (r in 0 until rows) {
+            var perH = 0.0
+            var n = 0
+            for (p in sc.pieces) if (p.row == r) { perH += p.w.toDouble() / p.h; n++ }
+            if (n > 0) h = min(h, (room - (n - 1) * gap) / perH)
+        }
+        val ih = h.toInt()
+        if (ih < 12) return Layout()
+        val bandH = rows * ih + (rows - 1) * gap + 2 * margin
+        val band = N3dsBox(left, top.y + top.h - bandH, right - left, bandH)
+        for (r in 0 until rows) {
+            var total = 0
+            var n = 0
+            for (p in sc.pieces) if (p.row == r) { total += (p.w.toDouble() / p.h * ih).roundToInt(); n++ }
+            total += max(0, n - 1) * gap
+            var x = left + margin + (room - total) / 2
+            val y = band.y + margin + r * (ih + gap)
+            for ((i, p) in sc.pieces.withIndex()) {
+                if (p.row != r) continue
+                val w = (p.w.toDouble() / p.h * ih).roundToInt()
+                placed[i] = N3dsBox(x, y, w, ih)
+                x += w + gap
+            }
+        }
+        return Layout(s, band, placed)
+    }
+
+    /** A tap on the strip: the touch-screen point to press and whether its answer is a touch-screen page; null: not on it. */
+    class Tap(val x: Int, val y: Int, val opensTouch: Boolean)
+
+    fun tap(game: Game?, l: Layout, px: Int, py: Int): Tap? {
+        if (game == null || !l.shown) return null
+        val sc = game.screens[l.screen]
+        for ((i, b) in l.placed.withIndex()) {
+            if (i >= sc.pieces.size || !b.contains(px, py)) continue
+            val p = sc.pieces[i]
+            return Tap(if (p.tapX >= 0) p.tapX else p.x + p.w / 2, if (p.tapY >= 0) p.tapY else p.y + p.h / 2, p.opensTouch)
+        }
+        return null
+    }
+}

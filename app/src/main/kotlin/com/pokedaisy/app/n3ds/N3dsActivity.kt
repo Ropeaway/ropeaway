@@ -189,6 +189,8 @@ class N3dsActivity : ComponentActivity() {
             addView(N3dsLookView(this@N3dsActivity).also { lookView = it }, FrameLayout.LayoutParams(-1, -1))
             if (presentation == null) {
                 addView(N3dsFrameView(this@N3dsActivity).also { frame = it }, FrameLayout.LayoutParams(-1, -1))
+                // ONE SCREEN's battle strip and X / Y's X menu column, over the top screen.
+                addView(N3dsStripView(this@N3dsActivity).also { v -> stripView = v; v.onTap = this@N3dsActivity::stripTap }, FrameLayout.LayoutParams(-1, -1))
                 // DOCKED's stylus pointer, over the touch screen wherever it's placed.
                 addView(N3dsStylusView(this@N3dsActivity).also { stylusView = it }, FrameLayout.LayoutParams(-1, -1))
             }
@@ -206,6 +208,8 @@ class N3dsActivity : ComponentActivity() {
         s.touchFilter = ::touchScreenTouch
         s.topTouch = ::outsideTouch
         setContentView(view)
+        stripGame = if (presentation == null) N3dsStrip.gameFor(titleId) else null
+        if (stripGame != null) startStripReader()
         makeSidePanel(view)
         syncOverlay()
         syncLook()
@@ -256,15 +260,19 @@ class N3dsActivity : ComponentActivity() {
             fitTop(s.topView, ml, mr)
             return
         }
+        // X / Y's touch-screen pages (the party, the bag...) show beside the game on ONE SCREEN and WINGS while they're up.
+        val oneUp = layout == N3dsScreenLayout.ONE_SCREEN || layout == N3dsScreenLayout.WINGS
         val p = N3dsCompanion.shifted(N3dsPlacer.place(
-            layout, roomW, view.height, swapped = false, touchWanted = touchByHand || wingGrown,
-            growBeside = prefs.dsTouchGrowsBeside, room = N3dsWingRoom.AUTO,
+            if (pageUp && oneUp) N3dsScreenLayout.SIDE_BY_SIDE else layout, roomW, view.height, swapped = false,
+            touchWanted = touchByHand || wingGrown, growBeside = prefs.dsTouchGrowsBeside, room = N3dsWingRoom.AUTO,
         ), ml)
         if (!p.used.winged) wingGrown = false
         placement = p
         moveTo(s.topView, p.top, view)
         moveTo(s.touchView, if (p.touch.shown) p.touch else p.side, view)
         frame?.show(p)
+        stripWanted = stripGame != null && oneUp
+        if (!stripWanted || (p.touch.shown && !pageUp)) stripView?.hide()
         wingsView?.visibility = if (p.used.winged) View.VISIBLE else View.GONE
         syncLook()
         // The game boots once its surfaces are where the layout puts them (moved later, they'd wait on the boot).
@@ -319,6 +327,116 @@ class N3dsActivity : ComponentActivity() {
         session?.releaseTouch()
         applyLayout()
         if (say) toast(tr(if (docked) "3DS LAYOUT ON TV" else "3DS LAYOUT") + ": " + tr(next.label))
+    }
+
+    // ---- ONE SCREEN's battle strip, X menu and pages (N3dsStrip, the desktop's n3ds_strip.h) ----------------------
+
+    /** X / Y or Omega Ruby / Alpha Sapphire on this screen alone (not a second display): their strip's tables. */
+    private var stripGame: N3dsStrip.Game? = null
+    private var stripView: N3dsStripView? = null
+    /** ONE SCREEN or WINGS: the touch screen is read about twelve times a second ([startStripReader]). */
+    @Volatile private var stripWanted = false
+    /** The screen shown (after two reads that match; gone after three that don't), and the reads since. */
+    private var stripScreen = -1
+    private var stripHits = 0
+    private var stripMisses = 0
+    /** A strip button opened a touch-screen page (BAG, POKEMON): the touch screen floats in until the battle menu is back;
+     * [stripLeft]: the menu went away since the press. */
+    private var stripOpened = false
+    private var stripLeft = false
+    /** The colours came back red for blue (a renderer's own byte order): learned from the first screen found that way. */
+    private var stripSwapRB = false
+    /** X / Y's touch-screen page is up (two reads with its grey bar; gone 400 ms after the last), shown beside the game. */
+    private var pageUp = false
+    private var pageHits = 0
+    private var pageSeenAt = 0L
+
+    /** The touch screen read off the game thread while [stripWanted]: Azahar's screenshot of it at its own 320 x 240
+     * (it blocks for a frame), then handed to [stripRead] on the UI thread. Ends with the activity. */
+    private fun startStripReader() {
+        Thread({
+            while (!leaving && !isDestroyed) {
+                try { Thread.sleep(STRIP_READ_MS) } catch (_: InterruptedException) { break }
+                val s = session ?: continue
+                if (!stripWanted || menu || !s.showing) continue
+                val px = runCatching { N3dsNative.screenshot(N3dsPlacer.TOUCH_W, N3dsPlacer.TOUCH_H, true) }.getOrNull() ?: continue
+                runOnUiThread { stripRead(px) }
+            }
+        }, "pokedaisy-n3ds-strip").apply { isDaemon = true }.start()
+    }
+
+    private fun swapRB(px: IntArray) = IntArray(px.size) { i ->
+        val p = px[i]
+        (p and 0xFF00FF00.toInt()) or (p shr 16 and 0xFF) or (p and 0xFF shl 16)
+    }
+
+    private fun stripRead(raw: IntArray) {
+        val g = stripGame ?: return
+        if (!stripWanted || leaving) return
+        val w = N3dsPlacer.TOUCH_W
+        val h = N3dsPlacer.TOUCH_H
+        var px = if (stripSwapRB) swapRB(raw) else raw
+        var s = N3dsStrip.detect(g, px, w, h)
+        if (s < 0 && !stripSwapRB) {
+            val other = swapRB(raw)
+            val t = N3dsStrip.detect(g, other, w, h)
+            if (t >= 0) { stripSwapRB = true; px = other; s = t }
+        }
+        val battle = N3dsStrip.battle(g, s)
+        // X / Y's pages: beside the game while one is up.
+        val now = android.os.SystemClock.uptimeMillis()
+        if (!battle && N3dsStrip.page(g, px, w, h)) {
+            pageSeenAt = now
+            if (!pageUp && ++pageHits >= 2) {
+                pageUp = true
+                // The page a strip button or an X menu option opened: its float isn't wanted under it.
+                stripOpened = false
+                touchByHand = false
+                stripView?.hide()
+                applyLayout()
+            }
+        } else if (pageUp && (battle || now - pageSeenAt >= PAGE_GONE_MS)) {
+            pageUp = false
+            pageHits = 0
+            applyLayout()
+        } else if (!pageUp) {
+            pageHits = 0
+        }
+        // The strip: shown after two reads that match, gone after three that don't (a message plays).
+        if (s >= 0) {
+            stripMisses = 0
+            if (++stripHits >= 2) stripScreen = s
+            if (stripOpened && stripLeft && stripScreen == s) {
+                stripOpened = false
+                touchByHand = false
+                applyLayout()
+            }
+        } else {
+            // The page is up once the menu has been gone a moment: the next battle menu puts the touch screen away.
+            if (++stripMisses >= 6 && stripOpened) stripLeft = true
+            if (stripMisses >= 3) { stripScreen = -1; stripHits = 0 }
+        }
+        val p = placement
+        if (stripScreen < 0 || pageUp || p.touch.shown || !p.top.shown) { stripView?.hide(); return }
+        val v = stripView ?: return
+        val lay = N3dsStrip.place(g, stripScreen, p.top, v.width)
+        if (!lay.shown) { v.hide(); return }
+        v.show(g, lay, android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888))
+    }
+
+    /** A press on a strip piece: that point of the touch screen pressed for a few frames. BAG and POKEMON's page brings
+     * the touch screen in (X / Y's shows beside the game instead, once it's read). */
+    private fun stripTap(t: N3dsStrip.Tap) {
+        val s = session ?: return
+        if (!s.stylusTouch(t.x, t.y, N3dsNative.TOUCH_DOWN)) return
+        stage?.postDelayed({ session?.stylusTouch(t.x, t.y, N3dsNative.TOUCH_UP) }, STRIP_TAP_MS)
+        if (t.opensTouch) {
+            stripOpened = true
+            stripLeft = false
+            stripMisses = 0
+            touchByHand = true
+            applyLayout()
+        }
     }
 
     // ---- DOCKED (companion.Docked, the desktop's docked.h) ---------------------------------------------------------
@@ -1205,6 +1323,11 @@ class N3dsActivity : ComponentActivity() {
         /** The wing panels' width at the companion's size, in its pixels (the desktop's). */
         private const val WING_DESIGN_W = 150
         private const val PAUSE_SETTLE_MS = 300L
+        /** The strip's reads of the touch screen, and how long its press lasts (about six frames). */
+        private const val STRIP_READ_MS = 80L
+        private const val STRIP_TAP_MS = 100L
+        /** X / Y's page beside the game goes this long after the last read that showed it (its pages slide). */
+        private const val PAGE_GONE_MS = 400L
         private const val SAVE_STILL_MS = 1500L
         private const val SAVE_STILL_WAIT_MS = 6000L
     }
