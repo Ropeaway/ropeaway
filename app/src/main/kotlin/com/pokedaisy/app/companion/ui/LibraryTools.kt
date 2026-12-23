@@ -327,6 +327,29 @@ internal object ToolIcons {
         mapOf('k' to OUTLINE, 'g' to Color(0xFF3FA34D), 's' to Color(0xFFA8A8B8), 'w' to WHITE, 'l' to Color(0xFFC0C0D0)),
     )
 
+    /** EXPORT TO ES-DE: a screen with a list of games and a green arrow going into it. */
+    private val esDe = TabIcons.TabIcon(
+        listOf(
+            "kkkkkkkkkkkkkkkk",
+            "kssssssssssssssk",
+            "ksbbbbbbbbbbbbsk",
+            "ksbwwwbllllllbsk",
+            "ksbbbbbbbbbbbbsk",
+            "ksbwwwbllllllbsk",
+            "ksbbbbbbbbbbbbsk",
+            "ksbwwwbllkkbbbsk",
+            "ksbbbbbbbkgkbbsk",
+            "kssssskkkkggkssk",
+            "kkkkkkkggggggkkk",
+            "......kggggggk..",
+            "......kkkkggk...",
+            "......kkkkkkk...",
+            ".....kkkkkkkkk..",
+            "................",
+        ),
+        mapOf('k' to OUTLINE, 'g' to Color(0xFF3FA34D), 's' to Color(0xFFA8A8B8), 'w' to WHITE, 'l' to Color(0xFFC0C0D0), 'b' to Color(0xFF2F3A5A)),
+    )
+
     /** PLAY ORDERS: a white list with three numbered marks, green, blue and red, first to last. */
     private val playOrders = TabIcons.TabIcon(
         listOf(
@@ -384,6 +407,7 @@ internal object ToolIcons {
         "EDIT" -> edit
         "TRADE" -> trade
         "COLLECTION" -> collection
+        "ESDE" -> esDe
         else -> null
     }
 

@@ -202,6 +202,8 @@ android {
     if (native3ds) sourceSets["main"].jniLibs.srcDir(native3dsLibs)
     sourceSets["main"].java.srcDirs("src/main/kotlin")
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/licenses"))
+    // EXPORT TO ES-DE puts the guide's two setup files in ES-DE/custom_systems (EsDeExport): one copy, in docs/es-de.
+    sourceSets["main"].assets.srcDir("../docs/es-de/custom_systems")
     sourceSets["test"].java.srcDirs("src/test/kotlin", "../server/coop-relay/src/main/kotlin")
 
     testOptions {

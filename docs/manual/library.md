@@ -3,7 +3,7 @@ title: Your game library
 summary: Add games, sort and favorite them, set covers, and use each game's menu for saves, info, cheats and more.
 section: start
 order: 4
-keywords: [switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
+keywords: [switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, export to es-de, gamelist, es-de covers, es-de names, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
 ---
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
@@ -538,5 +538,22 @@ A few things to know:
 - With All files access allowed, the game is played from where the frontend keeps it. Otherwise it's copied into Ropeaway's games folder once and reused after that.
 - Saves are found by the ROM's file name in your save folders, as usual. To share saves with the frontend's emulator, add its save folder in Settings > `FOLDERS` (see [Saves, backups and save states](saves.md#where-your-saves-live)).
 - Starting another game from the frontend while one is open switches to it; the open one is suspended first.
+
+### Name every game in ES-DE
+
+ES-DE names your games from their file names and its scraper, which knows few ROM hacks. Ropeaway knows each hack from its file, so it can give ES-DE the right name, a short description, the author, the release year and the cover Home shows.
+
+1. Close ES-DE.
+2. On Home, open `TOOLS` and pick `EXPORT TO ES-DE`, then `EXPORT`.
+3. Start ES-DE again.
+
+A few things to know:
+
+- Ropeaway needs All files access to reach ES-DE's folder, and finds it on your device or SD card by itself.
+- Only games inside ES-DE's ROMs folder are named, since ES-DE lists only those. The box at the end says how many were left out.
+- Ropeaway fills in only what ES-DE doesn't have yet, or what an earlier export wrote. A name or description you or ES-DE's scraper set is kept. A cover is added only where ES-DE has none.
+- Each game list ES-DE keeps is backed up beside itself before it changes (`gamelist.xml.ropeaway-backup-...`, the newest three).
+- If ES-DE has no setup files of its own yet, the export also adds the two from the ES-DE guide, so Ropeaway becomes ES-DE's player for Game Boy, Game Boy Color, GBA and DS games. If it has its own, they're left alone: add Ropeaway to them by hand.
+- Your ROM folders are never changed.
 
 There are step-by-step guides for [ES-DE](https://github.com/Ropeaway/ropeaway/blob/main/docs/es-de/README.md) and [iiSU](https://github.com/Ropeaway/ropeaway/blob/main/docs/iisu/README.md). For ES-DE there are two ready files to copy, which make Ropeaway the player for Game Boy, Game Boy Color, GBA and DS games, and Peanuts Native the player for Switch games.

@@ -222,6 +222,9 @@ object NewFeatures {
     /** Switch games on Home, played in the player's own Peanuts Native app (SwitchGames). */
     const val SWITCH_GAMES = "switch_games"
 
+    /** Home > TOOLS > EXPORT TO ES-DE: every game's name, details and cover written into ES-DE's folder (EsDeExport). */
+    const val ESDE_EXPORT = "esde_export"
+
     /** SETTINGS > APP > DATA PACKS: signed game data downloaded for hacks the app doesn't know yet (data/DataPacks.kt). */
     const val DATA_PACKS = "data_packs"
 
@@ -488,6 +491,7 @@ object NewFeatures {
         SETUP_DOCTOR,
         FULLDEX_PLAYER,
         SWITCH_GAMES,
+        ESDE_EXPORT,
         DATA_PACKS,
         SAVE_IMPORT,
         TEAM_CHECK,

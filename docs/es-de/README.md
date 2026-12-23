@@ -35,4 +35,4 @@ taken from ES-DE yet: leave them on Azahar.
 - The `<system>` blocks are copies of ES-DE's own (ES-DE is MIT licensed) with Ropeaway added. When a new ES-DE adds
   an emulator, delete that system from your `es_systems.xml` to get ES-DE's own list back.
 - Hack names: ES-DE names games from their file names and its scraper, which knows few hacks. Give your files the
-  hack's name (`Pokemon - Radical Red.gba`) until Ropeaway can fill those in for you.
+  hack's name (`Pokemon - Radical Red.gba`) or use `EXPORT TO ES-DE` in Ropeaway (Home > `TOOLS`), which fills them in for you.
