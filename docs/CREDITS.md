@@ -144,7 +144,8 @@ code, so each counts as Lidor's design and work too:
   page's news, back and SAVE. The Android app's copy of both (`N3dsUsum.kt`, `N3dsUsumView.kt`) is the same port.
   X / Y and Omega Ruby / Alpha Sapphire's `ONE SCREEN` X menu column and their pages beside the game
   (`linux/n3ds/n3ds_strip.h`, `N3dsStrip.kt`) follow FullDex's "Menus: Laid out" view for those games; the idea only,
-  written here (FullDex's X / Y and ORAS layout code isn't published).
+  written here (FullDex's X / Y and ORAS layout code isn't published). Their command buttons cut along their own
+  edges follow the same idea as FullDex's Ultra Sun / Ultra Moon pieces; the background-flood cut is written here.
 - The NUZLOCKE tab's `LEVEL CAP` (the next boss's top level, and the team's Pokemon past it) follows the level cap
   idea in [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, written here, none of its
   code (`3ds/core/pd_ui_nuzlocke.c`, `NuzlockeScreen.kt`).

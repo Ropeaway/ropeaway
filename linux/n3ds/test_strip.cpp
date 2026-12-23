@@ -43,8 +43,15 @@ static void check(const StripGame* g) {
                       l.band.w, l.band.h, l.placed[0].w, l.placed[0].h);
         continue;
       }
-      assert(l.band.x >= p.top.x + int(p.top.w * STRIP_CLEAR_LEFT) && l.band.x + l.band.w <= p.top.x + p.top.w);
-      assert(l.band.y + l.band.h == p.top.y + p.top.h && l.band.h <= p.top.h * STRIP_MAX_H / LAYOUT_TOP_H + 2);
+      if (sc.shapeCount) {
+        // Cut to shape: one cluster at the bottom right, inside the top screen, clear of the player's HP box.
+        assert(l.band.x >= p.top.x + int(p.top.w * STRIP_CLEAR_LEFT) && l.band.x + l.band.w <= p.top.x + p.top.w);
+        assert(l.band.y >= p.top.y && l.band.y + l.band.h <= p.top.y + p.top.h);
+        assert(l.band.w <= p.top.w * STRIP_CLUSTER_W + 2 && l.band.h <= p.top.h * STRIP_CLUSTER_H + 2);
+      } else {
+        assert(l.band.x >= p.top.x + int(p.top.w * STRIP_CLEAR_LEFT) && l.band.x + l.band.w <= p.top.x + p.top.w);
+        assert(l.band.y + l.band.h == p.top.y + p.top.h && l.band.h <= p.top.h * STRIP_MAX_H / LAYOUT_TOP_H + 2);
+      }
       for (int i = 0; i < sc.count; i++) {
         const DsBox& b = l.placed[size_t(i)];
         assert(b.shown() && b.x >= l.band.x && b.x + b.w <= l.band.x + l.band.w && b.y >= l.band.y &&
@@ -68,6 +75,29 @@ static void check(const StripGame* g) {
                     l.band.h, l.placed[0].h);
     }
   assert(!strip_place(g, 0, DsBox{}, 1920).shown());
+  // The cut: a button drawn on the light grey background, ringed dark, comes out whole; the grey round it doesn't.
+  {
+    const StripScreen& sc = g->screens[0];
+    assert(sc.shapeCount > 0);
+    std::vector<uint32_t> px(size_t(LAYOUT_TOUCH_W) * LAYOUT_TOUCH_H, 0xFFC8C8C8u);
+    const StripShape& e = sc.shapes[0];
+    for (int y = 0; y < LAYOUT_TOUCH_H; y++)
+      for (int x = 0; x < LAYOUT_TOUCH_W; x++) {
+        const double dx = (x + 0.5 - e.cx) / (e.rx - 12.0), dy = (y + 0.5 - e.cy) / (e.ry - 12.0), d = dx * dx + dy * dy;
+        if (d <= 1) px[size_t(y) * LAYOUT_TOUCH_W + x] = d <= 0.8 ? 0xFFE03020u : 0xFF303030u;
+      }
+    std::vector<unsigned char> m;
+    assert(strip_mask(sc, px.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H, m));
+    assert(m[size_t(e.cy) * LAYOUT_TOUCH_W + e.cx] == 255);                            // the button
+    assert(m[size_t(e.cy) * LAYOUT_TOUCH_W + (e.cx + e.rx - 4)] == 0);                 // grey inside the outline
+    assert(m[size_t(2) * LAYOUT_TOUCH_W + 2] == 0);                                     // outside every shape
+    std::vector<uint32_t> big(px.size() * 4);
+    for (int y = 0; y < 2 * LAYOUT_TOUCH_H; y++)
+      for (int x = 0; x < 2 * LAYOUT_TOUCH_W; x++) big[size_t(y) * 2 * LAYOUT_TOUCH_W + x] = px[size_t(y / 2) * LAYOUT_TOUCH_W + x / 2];
+    std::vector<unsigned char> m2;
+    assert(strip_mask(sc, big.data(), 2 * LAYOUT_TOUCH_W, 2 * LAYOUT_TOUCH_H, m2) && m2 == m);  // any scale
+    assert(!strip_mask(g->screens[1], px.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H, m));          // the moves: boxes
+  }
   // BAG and POKEMON open touch-screen pages; FIGHT, RUN and the moves don't.
   assert(g->screens[0].pieces[1].opensTouch && g->screens[0].pieces[3].opensTouch && !g->screens[0].pieces[0].opensTouch);
   for (int s = 1; s < g->count; s++)
