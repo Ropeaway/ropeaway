@@ -8983,8 +8983,14 @@ static const char *fulldex_key(const char *path) {
       file = s + 1;
   return file;
 }
+/* The games PLAYER offers FullDex for: DS and 3DS ones. FullDex plays some GBA games too, but those stay here, where
+ * they have the companion and EXPAND on one screen; one picked for FullDex before plays here again. */
+static bool fulldex_offered(const char *path) {
+  int kind = fulldex_kind(path);
+  return kind == FULLDEX_DS || kind == FULLDEX_3DS;
+}
 static bool fulldex_chosen(const char *path) {
-  if (fulldex_kind(path) == FULLDEX_NONE)
+  if (!fulldex_offered(path))
     return false;
   struct library_stamps s;
   library_stamps_load(&s, root, "fulldex-games.txt");
@@ -25043,10 +25049,10 @@ static void game_buttons(const char *file, const char *name) {
   remap_for_game(NULL);
 }
 /* OPTIONS > PLAYER: ROPEAWAY (here), NATIVE 3DS (native3ds.h, the 3DS games it plays) or FULLDEX (the player's own
- * copy, fulldex.h, the games FullDex plays), and where FullDex is. */
+ * copy, fulldex.h, the DS and 3DS games it plays), and where FullDex is. */
 static void fulldex_player_menu(const char *path, const char *name) {
   enum { P_HERE, P_NATIVE, P_FULLDEX, P_FOLDER };
-  bool hasNative = native3ds_game(path, NULL), hasFulldex = fulldex_kind(path) != FULLDEX_NONE;
+  bool hasNative = native3ds_game(path, NULL), hasFulldex = fulldex_offered(path);
   while (running) {
     char dir[1100] = "", exe[1200], folderRow[200], fdRow[160], nativeRow[160], ropeRow[96];
     char zakuro[1200], recomp[1200];
@@ -25232,7 +25238,7 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     OPT(OPT_SLOTS, slotsRow);
   }
   char playerRow[96];
-  if (fulldex_kind(l->games.paths[g]) != FULLDEX_NONE || native3ds_game(l->games.paths[g], NULL)) { // PLAYER
+  if (fulldex_offered(l->games.paths[g]) || native3ds_game(l->games.paths[g], NULL)) { // PLAYER
     unsigned long long nativeId = 0; // NATIVE 3DS inside the window is new for the games it plays there
     bool playerNew = menu_new(PD_NEW_FULLDEX) || (native3ds_game(l->games.paths[g], &nativeId) &&
                                                   native3ds_inside_title(nativeId) && menu_new(PD_NEW_NATIVE3DS_WINDOW));

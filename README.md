@@ -750,8 +750,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `.nsz`, `.xcz`, `.nup`, known by the title id in the name or by the name) with a `SWITCH` tab; a tap hands the game to
   your own Peanuts Native, which plays it natively and comes back when you stop. Nothing of it is bundled.
 - **`PLAY IN FULLDEX`** (Android): a DS game's menu opens it in your own FullDex app instead; with
-  `FULLDEX SAVES FOLDER` set, the save goes over and comes back, backed up both ways.
-- **`PLAYER: FULLDEX`** (desktop): a game's `OPTIONS` > `PLAYER` starts it in your own copy of
+  `FULLDEX SAVES FOLDER` set, the save goes over and comes back, backed up both ways. A 3DS game's menu opens
+  FullDex on its own list, and that game's saves stay in FullDex.
+- **`PLAYER: FULLDEX`** (desktop, DS and 3DS games): a game's `OPTIONS` > `PLAYER` starts it in your own copy of
   [FullDex](https://github.com/mamesj/fulldex) (native 3DS at 60 fps, its own one screen) instead of in Ropeaway. The
   save is handed over before and taken back after, backed up both ways; FullDex is never bundled.
 - **`PLAYER: NATIVE 3DS`** (desktop): X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon play as

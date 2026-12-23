@@ -332,8 +332,8 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 | `RESTORE BACKUP` | Brings back one of the automatic save backups. |
 | `SAVE FOLDER` | Gives this game its own save folder, such as another emulator's. |
 | `DEFAULT SAVE FOLDER` | Goes back to the usual save folders. Only shows after you set a `SAVE FOLDER`. |
-| `PLAY IN FULLDEX` / `PLAY IN ROPEAWAY` | DS games FullDex knows: a tap on the game opens it in your own FullDex app instead of here, or back here. See [Playing in FullDex](#playing-in-fulldex). |
-| `FULLDEX SAVES FOLDER` | Tells Ropeaway where FullDex keeps its saves, so your save goes over and comes back. Only shows after `PLAY IN FULLDEX`. |
+| `PLAY IN FULLDEX` / `PLAY IN ROPEAWAY` | DS and 3DS games FullDex knows: a tap on the game opens your own FullDex app instead of playing here, or puts it back here. See [Playing in FullDex](#playing-in-fulldex). |
+| `FULLDEX SAVES FOLDER` | Tells Ropeaway where FullDex keeps its saves, so your save goes over and comes back. Only shows for DS games, after `PLAY IN FULLDEX`. |
 | `PLAYER: NATIVE 3DS` | 3DS X only, in an app built with NATIVE 3DS: picks the game you built on a PC, so a tap on X plays it as native code. See [Playing X as native code](#playing-x-as-native-code). A 3DS game's menu only has `FAVORITE`, `RENAME`, `SET COVER`, this and `HIDE`. |
 | `CHEATS` | Opens the game's cheat codes in Settings. See [Cheats](cheats.md). |
 | `ADD TO HOME` | Puts a shortcut to the game on your device's home screen. A tap on it starts the game straight away. |
@@ -361,7 +361,7 @@ Your saves, mods and cheats for these games stay in Peanuts Native. Time spent t
 
 ## Playing in FullDex
 
-[FullDex](https://github.com/mamesj/fulldex) is a separate free app that plays some DS games its own way. If you have it installed, a DS game's menu offers `PLAY IN FULLDEX`. After that, a tap on the game opens it in FullDex. `PLAY IN ROPEAWAY` in the same menu puts it back. Ropeaway never includes FullDex: if it isn't installed, its download page opens.
+[FullDex](https://github.com/mamesj/fulldex) is a separate free app that plays some DS and 3DS games its own way. The menus of those games offer `PLAY IN FULLDEX`. After that, a tap on a DS game opens it in FullDex. GBA, Game Boy and Game Boy Color games always play in Ropeaway. `PLAY IN ROPEAWAY` in the same menu puts it back. Ropeaway never includes FullDex: if it isn't installed, its download page opens.
 
 To take your save along:
 
@@ -374,7 +374,13 @@ Before FullDex starts, your save is copied into that folder under FullDex's name
 - Both saves changed while FullDex was open. Neither is written, and FullDex's is kept in the backups.
 - The file FullDex left is empty.
 
-FullDex's 3DS games only start from FullDex's own list, so this is for DS games.
+3DS games work differently, because FullDex only starts them from its own list. This covers X, Y, Omega Ruby, Alpha Sapphire, Ultra Sun and Ultra Moon:
+
+1. Put your `.3ds` file in FullDex's ROMs folder. If yours ends in `.cci`, put a copy ending in `.3ds` there.
+2. Tap the game in Ropeaway. FullDex opens.
+3. Pick the game in FullDex's 3DS Beta tab.
+
+A 3DS game's save in FullDex stays in FullDex. Ropeaway doesn't copy it over or back, so the two saves are separate.
 
 ## Playing X as native code
 

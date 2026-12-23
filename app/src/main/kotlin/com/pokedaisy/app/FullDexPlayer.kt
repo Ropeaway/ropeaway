@@ -3,6 +3,7 @@ package com.pokedaisy.app
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.pokedaisy.app.n3ds.N3dsCart
 import java.io.File
 import java.io.RandomAccessFile
 import java.security.MessageDigest
@@ -13,7 +14,8 @@ import java.util.Locale
 /**
  * PLAYER: FULLDEX on Android, as on the desktop (linux/fulldex.c): a DS game played in the player's own FullDex app
  * (github.com/mamesj/fulldex by mamesj, GPL-3.0-or-later, `io.github.mamesj.pokemonds`) instead of here. FullDex
- * opens a `.nds` sent to it with a VIEW intent; its 3DS games only start from its own list. Nothing of FullDex is
+ * opens a `.nds` sent to it with a VIEW intent. Its 3DS games only start from its own list, so for those PLAY opens
+ * FullDex itself ([lists]) and their saves stay there. GBA and Game Boy games always play here. Nothing of FullDex is
  * bundled.
  *
  * The save goes over and back when the player has told us FullDex's SAVES FOLDER (its own Settings > Game List >
@@ -61,6 +63,17 @@ object FullDexPlayer {
 
     /** FullDex plays [rom]: a DS game of its list (hacks share the code). */
     fun plays(rom: File): Boolean = rom.extension.equals("nds", true) && code(rom) in SAVES
+
+    /** FullDex's 3DS games (its README's list: no hacks, no Sun and Moon), by title id. */
+    private val TITLES_3DS = setOf(
+        N3dsCart.POKEMON_X_USA, N3dsCart.POKEMON_Y_USA, N3dsCart.POKEMON_OR_USA, N3dsCart.POKEMON_AS_USA,
+        N3dsCart.POKEMON_US_USA, N3dsCart.POKEMON_UM_USA,
+    )
+
+    fun lists(titleId: Long): Boolean = titleId in TITLES_3DS
+
+    /** FullDex has [rom] in its own list: a 3DS game it can't be handed from here. */
+    fun lists(rom: File): Boolean = N3dsCart.isCartName(rom) && N3dsCart.header(rom)?.let { lists(it.titleId) } == true
 
     /** FullDex's save name for [rom], or null. */
     fun saveName(rom: File): String? = code(rom)?.let { SAVES[it] }
