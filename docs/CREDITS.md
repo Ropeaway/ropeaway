@@ -178,6 +178,8 @@ and the download carries the license texts in its `licenses` folder.
   Boy, Game Boy Color and GBA emulator, its rewind code (`pk_rewind.c`) and its LCD, scanline and GBA colour shaders.
 - **Credit to the melonDS team** for [melonDS](https://github.com/melonDS-emu/melonDS) (GPL 3.0): the Nintendo DS
   emulator and its OpenGL renderer for DS RESOLUTION.
+- **Credit to Leon Styhre and the ES-DE contributors** for [ES-DE](https://gitlab.com/es-de/emulationstation-de) (MIT):
+  the Game Boy, Game Boy Color, GBA, DS and Switch system entries copied into `docs/es-de/custom_systems/es_systems.xml`.
 - **Credit to the Citra and Azahar Emulator Projects** for [Azahar](https://github.com/azahar-emu/azahar) (GPL 2.0 or
   later): the Nintendo 3DS emulator, with the libraries its tree bundles.
 - **Credit to Noxwell and DSperate's contributors** for [DSperate](https://github.com/beebono/DSperate) (GPL 3.0 or

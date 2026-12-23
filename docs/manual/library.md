@@ -539,4 +539,4 @@ A few things to know:
 - Saves are found by the ROM's file name in your save folders, as usual. To share saves with the frontend's emulator, add its save folder in Settings > `FOLDERS` (see [Saves, backups and save states](saves.md#where-your-saves-live)).
 - Starting another game from the frontend while one is open switches to it; the open one is suspended first.
 
-There are step-by-step guides for [ES-DE](https://github.com/lidor30/pokedaisy/blob/main/docs/es-de/README.md) and [iiSU](https://github.com/lidor30/pokedaisy/blob/main/docs/iisu/README.md).
+There are step-by-step guides for [ES-DE](https://github.com/Ropeaway/ropeaway/blob/main/docs/es-de/README.md) and [iiSU](https://github.com/Ropeaway/ropeaway/blob/main/docs/iisu/README.md). For ES-DE there are two ready files to copy, which make Ropeaway the player for Game Boy, Game Boy Color, GBA and DS games, and Peanuts Native the player for Switch games.
