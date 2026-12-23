@@ -1169,8 +1169,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // touch-app function's bytes match US SoulSilver's) and overlay 1 the same where the field map's template and the
   // menus sit; it keeps retail's FieldSystem pointer, battle template, BattleSystem and battle mons (a headless
   // trainer fight). So BATTLE, auto battles, touch moments and EXPAND work as HeartGold's.
+  // Boundless Black 2 is Black 2 edited in place (its statics and overlays where Black 2 has them, as PokeDaisy found), so
+  // it runs on Black 2's.
   const auto* field=diamond?nullptr:supported?pk_nds_field_game(code,!std::strcmp(code,"CPUE")?1:revision):
-    origin?originField:heartfelt?pk_nds_field_game("IPKE",0):other?pk_nds_field_game(code,portOn?revision:0):nullptr;
+    origin?originField:heartfelt?pk_nds_field_game("IPKE",0):other?pk_nds_field_game(boundless?"IREO":code,portOn?revision:0):nullptr;
   // Diamond / Pearl: no field rules, but their battles are read (pk_nds_battle_game's table: the BATTLE tab, the cards,
   // the battle's touch bits).
   const auto* battleField=diamond?pk_nds_battle_game(code,revision):field;

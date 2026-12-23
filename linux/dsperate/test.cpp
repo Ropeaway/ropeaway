@@ -1098,6 +1098,27 @@ int main(int argc,char** argv){
     }
     ds_set_origin(nullptr);
     assert(ds_egg_icon(DsGame::Johto)==494);
+    {
+      // Boundless Black 2 on Black 2's battle: a species past 649 and Fairy (its 18th type) only with its tables set.
+      const auto fixtures=std::filesystem::path(argv[1]).parent_path().parent_path();
+      battleRam=read_file_bytes((fixtures/"black2_wild"/"mainram.bin").string());
+      const auto* black2=pk_nds_field_game("IREO",0);
+      const auto save=ds_read_companion(battleRam.data(),battleRam.size(),DsGame::Black2);
+      pd_snapshot fight{};
+      ds_read_battle_companion(black2,battle_read32,battleRam.data(),battleRam.size(),save,fight);
+      assert(save.valid && fight.valid && fight.battlers[1].species);
+      const auto word=[&](uint32_t a){return battle_read32(a);};
+      const uint32_t gs=word(black2->fieldSystemPtr),proc=word(word(gs+black2->offProcSys)+black2->offCurrentProc);
+      const uint32_t foe=word(word(proc+black2->offProcWork)+0xe8)-0x02000000;
+      battleRam[foe+0x0c]=700&255;battleRam[foe+0x0d]=700>>8;battleRam[foe+0xf8]=battleRam[foe+0xf9]=17;
+      ds_read_battle_companion(black2,battle_read32,battleRam.data(),battleRam.size(),save,fight);
+      assert(!fight.valid);
+      DsOrigin b;b.lastSpecies=dsBoundlessLastSpecies;ds_set_boundless(&b);
+      ds_read_battle_companion(black2,battle_read32,battleRam.data(),battleRam.size(),save,fight);
+      assert(fight.valid && fight.battlers[1].species==700 && fight.battlers[1].type1==9);
+      ds_set_boundless(nullptr);
+      std::puts("PASS Boundless Black 2's battles: Black 2's, with its added species and Fairy");
+    }
     std::puts("PASS Origin HeartGold's save: party past 493 and a form's id, its bag's pockets, its wider Pokedex");
     // Its tables and art from the cart, when one is given (PD_ORIGIN_ROM; nothing of it is in the repo).
     if(const char* path=std::getenv("PD_ORIGIN_ROM")){
