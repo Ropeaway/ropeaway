@@ -598,6 +598,62 @@ class LibraryActivity : ComponentActivity() {
     /** TOOLS is open in the games' place (the rail's / bar's TOOLS). Internal for ui-preview. */
     internal var toolsOpen by mutableStateOf(false)
 
+    /** EXPORT TO ES-DE: its question is open; then what it did (the notice's words), or null. */
+    internal var esDeAsk by mutableStateOf(false)
+    internal var esDeDone by mutableStateOf<String?>(null)
+
+    /** EXPORT TO ES-DE ([EsDeExport]), off the UI thread: every game Ropeaway names, into ES-DE's own folder. */
+    private fun exportToEsDe() {
+        if (!StorageAccess.hasAllFilesAccess(this)) {
+            esDeDone = tr("Allow All files access for Ropeaway first, so it can reach ES-DE's folder.")
+            StorageAccess.requestAllFilesAccess(this)
+            return
+        }
+        val volumes = (listOf(android.os.Environment.getExternalStorageDirectory()) +
+            (File("/storage").listFiles()?.filter { it.isDirectory && it.name != "emulated" && it.name != "self" }.orEmpty()))
+        val root = EsDeExport.findRoot(EsDeExport.candidates(volumes))
+        if (root == null) {
+            esDeDone = tr("Ropeaway couldn't find ES-DE's folder. Open ES-DE once to set it up, then try again.")
+            return
+        }
+        val roms = RomFolder.allRomFiles(this, prefs).filter { it.isFile }
+        Thread({
+            val games = roms.map { rom ->
+                val label = romLabel(rom)
+                val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(label)
+                val known = info != null || GameTitles.title(this, rom) != null
+                EsDeExport.Game(
+                    rom,
+                    name = label.takeIf { known },
+                    desc = info?.synopsis?.takeIf { it.isNotBlank() },
+                    developer = info?.author?.takeIf { it.isNotBlank() },
+                    released = info?.released?.takeIf { it.isNotBlank() },
+                    genre = info?.kind?.takeIf { it.isNotBlank() },
+                    cover = coverFile(rom).takeIf { it.isFile && it.length() > 0 },
+                )
+            }
+            val setup = listOf("es_find_rules.xml", "es_systems.xml").mapNotNull { name ->
+                runCatching { assets.open(name).use { it.readBytes().decodeToString() } }.getOrNull()?.let { name to it }
+            }.toMap()
+            val recordFile = File(getExternalFilesDir(null) ?: filesDir, "es-de-export.json")
+            val record = HashMap<String, String>()
+            runCatching { org.json.JSONObject(recordFile.readText()).let { o -> o.keys().forEach { k -> record[k] = o.getString(k) } } }
+            val text = runCatching {
+                val r = EsDeExport.export(root, games, record, setup)
+                runCatching { recordFile.writeText(org.json.JSONObject(record as Map<*, *>).toString()) }
+                buildList {
+                    add(tr("{0} games named, {1} described, {2} covers added.", r.named.toString(), r.described.toString(), r.covers.toString()))
+                    if (r.setupAdded) add(tr("Ropeaway is now ES-DE's player for Game Boy, GBA and DS games."))
+                    if (r.setupLeft) add(tr("ES-DE already has its own setup files: add Ropeaway to them (see the manual)."))
+                    if (r.outside > 0) add(tr("{0} games are outside ES-DE's ROMs folder, so ES-DE doesn't list them.", r.outside.toString()))
+                    if (r.failed.isNotEmpty()) add(tr("Couldn't change {0}: left as it was.", r.failed.joinToString(", ")))
+                    add(tr("Start ES-DE again to see them."))
+                }.joinToString(" ")
+            }.getOrElse { tr("Couldn't write to ES-DE's folder: nothing was changed.") }
+            runOnUiThread { esDeDone = text }
+        }, "ropeaway-es-de").apply { isDaemon = true; start() }
+    }
+
     /** The library's TOOLS, in the order they're shown. */
     private fun libraryTools(): List<com.pokedaisy.app.companion.ui.LibraryTool> {
         val nf = com.pokedaisy.app.companion.NewFeatures
@@ -610,6 +666,9 @@ class LibraryActivity : ComponentActivity() {
             },
             com.pokedaisy.app.companion.ui.LibraryTool("IMPORT", "IMPORT SAVES", "Bring in saves from other emulators", nf.badge(nf.SAVE_IMPORT)) {
                 showImport(null)
+            },
+            com.pokedaisy.app.companion.ui.LibraryTool("ESDE", "EXPORT TO ES-DE", "Name every game in ES-DE, with covers", nf.badge(nf.ESDE_EXPORT)) {
+                esDeAsk = true
             },
             com.pokedaisy.app.companion.ui.LibraryTool("LINK", "LINK PLAY", "Trade and battle between your games", nf.badge(nf.LINK_PLAY)) {
                 startActivity(Intent(this, LinkActivity::class.java))
@@ -749,7 +808,7 @@ class LibraryActivity : ComponentActivity() {
             (ropeViewState ?: mutableStateOf(v).also { ropeViewState = it }).value = v
         }
     /** HOME's Tools pill: the library's tools in a pick-list. */
-    private var ropeToolsOpen by mutableStateOf(false)
+    internal var ropeToolsOpen by mutableStateOf(false)
     private var ropeMenuFor by mutableStateOf<File?>(null)
     /** HOME's game the controller acts on (the card's: the tile the D-pad is on, else the last played), for X. */
     private var ropeCurrent: File? = null
@@ -1910,6 +1969,28 @@ class LibraryActivity : ComponentActivity() {
                     m = m,
                     onDismiss = { saveLoad = null },
                     onConfirm = { saveLoad = null; loadSave(p) },
+                )
+            }
+
+            if (esDeAsk) {
+                OptionConfirm(
+                    title = tr("EXPORT TO ES-DE?"),
+                    message = tr("Close ES-DE first. Ropeaway writes the names, details and covers it knows into ES-DE's folder, with a backup, and fills in only what ES-DE doesn't have. Your ROM folders aren't changed."),
+                    confirmLabel = tr("EXPORT"),
+                    m = m,
+                    onDismiss = { esDeAsk = false },
+                    onConfirm = { esDeAsk = false; exportToEsDe() },
+                )
+            }
+            esDeDone?.let { text ->
+                OptionConfirm(
+                    title = tr("EXPORT TO ES-DE"),
+                    message = text,
+                    confirmLabel = tk("OK"),
+                    m = m,
+                    cancelLabel = null,
+                    onDismiss = { esDeDone = null },
+                    onConfirm = { esDeDone = null },
                 )
             }
 
@@ -3549,7 +3630,7 @@ class LibraryActivity : ComponentActivity() {
         get() = searching || pickingSort || addMenu || renaming != null || deleting != null || gameInfo != null || coverPickerFor != null ||
             pendingImport != null || patcher.step != null || saveLoad != null || backupPick != null || updates.release != null || crashAsk ||
             (expandIntro && !crashAsk) || battleStyleIntroShown || ssIntroShown || whatsNewShown || supportShown || seasonalShown ||
-            ropeMenuFor != null || ropeToolsOpen
+            ropeMenuFor != null || ropeToolsOpen || esDeAsk || esDeDone != null
 
     /** BACK for the library's windows (OptionOverlay & co.): the newest open one closes. */
     private val libraryBack = com.pokedaisy.app.companion.ui.CompanionBack()

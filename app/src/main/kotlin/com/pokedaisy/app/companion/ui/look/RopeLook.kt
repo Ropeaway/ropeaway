@@ -159,7 +159,7 @@ fun sentenceCase(s: String): String {
     val keep = setOf(
         "DS", "3DS", "GBA", "GB", "GBC", "TV", "UI", "FF", "ROM", "ROMS", "RA", "HUD", "PC", "HP", "EXP", "ID", "B", "X", "Y",
         "L", "R", "LB", "RB", "LT", "RT", "USB", "CRT", "LCD", "HDR", "SELECT", "START", "OK", "SGB", "BIOS", "RTC", "IV",
-        "IVS", "EV", "EVS", "NPC", "API", "URL", "RPG", "D-PAD", "XBOX", "AI",
+        "IVS", "EV", "EVS", "NPC", "API", "URL", "RPG", "D-PAD", "XBOX", "AI", "ES-DE",
     )
     val out = StringBuilder()
     var first = true

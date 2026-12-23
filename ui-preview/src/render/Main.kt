@@ -2806,6 +2806,11 @@ fun main(args: Array<String>) {
         },
         Shot("library-tools", tw, th, td, activity { platformLibrary(); LibraryActivity() }) { onNodeWithContentDescription("Toggle view").performClick() },
         Shot("library-tools-open", tw, th, td, activity { platformLibrary(); LibraryActivity().apply { toolsOpen = true } }),
+        Shot("library-look-tools", tw, th, td, activity { platformLibrary(); LibraryActivity().apply { ropeToolsOpen = true } }),
+        Shot("library-esde-ask", tw, th, td, activity { platformLibrary(); LibraryActivity().apply { esDeAsk = true } }),
+        Shot("library-esde-done", tw, th, td, activity { platformLibrary(); LibraryActivity().apply {
+            esDeDone = "41 games named, 33 described, 38 covers added. Ropeaway is now ES-DE's player for Game Boy, GBA and DS games. Start ES-DE again to see them."
+        } }),
         Shot("library-tools-phone", 1080, 2400, 2.625f, activity { platformLibrary(); LibraryActivity() }),
         Shot("library-tools-phone-open", 1080, 2400, 2.625f, activity { platformLibrary(); LibraryActivity().apply { toolsOpen = true } }),
         // TOOLS > COLLECTION (the activity reads real saves): every Pokemon in two saves, one picked.
