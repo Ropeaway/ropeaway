@@ -5218,7 +5218,7 @@ class PokeDaisyActivity : Activity() {
         dsTouchBoxed = on && layout.touchPlaced
         if (!on) hideStylus()
         dsFloats.value = on && layout.floats
-        dsOneScreen.value = on && layout == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN
+        dsOneShown.value = on && layout == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN
         dsOneChosen = on && chosen == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN
         syncDsBandMenus()
         dsPip.value = on && pip
@@ -5239,7 +5239,7 @@ class PokeDaisyActivity : Activity() {
     }
 
     /** ONE SCREEN is what shows / what's picked (a menu page of both screens shows them side by side meanwhile). */
-    private val dsOneScreen = androidx.compose.runtime.mutableStateOf(false)
+    private val dsOneShown = androidx.compose.runtime.mutableStateOf(false)
     private var dsOneChosen = false
 
     /** What the DS band is asked for ([NdsBand]): the battle's (0), the X menu's (1). */
@@ -5575,7 +5575,7 @@ class PokeDaisyActivity : Activity() {
                             gameFills = dsFill.value, hints = battleHints.value,
                             foeCard = dsFoeCard.value, cardLook = if (battleCardsOn.value) ropeLook() else null,
                             cardDark = com.pokedaisy.app.companion.ui.theme.DarkMode.on,
-                            band = band, onBand = if (dsOneScreen.value) ({ askDsBand(0, it) }) else null,
+                            band = band, onBand = if (dsOneShown.value) ({ askDsBand(0, it) }) else null,
                         )
                         // The X menu: the game's own buttons in a panel at the right edge, the world still showing.
                         val frame = coreFrame.value
