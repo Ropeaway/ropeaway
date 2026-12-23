@@ -3696,6 +3696,14 @@ class SettingsActivity : ComponentActivity() {
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SAVE_BACKUPS),
             ) { screen = Screen.BACKUPS },
             syncFolderRow(),
+            SettingRow(
+                tk("UPDATE ES-DE"), if (prefs.esDeAutoExport) tk("ON") else tk("OFF"),
+                subtitle = "Names and covers go to ES-DE each time your folders are checked",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.ESDE_EXPORT),
+            ) {
+                prefs.esDeAutoExport = !prefs.esDeAutoExport
+                folderTick++
+            },
             SettingRow(tk("SAVE STATES"), humanSize(states), opensPage = true) { screen = Screen.STATES_FOLDER },
         )
     }
