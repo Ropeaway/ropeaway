@@ -118,7 +118,9 @@ class DsLayoutsTest {
             val t = a.touch!!
             assertTrue("${w}x$h", if (left) t.right <= a.top.left else t.left >= a.top.right)
             assertTrue("${w}x$h", t.left >= 0 && t.right <= w && a.top.left >= 0 && a.top.right <= w && t.bottom == a.top.bottom)
-            assertEquals(DsLayouts.arrange(DsLayout.ONE_SCREEN, w, h, fill = false).top.width, a.top.width)
+            // (On 16:10 it's a fiftieth smaller at most.)
+            val alone = DsLayouts.arrange(DsLayout.ONE_SCREEN, w, h, fill = false).top.width
+            assertTrue("${w}x$h", a.top.width <= alone && a.top.width >= alone * 98 / 100 && t.width >= a.top.width * 15 / 100)
         }
         val narrow = DsLayouts.arrange(DsLayout.PICTURE_IN_PICTURE, 1024, 768, fill = false)
         assertEquals(narrow, DsLayouts.beside(narrow, 1024, false))

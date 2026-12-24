@@ -235,7 +235,8 @@ inline DsBand ds_band_gen4(const DsPieceGame& game,int screen,const uint32_t* px
   auto place=[&](double x,double y,double w,double h){return box(0,oy,u,x,y,w,h);};
   // A narrow window has no room for the message: the buttons take the whole band.
   const bool narrow=view<300;
-  const int boxW=narrow?0:std::min(246,int(view/2)-DS_BAND_EDGE);
+  // Half each, but on 16:10 the message keeps the room it has on 16:9 (a ten-letter name's "do?" lost its end).
+  const int boxW=narrow?0:std::min(246,std::max(int(view/2)-DS_BAND_EDGE,std::min(160,int(view)-DS_BAND_EDGE-130)));
   if(!narrow){out.message=place(0,0,boxW,DS_BAND_H);out.messageEdge=place(boxW,0,DS_BAND_EDGE,DS_BAND_H);}
   const double panelX=narrow?0:boxW+DS_BAND_EDGE,pad=3,gap=4,rowH=(DS_BAND_H-2*pad-gap)/2.0;
   out.panel=place(panelX,0,view-panelX,DS_BAND_H);out.panelColor=0x202020;

@@ -189,14 +189,21 @@ object DsLayouts {
      * ONE SCREEN in a game whose touch screen isn't followed ([DsLayout.forGame]), on a [w] wide area with room beside
      * the picture: the small screen of [a] (PICTURE IN PICTURE's) stands there, level with the picture's foot, so it covers
      * nothing of the game (Diamond's X menu lost its last options under it). The picture moves over only when its own bar
-     * is too narrow. No room: [a] as it was. The desktop's ds_pip_beside.
+     * is too narrow, and gives up a little of its size where that makes the room (a 16:10 screen). No room: [a] as it
+     * was. The desktop's ds_pip_beside, whose picture is a whole-number size and so leaves more beside it.
      */
     fun beside(a: DsArrangement, w: Int, left: Boolean): DsArrangement {
-        val big = a.top
         if (a.touch == null) return a
+        var big = a.top
+        if (w - big.width < big.width * 22 / 100) {
+            if (w - big.width < big.width * BESIDE_LEAST / 100) return a
+            val bw = w * 100 / 122
+            val bh = (bw / ASPECT).roundToInt()
+            val y = big.top + (big.height - bh) / 2
+            big = DsBox((w - bw) / 2, y, (w - bw) / 2 + bw, y + bh)
+        }
         val spare = w - big.width
         val least = big.width * 22 / 100
-        if (spare < least) return a
         var x = big.left
         var side = w - big.right
         if (side < least) {
@@ -258,6 +265,10 @@ object DsLayouts {
     private const val WING_MIN = 0.25f
     private const val BESIDE_GAME = 0.9f
     private const val BESIDE_MARGIN = 0.02f
+
+    /** The small screen beside the picture ([beside]): the room there must be, a percentage of the picture's width, for the
+     * picture to shrink the rest of the way. */
+    private const val BESIDE_LEAST = 15
 
     /** PICTURE IN PICTURE: the inset's width (a share of the screen's) and its margin (of the height). */
     private const val PIP_SIZE = 0.24f
