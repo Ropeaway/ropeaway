@@ -29,7 +29,9 @@ object N3dsStrip {
     class Dot(val x: Int, val y: Int, val rgb: Int)
     /** A button's outline, which [mask] keeps the inside of: an ellipse, a box with round corners ([round] > 0), or a
      * polygon ([poly]: x, y, x, y...; the rest unused). */
-    class Shape(val cx: Int, val cy: Int, val rx: Int, val ry: Int, val round: Int = 0, val poly: IntArray? = null) {
+    class Shape(val cx: Int, val cy: Int, val rx: Int, val ry: Int, val round: Int = 0, val poly: IntArray? = null,
+        /** A little larger than the button: the light background joined to its outside goes too. */
+        val loose: Boolean = false) {
         constructor(vararg poly: Int) : this(0, 0, 0, 0, 0, poly)
 
         /** A touch-screen pixel's middle inside it. */
@@ -67,8 +69,6 @@ object N3dsStrip {
         val shapes: List<Shape> = emptyList(),
         /** Its buttons stay where the touch screen has them, in one cluster at the top screen's bottom right. */
         val cluster: Boolean = false,
-        /** The shapes are a little larger than the buttons: the light background joined to their outside goes too. */
-        val loose: Boolean = false,
     ) {
         /** The touch-screen rows a cut-to-shape screen shows: from its highest button to the foot. */
         val clusterTop get() = pieces.minOf { it.y }
@@ -84,8 +84,16 @@ object N3dsStrip {
     // ---- Omega Ruby / Alpha Sapphire (measured on Alpha Sapphire, 2026-12-13) ----
     /** The command menu: FIGHT's red burst, BAG, RUN and POKEMON, in one row. */
     private val ORAS_COMMAND = listOf(
-        P(56, 28, 208, 150, 0, 160, 100), P(0, 184, 90, 56, 0, -1, -1, opensTouch = true), P(116, 202, 88, 38, 0),
+        P(56, 24, 208, 156, 0, 160, 100), P(0, 184, 90, 56, 0, -1, -1, opensTouch = true), P(116, 202, 88, 38, 0),
         P(234, 180, 86, 60, 0, -1, -1, opensTouch = true),
+    )
+    /** FIGHT's burst, a little larger than it is, on plain grey; BAG's case, RUN's tab and POKEMON's disc along their
+     * dark rims, since the coloured bricks and the black bar behind them don't tell themselves apart from the buttons. */
+    private val ORAS_COMMAND_SHAPES = listOf(
+        Shape(160, 104, 112, 82, loose = true),
+        Shape(0, 188, 10, 190, 13, 181, 17, 178, 58, 186, 63, 190, 62, 201, 86, 206, 91, 210, 93, 215, 89, 240, 0, 240),
+        Shape(113, 214, 115, 209, 124, 201, 183, 201, 186, 203, 192, 214, 205, 219, 207, 223, 207, 233, 205, 240, 153, 240, 118, 229),
+        Shape(289, 234, 56, 57, 0),
     )
     /** On the buttons alone: the background behind them can change (X / Y's BATTLE BG option does). */
     private val ORAS_COMMAND_DOTS = listOf(
@@ -123,8 +131,7 @@ object N3dsStrip {
     )
     val ORAS = Game(listOf(
         Screen("COMMAND", ORAS_COMMAND, ORAS_COMMAND_DOTS,
-            shapes = listOf(Shape(160, 104, 112, 82, 0), Shape(30, 236, 80, 60, 0), Shape(160, 222, 60, 28, 0), Shape(300, 262, 84, 84, 0)),
-            cluster = true, loose = true),
+            shapes = ORAS_COMMAND_SHAPES, cluster = true),
         Screen("MOVES", ORAS_MOVES, ORAS_MOVES_DOTS, shapes = ORAS_MOVES_SHAPES),
         Screen("MOVES", ORAS_MOVES, ORAS_MEGA_DOTS, shapes = ORAS_MOVES_SHAPES),
         Screen("X MENU", ORAS_XMENU, ORAS_XMENU_DOTS, menu = true),
@@ -248,7 +255,7 @@ object N3dsStrip {
     const val CLUSTER_H = 0.45f
 
     /** The cut for a cut-to-shape screen at the touch screen's own 320 x 240 (true: kept): inside one of its shapes
-     * and, where they're loose, not the background: every light grey-white pixel that joins up with the outside of the
+     * and, where one is loose, not the background: every light grey-white pixel that joins up with the outside of the
      * shapes (strip_mask). */
     fun mask(sc: Screen, px: IntArray, w: Int, h: Int): BooleanArray? {
         val W = N3dsPlacer.TOUCH_W
@@ -258,32 +265,43 @@ object N3dsStrip {
         val sy = h / H
         val inside = BooleanArray(W * H)
         val bg = BooleanArray(W * H)
-        val seen = BooleanArray(W * H)
+        val exactly = BooleanArray(W * H)
+        val seen = IntArray(W * H)
         val q = IntArray(W * H)
         var qn = 0
+        val loose = sc.shapes.any { it.loose }
         for (y in 0 until H) for (x in 0 until W) {
             val i = y * W + x
-            inside[i] = sc.shapes.any { it.holds(x, y) }
-            if (!sc.loose) continue
+            var exact = false  // in a button's own outline: kept whatever its colour
+            for (s in sc.shapes) if (s.holds(x, y)) { inside[i] = true; if (!s.loose) { exact = true; break } }
+            exactly[i] = exact
+            if (exact || !loose) continue
             val p = px[y * sy * w + x * sx]
             val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255
             bg[i] = maxOf(r, g, b) - minOf(r, g, b) <= 60 && (299 * r + 587 * g + 114 * b) / 1000 >= 90
-            if (!inside[i] && bg[i]) { seen[i] = true; q[qn++] = i }
+            if (!inside[i] && bg[i]) { seen[i] = 1; q[qn++] = i }
         }
-        var n = 0
-        while (n < qn) {
-            val x = q[n] % W
-            val y = q[n] / W
-            n++
-            for ((dx, dy) in DIRS) {
-                val xx = x + dx; val yy = y + dy
-                if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue
-                val k = yy * W + xx
-                if (seen[k] || !bg[k]) continue
-                seen[k] = true; q[qn++] = k
+        fun spread(mark: Int, through: BooleanArray) {
+            var n = 0
+            while (n < qn) {
+                val x = q[n] % W
+                val y = q[n] / W
+                n++
+                for ((dx, dy) in DIRS) {
+                    val xx = x + dx; val yy = y + dy
+                    if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue
+                    val k = yy * W + xx
+                    if (seen[k] != 0 || !through[k]) continue
+                    seen[k] = mark; q[qn++] = k
+                }
             }
         }
-        return BooleanArray(W * H) { inside[it] && !seen[it] }
+        spread(1, bg)
+        // What joins up with a loose button's middle is the button; stray specks of the background round it aren't.
+        qn = 0
+        for (s in sc.shapes) if (s.loose && seen[s.cy * W + s.cx] == 0) { seen[s.cy * W + s.cx] = 2; q[qn++] = s.cy * W + s.cx }
+        spread(2, inside)
+        return BooleanArray(W * H) { exactly[it] || (inside[it] && seen[it] == 2) }
     }
 
     private val DIRS = arrayOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)

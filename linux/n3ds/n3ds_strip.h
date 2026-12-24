@@ -30,6 +30,8 @@ struct StripShape {
   short round = 0;
   const short (*poly)[2] = nullptr;
   int n = 0;
+  // A little larger than the button: the light background joined to its outside goes too.
+  bool loose = false;
 };
 struct StripDot {
   short x, y;
@@ -50,8 +52,6 @@ struct StripScreen {
   int shapeCount = 0;
   // Its buttons stay where the touch screen has them, in one cluster at the top screen's bottom right (not in rows).
   bool cluster = false;
-  // The shapes are a little larger than the buttons: the light background joined to their outside goes too.
-  bool loose = false;
 };
 // How a game's touch-screen pages (the party, the bag, the Pokedex...) are told apart: by the bar along the touch
 // screen's foot, light grey in X / Y, dark teal in Omega Ruby / Alpha Sapphire (strip_page).
@@ -66,13 +66,19 @@ struct StripGame {
 namespace strip_oras {
 // The command menu: FIGHT's red burst, BAG, RUN and POKEMON, in one row.
 inline constexpr StripPiece COMMAND[] = {
-    {56, 28, 208, 150, 0, 160, 100},
+    {56, 24, 208, 156, 0, 160, 100},
     {0, 184, 90, 56, 0, -1, -1, true},
     {116, 202, 88, 38, 0},
     {234, 180, 86, 60, 0, -1, -1, true},
 };
-// FIGHT's burst, BAG's case, RUN's tab and POKEMON's disc, a little larger than each.
-inline constexpr StripShape COMMAND_SHAPES[] = {{160, 104, 112, 82}, {30, 236, 80, 60}, {160, 222, 60, 28}, {300, 262, 84, 84}};
+// FIGHT's burst, a little larger than it is, on plain grey; BAG's case, RUN's tab and POKEMON's disc along their dark
+// rims, since the coloured bricks and the black bar behind them don't tell themselves apart from the buttons.
+inline constexpr short BAG[][2] = {{0, 188},  {10, 190}, {13, 181}, {17, 178}, {58, 186}, {63, 190},
+                                   {62, 201}, {86, 206}, {91, 210}, {93, 215}, {89, 240}, {0, 240}};
+inline constexpr short RUN[][2] = {{113, 214}, {115, 209}, {124, 201}, {183, 201}, {186, 203}, {192, 214},
+                                   {205, 219}, {207, 223}, {207, 233}, {205, 240}, {153, 240}, {118, 229}};
+inline constexpr StripShape COMMAND_SHAPES[] = {
+    {160, 104, 112, 82, 0, nullptr, 0, true}, {0, 0, 0, 0, 0, BAG, 12}, {0, 0, 0, 0, 0, RUN, 12}, {289, 234, 56, 57}};
 // On the buttons alone: the background behind them can change (X / Y's BATTLE BG option does).
 inline constexpr StripDot COMMAND_DOTS[] = {{314, 210, 0x81D483}, {24, 212, 0xEEC460}, {206, 144, 0xF03500},
                                            {90, 116, 0xED0000},  {138, 216, 0x59B5E6}};
@@ -104,7 +110,7 @@ inline constexpr StripDot XMENU_DOTS[] = {{80, 88, 0xECECF0},   {240, 88, 0xEBEC
                                          {240, 148, 0xDCDCE7},  {160, 120, 0xE3E3EE}, {160, 180, 0xD5D4E8},
                                          {303, 226, 0xEBF2FF},  {160, 10, 0x5C5C5C}};
 inline constexpr StripScreen SCREENS[] = {
-    {"COMMAND", COMMAND, 4, COMMAND_DOTS, 5, false, COMMAND_SHAPES, 4, true, true},
+    {"COMMAND", COMMAND, 4, COMMAND_DOTS, 5, false, COMMAND_SHAPES, 4, true},
     {"MOVES", MOVES, 6, MOVES_DOTS, 8, false, MOVES_SHAPES, 6},
     {"MOVES", MOVES, 6, MEGA_DOTS, 8, false, MOVES_SHAPES, 6},
     {"X MENU", XMENU, 7, XMENU_DOTS, 8, true},
@@ -264,7 +270,7 @@ inline bool strip_inside(const StripShape& e, int px, int py) {
 }
 
 // The cut for a cut-to-shape screen, at the touch screen's own 320 x 240 (alpha by pixel, 0 or 255): inside one of its
-// shapes and, where they're loose, not the background: every light, grey-white pixel that joins up with the outside
+// shapes and, where one is loose, not the background: every light, grey-white pixel that joins up with the outside
 // of the shapes. The buttons' dark rims stop it, so the spikes of ORAS's FIGHT come out clean.
 inline bool strip_mask(const StripScreen& sc, const uint32_t* px, int w, int h, std::vector<unsigned char>& out) {
   constexpr int W = LAYOUT_TOUCH_W, H = LAYOUT_TOUCH_H;
@@ -273,29 +279,43 @@ inline bool strip_mask(const StripScreen& sc, const uint32_t* px, int w, int h, 
   const int sx = w / W, sy = h / H;
   std::vector<unsigned char> in(size_t(W) * H, 0), bg(size_t(W) * H, 0), seen(size_t(W) * H, 0);
   std::vector<int> q;
+  bool loose = false;
+  for (int k = 0; k < sc.shapeCount; k++) loose |= sc.shapes[k].loose;
   for (int y = 0; y < H; y++)
     for (int x = 0; x < W; x++) {
       const size_t i = size_t(y) * W + x;
-      for (int k = 0; k < sc.shapeCount && !in[i]; k++) in[i] = strip_inside(sc.shapes[k], x, y);
-      if (!sc.loose) continue;
+      bool exact = false;  // in a button's own outline: kept whatever its colour
+      for (int k = 0; k < sc.shapeCount && !exact; k++)
+        if (strip_inside(sc.shapes[k], x, y)) exact = !sc.shapes[k].loose, in[i] = exact ? 2 : 1;
+      if (exact || !loose) continue;
       const uint32_t p = px[size_t(y * sy) * w + size_t(x * sx)];
       const int r = int(p >> 16 & 255), g = int(p >> 8 & 255), b = int(p & 255);
       const int mx = std::max({r, g, b}), mn = std::min({r, g, b});
       bg[i] = mx - mn <= 60 && (299 * r + 587 * g + 114 * b) / 1000 >= 90;
       if (!in[i] && bg[i]) seen[i] = 1, q.push_back(int(i));
     }
-  for (size_t n = 0; n < q.size(); n++) {
-    const int x = q[n] % W, y = q[n] / W;
-    static constexpr int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-    for (auto& d : D) {
-      const int xx = x + d[0], yy = y + d[1];
-      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-      const size_t k = size_t(yy) * W + xx;
-      if (seen[k] || !bg[k]) continue;
-      seen[k] = 1, q.push_back(int(k));
+  auto spread = [&](unsigned char as, const std::vector<unsigned char>& through) {
+    for (size_t n = 0; n < q.size(); n++) {
+      const int x = q[n] % W, y = q[n] / W;
+      static constexpr int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+      for (auto& d : D) {
+        const int xx = x + d[0], yy = y + d[1];
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const size_t k = size_t(yy) * W + xx;
+        if (seen[k] || !through[k]) continue;
+        seen[k] = as, q.push_back(int(k));
+      }
     }
+  };
+  spread(1, bg);
+  // What joins up with a loose button's middle is the button; stray specks of the background round it aren't.
+  q.clear();
+  for (int k = 0; k < sc.shapeCount; k++) {
+    const size_t i = size_t(sc.shapes[k].cy) * W + sc.shapes[k].cx;
+    if (sc.shapes[k].loose && !seen[i]) seen[i] = 2, q.push_back(int(i));
   }
-  for (size_t i = 0; i < out.size(); i++) out[i] = in[i] && !seen[i] ? 255 : 0;
+  spread(2, in);
+  for (size_t i = 0; i < out.size(); i++) out[i] = in[i] == 2 || (in[i] && seen[i] == 2) ? 255 : 0;
   return true;
 }
 

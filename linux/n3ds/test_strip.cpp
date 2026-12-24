@@ -92,7 +92,7 @@ static void check(const StripGame* g) {
   // Exact outlines: the same cut whatever is behind the buttons, light or dark; the corners go.
   for (int s = 0; s < g->count; s++) {
     const StripScreen& sc = g->screens[s];
-    if (!sc.shapeCount || sc.loose) continue;
+    if (!sc.shapeCount || sc.shapes[0].loose) continue;
     std::vector<uint32_t> light(size_t(LAYOUT_TOUCH_W) * LAYOUT_TOUCH_H, 0xFFE9E9E9u), dark(light.size(), 0xFF4C4C4Cu);
     std::vector<unsigned char> a, b;
     assert(strip_mask(sc, light.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H, a));
@@ -101,7 +101,7 @@ static void check(const StripGame* g) {
     assert(a[size_t(p.y + p.h / 2) * LAYOUT_TOUCH_W + p.x + p.w / 2] == 255 && a[size_t(p.y) * LAYOUT_TOUCH_W + p.x + p.w - 1] == 0);
   }
   // A loose cut: a button drawn on the light grey background, ringed dark, comes out whole; the grey round it doesn't.
-  if (g->screens[0].loose) {
+  if (g->screens[0].shapes[0].loose) {
     const StripScreen& sc = g->screens[0];
     assert(sc.shapeCount > 0);
     std::vector<uint32_t> px(size_t(LAYOUT_TOUCH_W) * LAYOUT_TOUCH_H, 0xFFC8C8C8u);
@@ -121,6 +121,17 @@ static void check(const StripGame* g) {
       for (int x = 0; x < 2 * LAYOUT_TOUCH_W; x++) big[size_t(y) * 2 * LAYOUT_TOUCH_W + x] = px[size_t(y / 2) * LAYOUT_TOUCH_W + x / 2];
     std::vector<unsigned char> m2;
     assert(strip_mask(sc, big.data(), 2 * LAYOUT_TOUCH_W, 2 * LAYOUT_TOUCH_H, m2) && m2 == m);  // any scale
+    // A dark speck of the background, apart from the button, goes with it.
+    std::vector<uint32_t> speck = px;
+    speck[size_t(e.cy) * LAYOUT_TOUCH_W + e.cx + e.rx - 5] = 0xFF202020u;
+    assert(strip_mask(sc, speck.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H, m2) && m2 == m);
+    // What was left round BAG, RUN and POKEMON in Alpha Sapphire (2026-12-24): coloured bricks and the black bar.
+    std::vector<uint32_t> brick(px.size(), 0xFFE4A998u);
+    for (size_t i = size_t(228) * LAYOUT_TOUCH_W; i < brick.size(); i++) brick[i] = 0xFF020404u;
+    assert(strip_mask(sc, brick.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H, m));
+    for (auto& at : {std::pair{69, 187}, {105, 212}, {192, 204}, {201, 208}, {98, 231}, {125, 237}, {215, 235}})
+      assert(!m[size_t(at.second) * LAYOUT_TOUCH_W + at.first]);
+    for (int i = 1; i < sc.count; i++) assert(m[size_t(sc.pieces[i].y + sc.pieces[i].h / 2) * LAYOUT_TOUCH_W + sc.pieces[i].x + sc.pieces[i].w / 2]);
   }
   // BAG and POKEMON open touch-screen pages; FIGHT, RUN and the moves don't.
   assert(g->screens[0].pieces[1].opensTouch && g->screens[0].pieces[3].opensTouch && !g->screens[0].pieces[0].opensTouch);
