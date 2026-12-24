@@ -31,7 +31,7 @@ struct Canvas {
     for (int y = y0; y < y1; y++)
       for (int x = x0; x < x1; x++) put(x, y, r, g, b);
   }
-  Scene read() const { return read_scene(frame_of(px.data(), w(), h())); }
+  Scene read(bool sm = false) const { return read_scene(frame_of(px.data(), w(), h()), sm); }
 };
 
 void check_layout(const Scene& s, const char* what) {
@@ -88,6 +88,7 @@ Canvas xmenu_canvas(int sc, bool moon, int page, int sel) {
 int main() {
   assert(is_usum(0x00040000001B5000ull) && is_usum(0x00040000001B5100ull) && !is_usum(0x000400000011C500ull));
   assert(is_usum(0x000400000FF5B100ull));  // Prismatic Moon
+  assert(is_sm(0x0004000000164800ull) && is_sm(0x0004000000175E00ull) && !is_sm(0x00040000001B5000ull));
   // A blank screen is no battle, at every scale.
   for (int sc = 1; sc <= 3; sc++) assert(!Canvas(sc).read().battle());
   for (int sc = 1; sc <= 3; sc++) {
@@ -120,12 +121,37 @@ int main() {
     y.pts(PT_ARENA_DIM, 8);
     y.pts(PT_YESNO, 10);
     assert(y.read().state == S_YESNO);
+    // Sun / Moon: its own arena and olive BAG, which the Ultra games' reader doesn't take for theirs.
+    Canvas sc1(sc);
+    sc1.pts(PT_ARENA_SM, 8);
+    sc1.rect(262, 36, 316, 76, 230, 40, 40);
+    sc1.rect(262, 160, 316, 200, 230, 40, 40);
+    sc1.rect(5, 135, 55, 175, 222, 210, 60);
+    sc1.pts(PT_RUN, 8);
+    s = sc1.read(true);
+    assert(s.state == S_CMD && s.sm && s.bag && s.run && !sc1.read().battle());
+    Canvas sm1(sc);
+    sm1.pts(PT_ARENA_DIM_SM, 8);
+    sm1.pts(PT_BACK, 8);
+    for (const Pt& p : PT_ICIRC) sm1.put(p.x, p.y - 50, p.r, p.g, p.b);
+    s = sm1.read(true);
+    assert(s.state == S_MOVES && s.bars[0] && !s.bars[1]);
+    // Its save question: white where a Z-move's details are, but the message box is across the top.
+    Canvas q(sc);
+    q.rect(0, 60, 320, 200, 255, 255, 255);
+    assert(q.read(true).state == S_MOVEINFO);
+    q.rect(0, 5, 320, 40, 51, 43, 36);
+    q.rect(0, 0, 320, 5, 163, 139, 106);
+    assert(!q.read(true).battle() && read_page(frame_of(q.px.data(), q.w(), q.h())) == PG_MESSAGE);
   }
 
   Scene s;
   s.state = S_CMD, s.bag = true, s.ball = true, s.run = true, s.weather = true;
   s.info[0] = s.info[2] = true;
   check_layout(s, "commands (wild)");
+  s.sm = true;
+  check_layout(s, "commands (Sun / Moon)");
+  for (const Piece& c : place(s, {160, 120, 1600, 960}).pieces) std::printf("  %.2f %.2f %.4f\n", c.x, c.y, c.k);
   s = {};
   s.state = S_CMD, s.back = true, s.info[0] = s.info[1] = s.info[2] = s.info[3] = true;
   check_layout(s, "commands (Battle Tree, second turn)");

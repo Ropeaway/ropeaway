@@ -49,16 +49,7 @@ inline int read_page(const Frame& f) {
     dim += std::abs(r - p.r * 75 / 255) <= 12 && std::abs(g - p.g * 75 / 255) <= 12 && std::abs(b - p.b * 75 / 255) <= 12;
   }
   if (dim >= 7) return PG_QUESTION;
-  // the message box: dark brown across the top, its lighter rim above
-  static constexpr short BOX[8][2] = {{60, 10}, {150, 10}, {250, 10}, {60, 30}, {150, 30}, {250, 30}, {100, 3}, {200, 3}};
-  int box = 0;
-  for (int i = 0; i < 8; i++) {
-    int r, g, b;
-    f.at(BOX[i][0], BOX[i][1], r, g, b);
-    const int R = i < 6 ? 51 : 163, G = i < 6 ? 43 : 139, B = i < 6 ? 36 : 106;
-    box += std::abs(r - R) <= 20 && std::abs(g - G) <= 20 && std::abs(b - B) <= 20;
-  }
-  return box >= 7 ? PG_MESSAGE : PG_NONE;
+  return message_box(f) ? PG_MESSAGE : PG_NONE;
 }
 
 }  // namespace usum

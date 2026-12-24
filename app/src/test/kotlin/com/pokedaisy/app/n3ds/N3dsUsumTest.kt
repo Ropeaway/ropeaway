@@ -23,7 +23,7 @@ class N3dsUsumTest {
         fun pts(p: List<N3dsUsum.Pt>, dy: Int = 0) = p.forEach { put(it.x, it.y + dy, it.r, it.g, it.b) }
         fun rect(x0: Int, y0: Int, x1: Int, y1: Int, r: Int, g: Int, b: Int) { for (y in y0 until y1) for (x in x0 until x1) put(x, y, r, g, b) }
         val frame get() = N3dsUsum.Frame(px, w, h)
-        fun read() = N3dsUsum.readScene(frame)
+        fun read(sm: Boolean = false) = N3dsUsum.readScene(frame, sm)
     }
 
     @Test fun titles() {
@@ -31,6 +31,8 @@ class N3dsUsumTest {
         assertTrue(N3dsUsum.isUsum(0x00040000001B5100L))
         assertFalse(N3dsUsum.isUsum(0x000400000011C500L))
         assertTrue(N3dsUsum.isUsum(N3dsCart.POKEMON_PRISMATIC_MOON))
+        assertTrue(N3dsUsum.isSm(N3dsCart.POKEMON_SUN_USA) && N3dsUsum.isSm(N3dsCart.POKEMON_MOON_USA))
+        assertFalse(N3dsUsum.isSm(N3dsCart.POKEMON_UM_USA))
     }
 
     @Test fun scenes() {
@@ -68,6 +70,39 @@ class N3dsUsumTest {
             assertEquals(N3dsUsum.Page.PAGE, N3dsUsum.readPage(p.frame))
             assertEquals(N3dsUsum.Page.NONE, N3dsUsum.readPage(Canvas(sc).frame))
         }
+    }
+
+    /** Sun / Moon: its own arena and olive BAG, and a save question that isn't a move's details. */
+    @Test fun sunScenes() {
+        val c = Canvas(1)
+        c.pts(N3dsUsum.PT_ARENA_SM)
+        c.rect(262, 36, 316, 76, 230, 40, 40)
+        c.rect(262, 160, 316, 200, 230, 40, 40)
+        c.rect(5, 135, 55, 175, 222, 210, 60)
+        c.pts(N3dsUsum.PT_RUN)
+        var s = c.read(true)
+        assertEquals(N3dsUsum.State.CMD, s.state)
+        assertTrue(s.sm && s.bag && s.run)
+        assertFalse(c.read().battle)
+        val m = Canvas(1)
+        m.pts(N3dsUsum.PT_ARENA_DIM_SM)
+        m.pts(N3dsUsum.PT_BACK)
+        m.pts(N3dsUsum.PT_ICIRC, -50)
+        s = m.read(true)
+        assertEquals(N3dsUsum.State.MOVES, s.state)
+        assertTrue(s.bars[0] && !s.bars[1])
+        val q = Canvas(1)
+        q.rect(0, 60, 320, 200, 255, 255, 255)
+        assertEquals(N3dsUsum.State.MOVEINFO, q.read(true).state)
+        q.rect(0, 5, 320, 40, 51, 43, 36)
+        q.rect(0, 0, 320, 5, 163, 139, 106)
+        assertFalse(q.read(true).battle)
+        assertEquals(N3dsUsum.Page.MESSAGE, N3dsUsum.readPage(q.frame))
+        val l = N3dsUsum.place(N3dsUsum.Scene(true).apply { state = N3dsUsum.State.CMD; bag = true; run = true }, top)
+        near(1449.87f, l.pieces[0].x); near(681.67f, l.pieces[0].y)
+        near(1449.87f, l.pieces[1].x); near(829.00f, l.pieces[1].y)
+        near(1595.47f, l.pieces[2].x); near(679.07f, l.pieces[2].y)
+        near(1451.60f, l.pieces[3].x); near(977.20f, l.pieces[3].y)
     }
 
     /** An X menu drawn the way the game draws it (test_usum.cpp's xmenu_canvas). */
