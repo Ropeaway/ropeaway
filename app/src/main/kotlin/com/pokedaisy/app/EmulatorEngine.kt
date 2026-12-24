@@ -562,6 +562,7 @@ class EmulatorEngine(
     val dsBandMenu = kotlinx.coroutines.flow.MutableStateFlow(false)
     private var bandFrames = 0
     private var bandBareFrames = 0
+    private var bandGoneFrames = BAND_GONE_FRAMES
 
     /** The X menu [dsBandMenu] is for is open, its buttons drawn or still sliding in or out: the HUD makes room from its
      * first frames, and [dsHold] knows a menu's fade when the buttons have already gone. Same timing as [dsTouchWanted]. */
@@ -1456,6 +1457,7 @@ class EmulatorEngine(
                     if (dsTouchBlank.value != bottomDark) dsTouchBlank.value = bottomDark
                     val afterDark = darkBefore && !dark
                     darkBefore = dark
+                    if (dark) bandGoneFrames = BAND_GONE_FRAMES
                     if (!dark) {
                         var want = fieldState and MgbaCore.FIELD_TOUCH != 0 ||
                             dsBattleMenuFloats && fieldState and MgbaCore.FIELD_TOUCH_BATTLE_MENU != 0
@@ -1464,6 +1466,11 @@ class EmulatorEngine(
                         val band = if (dsBandMenus && (want || dsBandMenu.value)) MgbaCore.pkNdsBandMenu() else 0
                         bandBareFrames = if (band and 1 != 0 && want) bandBareFrames + 1 else 0
                         if (band == 2 || band == 1 && bandBareFrames < BAND_BARE_FRAMES || band == 3 && bandBareFrames < BAND_ASKED_FRAMES) want = false
+                        // Something picked in it: the game still wants its touch screen, for the page it's opening. It
+                        // doesn't float in for the moment before that page's fade ([dsHold] takes it from there).
+                        val leaving = band == 0 && want && dsBandMenus && bandGoneFrames < BAND_GONE_FRAMES
+                        bandGoneFrames = if (band != 0) 0 else if (leaving) bandGoneFrames + 1 else BAND_GONE_FRAMES
+                        if (leaving) want = false
                         if ((band == 2) == dsBandMenu.value) bandFrames = 0
                         else if (++bandFrames >= (if (band == 2) BAND_ON_FRAMES else BAND_OFF_FRAMES)) {
                             bandFrames = 0
@@ -1496,7 +1503,7 @@ class EmulatorEngine(
                             return n
                         }
                         touchFrames = settle(dsTouchWanted, want, touchFrames)
-                        menuOpenFrames = settle(dsMenuOpen, band != 0, menuOpenFrames)
+                        menuOpenFrames = settle(dsMenuOpen, band != 0 || leaving, menuOpenFrames)
                         if (dsTouchWanted.value) { fadeSeen = false; fadeFrames = 0; litFrames = 0 }
                         menuFrames = settle(dsMenuScreen, menu, menuFrames)
                         appFrames = settle(dsMenuApp, app, appFrames)
@@ -2498,6 +2505,8 @@ class EmulatorEngine(
         const val BAND_BARE_FRAMES = 45
         /** The same in a game that only says it wants its touch screen, not what for (HeartGold / SoulSilver). */
         const val BAND_ASKED_FRAMES = 12
+        /** The most frames the touch screen stays away between a pick in that menu and its page's fade. */
+        const val BAND_GONE_FRAMES = 45
 
         /** [MgbaCore.FIELD_TOUCH_FADES]: frames to wait for the new touch screen's fade before floating it in anyway. */
         const val FADE_WAIT_FRAMES = 90
