@@ -71,6 +71,33 @@ class Black2DecodeTest {
         assertEquals(listOf(120), t.battleFoes.map { it.species })
     }
 
+    /** Boundless Black 2 on Black 2's battle: a foe past 649 with the hack's Fairy (its 18th type), its touch screen read. */
+    @Test
+    fun `Boundless Black 2's battle`() {
+        activeGame = GameKind.BLACK2
+        romLanguage = 'E'
+        romGameCode = ""
+        val ram = FixtureMemoryReader.load("black2_wild")
+        fun p(a: Long) = u32le(ram.readCoreMemory(a, 4), 0)
+        val b = GEN5_BLACK2.battle!!
+        val main = p(p(p(p(b.gameSystemPtr) + b.offProcSys) + b.offCurrentProc) + b.offProcWork)
+        val foe = p(main + b.offParties + b.partyStride)
+        val hack = object : MemoryReader {
+            override fun readCoreMemory(addr: Long, size: Int) = ram.readCoreMemory(addr, size).also {
+                if (addr == foe && size >= 0x100) {
+                    it[0x0C] = (700 and 0xFF).toByte(); it[0x0D] = (700 shr 8).toByte()
+                    it[0xF8] = 17; it[0xF9] = 17
+                }
+            }
+        }
+        val t = readGen5Telemetry(hack, GEN5_BLACK2_BOUNDLESS)
+        assertTrue(t.inBattle)
+        assertEquals(500, t.battleMons[BATTLE_POS_PLAYER_LEFT].species)
+        assertEquals(700 to 9, t.battleMons[BATTLE_POS_OPPONENT_LEFT].let { it.species to it.type1 })
+        assertEquals(readGen5Telemetry(ram, GEN5_BLACK2).battleInputState, t.battleInputState)
+        assertEquals(0, readGen5Telemetry(hack, GEN5_BLACK2).battleMons[BATTLE_POS_OPPONENT_LEFT].species)   // retail stops at 649
+    }
+
     @Test
     fun `the second save - a full bag, money at its cap, a Max Repel's steps`() {
         val t = read("black2_nimbasa")

@@ -102,7 +102,7 @@ class DsLayoutsTest {
         assertEquals(DsLayout.PICTURE_IN_PICTURE, DsLayout.ONE_SCREEN.forGame(followed = false))
         assertEquals(DsLayout.ONE_SCREEN, DsLayout.ONE_SCREEN.forGame(followed = true))
         assertEquals(DsLayout.STACKED, DsLayout.STACKED.forGame(followed = false))
-        for (code in listOf("IPKE", "IPGE", "CPUE", "IRBO", "IRAO", "IREO", "IRDO", "IPKF", "IPGF", "CPUF", "IRBF", "IRAF")) {
+        for (code in listOf("IPKE", "IPGE", "CPUE", "IRBO", "IRAO", "IREO", "IRDO", "IMWE", "IPKF", "IPGF", "CPUF", "IRBF", "IRAF")) {
             assertTrue(code, DsLayout.followed(code))
         }
         // German HeartGold / SoulSilver are followed since their menu functions were found (2026-11-07).

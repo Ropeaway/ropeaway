@@ -116,7 +116,7 @@ class BoundlessBlack2Test {
         assertEquals(GEN5_BLACK2.gameSystemPtr, c.gameSystemPtr)
         assertSame(POKEDEX_BOUNDLESS, c.pokedexTables)
         assertEquals(1025, POKEDEX_BOUNDLESS.nationalCount)
-        assertNull(c.battle)
+        assertEquals(GEN5_BLACK2.battle, c.battle)   // its battles are Black 2's, so ONE SCREEN's buttons follow them
         assertNull(c.repelStepsOff)
         // 1.0's buffers, then 1.1.0's 0xD34 on: the running build's config.
         assertEquals(0x02208804L to 0x02208904L, c.extraDex!!.header to c.extraDex!!.data)

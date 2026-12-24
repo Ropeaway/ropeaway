@@ -316,9 +316,9 @@ fun readGen5PokedexState(r: MemoryReader, cfg: Gen5Config, img: Long): PokedexSt
 }
 
 /** One BTL_POKEPARAM (0x224 bytes): what the battle screens show, with its stats and stages, in the app's order. */
-private fun decodeGen5BattleMon(b: ByteArray, o: Int): BattleMon {
+private fun decodeGen5BattleMon(b: ByteArray, o: Int, maxSpecies: Int): BattleMon {
     val species = u16(b, o + 0x0C)
-    if (species !in 1..649) return EMPTY_BATTLE_MON
+    if (species !in 1..maxSpecies) return EMPTY_BATTLE_MON
     fun stat(i: Int) = u16(b, o + 0xEE + i * 2)
     // Stats: attack, defense, sp. atk, sp. def, speed; stages the same order then accuracy, evasion (6 = unchanged).
     val stage = IntArray(7) { u8(b, o + 0xFC + it) }
@@ -348,7 +348,7 @@ private class Gen5BattleRead(val mons: List<BattleMon>, val foes: List<Mon>, val
 private const val GEN5_POKE_ID = 0x19
 
 /** Null outside a battle (the field, a menu, the moments before the battle's proc runs). */
-private fun readGen5Battle(r: MemoryReader, b: Gen5Battle): Gen5BattleRead? {
+private fun readGen5Battle(r: MemoryReader, b: Gen5Battle, maxSpecies: Int): Gen5BattleRead? {
     fun p(a: Long) = u32(r.readCoreMemory(a, 4), 0)
     val gs = p(b.gameSystemPtr)
     if (!inMain(gs)) return null
@@ -364,7 +364,7 @@ private fun readGen5Battle(r: MemoryReader, b: Gen5Battle): Gen5BattleRead? {
     val rule = u32(head, b.offRule).toInt()
     val parties = r.readCoreMemory(main + b.offParties, b.partyStride * 2)
     fun member(client: Int, i: Int) = u32(parties, client * b.partyStride + i * 4).takeIf { inMain(it) }
-    fun mon(addr: Long?) = addr?.let { decodeGen5BattleMon(r.readCoreMemory(it, 0x140), 0) } ?: EMPTY_BATTLE_MON
+    fun mon(addr: Long?) = addr?.let { decodeGen5BattleMon(r.readCoreMemory(it, 0x140), 0, maxSpecies) } ?: EMPTY_BATTLE_MON
     val foeOut = member(1, 0)?.let { u8(r.readCoreMemory(it + GEN5_POKE_ID, 1), 0) % 6 } ?: -1
     val doubles = rule == 1
     val mons = listOf(mon(member(0, 0)), mon(member(1, 0)), if (doubles) mon(member(0, 1)) else EMPTY_BATTLE_MON,
@@ -373,7 +373,7 @@ private fun readGen5Battle(r: MemoryReader, b: Gen5Battle): Gen5BattleRead? {
     val foes = if (inMain(foeParty)) {
         val count = u32(r.readCoreMemory(foeParty + 4, 4), 0).toInt().coerceIn(0, PARTY_SIZE)
         val raw = r.readCoreMemory(foeParty + 8, PARTY_SIZE * GEN5_MON_SIZE)
-        (0 until count).mapNotNull { decodeGen4PartyMon(raw, it * GEN5_MON_SIZE, 649, GEN5_MON_SIZE) }
+        (0 until count).mapNotNull { decodeGen4PartyMon(raw, it * GEN5_MON_SIZE, maxSpecies, GEN5_MON_SIZE) }
     } else emptyList()
     return Gen5BattleRead(mons, foes, foeOut.takeIf { it in foes.indices } ?: -1, competitor != 0, doubles)
 }
@@ -401,7 +401,7 @@ fun readGen5Telemetry(r: MemoryReader, cfg: Gen5Config): Telemetry {
         ?.let { u32(r.readCoreMemory(it + cfg.offGameData, 4), 0) }?.takeIf { inMain(it) } else null
     val live = gd?.let { r.readCoreMemory(it + cfg.offZone, 0x10) }
     val zone = live?.let { u16(it, 0) } ?: u16(saved, 4)
-    val battle = cfg.battle?.let { readGen5Battle(r, it) }
+    val battle = cfg.battle?.let { readGen5Battle(r, it, cfg.maxSpecies) }
     val dex = readGen5PokedexState(r, cfg, img)
     val progress = readGen5Progress(r, cfg, img, national = dex?.national == true)
     // The Town Map: the zone's place on it (a house or a cave's floor: its parent zone's), and which of its towns the
@@ -551,7 +551,8 @@ val GEN5_WHITE2 = GEN5_BLACK2.copy(
 
 /**
  * Boundless Black 2 ([Gen5Hack.Kind.BOUNDLESS]): Black 2's RAM and save layout with species to 1085. Its added code runs
- * past retail's, so the battle's touch screen and the Repel counter stay off; places come from its cart's zone table.
+ * past retail's, but its statics and overlays stay where Black 2 has them, so its battles are read as Black 2's (as on
+ * the desktop); the Repel counter stays off. Places come from its cart's zone table.
  * Its DEX ([POKEDEX_BOUNDLESS]): the save's own for retail's species, its own block for the ones it added
  * ([Gen5ExtraDex]); its flags past the save's from its banks; its Town Map's places from its cart when the game starts
  * ([Gen5Hack.Data.townMapPlaces]), so the config's stay empty. One config a build: its code's buffers moved between them
@@ -560,7 +561,6 @@ val GEN5_WHITE2 = GEN5_BLACK2.copy(
 private fun gen5Boundless(build: Gen5Hack.BoundlessBuild) = GEN5_BLACK2.copy(
     pokedexTables = POKEDEX_BOUNDLESS,
     repelStepsOff = null,
-    battle = null,
     zonePlaces = emptyMap(),
     zonePlaceIds = emptyMap(),
     cartZonePlaces = true,
