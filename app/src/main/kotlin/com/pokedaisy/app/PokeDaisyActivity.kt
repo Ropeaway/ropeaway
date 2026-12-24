@@ -3426,12 +3426,16 @@ class PokeDaisyActivity : Activity() {
             // so it's safe from this thread and returns only once no upload is reading it.
             onCoreStopping = {
                 NdsBottomFrame.unbind()
+                NdsBand.reset()
                 view.unbindCoreBlocking()
             }
             // The screen shows finished frames only (a copy), never the one being drawn.
             onFrame = {
                 view.publishFrame()
-                if (romIsNds) NdsBottomFrame.publish()
+                if (romIsNds) {
+                    NdsBottomFrame.publish()
+                    NdsBand.tick()
+                }
             }
             onStateResult = { action, slot, ok ->
                 val msg = when (action) {
@@ -4915,13 +4919,18 @@ class PokeDaisyActivity : Activity() {
 
     /**
      * BATTLE in use for this game (LAYOUT FOR's levels): a DS game gets its wings only in DS LAYOUT WINGS, which shows one
-     * screen with room either side; every other DS LAYOUT shows both screens, so BATTLE WINGS is the cards there
+     * screen with room either side; ONE SCREEN has the game's own buttons on the picture then, no wings and no cards
+     * unless they're picked, as on the desktop; every other DS LAYOUT shows both screens, so BATTLE WINGS is the cards there
      * ([com.pokedaisy.app.companion.Battle.inUse], the desktop's pd_battle_in_use).
      */
     private fun battleLookNow(): com.pokedaisy.app.companion.Battle {
         val prefs = Prefs(this)
-        val twoShown = romIsNds && dsLayoutNow() != com.pokedaisy.app.companion.DsLayout.WINGS
-        return com.pokedaisy.app.companion.Battle.inUse(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), twoShown, btAuto())
+        val ds = if (romIsNds) dsLayoutNow() else null
+        val one = ds == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN
+        val twoShown = ds != null && !one && ds != com.pokedaisy.app.companion.DsLayout.WINGS
+        // (AUTO's cards are for the two-screen layout it picks itself, not for ONE SCREEN picked by hand.)
+        val auto = btAuto().let { if (one && it == com.pokedaisy.app.companion.Battle.CARDS) com.pokedaisy.app.companion.Battle.WINGS else it }
+        return com.pokedaisy.app.companion.Battle.inUse(prefs.battleFor(com.pokedaisy.app.companion.LayoutScopes.Key.BATTLE, layoutWhere), twoShown, auto)
     }
 
     /** A battle wing's detail dragged across to the other wing: it stays there, at LAYOUT FOR's level. */
@@ -5178,7 +5187,10 @@ class PokeDaisyActivity : Activity() {
     private fun syncDsStage(aspect: GameAspect) {
         if (!::stage.isInitialized || !::dsBackdropView.isInitialized) return
         val on = dsStageOn
-        val chosen = dsLayoutNow().forGame(com.pokedaisy.app.companion.DsLayout.followed(romCode) || romOrigin)
+        // (Diamond and Pearl's battles are followed though their field isn't.)
+        val picked = dsLayoutNow()
+        val chosen = picked.forGame(com.pokedaisy.app.companion.DsLayout.followed(romCode) || romOrigin ||
+            wingsBattle && com.pokedaisy.app.companion.DsLayout.battlesFollowed(romCode))
         // A menu screen (the party, the bag, the Pokédex...) has something to say on both screens: side by side then, not
         // the touch screen over the top one (whose 4:3 left bars beside it in EXPAND).
         // FULL SCREEN CARDS: a battle plays in ONE SCREEN (the battle strip, the foe's card), and the layout comes back
@@ -5196,7 +5208,8 @@ class PokeDaisyActivity : Activity() {
         dsWing.value = wing
         val room = Prefs(this).wingRoom
         val pieces = com.pokedaisy.app.companion.DsPieces.game(romCode)
-        stage.dsArrange = if (on) dsArranger(layout, fill, beside, room, pieces, Prefs(this).dsWingLeft) else null
+        val small = layout == com.pokedaisy.app.companion.DsLayout.PICTURE_IN_PICTURE && picked == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN
+        stage.dsArrange = if (on) dsArranger(layout, fill, beside, room, pieces, Prefs(this).dsWingLeft, small) else null
         // The wings: the companion's panels (TOUCH IN WING, WINGS) and TOUCH PIECES' touch screen.
         dsWingsView.game = pieces
         dsWingsView.visibility = if (on && (layout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
@@ -5214,6 +5227,9 @@ class PokeDaisyActivity : Activity() {
         dsTouchBoxed = on && layout.touchPlaced
         if (!on) hideStylus()
         dsFloats.value = on && layout.floats
+        dsOneShown.value = on && layout == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN
+        dsOneChosen = on && chosen == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN
+        syncDsBandMenus()
         dsPip.value = on && pip
         dsFill.value = on && fill
         // The X menu floats in: it comes back after a menu screen however that was left (the game closes it after touch).
@@ -5231,6 +5247,23 @@ class PokeDaisyActivity : Activity() {
         view.post { view.reportGamePixel() }
     }
 
+    /** ONE SCREEN is what shows / what's picked (a menu page of both screens shows them side by side meanwhile). */
+    private val dsOneShown = androidx.compose.runtime.mutableStateOf(false)
+    private var dsOneChosen = false
+
+    /** What the DS band is asked for ([NdsBand]): the battle's (0), the X menu's (1). */
+    private val dsBandAsks = arrayOfNulls<com.pokedaisy.app.companion.ui.DsBandAsk>(2)
+    private fun askDsBand(slot: Int, ask: com.pokedaisy.app.companion.ui.DsBandAsk?) {
+        dsBandAsks[slot] = ask
+        NdsBand.ask(dsBandAsks[0] ?: dsBandAsks[1])
+    }
+
+    /** ONE SCREEN's X menu is the panel at the right edge - not under the on-screen buttons, which stand there too: the
+     * touch screen floats in clear of them, as before. */
+    private fun syncDsBandMenus() {
+        if (::engine.isInitialized) engine.dsBandMenus = dsOneChosen && !(::touchControls.isInitialized && touchControls.visibility == View.VISIBLE)
+    }
+
     /** One arranger per (layout, fill, grown beside, WING ROOM, pieces, DS WING SIDE): the stage lays out again only when
      * it changes. */
     private var dsArrangerKey: List<Any?>? = null
@@ -5238,10 +5271,14 @@ class PokeDaisyActivity : Activity() {
     private fun dsArranger(
         layout: com.pokedaisy.app.companion.DsLayout, fill: Boolean, beside: Boolean,
         room: com.pokedaisy.app.companion.WingRoom, pieces: com.pokedaisy.app.companion.DsPieceGame?, wingLeft: Boolean,
+        small: Boolean,
     ): (Int, Int) -> com.pokedaisy.app.companion.DsArrangement {
-        val key = listOf(layout, fill, beside, room, pieces, wingLeft)
+        val key = listOf(layout, fill, beside, room, pieces, wingLeft, small)
         dsArrangerFn?.takeIf { dsArrangerKey == key }?.let { return it }
-        val fn = { w: Int, h: Int -> com.pokedaisy.app.companion.DsLayouts.arrange(layout, w, h, fill, beside, room, pieces, wingLeft) }
+        val fn = { w: Int, h: Int ->
+            com.pokedaisy.app.companion.DsLayouts.arrange(layout, w, h, fill, beside, room, pieces, wingLeft)
+                .let { if (small) com.pokedaisy.app.companion.DsLayouts.beside(it, w, wingLeft) else it }
+        }
         dsArrangerKey = key
         dsArrangerFn = fn
         return fn
@@ -5497,14 +5534,16 @@ class PokeDaisyActivity : Activity() {
                 // A blank touch screen (a fade, the black between two screens) never shows: the window waits it out.
                 val blankLive by (engine?.dsTouchBlank ?: idle).collectAsState()
                 val darkLive by (engine?.dsDark ?: idle).collectAsState()
+                val bandLive by (engine?.dsBandMenu ?: idle).collectAsState()
                 // A menu transition held (EmulatorEngine.dsHold): both screens keep their picture from before it, so the
                 // stage keeps its arrangement too - the window, the layout - until the next screen is up, then all at once.
                 val holding by (engine?.dsHolding ?: idle).collectAsState()
                 val latched = remember { arrayOfNulls<BooleanArray>(1) }
-                if (!holding || latched[0] == null) latched[0] = booleanArrayOf(wantedLive, menuLive, menuAppLive, wideLive, blankLive, darkLive)
+                if (!holding || latched[0] == null) latched[0] = booleanArrayOf(wantedLive, menuLive, menuAppLive, wideLive, blankLive, darkLive, bandLive)
                 val (wanted, menu, menuApp, wideScene) = latched[0]!!
                 val blank = latched[0]!![4]
                 val dark = latched[0]!![5]
+                val bandMenu = latched[0]!![6]
                 androidx.compose.runtime.LaunchedEffect(menu, wideScene) {
                     if (dsMenuUp != menu || dsWide != wideScene) { dsMenuUp = menu; dsWide = wideScene; syncGameScreen() }
                 }
@@ -5540,7 +5579,8 @@ class PokeDaisyActivity : Activity() {
                     com.pokedaisy.app.companion.ui.LocalGameSilent provides { battleInput.gameSilent },
                 ) {
                     val snap by telemetry.snapshot.collectAsState()
-                    androidx.compose.foundation.layout.Box(
+                    val band by NdsBand.shown.collectAsState()
+                    androidx.compose.foundation.layout.BoxWithConstraints(
                         androidx.compose.ui.Modifier.fillMaxSize().graphicsLayer { translationY = (fieldHud.top - dsWindowView.top).toFloat() },
                     ) {
                         com.pokedaisy.app.companion.ui.DsBattleMenu(
@@ -5548,7 +5588,21 @@ class PokeDaisyActivity : Activity() {
                             gameFills = dsFill.value, hints = battleHints.value,
                             foeCard = dsFoeCard.value, cardLook = if (battleCardsOn.value) ropeLook() else null,
                             cardDark = com.pokedaisy.app.companion.ui.theme.DarkMode.on,
+                            band = band, onBand = if (dsOneShown.value) ({ askDsBand(0, it) }) else null,
                         )
+                        // The X menu: the game's own buttons in a panel at the right edge, the world still showing.
+                        val frame = coreFrame.value
+                        val w = constraints.maxWidth
+                        val ask = if (!bandMenu || manual || frame == null) null else com.pokedaisy.app.companion.ui.DsBandAsk(
+                            com.pokedaisy.app.companion.ui.DsBandAsk.MENU, Math.round(frame.left), Math.round(frame.top),
+                            Math.round(frame.width), Math.round(frame.height), w, w,
+                        )
+                        androidx.compose.runtime.SideEffect { askDsBand(1, ask) }
+                        band?.takeIf { ask != null && frame != null && it.what == ask.what }?.let {
+                            com.pokedaisy.app.companion.ui.DsMenuBand(it, frame!!.height / 192f) { down, x, y ->
+                                if (NdsBottomFrame.held) MgbaCore.pkNdsTouch(false, 0, 0) else MgbaCore.pkNdsTouch(down, x, y)
+                            }
+                        }
                     }
                     // The menu's D-pad: with no plain view focused, Android takes the first press after a touch to leave
                     // touch mode (a ComposeView gets the focus) and the menu never sees it - so the game view holds it.
@@ -5733,6 +5787,9 @@ class PokeDaisyActivity : Activity() {
             val dsIdle = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
             val dsWanted by (engine?.dsTouchWanted ?: dsIdle).collectAsState()
             val dsWindowUp = dsFloats.value && (dsWanted || dsWindowManual.value)
+            // The X menu's panel stands at the right edge, where the HUD's buttons are.
+            val dsBandMenu by (engine?.dsBandMenu ?: dsIdle).collectAsState()
+            val dsMenuOpen by (engine?.dsMenuOpen ?: dsIdle).collectAsState()
             // A DS game: FULL SCREEN CARDS ride its battle strip (the foe's card in the message's room), so the strip comes
             // with them even with BATTLE BUTTONS off.
             val buttonsWanted = (battleButtonsOn.value || romIsNds && battleCardsOn.value && !cardsOff.value) && hudSingleScreen.value && !hudUpright.value && snap.hasData && !snap.unsupported &&
@@ -5757,7 +5814,7 @@ class PokeDaisyActivity : Activity() {
                 // The buttons on the other screen's companion (X): the HUD steps back too, under the strip pointing there.
                 val hudAlpha by androidx.compose.animation.core.animateFloatAsState(if (quickMenu.open || bottomFocus.value) 0.25f else 1f, label = "hudAlpha")
                 com.pokedaisy.app.companion.ui.FieldHud(
-                    snap, shown && !dsWindowUp, hudStyle.value,
+                    snap, shown && !dsWindowUp && !dsBandMenu && !dsMenuOpen, hudStyle.value,
                     modifier = androidx.compose.ui.Modifier.graphicsLayer { alpha = hudAlpha },
                     clearTop = hudClear.value.first, clearBottom = hudClear.value.second,
                     itemUse = itemUse, fly = flyAction,
@@ -6013,6 +6070,7 @@ class PokeDaisyActivity : Activity() {
         touchControls.gameAspect = if (::stage.isInitialized) stage.aspect else 1.5f
         if (::engine.isInitialized) touchControls.ffOn = engine.fastForwardToggled
         touchControls.visibility = if (show) View.VISIBLE else View.GONE
+        syncDsBandMenus()
         syncTouchSkin(style, show)
         // EXPAND + UNDER GAME upright: the controls' own strip under the companion (none while they're hidden).
         if (::portraitPanel.isInitialized) {
@@ -6500,7 +6558,7 @@ class PokeDaisyActivity : Activity() {
         if (code == KeyEvent.KEYCODE_BACK) return null
         val key = menuKeyFor(input.buttonFor(code) ?: 0) ?: return null
         if (event.action != KeyEvent.ACTION_DOWN) return if (menuHeld.remove(code)) true else null
-        if (dsBattleMenu.mode == 0) return null
+        if (!dsBattleMenu.takesKeys) return null
         if (event.repeatCount == 0 && !dsBattleMenu.key(key)) return null
         menuHeld.add(code)
         return true
@@ -6666,7 +6724,7 @@ class PokeDaisyActivity : Activity() {
         if (::sidePanel.isInitialized && sidePanel.windowOpen && menuMotion(event)) return true
         if (bottomFocus.value && bottomMotion(event)) return true
         if (quickMenu.open && quickMotion(event)) return true
-        if (dsBattleMenu.mode != 0 && dsBattleMotion(event)) return true
+        if (dsBattleMenu.takesKeys && dsBattleMotion(event)) return true
         if (coopOverlay.takesKeys && coopMotion(event)) return true
         if (autosaveCard.value != null && autosaveMotion(event)) return true
         if (repelCard.intValue != 0 && repelAskMotion(event)) return true

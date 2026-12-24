@@ -2068,6 +2068,24 @@ Java_com_pokedaisy_app_MgbaCore_pkNdsBottomBuffer(JNIEnv* env, jobject thiz) {
     return (*env)->NewDirectByteBuffer(env, pk_nds_bottom(), (jlong) PK_NDS_W * PK_NDS_H * 4);
 }
 
+// ONE SCREEN's battle band and X menu panel (nds/pk_nds_band.h).
+JNIEXPORT jint JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsBandMenu(JNIEnv* env, jobject thiz) {
+    return pk_nds_active() ? pk_nds_band_menu() : 0;
+}
+
+// The band's numbers; an empty array for none, null for the same as the last call's.
+JNIEXPORT jintArray JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsBand(JNIEnv* env, jobject thiz, jint what, jint x, jint y, jint w, jint h, jint windowW,
+    jint right, jint chosen) {
+    const int32_t* made = NULL;
+    int n = pk_nds_active() ? pk_nds_band(what, x, y, w, h, windowW, right, chosen, &made) : 0;
+    if (n < 0) return NULL;
+    jintArray out = (*env)->NewIntArray(env, n);
+    if (out && n > 0) (*env)->SetIntArrayRegion(env, out, 0, n, (const jint*) made);
+    return out;
+}
+
 // A DS game's frames no one will see (fast-forward's): this one / the next skip their drawing (pk_nds_set_draw).
 // The cart's wild encounter rates by map header id ([map, grass, surf] triples), for WILD ENCOUNTERS back on. Emu thread.
 JNIEXPORT void JNICALL

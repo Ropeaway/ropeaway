@@ -32,6 +32,15 @@ void pk_nds_run_frame(void);
 uint32_t* pk_nds_top(void);
 uint32_t* pk_nds_bottom(void);
 
+// ONE SCREEN's battle band and X menu panel (pk_nds_band.h). Emu thread, between frames.
+// The X menu (or what it asks) as the band can show it: 0 none, 1 it's up but its
+// buttons aren't drawn yet, 2 its buttons are there, 3 the game can't say (HeartGold / SoulSilver) and none are there now.
+int pk_nds_band_menu(void);
+// The band for what (1 the battle's commands, 2 its moves, 3 the X menu) with the top screen at (x, y, w, h) of a window
+// windowW wide, the picture's right edge at right and the controller on chosen (-1: none): its numbers go to *out (the
+// core's own, until the next call). Returns how many, 0 for no band, -1 for the same band as the last call's.
+int pk_nds_band(int what, int x, int y, int w, int h, int windowW, int right, int chosen, const int32_t** out);
+
 // Up to maxFrames interleaved L/R s16 frames of audio from the last run frame; returns the frames copied.
 int pk_nds_read_audio(int16_t* out, int maxFrames);
 // Samples per emulated second the audio is resampled to (EmulatorEngine's vsync pacing).

@@ -50,7 +50,8 @@ class N3dsStripTest {
                     assertTrue(b.shown && b.x >= l.band.x && b.right <= l.band.right && b.y >= l.band.y && b.bottom <= l.band.bottom)
                     assertTrue("keeps its shape", abs(b.w * p.h - b.h * p.w) <= p.w + p.h)
                     for (j in 0 until i) assertFalse(overlaps(b, l.placed[j]))
-                    val t = assertNotNull(N3dsStrip.tap(g, l, b.x + b.w / 2, b.y + b.h / 2))
+                    val t = N3dsStrip.tap(g, l, b.x + b.w / 2, b.y + b.h / 2)
+                    assertNotNull(t)
                     assertEquals(p.opensTouch, t!!.opensTouch)
                     assertTrue(t.x >= p.x && t.x < p.x + p.w && t.y >= p.y && t.y < p.y + p.h)
                 }

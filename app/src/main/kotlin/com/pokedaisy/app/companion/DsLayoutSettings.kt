@@ -39,7 +39,8 @@ enum class DsLayout(val id: Int, val label: String, val subtitle: String) {
     val hasWingSide get() = this == TOUCH_IN_WING || this == WINGS || this == TOUCH_PIECES
 
     /** What this layout is on a game whose touch-screen moments aren't followed ([followed] false): ONE SCREEN can't
-     * float the touch screen in by itself there, so it keeps it small in the corner (PICTURE IN PICTURE). */
+     * float the touch screen in by itself there, so it keeps it small beside the game, or in its corner where there's no
+     * room ([DsLayouts.beside]). */
     fun forGame(followed: Boolean) = if (this == ONE_SCREEN && !followed) PICTURE_IN_PICTURE else this
 
     companion object {
@@ -50,6 +51,10 @@ enum class DsLayout(val id: Int, val label: String, val subtitle: String) {
          * White 2, and the language ports whose menu functions are known ([com.pokedaisy.app.companion.data.NdsPort.followed]). */
         fun followed(gameCode: String) =
             gameCode in FOLLOWED || com.pokedaisy.app.companion.data.NDS_PORTS.any { it.code == gameCode && it.followed }
+
+        /** Diamond and Pearl (USA): their battles alone are followed (pk_nds_battle_game), so ONE SCREEN is itself in
+         * a battle and small-screen-beside elsewhere. */
+        fun battlesFollowed(gameCode: String) = gameCode == "ADAE" || gameCode == "APAE"
 
         private val FOLLOWED =
             setOf("IPKE", "IPKD", "IPKF", "IPGE", "IPGD", "IPGF", "CPUE", "CPUF", "IRBO", "IRBF", "IRAO", "IRAF", "IREO", "IRDO")
@@ -181,6 +186,39 @@ object DsLayouts {
     }
 
     /**
+     * ONE SCREEN in a game whose touch screen isn't followed ([DsLayout.forGame]), on a [w] wide area with room beside
+     * the picture: the small screen of [a] (PICTURE IN PICTURE's) stands there, level with the picture's foot, so it covers
+     * nothing of the game (Diamond's X menu lost its last options under it). The picture moves over only when its own bar
+     * is too narrow, and gives up a little of its size where that makes the room (a 16:10 screen). No room: [a] as it
+     * was. The desktop's ds_pip_beside, whose picture is a whole-number size and so leaves more beside it.
+     */
+    fun beside(a: DsArrangement, w: Int, left: Boolean): DsArrangement {
+        if (a.touch == null) return a
+        var big = a.top
+        if (w - big.width < big.width * 22 / 100) {
+            if (w - big.width < big.width * BESIDE_LEAST / 100) return a
+            val bw = w * 100 / 122
+            val bh = (bw / ASPECT).roundToInt()
+            val y = big.top + (big.height - bh) / 2
+            big = DsBox((w - bw) / 2, y, (w - bw) / 2 + bw, y + bh)
+        }
+        val spare = w - big.width
+        val least = big.width * 22 / 100
+        var x = big.left
+        var side = w - big.right
+        if (side < least) {
+            side = min(spare, maxOf(least, big.width * 28 / 100))
+            x = w - side - big.width
+        }
+        val m = maxOf(4, big.width / 64)
+        val sw = min(side - 2 * m, big.width * 28 / 100)
+        val sh = sw * 3 / 4
+        val sx = x + big.width + (side - sw) / 2
+        val out = a.copy(top = DsBox(x, big.top, x + big.width, big.bottom), touch = DsBox(sx, big.bottom - sh, sx + sw, big.bottom))
+        return if (left) out.mirrored(w) else out
+    }
+
+    /**
      * The DS LAYOUT hotkey's next layout after [current] on a [w] x [h] stage, as the desktop's R3 (ds_layout_cycle):
      * the next in the picker's order that doesn't come out the same as one before it there (WINGS with no room for
      * wings is ONE SCREEN, TOUCH PIECES too narrow is TOUCH IN WING). A game whose touch screen isn't [followed] skips
@@ -227,6 +265,10 @@ object DsLayouts {
     private const val WING_MIN = 0.25f
     private const val BESIDE_GAME = 0.9f
     private const val BESIDE_MARGIN = 0.02f
+
+    /** The small screen beside the picture ([beside]): the room there must be, a percentage of the picture's width, for the
+     * picture to shrink the rest of the way. */
+    private const val BESIDE_LEAST = 15
 
     /** PICTURE IN PICTURE: the inset's width (a share of the screen's) and its margin (of the height). */
     private const val PIP_SIZE = 0.24f

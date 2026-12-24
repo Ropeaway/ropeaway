@@ -108,4 +108,22 @@ class DsLayoutsTest {
         // German HeartGold / SoulSilver are followed since their menu functions were found (2026-11-07).
         for (code in listOf("IPKD", "IPGD")) assertTrue(code, DsLayout.followed(code))
     }
+
+    /** ONE SCREEN in a game that isn't followed: the small screen beside the picture where there's room, covering none of
+     * it (the desktop's test_layout.cpp). */
+    @Test
+    fun theSmallScreenStandsBesideThePicture() {
+        for ((w, h) in listOf(1920 to 1080, 1920 to 1200, 1280 to 720, 1280 to 800, 2400 to 1080)) for (left in listOf(false, true)) {
+            val a = DsLayouts.beside(DsLayouts.arrange(DsLayout.PICTURE_IN_PICTURE, w, h, fill = false), w, left)
+            val t = a.touch!!
+            assertTrue("${w}x$h", if (left) t.right <= a.top.left else t.left >= a.top.right)
+            assertTrue("${w}x$h", t.left >= 0 && t.right <= w && a.top.left >= 0 && a.top.right <= w && t.bottom == a.top.bottom)
+            // (On 16:10 it's a fiftieth smaller at most.)
+            val alone = DsLayouts.arrange(DsLayout.ONE_SCREEN, w, h, fill = false).top.width
+            assertTrue("${w}x$h", a.top.width <= alone && a.top.width >= alone * 98 / 100 && t.width >= a.top.width * 15 / 100)
+        }
+        val narrow = DsLayouts.arrange(DsLayout.PICTURE_IN_PICTURE, 1024, 768, fill = false)
+        assertEquals(narrow, DsLayouts.beside(narrow, 1024, false))
+        assertTrue(DsLayout.battlesFollowed("ADAE") && DsLayout.battlesFollowed("APAE") && !DsLayout.battlesFollowed("IPKE"))
+    }
 }

@@ -553,6 +553,22 @@ class EmulatorEngine(
     val dsWideScene = kotlinx.coroutines.flow.MutableStateFlow(true)
     private var wideFrames = 0
 
+    /** ONE SCREEN shows the X menu as a panel of the game's own buttons over the world ([NdsBand]), set by the activity;
+     * off, its touch screen floats in. */
+    @Volatile var dsBandMenus = false
+
+    /** That panel's buttons are there to show: the X menu is up (HeartGold / SoulSilver's, Black's to White 2's). The touch
+     * screen isn't wanted meanwhile ([dsTouchWanted]). Set on the emu thread. */
+    val dsBandMenu = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private var bandFrames = 0
+    private var bandBareFrames = 0
+    private var bandGoneFrames = BAND_GONE_FRAMES
+
+    /** The X menu [dsBandMenu] is for is open, its buttons drawn or still sliding in or out: the HUD makes room from its
+     * first frames, and [dsHold] knows a menu's fade when the buttons have already gone. Same timing as [dsTouchWanted]. */
+    val dsMenuOpen = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private var menuOpenFrames = 0
+
     /** Both of a DS game's screens are black (between two scenes; or a side-by-side menu screen's top one): DS LAYOUT
      * covers a menu's way in and out with the overworld's picture and its loader. (The DS flows above hold while both
      * are.) Set on the emu thread. */
@@ -746,7 +762,7 @@ class EmulatorEngine(
     /** One frame of [dsHold], right after it ran. Emu thread. */
     private fun stepDsHold() {
         val held = dsHold.step(
-            MgbaCore.pkNdsFade(), fieldState, dsTouchWanted.value || dsMenuScreen.value || dsMenuApp.value, dsQuickLoads,
+            MgbaCore.pkNdsFade(), fieldState, dsTouchWanted.value || dsMenuOpen.value || dsBandMenu.value || dsMenuScreen.value || dsMenuApp.value, dsQuickLoads,
         )
         if (held == dsHeld) return
         val ran = dsHold.frames
@@ -1441,9 +1457,25 @@ class EmulatorEngine(
                     if (dsTouchBlank.value != bottomDark) dsTouchBlank.value = bottomDark
                     val afterDark = darkBefore && !dark
                     darkBefore = dark
+                    if (dark) bandGoneFrames = BAND_GONE_FRAMES
                     if (!dark) {
                         var want = fieldState and MgbaCore.FIELD_TOUCH != 0 ||
                             dsBattleMenuFloats && fieldState and MgbaCore.FIELD_TOUCH_BATTLE_MENU != 0
+                        // The X menu as a panel: the touch screen stays away while its buttons show, and for a moment
+                        // while they slide in or out (a menu with none in that time is something else: it floats in).
+                        val band = if (dsBandMenus && (want || dsBandMenu.value)) MgbaCore.pkNdsBandMenu() else 0
+                        bandBareFrames = if (band and 1 != 0 && want) bandBareFrames + 1 else 0
+                        if (band == 2 || band == 1 && bandBareFrames < BAND_BARE_FRAMES || band == 3 && bandBareFrames < BAND_ASKED_FRAMES) want = false
+                        // Something picked in it: the game still wants its touch screen, for the page it's opening. It
+                        // doesn't float in for the moment before that page's fade ([dsHold] takes it from there).
+                        val leaving = band == 0 && want && dsBandMenus && bandGoneFrames < BAND_GONE_FRAMES
+                        bandGoneFrames = if (band != 0) 0 else if (leaving) bandGoneFrames + 1 else BAND_GONE_FRAMES
+                        if (leaving) want = false
+                        if ((band == 2) == dsBandMenu.value) bandFrames = 0
+                        else if (++bandFrames >= (if (band == 2) BAND_ON_FRAMES else BAND_OFF_FRAMES)) {
+                            bandFrames = 0
+                            dsBandMenu.value = band == 2
+                        }
                         // A screen the game fades in (a battle's bag / party): not over the old one fading out - once
                         // the touch screen has been black and then lit for a while (or the game took too long about it).
                         // It ends at its first black: leaving it, the battle redraws its own touch screen (a Poké Ball for
@@ -1471,6 +1503,7 @@ class EmulatorEngine(
                             return n
                         }
                         touchFrames = settle(dsTouchWanted, want, touchFrames)
+                        menuOpenFrames = settle(dsMenuOpen, band != 0 || leaving, menuOpenFrames)
                         if (dsTouchWanted.value) { fadeSeen = false; fadeFrames = 0; litFrames = 0 }
                         menuFrames = settle(dsMenuScreen, menu, menuFrames)
                         appFrames = settle(dsMenuApp, app, appFrames)
@@ -1478,6 +1511,8 @@ class EmulatorEngine(
                     }
                 } else {
                     if (dsTouchWanted.value) dsTouchWanted.value = false
+                    if (dsBandMenu.value) dsBandMenu.value = false
+                    if (dsMenuOpen.value) dsMenuOpen.value = false
                     if (dsMenuScreen.value) dsMenuScreen.value = false
                     if (dsMenuApp.value) dsMenuApp.value = false
                 }
@@ -2463,6 +2498,15 @@ class EmulatorEngine(
         /** [dsTouchWanted]: frames the game wants its touch screen before it floats in, and frames without before it goes. */
         const val TOUCH_ON_FRAMES = 2
         const val TOUCH_OFF_FRAMES = 6
+        /** [dsBandMenu]: frames its buttons are there before the panel shows, and gone before it goes; and how long the X menu
+         * may be up with none drawn (sliding in or out) before the touch screen floats in instead. */
+        const val BAND_ON_FRAMES = 2
+        const val BAND_OFF_FRAMES = 3
+        const val BAND_BARE_FRAMES = 45
+        /** The same in a game that only says it wants its touch screen, not what for (HeartGold / SoulSilver). */
+        const val BAND_ASKED_FRAMES = 12
+        /** The most frames the touch screen stays away between a pick in that menu and its page's fade. */
+        const val BAND_GONE_FRAMES = 45
 
         /** [MgbaCore.FIELD_TOUCH_FADES]: frames to wait for the new touch screen's fade before floating it in anyway. */
         const val FADE_WAIT_FRAMES = 90

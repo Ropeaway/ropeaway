@@ -230,6 +230,15 @@ object MgbaCore {
     /** The DS's bottom (touch) screen, 256 x 192 RGBA like [pkVideoBuffer]; null without a DS. Emu thread, between frames. */
     external fun pkNdsBottomBuffer(): ByteBuffer?
 
+    /** ONE SCREEN's X menu panel (nds/pk_nds_band.h): 0 = no X menu it can show, 1 = one is up, its buttons
+     * not drawn yet, 2 = its buttons are on the touch screen now, 3 = the touch screen could be about to show one. Emu thread, after [pkFieldState]. */
+    external fun pkNdsBandMenu(): Int
+
+    /** ONE SCREEN's battle band or X menu panel ([what]: DsBandAsk's), the top screen at ([x], [y], [w], [h]) of a window
+     * [windowW] wide, the picture's right edge at [right], the controller on button [chosen] (-1: none): the numbers
+     * companion.ui.DsBand.read takes. Empty = no buttons to lift now, null = the same as the last call's. Emu thread. */
+    external fun pkNdsBand(what: Int, x: Int, y: Int, w: Int, h: Int, windowW: Int, right: Int, chosen: Int): IntArray?
+
     /** The stylus on the DS's bottom screen at ([x], [y]) in its pixels, or lifted ([down] false). Any thread. */
     external fun pkNdsTouch(down: Boolean, x: Int, y: Int)
 
