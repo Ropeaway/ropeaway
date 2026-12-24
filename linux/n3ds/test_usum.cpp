@@ -83,6 +83,29 @@ Canvas xmenu_canvas(int sc, bool moon, int page, int sel) {
   c.rect(ax, ay, ax + 12, ay + 12, 255, 120, 120);
   return c;
 }
+
+// Sun's: indigo round the edges, teal between the options, grey-rimmed pills with an icon standing out over the top,
+// white letters, the dots lower down, a full red cursor.
+Canvas xmenu_canvas_sm(int sc, int page, int sel) {
+  Canvas c(sc);
+  c.rect(0, 0, 320, 240, 84, 101, 241);
+  c.rect(0, 34, 320, 208, 7, 178, 204);
+  c.rect(300, 34, 320, 208, 133, 244, 236);  // paler at the right
+  for (int s = 0; s < 6; s++) {
+    const int x0 = s % 2 ? 179 : 33, x1 = s % 2 ? 286 : 143, y0 = XM_ROWS_SM[s / 2][0] + 5, y1 = y0 + 28;
+    c.rect(x0, y0, x1, y1, 57, 57, 57);
+    c.rect(x0 + 2, y0 + 2, x1 - 2, y1 - 2, 40, 200, 90);
+    c.rect(x0 + 40, y0 - 2, x0 + 60, y1 - 4, 250, 250, 250);
+    c.rect(x0 + 70, y0 + 8, x0 + 80, y0 + 18, 110, 192, 200);  // teal inside the art stays
+    for (int k = 0; k < 6; k++) c.rect(x0 + 10 + 12 * k, XM_ROWS_SM[s / 2][2] + 4, x0 + 17 + 12 * k, XM_ROWS_SM[s / 2][3] - 4, 255, 255, 255);
+  }
+  c.rect(140, 18, 149, 27, page ? 20 : 255, page ? 24 : 255, page ? 78 : 255);
+  c.rect(168, 18, 177, 27, page ? 255 : 20, page ? 255 : 24, page ? 255 : 78);
+  c.rect(150, 18, 156, 27, 40, 190, 60);  // the first page's green "!"
+  const int ax = XM_COLS[sel % 2][0] + 21, ay = XM_ROWS_SM[sel / 2][0] + 14;
+  c.rect(ax, ay, ax + 10, ay + 8, 238, 0, 0);
+  return c;
+}
 }  // namespace
 
 int main() {
@@ -252,6 +275,24 @@ int main() {
         const int lx = (XM_COLS[0][0] + 33) * sc, ly = (XM_ROWS[0][2] + 9) * sc;
         assert(art[size_t(ly) * c.w() + lx] == 0xFFFFFFFFu);
       }
+  // Sun and Moon's, only for them; its page isn't a page of its own either.
+  for (int sc = 1; sc <= 3; sc++)
+    for (int page = 0; page < 2; page++) {
+      Canvas c = xmenu_canvas_sm(sc, page, page * 4);
+      const Frame f = frame_of(c.px.data(), c.w(), c.h());
+      XMenu m = read_xmenu(f, true);
+      assert(m.up && m.sm && m.page == page && m.sel == page * 4 && m.news == (page == 1));
+      assert(!read_xmenu(f).up && !read_xmenu(frame_of(xmenu_canvas(1, true, 0, 0).px.data(), 320, 240), true).up);
+      c.pts(PT_BACK, 8);
+      assert(read_page(frame_of(c.px.data(), c.w(), c.h()), true) == PG_NONE);
+      std::vector<uint32_t> art;
+      xmenu_art(c.px.data(), c.w(), c.h(), m, art);
+      for (int i = 0; i < 6; i++) assert(m.pill[i] && m.label[i]);
+      auto a = [&](int x, int y) { return art[size_t(y * sc) * c.w() + size_t(x * sc)]; };
+      assert((a(180, 44) >> 24) == 255 && (a(180 + 45, 42) >> 24) == 255 && (a(179 + 75, 56) >> 24) == 255);
+      assert((a(16, 40) >> 24) == 0 && (a(303, 56) >> 24) == 0 && (a(303, 84) >> 24) == 0 && (a(160, 100) >> 24) == 0);
+      assert(a(33 + 13, 84) == 0xFFFFFFFFu);
+    }
   // Not the menu: a blank screen, a battle, the background without its middle (the Pokedex's region list).
   {
     assert(!read_xmenu(frame_of(Canvas(1).px.data(), 320, 240)).up);
@@ -260,15 +301,16 @@ int main() {
     assert(!read_xmenu(frame_of(c.px.data(), 320, 240)).up);
   }
   // Laid out on every window shape: inside the top screen, every piece pressing the touch screen where it shows.
-  {
+  for (const bool sm : {false, true}) {
+    const XRows rows = xm_rows(sm);
     XMenu m;
-    m.up = true, m.page = 0, m.sel = 2, m.news = true;
+    m.sm = sm, m.up = true, m.page = 0, m.sel = 2, m.news = true;
     const int sizes[][2] = {{1920, 1080}, {1920, 1200}, {1280, 720}, {1280, 800}, {2560, 1600}, {1366, 768}, {800, 480}};
     for (auto& sz : sizes) {
       const double k = std::min(sz[0] / 400.0, sz[1] / 240.0);
       const DsBox top{int((sz[0] - 400 * k) / 2), int((sz[1] - 240 * k) / 2), int(400 * k), int(240 * k)};
       const XLayout l = place_xmenu(m, top);
-      assert(l.pieces.size() == 10);
+      assert(l.pieces.size() == (sm ? 9u : 10u));  // Sun and Moon: no SAVE bar
       int lit = 0;
       for (const XPiece& p : l.pieces) {
         assert(p.x >= top.x && p.y >= top.y && p.x + p.w <= top.x + top.w && p.y + p.h <= top.y + top.h);
@@ -285,7 +327,7 @@ int main() {
         if (p.part == XP_OPTION) {
           // on its own pill, never on a label
           assert(tx >= XM_COLS[p.option % 2][0] && tx < XM_COLS[p.option % 2][1]);
-          assert(ty >= XM_ROWS[p.option / 2][0] && ty < XM_ROWS[p.option / 2][1]);
+          assert(ty >= rows[p.option / 2][0] && ty < rows[p.option / 2][1]);
         }
         if (p.part == XP_KEY_R) assert(p.news && tx == XM_PAGE_TAP[1][0]);
       }

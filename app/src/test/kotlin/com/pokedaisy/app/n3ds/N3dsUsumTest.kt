@@ -139,6 +139,53 @@ class N3dsUsumTest {
         assertFalse(N3dsUsum.readXMenu(Canvas(1).frame).up)
     }
 
+    /** Sun's X menu (test_usum.cpp's xmenu_canvas_sm): indigo edges, teal between the options, white letters. */
+    @Test fun sunXMenu() {
+        for (sc in 1..2) for (page in 0..1) {
+            val c = Canvas(sc)
+            c.rect(0, 0, 320, 240, 84, 101, 241)
+            c.rect(0, 34, 320, 208, 7, 178, 204)
+            c.rect(300, 34, 320, 208, 133, 244, 236)
+            for (s in 0 until 6) {
+                val rows = N3dsUsum.XM_ROWS_SM[s / 2]
+                val x0 = if (s % 2 != 0) 179 else 33; val x1 = if (s % 2 != 0) 286 else 143
+                val y0 = rows[0] + 5; val y1 = y0 + 28
+                c.rect(x0, y0, x1, y1, 57, 57, 57)
+                c.rect(x0 + 2, y0 + 2, x1 - 2, y1 - 2, 40, 200, 90)
+                c.rect(x0 + 40, y0 - 2, x0 + 60, y1 - 4, 250, 250, 250)
+                c.rect(x0 + 70, y0 + 8, x0 + 80, y0 + 18, 110, 192, 200)
+                for (k in 0 until 6) c.rect(x0 + 10 + 12 * k, rows[2] + 4, x0 + 17 + 12 * k, rows[3] - 4, 255, 255, 255)
+            }
+            val a = if (page != 0) 20 else 255
+            val b = 275 - a
+            c.rect(140, 18, 149, 27, a, a, if (page != 0) 78 else 255)
+            c.rect(168, 18, 177, 27, b, b, if (page != 0) 255 else 78)
+            c.rect(150, 18, 156, 27, 40, 190, 60)
+            val ay = N3dsUsum.XM_ROWS_SM[page * 2][0] + 14
+            c.rect(35, ay, 45, ay + 8, 238, 0, 0)
+            c.pts(N3dsUsum.PT_BACK)
+            val m = N3dsUsum.readXMenu(c.frame, true)
+            assertTrue(m.up)
+            assertEquals(page, m.page)
+            assertEquals(page * 4, m.sel)
+            assertEquals(page == 1, m.news)
+            assertFalse(N3dsUsum.readXMenu(c.frame).up)
+            assertEquals(N3dsUsum.Page.NONE, N3dsUsum.readPage(c.frame, true))
+            val art = N3dsUsum.xmenuArt(c.px, c.w, c.h, m)
+            assertTrue(m.clean)
+            fun at(x: Int, y: Int) = art[y * sc * c.w + x * sc]
+            assertEquals(255, at(225, 42) ushr 24)
+            assertEquals(255, at(254, 56) ushr 24)
+            assertEquals(0, at(303, 56) ushr 24)
+            assertEquals(0, at(303, 84) ushr 24)
+            assertEquals(-1, at(46, 84))
+            val l = N3dsUsum.placeXMenu(m, top)
+            assertEquals(9, l.pieces.size)  // SAVE is an option, not a bar
+            val p = l.pieces[0]  // a press on a label presses its pill
+            assertEquals(56, N3dsUsum.tapXMenu(l, (p.x + p.w / 2).toInt(), (p.y + p.h - 3).toInt())!!.y)
+        }
+    }
+
     private val top = N3dsBox(160, 120, 1600, 960)
 
     private fun near(e: Float, a: Float) = assertTrue("$e vs $a", abs(e - a) < 0.02f)

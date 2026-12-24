@@ -276,7 +276,8 @@ static void draw_xmenu(SDL_Renderer* r, SDL_Texture* art, SDL_Texture* mask, SDL
     SDL_RenderCopyF(r, mask, &s, &shadow);
     if (p.lit) {  // the game's cursor: the pill a size larger in gold under it
       const int row = p.option / 2;
-      const float py0 = float(n3ds::usum::XM_ROWS[row][0]), ph = float(n3ds::usum::XM_ROWS[row][1]) - py0, g = 5 * u;
+      const XRows rows = xm_rows(l.sm);
+      const float py0 = float(rows[row][0]), ph = float(rows[row][1]) - py0, g = 5 * u;
       const SDL_Rect ps = src(p.sx, py0, p.sw, ph);
       const SDL_FRect pd = box(p.x - g, p.y + (py0 - p.sy) * k - g, p.w + 2 * g, ph * k + 2 * g);
       SDL_SetTextureColorMod(mask, 13, 18, 38);
@@ -661,7 +662,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   n3ds::StripLayout stripLay;
   // Ultra Sun / Ultra Moon take FullDex's battle buttons instead of the strip (n3ds_usum.h): the scene is read from
   // the touch screen each frame and kept a moment when it drops out (the game flashes between screens).
-  const bool usumGame = header.cart && n3ds::usum::is_usum(header.titleId);
+  // Sun / Moon have the same screens with other art (smGame).
+  const bool smGame = header.cart && n3ds::usum::is_sm(header.titleId);
+  const bool usumGame = smGame || (header.cart && n3ds::usum::is_usum(header.titleId));
   n3ds::usum::Scene usumScene;
   n3ds::usum::Layout usumLay;
   long long usumKnown = -1000;
@@ -1132,7 +1135,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       if (stripGame || usumGame) {
         int w = 0, h = 0;
         const uint32_t* px = core->frame(1, w, h);
-        if (px && (usumGame ? n3ds::usum::read_scene(n3ds::usum::frame_of(px, w, h)).battle()
+        if (px && (usumGame ? n3ds::usum::read_scene(n3ds::usum::frame_of(px, w, h), smGame).battle()
                             : n3ds::strip_battle(stripGame, n3ds::strip_detect(stripGame, px, w, h))))
           battleAt = frame;
       }
@@ -1224,8 +1227,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       bool battle = false, page = false;
       if (usumGame) {
         const n3ds::usum::Frame f = n3ds::usum::frame_of(px, w, h);
-        battle = n3ds::usum::read_scene(f).battle();
-        page = !battle && n3ds::usum::read_page(f) != n3ds::usum::PG_NONE;
+        battle = n3ds::usum::read_scene(f, smGame).battle();
+        page = !battle && n3ds::usum::read_page(f, smGame) != n3ds::usum::PG_NONE;
       } else {
         battle = n3ds::strip_battle(stripGame, n3ds::strip_detect(stripGame, px, w, h));
         page = !battle && n3ds::strip_page(stripGame, px, w, h);
@@ -1317,9 +1320,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     if (usumGame && oneUp && lastPlace.top.shown() && (!lastPlace.touch.shown() || stripOpened || xmOpened)) {
       int w = 0, h = 0;
       const uint32_t* px = core->frame(1, w, h);
-      n3ds::usum::Scene s = n3ds::usum::read_scene(n3ds::usum::frame_of(px, w, h));
+      n3ds::usum::Scene s = n3ds::usum::read_scene(n3ds::usum::frame_of(px, w, h), smGame);
       // The X menu (never in a battle): its art kept from the last read where all six options came out clean.
-      n3ds::usum::XMenu m = s.battle() ? n3ds::usum::XMenu{} : n3ds::usum::read_xmenu(n3ds::usum::frame_of(px, w, h));
+      n3ds::usum::XMenu m = s.battle() ? n3ds::usum::XMenu{} : n3ds::usum::read_xmenu(n3ds::usum::frame_of(px, w, h), smGame);
       if (m.up) {
         std::vector<uint32_t> art;
         n3ds::usum::xmenu_art(px, w, h, m, art);

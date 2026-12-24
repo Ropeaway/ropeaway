@@ -141,8 +141,8 @@ class N3dsUsumView(context: Context) : View(context) {
             canvas.drawBitmap(mask, src, dst, tint)
             if (p.lit) {  // the game's cursor: the pill a size larger in gold under it
                 val row = p.option / 2
-                val py0 = N3dsUsum.XM_ROWS[row][0].toFloat()
-                val ph = N3dsUsum.XM_ROWS[row][1] - py0
+                val py0 = N3dsUsum.xmRows(xlay.sm)[row][0].toFloat()
+                val ph = N3dsUsum.xmRows(xlay.sm)[row][1] - py0
                 val g = 5 * u
                 srcOf(p.sx, py0, p.sw, ph)
                 val l = p.x - g

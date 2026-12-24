@@ -1309,6 +1309,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   page's green "!" on its key), back and SAVE. A gold ring follows the game's cursor so a controller on a TV plays it
   with the D-pad, A and Y; a click presses an option. The page an option opens brings the touch screen in until the X
   menu is back. Found by the menu's own colours (Ultra Sun's yellow, Ultra Moon's blue), not game memory.
+- **Sun and Moon in `ONE SCREEN`** (both apps, `ONE SCREEN` and `WINGS`): the same battle buttons, X menu at the right
+  and touch-screen pages as Ultra Sun and Ultra Moon, with Sun and Moon's own art, outlines and colours (measured on
+  Sun; Moon shares its screens but hasn't been played yet). `SAVE` is one of their X menu's options, not a bar.
 - **3DS battle strip, X menu and pages on Android** (`3DS LAYOUT` `ONE SCREEN` and `WINGS`): the desktop's strip
   for X / Y and Omega Ruby / Alpha Sapphire (`N3dsStrip.kt`, the same tables and placement as `n3ds_strip.h`): the
   battle buttons along the bottom right of the picture, the X menu in a column at its right edge, and the games'
