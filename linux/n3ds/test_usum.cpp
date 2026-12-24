@@ -118,9 +118,10 @@ int main() {
     // The commands: the lit arena, FIGHT's red, BAG's orange, RUN's tab.
     Canvas c(sc);
     c.pts(PT_ARENA, 8);
-    c.rect(262, 36, 316, 76, 230, 40, 40);
-    c.rect(262, 160, 316, 200, 230, 40, 40);
-    c.rect(5, 135, 55, 175, 240, 170, 40);
+    // (the colours they have with no cursor on them)
+    c.rect(262, 36, 316, 76, 234, 63, 5);
+    c.rect(262, 130, 316, 200, 234, 63, 5);
+    c.rect(5, 135, 55, 175, 246, 200, 54);
     c.pts(PT_RUN, 8);
     Scene s = c.read();
     assert(s.state == S_CMD && s.bag && s.run && !s.back);
@@ -147,7 +148,20 @@ int main() {
     z2.rect(60, 75, 320, 123, 240, 200, 60);
     s = z2.read();
     assert(s.state == S_ZMOVE && s.gold[1] && !s.gold[3] && s.sel == 1);
-    // The commands' cursor: the red arrow at POKEMON's inner end; none, no choice.
+    // Ultra Sun and Ultra Moon's cursor: the command under it pulses brighter. BAG at its palest is still BAG.
+    {
+      Canvas u = c;
+      u.rect(5, 135, 55, 175, 250, 240, 150);
+      s = u.read();
+      assert(s.state == S_CMD && s.bag && s.run && s.sel == 2);
+      u.rect(5, 135, 55, 175, 246, 200, 54);
+      u.rect(262, 130, 316, 160, 240, 110, 30);
+      assert(u.read().sel == 0);
+      u.rect(262, 130, 316, 160, 234, 63, 5);
+      u.rect(110, 222, 200, 238, 70, 160, 220);
+      assert(u.read().sel == 3 && u.read().bag);
+    }
+    // Sun and Moon's: the red arrow at POKEMON's inner end; none, no choice.
     assert(c.read().sel == -1);
     c.rect(64, 63, 78, 75, 238, 0, 0);
     assert(c.read().sel == 1);
@@ -299,11 +313,15 @@ int main() {
       assert(read_page(frame_of(c.px.data(), c.w(), c.h()), true) == PG_NONE);
       std::vector<uint32_t> art;
       c.rect(86, 95, 88, 96, 43, 108, 100);
+      const int iy = XM_ROWS_SM[1][0] + 5 - 2;  // darker teal joined to an icon's top edge
+      c.rect(33 + 44, iy - 1, 33 + 48, iy, 48, 89, 76);
       xmenu_art(c.px.data(), c.w(), c.h(), m, art);
       for (int i = 0; i < 6; i++) assert(m.pill[i] && m.label[i]);
       auto a = [&](int x, int y) { return art[size_t(y * sc) * c.w() + size_t(x * sc)]; };
       assert((a(180, 44) >> 24) == 255 && (a(180 + 45, 42) >> 24) == 255 && (a(179 + 75, 56) >> 24) == 255);
       assert((a(86, 95) >> 24) == 0);  // a speck beside an icon goes
+      assert((a(33 + 45, iy - 1) >> 24) == 0 && (a(33 + 47, iy - 1) >> 24) == 0);  // and one on its edge
+      assert(a(33 + 45, iy) == 0xFFFAFAFAu);                                       // the icon under it stays
       assert((a(16, 40) >> 24) == 0 && (a(303, 56) >> 24) == 0 && (a(303, 84) >> 24) == 0 && (a(160, 100) >> 24) == 0);
       assert(a(33 + 13, 84) == 0xFFFFFFFFu);
     }

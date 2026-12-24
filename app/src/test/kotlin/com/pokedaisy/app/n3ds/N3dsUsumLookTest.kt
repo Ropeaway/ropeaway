@@ -116,4 +116,41 @@ class N3dsUsumLookTest {
         rect(230, 34, 232, 44, 0xFFFFFF)
         assertTrue(was != N3dsUsumLook.key(f, s, top, N3dsButtonLook.REDRAWN))
     }
+
+    /** Sun and Moon's names: dark letters on a light bar, lifted white, the plate darkened behind them. */
+    @Test fun darkLetters() {
+        val px = IntArray(320 * 240) { 0x203040 }
+        fun rect(x0: Int, y0: Int, x1: Int, y1: Int, c: Int) { for (y in y0 until y1) for (x in x0 until x1) px[y * 320 + x] = c }
+        val f = N3dsUsum.Frame(px, 320, 240)
+        val s = N3dsUsum.Scene(true).apply { state = N3dsUsum.State.MOVES; bars[0] = true }
+        val kind = N3dsUsumLook.LiftKind.NAME
+        rect(160, 27, 320, 50, 0xC8C8C8)
+        assertFalse(N3dsUsumLook.polarity(f, kind, 0).dark || N3dsUsumLook.readable(f, s))  // a blank light bar is no name
+        for (i in 0 until 6) rect(170 + 9 * i, 32, 172 + 9 * i, 44, 0x202020)
+        assertTrue(N3dsUsumLook.polarity(f, kind, 0).dark && N3dsUsumLook.readable(f, s))
+        val name = N3dsUsumLook.liftArt(f, N3dsUsumLook.Lift(kind, 0, 164f, 29f, 136f, 20f, 0f, 0f, 0f, 0f), 680, 100)
+        assertEquals(-1, name[45 * 680 + (171 - 164) * 5])
+        assertEquals(0, name[45 * 680 + (175 - 164) * 5 + 2])
+        assertEquals(0xFF646464.toInt(), N3dsUsumLook.barColors(f, 0).top)
+        // its PP: white digits with a black edge on the bar's darker foot, still light letters
+        rect(160, 50, 320, 66, 0x505050)
+        for (i in 0 until 5) { rect(214 + 10 * i, 53, 220 + 10 * i, 63, 0); rect(215 + 10 * i, 54, 219 + 10 * i, 62, 0xFFFFFF) }
+        assertFalse(N3dsUsumLook.polarity(f, N3dsUsumLook.LiftKind.PP, 0).dark)
+    }
+
+    /** The commands sliding in: drawn only once their parts have held still, the cursor moving at once. */
+    @Test fun settles() {
+        fun cmd(full: Boolean, cursor: Int = 0) = N3dsUsum.Scene().apply { state = N3dsUsum.State.CMD; bag = full; ball = full; run = full; sel = cursor }
+        val moves = N3dsUsum.Scene().apply { state = N3dsUsum.State.MOVES }
+        val st = N3dsUsumLook.Settle()
+        assertEquals(N3dsUsum.State.MOVES, st.feed(moves, 0).state)
+        assertFalse(st.feed(cmd(false), 80).battle)
+        assertFalse(st.feed(cmd(false), 160).battle)
+        assertFalse(st.feed(cmd(true), 240).battle)
+        assertTrue(st.feed(cmd(true), 320).bag)
+        assertEquals(2, st.feed(cmd(true, 2), 400).sel)
+        val held = st.feed(cmd(false), 480)  // the last settled commands, until a change holds
+        assertTrue(held.bag && held.sel == 2)
+        assertFalse(st.feed(cmd(false), 480 + N3dsUsumLook.Settle.BARE).bag)
+    }
 }

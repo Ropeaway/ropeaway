@@ -269,10 +269,46 @@ object N3dsUsumLook {
         return 0xFF000000.toInt() or (rr / n shl 16) or (gg / n shl 8) or (bb / n)
     }
 
-    fun barColors(f: N3dsUsum.Frame, bar: Int) =
-        BarColors(meanOf(f, 304, 27 + 50 * bar, 318, 31 + 50 * bar), meanOf(f, 304, 51 + 50 * bar, 318, 57 + 50 * bar))
+    /**
+     * Which way a move's text runs: light letters on a darker bar (Ultra Sun and Ultra Moon, and every game's PP), or dark
+     * letters on a light bar (Sun and Moon's names). bar: the bar there without the letters, its brightest channel. Told
+     * where every name, or the PP, begins: the letters are the few pixels far from the box's median brightness.
+     */
+    class Polarity(val dark: Boolean = false, val bar: Float = 255f)
 
-    private fun ink(kind: LiftKind, f: N3dsUsum.Frame, bar: Int, x: Int, y: Int): Float {
+    private val LIGHT = Polarity()
+
+    fun polarity(f: N3dsUsum.Frame, kind: LiftKind, bar: Int): Polarity {
+        if (kind != LiftKind.NAME && kind != LiftKind.PP) return LIGHT
+        val name = kind == LiftKind.NAME
+        val x0 = if (name) 166 else 206
+        val y0 = (if (name) 32 else 51) + 50 * bar
+        val w = (if (name) 220 else 276) - x0
+        val h = if (name) 12 else 13
+        val px = IntArray(w * h) { f.at(x0 + it % w, y0 + it / w) }
+        val lum = FloatArray(px.size) { 0.299f * r(px[it]) + 0.587f * g(px[it]) + 0.114f * b(px[it]) }
+        val mid = lum.sortedArray()[lum.size / 2]
+        var below = 0; var above = 0; var n = 0
+        var sum = 0f
+        for (i in px.indices) {
+            if (lum[i] < mid - 60) below++ else { sum += maxOf(r(px[i]), g(px[i]), b(px[i])); n++ }
+            if (lum[i] > mid + 60) above++
+        }
+        return Polarity(below > above, if (n > 0) sum / n else 255f)
+    }
+
+    private fun darker(c: Int, k: Float) =
+        (c and 0xFF000000.toInt()) or ((r(c) * k).toInt() shl 16) or ((g(c) * k).toInt() shl 8) or (b(c) * k).toInt()
+
+    /** A light bar with dark letters (Sun and Moon) is darkened, so its letters, drawn white, read as well as on the others. */
+    fun barColors(f: N3dsUsum.Frame, bar: Int): BarColors {
+        val top = meanOf(f, 304, 27 + 50 * bar, 318, 31 + 50 * bar)
+        val foot = meanOf(f, 304, 51 + 50 * bar, 318, 57 + 50 * bar)
+        return if (polarity(f, LiftKind.NAME, bar).dark) BarColors(darker(top, 0.5f), darker(foot, 0.6f)) else BarColors(top, foot)
+    }
+
+    /** How much a pixel is one of the text's letters, 0 to 255, whichever way the text runs. */
+    private fun ink(kind: LiftKind, f: N3dsUsum.Frame, bar: Int, x: Int, y: Int, p: Polarity = LIGHT): Float {
         val c = f.at(x, y)
         if (kind == LiftKind.EFFECT) {  // inside the tab alone: white or coloured words on black
             val cx = (x + 0.5f).coerceIn(247f, 314f) - x - 0.5f
@@ -282,17 +318,20 @@ object N3dsUsumLook {
         val ix = x + 0.5f - 154.7f
         val iy = y + 0.5f - 32 - 50 * bar
         if (kind == LiftKind.NAME && ix * ix + iy * iy < 10.6f * 10.6f) return 0f  // the "i" beside it
-        return minOf(r(c), g(c), b(c)).toFloat()
+        if (!p.dark) return minOf(r(c), g(c), b(c)).toFloat()
+        // Dark letters: how far below the bar they are, the bar itself 0 and near black 255.
+        return (255 * (p.bar - maxOf(r(c), g(c), b(c))) / max(p.bar - 20, 40f)).coerceIn(0f, 255f)
     }
 
-    /** Every move's name reads as light letters on its bar: enough of them, and not a lit screen. */
+    /** Every move's name reads as letters on its bar, either way: enough of them, and not a lit screen. */
     fun readable(f: N3dsUsum.Frame, s: N3dsUsum.Scene): Boolean {
         if (s.state != N3dsUsum.State.MOVES) return true
         if (!f.ok) return false
         for (bar in 0 until 4) {
             if (!s.bars[bar]) continue
+            val p = polarity(f, LiftKind.NAME, bar)
             var n = 0
-            for (y in 29 + 50 * bar until 49 + 50 * bar) for (x in 164 until 300) if (ink(LiftKind.NAME, f, bar, x, y) > 180) n++
+            for (y in 29 + 50 * bar until 49 + 50 * bar) for (x in 164 until 300) if (ink(LiftKind.NAME, f, bar, x, y, p) > 180) n++
             if (n < 12 || n > 1100) return false
         }
         return true
@@ -302,6 +341,35 @@ object N3dsUsumLook {
         var n = 0
         for (y in 64 + 50 * bar until 77 + 50 * bar) for (x in 242 until 320) if (ink(LiftKind.EFFECT, f, bar, x, y) > 150) n++
         return n >= 12
+    }
+
+    /**
+     * The commands, shown once they have settled: as they slide in, BAG, the quick ball, RUN and the rest come in one after
+     * another, and drawing every half-read screen makes the buttons jump. Fed each reading with its time in ms, it gives the
+     * scene to draw: a new set of commands once the same set has been read for [WAIT] ms ([BARE] while it has neither RUN
+     * nor back, which every finished command screen has); until then the last settled commands, or nothing when coming from
+     * another screen. The cursor alone moving is never held back, and every other screen passes straight through.
+     */
+    class Settle {
+        private var shown = N3dsUsum.Scene()
+        private var seen = N3dsUsum.Scene()
+        private var since = 0L
+
+        private fun same(a: N3dsUsum.Scene, b: N3dsUsum.Scene) = a.state == b.state && a.sm == b.sm && a.bag == b.bag && a.ball == b.ball &&
+            a.weather == b.weather && a.run == b.run && a.back == b.back && a.info.contentEquals(b.info)
+
+        fun feed(s: N3dsUsum.Scene, ms: Long): N3dsUsum.Scene {
+            if (s.state != N3dsUsum.State.CMD) { seen = s; shown = s; return s }
+            if (!same(seen, s)) since = ms
+            seen = s
+            if (same(shown, s) || ms - since >= (if (s.run || s.back) WAIT else BARE)) { shown = s; return s }
+            return if (shown.state == N3dsUsum.State.CMD) shown else N3dsUsum.Scene()
+        }
+
+        companion object {
+            const val WAIT = 50L
+            const val BARE = 400L
+        }
     }
 
     /** Changes when a look has to be drawn again: the scene, where it goes, and the moves' texts and colours. */
@@ -429,12 +497,13 @@ object N3dsUsumLook {
         val sw = l.w.toInt() + 5; val sh = l.h.toInt() + 5
         // the source, once: ink for a text, and its colours
         val src = FloatArray(sw * sh * 4)
+        val pol = polarity(f, l.kind, l.bar)
         for (y in 0 until sh) for (x in 0 until sw) {
             val xx = (x0 + x).coerceIn(0, N3dsPlacer.TOUCH_W - 1)
             val yy = (y0 + y).coerceIn(0, N3dsPlacer.TOUCH_H - 1)
             val c = f.at(xx, yy)
             val at = (y * sw + x) * 4
-            src[at] = if (l.kind == LiftKind.CHIP) 0f else ink(l.kind, f, l.bar, xx, yy)
+            src[at] = if (l.kind == LiftKind.CHIP) 0f else ink(l.kind, f, l.bar, xx, yy, pol)
             src[at + 1] = r(c).toFloat(); src[at + 2] = g(c).toFloat(); src[at + 3] = b(c).toFloat()
         }
         val wx = FloatArray(4); val wy = FloatArray(4); val v = FloatArray(4)
