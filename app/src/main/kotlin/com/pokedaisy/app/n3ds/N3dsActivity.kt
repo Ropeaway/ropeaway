@@ -211,7 +211,8 @@ class N3dsActivity : ComponentActivity() {
         s.topTouch = ::outsideTouch
         setContentView(view)
         stripGame = if (presentation == null) N3dsStrip.gameFor(titleId) else null
-        usumGame = presentation == null && N3dsUsum.isUsum(titleId)
+        smGame = N3dsUsum.isSm(titleId)
+        usumGame = presentation == null && (smGame || N3dsUsum.isUsum(titleId))
         if (stripGame != null || usumGame) startStripReader()
         makeSidePanel(view)
         syncOverlay()
@@ -439,6 +440,8 @@ class N3dsActivity : ComponentActivity() {
     // ---- Ultra Sun / Ultra Moon (N3dsUsum, the desktop's n3ds_usum*.h) -------------------------------------------
 
     private var usumGame = false
+    /** Sun / Moon: the same screens with other art. */
+    private var smGame = false
     private var usumView: N3dsUsumView? = null
     /** The battle screen shown (kept a moment while a message plays), and the touch screen it was cut from. */
     private var usumScene = N3dsUsum.Scene()
@@ -459,16 +462,16 @@ class N3dsActivity : ComponentActivity() {
         val h = N3dsPlacer.TOUCH_H
         var px = if (stripSwapRB) swapRB(raw) else raw
         var f = N3dsUsum.Frame(px, w, h)
-        var s = N3dsUsum.readScene(f)
-        var m = if (s.battle) N3dsUsum.XMenu() else N3dsUsum.readXMenu(f)
-        var page = if (s.battle) N3dsUsum.Page.NONE else N3dsUsum.readPage(f)
+        var s = N3dsUsum.readScene(f, smGame)
+        var m = if (s.battle) N3dsUsum.XMenu() else N3dsUsum.readXMenu(f, smGame)
+        var page = if (s.battle) N3dsUsum.Page.NONE else N3dsUsum.readPage(f, smGame)
         if (!stripSwapRB && !s.battle && !m.up && page == N3dsUsum.Page.NONE) {
             // the colours may have come back red for blue: learned from the first screen found that way
             val other = swapRB(raw)
             val g = N3dsUsum.Frame(other, w, h)
-            val t = N3dsUsum.readScene(g)
-            val tm = if (t.battle) N3dsUsum.XMenu() else N3dsUsum.readXMenu(g)
-            val tp = if (t.battle) N3dsUsum.Page.NONE else N3dsUsum.readPage(g)
+            val t = N3dsUsum.readScene(g, smGame)
+            val tm = if (t.battle) N3dsUsum.XMenu() else N3dsUsum.readXMenu(g, smGame)
+            val tp = if (t.battle) N3dsUsum.Page.NONE else N3dsUsum.readPage(g, smGame)
             if (t.battle || tm.up || tp != N3dsUsum.Page.NONE) { stripSwapRB = true; px = other; f = g; s = t; m = tm; page = tp }
         }
         val now = android.os.SystemClock.uptimeMillis()

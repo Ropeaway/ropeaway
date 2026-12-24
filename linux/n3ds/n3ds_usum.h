@@ -28,6 +28,12 @@ inline bool is_usum(uint64_t titleId) {
   const uint32_t lo = uint32_t(titleId);
   return lo == 0x001B5000 || lo == 0x001B5100 || lo == 0x0FF5B100;  // Ultra Sun, Ultra Moon, Prismatic Moon (on Ultra Moon)
 }
+// Sun and Moon: the same battle screens in the same places with other art, and an X menu of their own. Measured on the
+// English Sun; the readers take sm for them.
+inline bool is_sm(uint64_t titleId) {
+  const uint32_t lo = uint32_t(titleId);
+  return lo == 0x00164800 || lo == 0x00175E00;
+}
 
 // ---- the touch screen, as read: 320 x 240 or a whole multiple, ARGB (0x00RRGGBB)
 struct Frame {
@@ -57,6 +63,13 @@ inline constexpr Pt PT_ARENA[] = {{37, 1, 8, 109, 149},    {33, 9, 49, 193, 221}
 inline constexpr Pt PT_ARENA_DIM[] = {{38, 0, 2, 31, 44},   {4, 10, 29, 46, 75}, {12, 2, 32, 45, 72},
                                       {12, 10, 30, 47, 71}, {289, 3, 2, 33, 44}, {280, 3, 2, 32, 46},
                                       {296, 3, 63, 75, 75}, {317, 20, 75, 74, 75}};
+// Sun's own, at the same points.
+inline constexpr Pt PT_ARENA_SM[] = {{37, 1, 111, 145, 163},  {33, 9, 41, 166, 255},   {25, 2, 41, 199, 214},
+                                     {38, 13, 109, 144, 163}, {286, 9, 148, 189, 251}, {280, 0, 180, 227, 252},
+                                     {293, 3, 150, 189, 252}, {281, 23, 170, 224, 252}};
+inline constexpr Pt PT_ARENA_DIM_SM[] = {{38, 0, 2, 31, 44},   {4, 10, 29, 46, 75},  {12, 2, 32, 45, 72},
+                                         {12, 10, 30, 47, 71}, {289, 3, 44, 56, 74}, {280, 3, 44, 56, 74},
+                                         {296, 3, 63, 75, 75}, {317, 20, 75, 74, 75}};
 inline constexpr Pt PT_WAIT[] = {{59, 0, 160, 168, 250},   {53, 1, 163, 154, 253},   {275, 1, 158, 158, 255},
                                  {260, 2, 173, 189, 255},  {56, 238, 134, 150, 241}, {50, 238, 124, 132, 239},
                                  {277, 239, 123, 164, 247}, {268, 239, 140, 165, 255}, {131, 135, 222, 246, 197},
@@ -102,13 +115,14 @@ inline float pts_frac(const Frame& f, const Pt* p, int n, int dx, int dy, int to
   }
   return n ? float(ok) / n : 0;
 }
-enum Kind { C_FIGHT, C_FIGHT2, C_GOLD, C_BAG, C_BRIGHT, C_RED, C_RUN, C_TABBLUE, C_PURPLE, C_ORANGE, C_ORANGE2 };
+enum Kind { C_FIGHT, C_FIGHT2, C_GOLD, C_BAG, C_BRIGHT, C_RED, C_RUN, C_TABBLUE, C_PURPLE, C_ORANGE, C_ORANGE2, C_BAG_SM };
 inline bool px_is(int kind, int R, int G, int B) {
   switch (kind) {
     case C_FIGHT: return R > 150 && G < R - 60;
     case C_FIGHT2: return R > 150 && G < R - 40;
     case C_GOLD: return R > 200 && G > 160 && B < 120;
     case C_BAG: return R > 220 && G > 120 && G < 235 && B < 100;
+    case C_BAG_SM: return R > 150 && G > 120 && B < 90 && R >= G - 10;  // olive yellow
     case C_ORANGE: return R > 230 && G > 120 && G < 190 && B < 90;
     case C_ORANGE2: return R > 220 && G > 60 && G < 160 && B < 100;
     case C_BRIGHT: return R + G + B > 450;
@@ -158,6 +172,11 @@ inline const Poly POLY_RUN = poly({{85, 241}, {105, 197}, {215, 197}, {235, 241}
 inline const Poly POLY_MON_W = poly({{-1, 62}, {56, 62}, {66, 72}, {77, 114}, {-1, 114}});
 inline const Poly POLY_BAG_W = poly({{-1, 128}, {79, 128}, {71, 166}, {59, 179}, {-1, 212}});
 inline const Poly POLY_FIGHT_T = poly({{321, 60}, {263, 60}, {256, 66}, {242, 120}, {256, 172}, {278, 190}, {321, 190}});
+// Sun and Moon's: the three plates and RUN a little larger, with rounder ends.
+inline const Poly POLY_MON_SM = poly({{-1, 38}, {62, 38}, {71, 42}, {79, 64}, {79, 74}, {73, 102}, {67, 114}, {58, 118}, {-1, 118}});
+inline const Poly POLY_BAG_SM = poly({{-1, 122}, {62, 122}, {71, 126}, {79, 148}, {79, 158}, {73, 186}, {71, 194}, {62, 201}, {-1, 201}});
+inline const Poly POLY_FIGHT_SM = poly({{321, 34}, {270, 34}, {262, 37}, {258, 43}, {242, 104}, {242, 133}, {257, 190}, {262, 197}, {270, 201}, {321, 201}});
+inline const Poly POLY_RUN_SM = poly({{80, 241}, {88, 203}, {96, 193}, {224, 193}, {232, 203}, {240, 241}});
 inline const Poly POLY_BALL = poly({{-1, -1}, {34, -1}, {34, 30}, {-1, 30}});
 inline const Poly POLY_WEATHER = poly({{121, -1}, {199, -1}, {196, 21}, {185, 33}, {135, 33}, {124, 21}});
 inline const Poly POLY_BIG = poly({{-1, 16}, {80, 50}, {126, 120}, {80, 190}, {-1, 212}});
@@ -217,6 +236,7 @@ inline const char* state_name(int s) {
 inline constexpr float INFO_AT[4][2] = {{130.5f, 52.5f}, {182.5f, 60.5f}, {98.5f, 122.5f}, {150.5f, 130.5f}};
 struct Scene {
   int state = S_NONE;
+  bool sm = false;  // Sun / Moon's art
   bool bag = false, ball = false, weather = false, run = false, back = false;
   bool info[4] = {};
   bool bars[4] = {};
@@ -225,9 +245,23 @@ struct Scene {
   bool zinfo = false;
   bool battle() const { return state != S_NONE; }
 };
-inline Scene read_scene(const Frame& f) {
+// The message box across the top (dark brown, its lighter rim above): the save question and the other pages'
+// questions, never a battle's screens.
+inline bool message_box(const Frame& f) {
+  static constexpr short BOX[8][2] = {{60, 10}, {150, 10}, {250, 10}, {60, 30}, {150, 30}, {250, 30}, {100, 3}, {200, 3}};
+  int box = 0;
+  for (int i = 0; i < 8; i++) {
+    int r, g, b;
+    f.at(BOX[i][0], BOX[i][1], r, g, b);
+    const int R = i < 6 ? 51 : 163, G = i < 6 ? 43 : 139, B = i < 6 ? 36 : 106;
+    box += std::abs(r - R) <= 20 && std::abs(g - G) <= 20 && std::abs(b - B) <= 20;
+  }
+  return box >= 7;
+}
+inline Scene read_scene(const Frame& f, bool sm = false) {
   Scene s;
-  if (!f.ok()) return s;
+  s.sm = sm;
+  if (!f.ok() || message_box(f)) return s;  // (Sun's save question has a move's details' white points)
   auto white = [&](const short (*pts)[2], int n) {
     int ok = 0;
     for (int i = 0; i < n; i++) {
@@ -240,7 +274,8 @@ inline Scene read_scene(const Frame& f) {
   if (white(MI_PT, 16) * 8 >= 16 * 7) return s.state = S_MOVEINFO, s;
   if (white(MZ_PT, 16) * 16 >= 16 * 15) return s.state = S_MOVEINFO, s.zinfo = true, s;
   const int N = 8;
-  const float lit = pts_frac(f, PT_ARENA, N, 0, 0, 36), dim = pts_frac(f, PT_ARENA_DIM, N, 0, 0, 36);
+  const float lit = pts_frac(f, sm ? PT_ARENA_SM : PT_ARENA, N, 0, 0, 36);
+  const float dim = pts_frac(f, sm ? PT_ARENA_DIM_SM : PT_ARENA_DIM, N, 0, 0, 36);
   const float back = pts_frac(f, PT_BACK, N, 0, 0, 36);
   if (dim >= 0.75f && back >= 0.75f) {
     int nb = 0, hexes = 0;
@@ -304,7 +339,7 @@ inline Scene read_scene(const Frame& f) {
                   : S_IDLE;
   }
   if (s.state == S_CMD) {
-    s.bag = region_frac(f, 5, 135, 55, 175, C_BAG) >= 0.5f;
+    s.bag = region_frac(f, 5, 135, 55, 175, sm ? C_BAG_SM : C_BAG) >= 0.5f;
     s.ball = region_frac(f, 27, 19, 38, 30, C_ORANGE) >= 0.3f;
     s.weather = region_frac(f, 128, 8, 191, 18, C_TABBLUE) >= 0.5f;
     s.run = pts_frac(f, PT_RUN, 8, 0, 0, 36) >= 0.5f;
@@ -357,9 +392,10 @@ struct Placer {
     poly_box(o.poly, a), poly_box(p, b);
     return add(p, o.x + (b[0] - a[0]) * o.k, o.y + (b[1] - a[1]) * o.k, o.k, frame, hit);
   }
+  static const Poly& run_poly(const Scene& s) { return s.sm ? POLY_RUN_SM : POLY_RUN; }
   void bottom_row(const Scene& s, float k, float mid, float bottom, float wr, float hr) {
     if (s.run || !s.back) {
-      add(POLY_RUN, mid - wr / 2, bottom - hr, k, F_DARK | F_LIGHT, true);
+      add(run_poly(s), mid - wr / 2, bottom - hr, k, F_DARK | F_LIGHT, true);
     } else {  // a second Pokemon's turn: back in RUN's place
       const float kb = 1.35f * k;
       float wk, hk;
@@ -396,7 +432,7 @@ struct Placer {
     if (!s.bag) {  // the Battle Tree: POKEMON and FIGHT side by side, RUN (or back) under them
       const float k = 1.5f * u, gap = 6 * k;
       float wm, hm, wf, hf;
-      size(POLY_MON, k, wm, hm), size(POLY_FIGHT, k, wf, hf), size(POLY_RUN, k, wr, hr);
+      size(POLY_MON, k, wm, hm), size(POLY_FIGHT, k, wf, hf), size(run_poly(s), k, wr, hr);
       const float rowy = bottom - hr - gap - hf, mid = right - wf - gap / 2;
       add(POLY_MON, right - wf - gap - wm, rowy, k, F_DARK | F_LIGHT, true)->opensTouch = true;
       add(POLY_FIGHT, right - wf, rowy, k, F_DARK | F_LIGHT, true);
@@ -406,14 +442,16 @@ struct Placer {
       return;
     }
     // With BAG: POKEMON over BAG as in the game, FIGHT beside them, RUN (or back) under, the quick ball by RUN.
+    const Poly &mon = s.sm ? POLY_MON_SM : POLY_MON_W, &bag = s.sm ? POLY_BAG_SM : POLY_BAG_W;
+    const Poly& fight = s.sm ? POLY_FIGHT_SM : POLY_FIGHT_T;
     const float k = 1.3f * u, gap = 5 * k;
     float wm, hm, wb, hb, wf, hf;
-    size(POLY_MON_W, k, wm, hm), size(POLY_BAG_W, k, wb, hb), size(POLY_FIGHT_T, k, wf, hf), size(POLY_RUN, k, wr, hr);
+    size(mon, k, wm, hm), size(bag, k, wb, hb), size(fight, k, wf, hf), size(run_poly(s), k, wr, hr);
     const float lh2 = hm + gap + hb, colh = std::max(lh2, hf), top = bottom - hr - gap - colh;
     const float lwid = std::max(wm, wb), lx = right - wf - gap - lwid;
-    add(POLY_MON_W, lx, top + (colh - lh2) / 2, k, F_DARK | F_LIGHT, true)->opensTouch = true;
-    add(POLY_BAG_W, lx, top + (colh - lh2) / 2 + hm + gap, k, F_DARK | F_LIGHT, true)->opensTouch = true;
-    add(POLY_FIGHT_T, right - wf, top + (colh - hf) / 2, k, F_DARK | F_LIGHT, true);
+    add(mon, lx, top + (colh - lh2) / 2, k, F_DARK | F_LIGHT, true)->opensTouch = true;
+    add(bag, lx, top + (colh - lh2) / 2 + hm + gap, k, F_DARK | F_LIGHT, true)->opensTouch = true;
+    add(fight, right - wf, top + (colh - hf) / 2, k, F_DARK | F_LIGHT, true);
     const float mid = (lx + right) / 2;
     bottom_row(s, k, mid, bottom, wr, hr);
     float left = lx;

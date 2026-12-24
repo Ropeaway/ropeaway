@@ -9,10 +9,11 @@
 // (the D-pad, A, B, Y, L and R) works as it always does, so a controller plays it with the menu in sight.
 //
 // FullDex's background test is Ultra Sun's yellow; Ultra Moon's menu is blue (measured on the English Ultra Moon), so
-// either counts. Its layout is the program's "Menus: Laid out" one: the options at the right of the top screen.
+// either counts. Sun and Moon's (measured on the English Sun) is indigo and teal, with SAVE among its options. Its layout is the program's "Menus: Laid out" one: the options at the right of the top screen.
 // Pure (no SDL), so test_usum.cpp checks it.
 #pragma once
 #include "n3ds_usum.h"
+#include "n3ds_usum_page.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -23,6 +24,11 @@ namespace usum {
 
 // (usumfix.c XM_*) The options' bands on the touch screen: each row's pill (y0, y1) and label (y0, y1), each column's x.
 inline constexpr int XM_ROWS[3][4] = {{27, 69, 69, 88}, {88, 131, 131, 148}, {148, 191, 191, 206}};
+// Sun and Moon's rows (measured on the English Sun); their columns, back and page arrows are the Ultra games', and
+// SAVE is one of the six options, not a bar.
+inline constexpr int XM_ROWS_SM[3][4] = {{38, 74, 74, 94}, {94, 130, 130, 150}, {150, 186, 186, 207}};
+using XRows = const int (*)[4];
+inline XRows xm_rows(bool sm) { return sm ? XM_ROWS_SM : XM_ROWS; }
 inline constexpr int XM_COLS[2][2] = {{14, 159}, {161, 306}};
 // Back and SAVE (x, y, w, h), and where a press on each lands; the page arrows' taps (the second page's left, the
 // first page's right).
@@ -30,13 +36,9 @@ inline constexpr int XM_BACK[4] = {0, 208, 36, 32}, XM_SAVE[4] = {183, 208, 137,
 inline constexpr int XM_BACK_TAP[2] = {13, 224}, XM_SAVE_TAP[2] = {250, 224};
 inline constexpr int XM_PAGE_TAP[2][2] = {{15, 15}, {303, 15}};
 
-// The background: Ultra Sun's yellow (FullDex's xm_bg) or Ultra Moon's blue.
-inline bool xm_bg(int r, int g, int b) {
-  return (r >= 200 && g >= 160 && r - b >= 25) || (b >= 200 && g >= 150 && b - r >= 60);
-}
-
 struct XMenu {
   bool up = false;
+  bool sm = false;     // Sun / Moon's menu
   int page = 0;        // the page shown, 0 or 1
   bool news = false;   // the other page has something new (its dot's green "!")
   int sel = -1;        // the option under the game's cursor (0-5, left to right then down), -1 not seen
@@ -51,25 +53,13 @@ struct Raw {
   uint32_t at(int x, int y) const { return px[size_t(y) * w + size_t(x)]; }
   static int lum(uint32_t p) { return (299 * int(p >> 16 & 255) + 587 * int(p >> 8 & 255) + 114 * int(p & 255)) / 1000; }
 };
-inline bool bg_at(const Frame& f, int x, int y) {
-  int r, g, b;
-  f.at(x, y, r, g, b);
-  return xm_bg(r, g, b);
-}
 }  // namespace xm_detail
 
-// Is the X menu up: its background at FullDex's ten points (nine at least), and in the gaps between the options (two of
-// three: the Pokedex's region list shares the edges' blue, not the middle). Then its page, news and cursor.
-inline XMenu read_xmenu(const Frame& f) {
+// Is the X menu up (x_menu_up, n3ds_usum_page.h)? Then its page, news and cursor.
+inline XMenu read_xmenu(const Frame& f, bool sm = false) {
   XMenu m;
-  if (!f.ok()) return m;
-  static constexpr short BG[10][2] = {{60, 12}, {100, 12}, {220, 12}, {250, 12}, {100, 22},
-                                      {250, 22}, {80, 225}, {150, 225}, {60, 232}, {120, 212}};
-  static constexpr short GAP[3][2] = {{160, 50}, {160, 110}, {160, 170}};
-  int n = 0, gap = 0;
-  for (auto& p : BG) n += xm_detail::bg_at(f, p[0], p[1]);
-  for (auto& p : GAP) gap += xm_detail::bg_at(f, p[0], p[1]);
-  if (n < 9 || gap < 2) return m;
+  m.sm = sm;
+  if (!f.ok() || !x_menu_up(f, sm)) return m;
   m.up = true;
   auto lum = [&](int x, int y) {
     int r, g, b;
@@ -77,10 +67,11 @@ inline XMenu read_xmenu(const Frame& f) {
     return 299 * r + 587 * g + 114 * b;
   };
   // The page shown: its dot is lit (white). The other's carries a green "!" at its right when that page has news.
-  m.page = lum(144, 15) > lum(172, 15) ? 0 : 1;
+  const int dot = sm ? 22 : 15;
+  m.page = lum(144, dot) > lum(172, dot) ? 0 : 1;
   const int oc = m.page ? 144 : 172;
   int green = 0;
-  for (int y = 5; y < 23; y++)
+  for (int y = dot - 10; y < dot + 8; y++)
     for (int x = oc + 4; x <= oc + 18; x++) {
       int r, g, b;
       f.at(x, y, r, g, b);
@@ -89,19 +80,22 @@ inline XMenu read_xmenu(const Frame& f) {
   m.news = green >= 6;
   // The cursor: a pale red arrow at the left end of its option's pill (row y0 + 14 to + 30), where the background
   // otherwise shows. Its pinkish-red has red well over both green and blue, as no background or pill end there has.
+  // Sun and Moon's is a full red, in a smaller box that keeps clear of most of the pills' own red and orange rings.
+  const XRows rows = xm_rows(sm);
+  const int in = sm ? 21 : 13, side = sm ? 10 : 16, least = sm ? 25 : 12;
   int best = 0;
   for (int s = 0; s < 6; s++) {
-    const int x0 = XM_COLS[s % 2][0] + 13, y0 = XM_ROWS[s / 2][0] + 14;
+    const int x0 = XM_COLS[s % 2][0] + in, y0 = rows[s / 2][0] + 14;
     int c = 0;
-    for (int y = y0; y < y0 + 16; y++)
-      for (int x = x0; x < x0 + 16; x++) {
+    for (int y = y0; y < y0 + side; y++)
+      for (int x = x0; x < x0 + side; x++) {
         int r, g, b;
         f.at(x, y, r, g, b);
         c += r > 200 && r - g > 80 && r - b > 80;
       }
     if (c > best) best = c, m.sel = s;
   }
-  if (best < 12) m.sel = -1;
+  if (best < least) m.sel = -1;
   return m;
 }
 
@@ -112,22 +106,31 @@ inline void xmenu_art(const uint32_t* px, int w, int h, XMenu& m, std::vector<ui
   const Frame f = frame_of(px, w, h);
   if (!f.ok()) return;
   const xm_detail::Raw raw{px, w, h, f.sx, f.sy};
+  const XRows rows = xm_rows(m.sm);
   std::vector<unsigned char> pass, reach;
   std::vector<int> q;
   std::vector<float> ink;
   for (int s = 0; s < 6; s++) {
     const int c = s % 2, r = s / 2;
     // The pill and its icon (usumfix.c xm_pill): what a flood from the band's bright, coloured top and bottom rows
-    // can't reach through bright pixels. Kept when it is a sensible share of the band.
+    // can't reach through bright pixels. Kept when it is a sensible share of the band. Sun and Moon's teal is known by its
+    // colour instead (as dark as some pills), and the flood comes in from all four sides.
     {
-      const int x0 = XM_COLS[c][0] * f.sx, x1 = XM_COLS[c][1] * f.sx, y0 = XM_ROWS[r][0] * f.sy, y1 = XM_ROWS[r][1] * f.sy;
+      const int x0 = XM_COLS[c][0] * f.sx, x1 = XM_COLS[c][1] * f.sx, y0 = rows[r][0] * f.sy, y1 = rows[r][1] * f.sy;
       const int W = x1 - x0, H = y1 - y0;
       pass.assign(size_t(W) * H, 0), reach.assign(size_t(W) * H, 0), q.clear();
       for (int y = 0; y < H; y++)
-        for (int x = 0; x < W; x++) pass[size_t(y) * W + x] = xm_detail::Raw::lum(raw.at(x0 + x, y0 + y)) > 110;
+        for (int x = 0; x < W; x++) {
+          const uint32_t p = raw.at(x0 + x, y0 + y);
+          pass[size_t(y) * W + x] = m.sm ? sm_teal(p >> 16 & 255, p >> 8 & 255, p & 255) : xm_detail::Raw::lum(p) > 110;
+        }
+      if (m.sm)
+        for (int y = 0; y < H; y++)
+          for (int x : {0, W - 1})
+            if (pass[size_t(y) * W + x] && !reach[size_t(y) * W + x]) reach[size_t(y) * W + x] = 1, q.push_back(y * W + x);
       for (int y : {0, H - 1})
         for (int x = 0; x < W; x++) {
-          if (!pass[size_t(y) * W + x]) continue;
+          if (!pass[size_t(y) * W + x] || reach[size_t(y) * W + x]) continue;
           const uint32_t p = raw.at(x0 + x, y0 + y);
           const int R = p >> 16 & 255, G = p >> 8 & 255, B = p & 255;
           const int mx = std::max({R, G, B}), mn = std::min({R, G, B});
@@ -153,15 +156,17 @@ inline void xmenu_art(const uint32_t* px, int w, int h, XMenu& m, std::vector<ui
             if (!reach[size_t(y) * W + x]) out[size_t(y0 + y) * w + x0 + x] = raw.at(x0 + x, y0 + y) | 0xFF000000u;
     }
     // The label (usumfix.c xm_label): its dark letters as coverage, white, over that grown by a pixel and a quarter
-    // as a dark edge.
+    // as a dark edge. Sun and Moon's letters are white already: their red, which the teal lacks.
     {
-      const int x0 = XM_COLS[c][0] * f.sx, x1 = XM_COLS[c][1] * f.sx, y0 = XM_ROWS[r][2] * f.sy, y1 = XM_ROWS[r][3] * f.sy;
+      const int x0 = XM_COLS[c][0] * f.sx, x1 = XM_COLS[c][1] * f.sx, y0 = rows[r][2] * f.sy, y1 = rows[r][3] * f.sy;
       const int W = x1 - x0, H = y1 - y0;
       ink.assign(size_t(W) * H, 0);
       float total = 0;
       for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) {
-          const float v = std::clamp((125.0f - xm_detail::Raw::lum(raw.at(x0 + x, y0 + y))) / 65.0f, 0.f, 1.f);
+          const uint32_t p = raw.at(x0 + x, y0 + y);
+          const float v = m.sm ? std::clamp((float(p >> 16 & 255) - 150.0f) / 90.0f, 0.f, 1.f)
+                               : std::clamp((125.0f - xm_detail::Raw::lum(p)) / 65.0f, 0.f, 1.f);
           ink[size_t(y) * W + x] = v, total += v;
         }
       const float scale = float(f.sx * f.sy);
@@ -206,6 +211,7 @@ struct XPiece {
 };
 struct XLayout {
   std::vector<XPiece> pieces;
+  bool sm = false;
   bool shown() const { return !pieces.empty(); }
 };
 
@@ -214,8 +220,10 @@ struct XLayout {
 inline XLayout place_xmenu(const XMenu& m, const DsBox& top, float scale = 1) {
   XLayout out;
   if (!m.up || !top.shown()) return out;
+  out.sm = m.sm;
+  const XRows rows = xm_rows(m.sm);
   const float u = float(top.h) / 720.0f * scale, k = 1.3f * u * 1.25f;
-  const float gx0 = float(XM_COLS[0][0]), gx1 = float(XM_COLS[1][1]), gy0 = float(XM_ROWS[0][0]), gy1 = float(XM_ROWS[2][3]);
+  const float gx0 = float(XM_COLS[0][0]), gx1 = float(XM_COLS[1][1]), gy0 = float(rows[0][0]), gy1 = float(rows[2][3]);
   const float gw = (gx1 - gx0) * k, gh = (gy1 - gy0) * k;
   const float keyW = 40 * u * 1.25f, keyH = 34 * u * 1.25f, gap = 14 * u, panelH = 32 * k;
   const float total = keyH + gap + gh + gap + panelH;
@@ -224,9 +232,9 @@ inline XLayout place_xmenu(const XMenu& m, const DsBox& top, float scale = 1) {
     XPiece p;
     p.part = XP_OPTION, p.option = s;
     p.sx = float(XM_COLS[s % 2][0]), p.sw = float(XM_COLS[s % 2][1] - XM_COLS[s % 2][0]);
-    p.sy = float(XM_ROWS[s / 2][0]), p.sh = float(XM_ROWS[s / 2][3] - XM_ROWS[s / 2][0]);
+    p.sy = float(rows[s / 2][0]), p.sh = float(rows[s / 2][3] - rows[s / 2][0]);
     p.x = left + (p.sx - gx0) * k, p.y = y0 + (p.sy - gy0) * k, p.w = p.sw * k, p.h = p.sh * k;
-    p.tx = int(p.sx + p.sw / 2), p.ty = (XM_ROWS[s / 2][0] + XM_ROWS[s / 2][1]) / 2;
+    p.tx = int(p.sx + p.sw / 2), p.ty = (rows[s / 2][0] + rows[s / 2][1]) / 2;
     p.lit = m.sel == s;
     out.pieces.push_back(p);
   }
@@ -248,6 +256,7 @@ inline XLayout place_xmenu(const XMenu& m, const DsBox& top, float scale = 1) {
   b.sx = float(XM_BACK[0]), b.sy = float(XM_BACK[1]), b.sw = float(XM_BACK[2]), b.sh = float(XM_BACK[3]);
   b.x = left, b.y = py, b.w = b.sw * pk, b.h = panelH, b.tx = XM_BACK_TAP[0], b.ty = XM_BACK_TAP[1];
   out.pieces.push_back(b);
+  if (m.sm) return out;
   XPiece v;
   v.part = XP_SAVE;
   v.sx = float(XM_SAVE[0]), v.sy = float(XM_SAVE[1]), v.sw = float(XM_SAVE[2]), v.sh = float(XM_SAVE[3]);
@@ -267,7 +276,7 @@ inline bool tap_xmenu(const XLayout& l, int px, int py, int& tx, int& ty, bool* 
       ty = std::clamp(int(p.sy + (py - p.y) / p.h * p.sh), 0, LAYOUT_TOUCH_H - 1);
       // a press on a label presses its pill (the label isn't a button)
       const int r = p.option / 2;
-      if (ty >= XM_ROWS[r][1]) ty = (XM_ROWS[r][0] + XM_ROWS[r][1]) / 2;
+      if (const XRows rows = xm_rows(l.sm); ty >= rows[r][1]) ty = (rows[r][0] + rows[r][1]) / 2;
     } else {
       tx = p.tx, ty = p.ty;
     }

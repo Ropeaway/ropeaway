@@ -24,6 +24,13 @@ object N3dsUsum {
         return lo == 0x001B5000L || lo == 0x001B5100L || lo == 0x0FF5B100L  // Ultra Sun, Ultra Moon, Prismatic Moon
     }
 
+    /** Sun and Moon: the same battle screens in the same places with other art, and an X menu of their own (measured on
+     * the English Sun); the readers take sm for them. */
+    fun isSm(titleId: Long): Boolean {
+        val lo = titleId and 0xFFFFFFFFL
+        return lo == 0x00164800L || lo == 0x00175E00L
+    }
+
     // ---- the touch screen, as read
     class Frame(val px: IntArray, val w: Int, val h: Int) {
         val ok = px.size >= w * h && w >= TW && h >= TH
@@ -45,6 +52,11 @@ object N3dsUsum {
         286, 9, 49, 193, 221, 280, 0, 8, 106, 149, 293, 3, 65, 205, 230, 281, 23, 126, 219, 255)
     val PT_ARENA_DIM = pts(38, 0, 2, 31, 44, 4, 10, 29, 46, 75, 12, 2, 32, 45, 72, 12, 10, 30, 47, 71,
         289, 3, 2, 33, 44, 280, 3, 2, 32, 46, 296, 3, 63, 75, 75, 317, 20, 75, 74, 75)
+    /** Sun's own, at the same points. */
+    val PT_ARENA_SM = pts(37, 1, 111, 145, 163, 33, 9, 41, 166, 255, 25, 2, 41, 199, 214, 38, 13, 109, 144, 163,
+        286, 9, 148, 189, 251, 280, 0, 180, 227, 252, 293, 3, 150, 189, 252, 281, 23, 170, 224, 252)
+    val PT_ARENA_DIM_SM = pts(38, 0, 2, 31, 44, 4, 10, 29, 46, 75, 12, 2, 32, 45, 72, 12, 10, 30, 47, 71,
+        289, 3, 44, 56, 74, 280, 3, 44, 56, 74, 296, 3, 63, 75, 75, 317, 20, 75, 74, 75)
     val PT_WAIT = pts(59, 0, 160, 168, 250, 53, 1, 163, 154, 253, 275, 1, 158, 158, 255, 260, 2, 173, 189, 255,
         56, 238, 134, 150, 241, 50, 238, 124, 132, 239, 277, 239, 123, 164, 247, 268, 239, 140, 165, 255,
         131, 135, 222, 246, 197, 186, 101, 231, 239, 222)
@@ -83,13 +95,14 @@ object N3dsUsum {
         return if (p.isEmpty()) 0f else ok.toFloat() / p.size
     }
 
-    private enum class Kind { FIGHT, FIGHT2, GOLD, BAG, BRIGHT, RED, RUN, TABBLUE, PURPLE, ORANGE, ORANGE2 }
+    private enum class Kind { FIGHT, FIGHT2, GOLD, BAG, BRIGHT, RED, RUN, TABBLUE, PURPLE, ORANGE, ORANGE2, BAG_SM }
 
     private fun pxIs(k: Kind, R: Int, G: Int, B: Int) = when (k) {
         Kind.FIGHT -> R > 150 && G < R - 60
         Kind.FIGHT2 -> R > 150 && G < R - 40
         Kind.GOLD -> R > 200 && G > 160 && B < 120
         Kind.BAG -> R > 220 && G > 120 && G < 235 && B < 100
+        Kind.BAG_SM -> R > 150 && G > 120 && B < 90 && R >= G - 10  // olive yellow
         Kind.ORANGE -> R > 230 && G > 120 && G < 190 && B < 90
         Kind.ORANGE2 -> R > 220 && G > 60 && G < 160 && B < 100
         Kind.BRIGHT -> R + G + B > 450
@@ -170,6 +183,11 @@ object N3dsUsum {
     val POLY_MON_W = poly(-1f, 62f, 56f, 62f, 66f, 72f, 77f, 114f, -1f, 114f)
     val POLY_BAG_W = poly(-1f, 128f, 79f, 128f, 71f, 166f, 59f, 179f, -1f, 212f)
     val POLY_FIGHT_T = poly(321f, 60f, 263f, 60f, 256f, 66f, 242f, 120f, 256f, 172f, 278f, 190f, 321f, 190f)
+    /** Sun and Moon's: the three plates and RUN a little larger, with rounder ends. */
+    val POLY_MON_SM = poly(-1f, 38f, 62f, 38f, 71f, 42f, 79f, 64f, 79f, 74f, 73f, 102f, 67f, 114f, 58f, 118f, -1f, 118f)
+    val POLY_BAG_SM = poly(-1f, 122f, 62f, 122f, 71f, 126f, 79f, 148f, 79f, 158f, 73f, 186f, 71f, 194f, 62f, 201f, -1f, 201f)
+    val POLY_FIGHT_SM = poly(321f, 34f, 270f, 34f, 262f, 37f, 258f, 43f, 242f, 104f, 242f, 133f, 257f, 190f, 262f, 197f, 270f, 201f, 321f, 201f)
+    val POLY_RUN_SM = poly(80f, 241f, 88f, 203f, 96f, 193f, 224f, 193f, 232f, 203f, 240f, 241f)
     val POLY_BALL = poly(-1f, -1f, 34f, -1f, 34f, 30f, -1f, 30f)
     val POLY_WEATHER = poly(121f, -1f, 199f, -1f, 196f, 21f, 185f, 33f, 135f, 33f, 124f, 21f)
     val POLY_BIG = poly(-1f, 16f, 80f, 50f, 126f, 120f, 80f, 190f, -1f, 212f)
@@ -203,7 +221,8 @@ object N3dsUsum {
     /** The arena's info buttons: the foes' and ours, left and right as in a double battle. */
     val INFO_AT = listOf(floatArrayOf(130.5f, 52.5f), floatArrayOf(182.5f, 60.5f), floatArrayOf(98.5f, 122.5f), floatArrayOf(150.5f, 130.5f))
 
-    class Scene {
+    /** sm: Sun / Moon's art. */
+    class Scene(val sm: Boolean = false) {
         var state = State.NONE
         var bag = false; var ball = false; var weather = false; var run = false; var back = false
         val info = BooleanArray(4)
@@ -215,14 +234,28 @@ object N3dsUsum {
         val battle get() = state != State.NONE
     }
 
-    fun readScene(f: Frame): Scene {
-        val s = Scene()
-        if (!f.ok) return s
+    private val BOX = xy(60, 10, 150, 10, 250, 10, 60, 30, 150, 30, 250, 30, 100, 3, 200, 3)
+
+    /** The message box across the top (dark brown, its lighter rim above): the save question and the other pages'
+     * questions, never a battle's screens. */
+    private fun messageBox(f: Frame): Boolean {
+        var box = 0
+        for ((i, q) in BOX.withIndex()) {
+            val c = f.at(q[0], q[1])
+            val R = if (i < 6) 51 else 163; val G = if (i < 6) 43 else 139; val B = if (i < 6) 36 else 106
+            if (abs(r(c) - R) <= 20 && abs(g(c) - G) <= 20 && abs(b(c) - B) <= 20) box++
+        }
+        return box >= 7
+    }
+
+    fun readScene(f: Frame, sm: Boolean = false): Scene {
+        val s = Scene(sm)
+        if (!f.ok || messageBox(f)) return s  // (Sun's save question has a move's details' white points)
         fun white(p: List<IntArray>) = p.count { val c = f.at(it[0], it[1]); r(c) >= 200 && g(c) >= 200 && b(c) >= 200 }
         if (white(MI_PT) * 8 >= 16 * 7) return s.also { it.state = State.MOVEINFO }
         if (white(MZ_PT) * 16 >= 16 * 15) return s.also { it.state = State.MOVEINFO; it.zinfo = true }
-        val lit = ptsFrac(f, PT_ARENA, 0, 0, 36)
-        val dim = ptsFrac(f, PT_ARENA_DIM, 0, 0, 36)
+        val lit = ptsFrac(f, if (sm) PT_ARENA_SM else PT_ARENA, 0, 0, 36)
+        val dim = ptsFrac(f, if (sm) PT_ARENA_DIM_SM else PT_ARENA_DIM, 0, 0, 36)
         val back = ptsFrac(f, PT_BACK, 0, 0, 36)
         if (dim >= 0.75f && back >= 0.75f) {
             var nb = 0
@@ -282,7 +315,7 @@ object N3dsUsum {
                 State.CMD else State.IDLE
         }
         if (s.state == State.CMD) {
-            s.bag = regionFrac(f, 5, 135, 55, 175, Kind.BAG) >= 0.5f
+            s.bag = regionFrac(f, 5, 135, 55, 175, if (sm) Kind.BAG_SM else Kind.BAG) >= 0.5f
             s.ball = regionFrac(f, 27, 19, 38, 30, Kind.ORANGE) >= 0.3f
             s.weather = regionFrac(f, 128, 8, 191, 18, Kind.TABBLUE) >= 0.5f
             s.run = ptsFrac(f, PT_RUN, 0, 0, 36) >= 0.5f
@@ -320,9 +353,11 @@ object N3dsUsum {
         fun w(p: Poly, k: Float) = (p.box[2] - p.box[0]) * k
         fun h(p: Poly, k: Float) = (p.box[3] - p.box[1]) * k
 
+        fun runPoly(s: Scene) = if (s.sm) POLY_RUN_SM else POLY_RUN
+
         fun bottomRow(s: Scene, k: Float, mid: Float, bottom: Float, wr: Float, hr: Float) {
             if (s.run || !s.back) {
-                add(POLY_RUN, mid - wr / 2, bottom - hr, k, F_DARK or F_LIGHT, true)
+                add(runPoly(s), mid - wr / 2, bottom - hr, k, F_DARK or F_LIGHT, true)
             } else {  // a second Pokemon's turn: back in RUN's place
                 val kb = 1.35f * k
                 add(POLY_BACK, mid - w(POLY_BACK, kb) / 2, bottom - h(POLY_BACK, kb), kb, F_DARK or F_LIGHT, true).apply { fx = 13.5f; fy = 224.5f }
@@ -358,7 +393,7 @@ object N3dsUsum {
                 val k = 1.5f * u
                 val gap = 6 * k
                 val wm = w(POLY_MON, k); val wf = w(POLY_FIGHT, k); val hf = h(POLY_FIGHT, k)
-                val wr = w(POLY_RUN, k); val hr = h(POLY_RUN, k)
+                val wr = w(runPoly(s), k); val hr = h(runPoly(s), k)
                 val rowy = bottom - hr - gap - hf
                 val mid = right - wf - gap / 2
                 add(POLY_MON, right - wf - gap - wm, rowy, k, F_DARK or F_LIGHT, true).opensTouch = true
@@ -369,18 +404,21 @@ object N3dsUsum {
                 return
             }
             // With BAG: POKEMON over BAG as in the game, FIGHT beside them, RUN (or back) under, the quick ball by RUN.
+            val mon = if (s.sm) POLY_MON_SM else POLY_MON_W
+            val bag = if (s.sm) POLY_BAG_SM else POLY_BAG_W
+            val fight = if (s.sm) POLY_FIGHT_SM else POLY_FIGHT_T
             val k = 1.3f * u
             val gap = 5 * k
-            val wm = w(POLY_MON_W, k); val hm = h(POLY_MON_W, k); val wb = w(POLY_BAG_W, k); val hb = h(POLY_BAG_W, k)
-            val wf = w(POLY_FIGHT_T, k); val hf = h(POLY_FIGHT_T, k); val wr = w(POLY_RUN, k); val hr = h(POLY_RUN, k)
+            val wm = w(mon, k); val hm = h(mon, k); val wb = w(bag, k); val hb = h(bag, k)
+            val wf = w(fight, k); val hf = h(fight, k); val wr = w(runPoly(s), k); val hr = h(runPoly(s), k)
             val lh2 = hm + gap + hb
             val colh = max(lh2, hf)
             val top = bottom - hr - gap - colh
             val lwid = max(wm, wb)
             val lx = right - wf - gap - lwid
-            add(POLY_MON_W, lx, top + (colh - lh2) / 2, k, F_DARK or F_LIGHT, true).opensTouch = true
-            add(POLY_BAG_W, lx, top + (colh - lh2) / 2 + hm + gap, k, F_DARK or F_LIGHT, true).opensTouch = true
-            add(POLY_FIGHT_T, right - wf, top + (colh - hf) / 2, k, F_DARK or F_LIGHT, true)
+            add(mon, lx, top + (colh - lh2) / 2, k, F_DARK or F_LIGHT, true).opensTouch = true
+            add(bag, lx, top + (colh - lh2) / 2 + hm + gap, k, F_DARK or F_LIGHT, true).opensTouch = true
+            add(fight, right - wf, top + (colh - hf) / 2, k, F_DARK or F_LIGHT, true)
             val mid = (lx + right) / 2
             bottomRow(s, k, mid, bottom, wr, hr)
             var left = lx
@@ -504,6 +542,10 @@ object N3dsUsum {
     // ---- the X menu (n3ds_usum_xmenu.h)
     /** The options' bands: each row's pill (y0, y1) and label (y0, y1), each column's x. */
     val XM_ROWS = arrayOf(intArrayOf(27, 69, 69, 88), intArrayOf(88, 131, 131, 148), intArrayOf(148, 191, 191, 206))
+    /** Sun and Moon's (measured on the English Sun): their columns, back and page arrows are the Ultra games', and SAVE is
+     * one of the six options, not a bar. */
+    val XM_ROWS_SM = arrayOf(intArrayOf(38, 74, 74, 94), intArrayOf(94, 130, 130, 150), intArrayOf(150, 186, 186, 207))
+    fun xmRows(sm: Boolean) = if (sm) XM_ROWS_SM else XM_ROWS
     val XM_COLS = arrayOf(intArrayOf(14, 159), intArrayOf(161, 306))
     val XM_BACK = intArrayOf(0, 208, 36, 32)
     val XM_SAVE = intArrayOf(183, 208, 137, 32)
@@ -515,9 +557,12 @@ object N3dsUsum {
 
     /** The background: Ultra Sun's yellow or Ultra Moon's blue. */
     fun xmBg(R: Int, G: Int, B: Int) = (R >= 200 && G >= 160 && R - B >= 25) || (B >= 200 && G >= 150 && B - R >= 60)
+    /** Sun and Moon's: a frame of indigo round the edges, teal between the options. */
+    fun smFrame(R: Int, G: Int, B: Int) = B >= 140 && B - R >= 95 && B - G >= 85
+    fun smTeal(R: Int, G: Int, B: Int) = B >= 120 && B - R >= 60 && G - R >= 50 && R <= 145 && abs(G - B) <= 90
     private fun bgAt(f: Frame, x: Int, y: Int) = f.at(x, y).let { xmBg(r(it), g(it), b(it)) }
 
-    class XMenu {
+    class XMenu(val sm: Boolean = false) {
         var up = false
         var page = 0
         /** The other page has something new (its dot's green "!"). */
@@ -529,33 +574,40 @@ object N3dsUsum {
         val clean get() = (0 until 6).all { pill[it] && label[it] }
     }
 
-    private fun xmUp(f: Frame) = XM_BG.count { bgAt(f, it[0], it[1]) } >= 9 && XM_GAP.count { bgAt(f, it[0], it[1]) } >= 2
+    private fun xmUp(f: Frame, sm: Boolean) = if (sm) {
+        XM_BG.count { p -> f.at(p[0], p[1]).let { smFrame(r(it), g(it), b(it)) } } >= 9 &&
+            XM_GAP.count { p -> f.at(p[0], p[1]).let { smTeal(r(it), g(it), b(it)) } } >= 2
+    } else XM_BG.count { bgAt(f, it[0], it[1]) } >= 9 && XM_GAP.count { bgAt(f, it[0], it[1]) } >= 2
 
-    fun readXMenu(f: Frame): XMenu {
-        val m = XMenu()
-        if (!f.ok || !xmUp(f)) return m
+    fun readXMenu(f: Frame, sm: Boolean = false): XMenu {
+        val m = XMenu(sm)
+        if (!f.ok || !xmUp(f, sm)) return m
         m.up = true
         fun lum(x: Int, y: Int) = f.at(x, y).let { 299 * r(it) + 587 * g(it) + 114 * b(it) }
-        m.page = if (lum(144, 15) > lum(172, 15)) 0 else 1
+        val dot = if (sm) 22 else 15
+        m.page = if (lum(144, dot) > lum(172, dot)) 0 else 1
         val oc = if (m.page != 0) 144 else 172
         var green = 0
-        for (y in 5 until 23) for (x in oc + 4..oc + 18) {
+        for (y in dot - 10 until dot + 8) for (x in oc + 4..oc + 18) {
             val c = f.at(x, y)
             if (g(c) > 120 && r(c) < 90 && b(c) < 120) green++
         }
         m.news = green >= 6
+        // Sun and Moon's cursor is a full red, looked for in a smaller box clear of most of the pills' own red rings.
+        val inset = if (sm) 21 else 13
+        val side = if (sm) 10 else 16
         var best = 0
         for (s in 0 until 6) {
-            val x0 = XM_COLS[s % 2][0] + 13
-            val y0 = XM_ROWS[s / 2][0] + 14
+            val x0 = XM_COLS[s % 2][0] + inset
+            val y0 = xmRows(sm)[s / 2][0] + 14
             var c = 0
-            for (y in y0 until y0 + 16) for (x in x0 until x0 + 16) {
+            for (y in y0 until y0 + side) for (x in x0 until x0 + side) {
                 val p = f.at(x, y)
                 if (r(p) > 200 && r(p) - g(p) > 80 && r(p) - b(p) > 80) c++
             }
             if (c > best) { best = c; m.sel = s }
         }
-        if (best < 12) m.sel = -1
+        if (best < if (sm) 25 else 12) m.sel = -1
         return m
     }
 
@@ -567,17 +619,23 @@ object N3dsUsum {
         val out = IntArray(w * h)
         val f = Frame(px, w, h)
         if (!f.ok) return out
+        val rows = xmRows(m.sm)
         for (s in 0 until 6) {
             val col = s % 2
             val row = s / 2
             run {  // the pill and its icon: what a flood from the band's bright, coloured top and bottom rows can't reach
                 val x0 = XM_COLS[col][0] * f.sx; val x1 = XM_COLS[col][1] * f.sx
-                val y0 = XM_ROWS[row][0] * f.sy; val y1 = XM_ROWS[row][1] * f.sy
+                val y0 = rows[row][0] * f.sy; val y1 = rows[row][1] * f.sy
                 val W = x1 - x0; val H = y1 - y0
-                val pass = BooleanArray(W * H) { lum(px[(y0 + it / W) * w + x0 + it % W]) > 110 }
+                val pass = BooleanArray(W * H) {
+                    val p = px[(y0 + it / W) * w + x0 + it % W]
+                    if (m.sm) smTeal(r(p), g(p), b(p)) else lum(p) > 110  // Sun and Moon's teal: as dark as some pills
+                }
                 val reach = BooleanArray(W * H)
                 val q = IntArray(W * H)
                 var qn = 0
+                if (m.sm) for (y in 0 until H) for (x in intArrayOf(0, W - 1))  // from the sides too
+                    if (pass[y * W + x] && !reach[y * W + x]) { reach[y * W + x] = true; q[qn++] = y * W + x }
                 for (y in intArrayOf(0, H - 1)) for (x in 0 until W) {
                     if (!pass[y * W + x]) continue
                     val p = px[(y0 + y) * w + x0 + x]
@@ -603,9 +661,13 @@ object N3dsUsum {
             }
             run {  // the label: its dark letters as coverage, white, over that grown by a pixel and a quarter as a dark edge
                 val x0 = XM_COLS[col][0] * f.sx; val x1 = XM_COLS[col][1] * f.sx
-                val y0 = XM_ROWS[row][2] * f.sy; val y1 = XM_ROWS[row][3] * f.sy
+                val y0 = rows[row][2] * f.sy; val y1 = rows[row][3] * f.sy
                 val W = x1 - x0; val H = y1 - y0
-                val ink = FloatArray(W * H) { ((125f - lum(px[(y0 + it / W) * w + x0 + it % W])) / 65f).coerceIn(0f, 1f) }
+                val ink = FloatArray(W * H) {
+                    val p = px[(y0 + it / W) * w + x0 + it % W]
+                    // Sun and Moon's letters are white already: their red, which the teal lacks
+                    (if (m.sm) (r(p) - 150f) / 90f else (125f - lum(p)) / 65f).coerceIn(0f, 1f)
+                }
                 val total = ink.sum()
                 m.label[s] = total / (f.sx * f.sy) > 15 && total < W * H * 0.6f
                 if (!m.label[s]) return@run
@@ -643,7 +705,7 @@ object N3dsUsum {
         var lit = false; var dim = false; var news = false
     }
 
-    class XLayout(val pieces: List<XPiece> = emptyList()) {
+    class XLayout(val pieces: List<XPiece> = emptyList(), val sm: Boolean = false) {
         val shown get() = pieces.isNotEmpty()
     }
 
@@ -651,10 +713,11 @@ object N3dsUsum {
     fun placeXMenu(m: XMenu, top: N3dsBox, scale: Float = 1f): XLayout {
         if (!m.up || !top.shown) return XLayout()
         val out = ArrayList<XPiece>()
+        val rows = xmRows(m.sm)
         val u = top.h / 720f * scale
         val k = 1.3f * u * 1.25f
         val gx0 = XM_COLS[0][0].toFloat(); val gx1 = XM_COLS[1][1].toFloat()
-        val gy0 = XM_ROWS[0][0].toFloat(); val gy1 = XM_ROWS[2][3].toFloat()
+        val gy0 = rows[0][0].toFloat(); val gy1 = rows[2][3].toFloat()
         val gw = (gx1 - gx0) * k; val gh = (gy1 - gy0) * k
         val keyW = 40 * u * 1.25f; val keyH = 34 * u * 1.25f; val gap = 14 * u; val panelH = 32 * k
         val total = keyH + gap + gh + gap + panelH
@@ -662,9 +725,9 @@ object N3dsUsum {
         val y0 = top.y + (top.h - total) / 2 + keyH + gap
         for (s in 0 until 6) out += XPiece(XPart.OPTION, s).apply {
             sx = XM_COLS[s % 2][0].toFloat(); sw = (XM_COLS[s % 2][1] - XM_COLS[s % 2][0]).toFloat()
-            sy = XM_ROWS[s / 2][0].toFloat(); sh = (XM_ROWS[s / 2][3] - XM_ROWS[s / 2][0]).toFloat()
+            sy = rows[s / 2][0].toFloat(); sh = (rows[s / 2][3] - rows[s / 2][0]).toFloat()
             x = left + (sx - gx0) * k; y = y0 + (sy - gy0) * k; w = sw * k; h = sh * k
-            tx = (sx + sw / 2).toInt(); ty = (XM_ROWS[s / 2][0] + XM_ROWS[s / 2][1]) / 2
+            tx = (sx + sw / 2).toInt(); ty = (rows[s / 2][0] + rows[s / 2][1]) / 2
             lit = m.sel == s
         }
         val mid = left + gw / 2
@@ -681,11 +744,11 @@ object N3dsUsum {
             sx = XM_BACK[0].toFloat(); sy = XM_BACK[1].toFloat(); sw = XM_BACK[2].toFloat(); sh = XM_BACK[3].toFloat()
             x = left; y = py; w = sw * pk; h = panelH; tx = XM_BACK_TAP[0]; ty = XM_BACK_TAP[1]
         }
-        out += XPiece(XPart.SAVE).apply {
+        if (!m.sm) out += XPiece(XPart.SAVE).apply {
             sx = XM_SAVE[0].toFloat(); sy = XM_SAVE[1].toFloat(); sw = XM_SAVE[2].toFloat(); sh = XM_SAVE[3].toFloat()
             w = sw * pk; h = panelH; x = left + gw - w; y = py; tx = XM_SAVE_TAP[0]; ty = XM_SAVE_TAP[1]
         }
-        return XLayout(out)
+        return XLayout(out, m.sm)
     }
 
     /** A press on an X menu piece; opensTouch: an option or SAVE (a page opens), not back or a page key. */
@@ -700,7 +763,8 @@ object N3dsUsum {
                 ty = (p.sy + (py - p.y) / p.h * p.sh).toInt().coerceIn(0, TH - 1)
                 // a press on a label presses its pill (the label isn't a button)
                 val row = p.option / 2
-                if (ty >= XM_ROWS[row][1]) ty = (XM_ROWS[row][0] + XM_ROWS[row][1]) / 2
+                val rows = xmRows(l.sm)
+                if (ty >= rows[row][1]) ty = (rows[row][0] + rows[row][1]) / 2
             }
             return N3dsStrip.Tap(tx, ty, p.part == XPart.OPTION || p.part == XPart.SAVE)
         }
@@ -710,10 +774,8 @@ object N3dsUsum {
     // ---- the touch-screen pages (n3ds_usum_page.h): shown alone on ONE SCREEN and WINGS while one is up
     enum class Page { NONE, PAGE, QUESTION, MESSAGE }
 
-    private val BOX = xy(60, 10, 150, 10, 250, 10, 60, 30, 150, 30, 250, 30, 100, 3, 200, 3)
-
-    fun readPage(f: Frame): Page {
-        if (!f.ok || xmUp(f)) return Page.NONE
+    fun readPage(f: Frame, sm: Boolean = false): Page {
+        if (!f.ok || xmUp(f, sm)) return Page.NONE
         if (ptsFrac(f, PT_BACK, 0, 0, 36) >= 0.85f) return Page.PAGE
         // darkened: each point at 75/255 of itself
         val dim = PT_BACK.count { p ->
@@ -721,13 +783,6 @@ object N3dsUsum {
             abs(r(c) - p.r * 75 / 255) <= 12 && abs(g(c) - p.g * 75 / 255) <= 12 && abs(b(c) - p.b * 75 / 255) <= 12
         }
         if (dim >= 7) return Page.QUESTION
-        // the message box: dark brown across the top, its lighter rim above
-        var box = 0
-        for ((i, q) in BOX.withIndex()) {
-            val c = f.at(q[0], q[1])
-            val R = if (i < 6) 51 else 163; val G = if (i < 6) 43 else 139; val B = if (i < 6) 36 else 106
-            if (abs(r(c) - R) <= 20 && abs(g(c) - G) <= 20 && abs(b(c) - B) <= 20) box++
-        }
-        return if (box >= 7) Page.MESSAGE else Page.NONE
+        return if (messageBox(f)) Page.MESSAGE else Page.NONE
     }
 }

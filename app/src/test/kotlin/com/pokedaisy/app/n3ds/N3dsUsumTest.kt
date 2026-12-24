@@ -23,7 +23,7 @@ class N3dsUsumTest {
         fun pts(p: List<N3dsUsum.Pt>, dy: Int = 0) = p.forEach { put(it.x, it.y + dy, it.r, it.g, it.b) }
         fun rect(x0: Int, y0: Int, x1: Int, y1: Int, r: Int, g: Int, b: Int) { for (y in y0 until y1) for (x in x0 until x1) put(x, y, r, g, b) }
         val frame get() = N3dsUsum.Frame(px, w, h)
-        fun read() = N3dsUsum.readScene(frame)
+        fun read(sm: Boolean = false) = N3dsUsum.readScene(frame, sm)
     }
 
     @Test fun titles() {
@@ -31,6 +31,8 @@ class N3dsUsumTest {
         assertTrue(N3dsUsum.isUsum(0x00040000001B5100L))
         assertFalse(N3dsUsum.isUsum(0x000400000011C500L))
         assertTrue(N3dsUsum.isUsum(N3dsCart.POKEMON_PRISMATIC_MOON))
+        assertTrue(N3dsUsum.isSm(N3dsCart.POKEMON_SUN_USA) && N3dsUsum.isSm(N3dsCart.POKEMON_MOON_USA))
+        assertFalse(N3dsUsum.isSm(N3dsCart.POKEMON_UM_USA))
     }
 
     @Test fun scenes() {
@@ -70,6 +72,39 @@ class N3dsUsumTest {
         }
     }
 
+    /** Sun / Moon: its own arena and olive BAG, and a save question that isn't a move's details. */
+    @Test fun sunScenes() {
+        val c = Canvas(1)
+        c.pts(N3dsUsum.PT_ARENA_SM)
+        c.rect(262, 36, 316, 76, 230, 40, 40)
+        c.rect(262, 160, 316, 200, 230, 40, 40)
+        c.rect(5, 135, 55, 175, 222, 210, 60)
+        c.pts(N3dsUsum.PT_RUN)
+        var s = c.read(true)
+        assertEquals(N3dsUsum.State.CMD, s.state)
+        assertTrue(s.sm && s.bag && s.run)
+        assertFalse(c.read().battle)
+        val m = Canvas(1)
+        m.pts(N3dsUsum.PT_ARENA_DIM_SM)
+        m.pts(N3dsUsum.PT_BACK)
+        m.pts(N3dsUsum.PT_ICIRC, -50)
+        s = m.read(true)
+        assertEquals(N3dsUsum.State.MOVES, s.state)
+        assertTrue(s.bars[0] && !s.bars[1])
+        val q = Canvas(1)
+        q.rect(0, 60, 320, 200, 255, 255, 255)
+        assertEquals(N3dsUsum.State.MOVEINFO, q.read(true).state)
+        q.rect(0, 5, 320, 40, 51, 43, 36)
+        q.rect(0, 0, 320, 5, 163, 139, 106)
+        assertFalse(q.read(true).battle)
+        assertEquals(N3dsUsum.Page.MESSAGE, N3dsUsum.readPage(q.frame))
+        val l = N3dsUsum.place(N3dsUsum.Scene(true).apply { state = N3dsUsum.State.CMD; bag = true; run = true }, top)
+        near(1449.87f, l.pieces[0].x); near(681.67f, l.pieces[0].y)
+        near(1449.87f, l.pieces[1].x); near(829.00f, l.pieces[1].y)
+        near(1595.47f, l.pieces[2].x); near(679.07f, l.pieces[2].y)
+        near(1451.60f, l.pieces[3].x); near(977.20f, l.pieces[3].y)
+    }
+
     /** An X menu drawn the way the game draws it (test_usum.cpp's xmenu_canvas). */
     private fun xmenu(sc: Int, moon: Boolean, page: Int, sel: Int): Canvas {
         val c = Canvas(sc)
@@ -102,6 +137,53 @@ class N3dsUsumTest {
             assertTrue(art.any { it ushr 24 != 0 })
         }
         assertFalse(N3dsUsum.readXMenu(Canvas(1).frame).up)
+    }
+
+    /** Sun's X menu (test_usum.cpp's xmenu_canvas_sm): indigo edges, teal between the options, white letters. */
+    @Test fun sunXMenu() {
+        for (sc in 1..2) for (page in 0..1) {
+            val c = Canvas(sc)
+            c.rect(0, 0, 320, 240, 84, 101, 241)
+            c.rect(0, 34, 320, 208, 7, 178, 204)
+            c.rect(300, 34, 320, 208, 133, 244, 236)
+            for (s in 0 until 6) {
+                val rows = N3dsUsum.XM_ROWS_SM[s / 2]
+                val x0 = if (s % 2 != 0) 179 else 33; val x1 = if (s % 2 != 0) 286 else 143
+                val y0 = rows[0] + 5; val y1 = y0 + 28
+                c.rect(x0, y0, x1, y1, 57, 57, 57)
+                c.rect(x0 + 2, y0 + 2, x1 - 2, y1 - 2, 40, 200, 90)
+                c.rect(x0 + 40, y0 - 2, x0 + 60, y1 - 4, 250, 250, 250)
+                c.rect(x0 + 70, y0 + 8, x0 + 80, y0 + 18, 110, 192, 200)
+                for (k in 0 until 6) c.rect(x0 + 10 + 12 * k, rows[2] + 4, x0 + 17 + 12 * k, rows[3] - 4, 255, 255, 255)
+            }
+            val a = if (page != 0) 20 else 255
+            val b = 275 - a
+            c.rect(140, 18, 149, 27, a, a, if (page != 0) 78 else 255)
+            c.rect(168, 18, 177, 27, b, b, if (page != 0) 255 else 78)
+            c.rect(150, 18, 156, 27, 40, 190, 60)
+            val ay = N3dsUsum.XM_ROWS_SM[page * 2][0] + 14
+            c.rect(35, ay, 45, ay + 8, 238, 0, 0)
+            c.pts(N3dsUsum.PT_BACK)
+            val m = N3dsUsum.readXMenu(c.frame, true)
+            assertTrue(m.up)
+            assertEquals(page, m.page)
+            assertEquals(page * 4, m.sel)
+            assertEquals(page == 1, m.news)
+            assertFalse(N3dsUsum.readXMenu(c.frame).up)
+            assertEquals(N3dsUsum.Page.NONE, N3dsUsum.readPage(c.frame, true))
+            val art = N3dsUsum.xmenuArt(c.px, c.w, c.h, m)
+            assertTrue(m.clean)
+            fun at(x: Int, y: Int) = art[y * sc * c.w + x * sc]
+            assertEquals(255, at(225, 42) ushr 24)
+            assertEquals(255, at(254, 56) ushr 24)
+            assertEquals(0, at(303, 56) ushr 24)
+            assertEquals(0, at(303, 84) ushr 24)
+            assertEquals(-1, at(46, 84))
+            val l = N3dsUsum.placeXMenu(m, top)
+            assertEquals(9, l.pieces.size)  // SAVE is an option, not a bar
+            val p = l.pieces[0]  // a press on a label presses its pill
+            assertEquals(56, N3dsUsum.tapXMenu(l, (p.x + p.w / 2).toInt(), (p.y + p.h - 3).toInt())!!.y)
+        }
     }
 
     private val top = N3dsBox(160, 120, 1600, 960)
