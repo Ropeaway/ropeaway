@@ -393,6 +393,9 @@ const PkNdsFieldGame* pk_nds_field_game_rom(const uint8_t* rom, uint32_t romLen)
 {
     if (pk_nds_origin_heartgold(rom, romLen)) return &ORIGIN_HEARTGOLD;
     if (!rom || romLen < 0x20) return 0;
+    // Boundless Black 2 has a game code of its own but is Black 2 edited in place: its statics and overlays are where
+    // Black 2 has them, so it runs on Black 2's table (the desktop does the same).
+    if (memcmp(rom, "POKEMON B2", 10) == 0 && memcmp(rom + 0xC, "IMWE", 4) == 0 && rom[0x1E] == 0) return &BLACK2_US;
     return pk_nds_field_game((const char*) rom + 0xC, rom[0x1E]);
 }
 

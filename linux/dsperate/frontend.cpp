@@ -900,7 +900,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   if(unovaHack){unovaHackTables=ds_read_unova_hack(bytes);unovaHack=!unovaHackTables.species.empty();}
   ds_set_unova_hack(unovaHack?&unovaHackTables:nullptr);
   // Boundless Black 2: Black 2's reader and RAM, with its own names, types, moves, chart, places, DEX, Town Map and GUIDE
-  // from the cart (its own code runs past retail's, so no field reads).
+  // from the cart; its field and battles read as Black 2's (see `field` below).
   static DsOrigin boundlessTables;
   const int boundlessBuild=!supported && !johto && unova==DsGame::Unsupported?ds_boundless_build(bytes.data(),bytes.size()):0;
   bool boundless=boundlessBuild!=0;

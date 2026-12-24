@@ -1103,6 +1103,9 @@ int main(int argc,char** argv){
       const auto fixtures=std::filesystem::path(argv[1]).parent_path().parent_path();
       battleRam=read_file_bytes((fixtures/"black2_wild"/"mainram.bin").string());
       const auto* black2=pk_nds_field_game("IREO",0);
+      std::vector<uint8_t> cart(0x20,0);std::memcpy(cart.data(),"POKEMON B2",10);std::memcpy(cart.data()+0x0C,"IMWE",4);
+      assert(pk_nds_field_game_rom(cart.data(),uint32_t(cart.size()))==black2);   // Android's way to the same table
+      cart[0x1E]=1;assert(!pk_nds_field_game_rom(cart.data(),uint32_t(cart.size())));
       const auto save=ds_read_companion(battleRam.data(),battleRam.size(),DsGame::Black2);
       pd_snapshot fight{};
       ds_read_battle_companion(black2,battle_read32,battleRam.data(),battleRam.size(),save,fight);

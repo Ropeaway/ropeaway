@@ -665,7 +665,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
     ds_boundless_builds, `Gen5Hack.kt`'s `BOUNDLESS_BUILDS`, PokeDaisy 1.7.1's table), with names, types, moves, places,
     the chart, the added species' National Dex numbers and the TM table from the unpacked ARM9 (`map_art.cpp`'s
     ds_read_boundless, `NdsArt.readGen5Hack`). Black 2's reader and RAM with species to 1085, a config a build (its
-    code's buffers move: `gen5BoundlessConfig`); no field reads (its own code runs past retail's), no BATTLE on Android.
+    code's buffers move: `gen5BoundlessConfig`); the field and battle reads are Black 2's on
+    both apps (its statics and overlays didn't move).
     Its DEX takes retail's species from the save and the added ones from its code's "B2DEXEXT" block in RAM
     (`read_boundless`, `Gen5ExtraDex`), its pages and pictures from the cart (`NdsArt`'s `boundlessFiles`); its MAP is
     its own 512 x 168 Town Map (`/a/0/8/4` members 21-24, places in `/a/0/8/5` member 1: `boundless_town_map`,

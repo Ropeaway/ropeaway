@@ -20,11 +20,11 @@ object WideScreen {
      * read knows ([ndsKnows]). */
     const val NDS = -1
 
-    /** The carts nds/pk_nds_field.cpp has a table for (keep in step with pk_nds_field_game): by header game code
-     * and revision. */
+    /** The carts nds/pk_nds_field.cpp has a table for (keep in step with pk_nds_field_game_rom): by header game
+     * code and revision. IMWE is Boundless Black 2, on Black 2's table. */
     fun ndsKnows(code: String, revision: Int): Boolean =
         code == "CPUE" && revision == 1 ||
-            code in setOf("CPUF", "IPKE", "IPKD", "IPKF", "IPGE", "IPGD", "IPGF", "IRBO", "IRBF", "IRAO", "IRAF", "IREO", "IRDO") && revision == 0 ||
+            code in setOf("CPUF", "IPKE", "IPKD", "IPKF", "IPGE", "IPGD", "IPGF", "IRBO", "IRBF", "IRAO", "IRAF", "IREO", "IRDO", "IMWE") && revision == 0 ||
             com.pokedaisy.app.companion.data.DsPorts.of(code, revision) != null
 
     /** What to hand [MgbaCore.pkWideConfigure] for the ROM with this CRC32 ([SaveStates.crc32]'s hex form):

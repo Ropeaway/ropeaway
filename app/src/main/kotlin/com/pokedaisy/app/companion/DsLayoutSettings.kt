@@ -48,7 +48,7 @@ enum class DsLayout(val id: Int, val label: String, val subtitle: String) {
 
         /** The DS games whose touch-screen moments are followed (nds/pk_nds_field.cpp's touch rules): HeartGold and
          * SoulSilver (USA, Germany, France), Platinum (USA rev 1, France), Black, White (both also France), Black 2 and
-         * White 2, and the language ports whose menu functions are known ([com.pokedaisy.app.companion.data.NdsPort.followed]). */
+         * White 2, Boundless Black 2 (IMWE, on Black 2's rules), and the language ports whose menu functions are known ([com.pokedaisy.app.companion.data.NdsPort.followed]). */
         fun followed(gameCode: String) =
             gameCode in FOLLOWED || com.pokedaisy.app.companion.data.NDS_PORTS.any { it.code == gameCode && it.followed }
 
@@ -57,7 +57,7 @@ enum class DsLayout(val id: Int, val label: String, val subtitle: String) {
         fun battlesFollowed(gameCode: String) = gameCode == "ADAE" || gameCode == "APAE"
 
         private val FOLLOWED =
-            setOf("IPKE", "IPKD", "IPKF", "IPGE", "IPGD", "IPGF", "CPUE", "CPUF", "IRBO", "IRBF", "IRAO", "IRAF", "IREO", "IRDO")
+            setOf("IPKE", "IPKD", "IPKF", "IPGE", "IPGD", "IPGF", "CPUE", "CPUF", "IRBO", "IRBF", "IRAO", "IRAF", "IREO", "IRDO", "IMWE")
     }
 }
 
