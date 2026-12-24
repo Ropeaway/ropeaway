@@ -1289,9 +1289,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   waits, its buttons (command menu, then the moves, Mega in ORAS, and back) are cut from the touch screen and laid along
   the bottom right of the top screen, clear of the player's HP box; a click presses them. The command menu is cut to
   shape (`strip_mask`, both apps): its buttons keep their touch-screen places in one cluster at the bottom right, each
-  cut along its own edge (inside a rough outline, minus the light grey background joined to the outside) with a soft
-  shadow, instead of as boxes. Found by colour dots on the
-  touch screen, not game memory. X / Y's Mega button comes once its screen is measured. Ultra Sun and Ultra Moon
+  cut along its own edge with a soft shadow, instead of as boxes; the moves, Mega and back are cut the same way, in
+  their row. Found by colour dots on the buttons themselves, so they show whatever the place puts behind them, and not
+  by game memory. X / Y's Mega button comes once its screen is measured. Ultra Sun and Ultra Moon
   take FullDex's one-screen battle buttons instead (ported from its Ultra Sun / Ultra Moon add-on): FIGHT beside
   POKEMON over BAG with RUN under them, the moves stacked at the bottom right with Z-Power or Mega beside them, the
   four targets in a 2 x 2 grid, the yes/no bars and a move's details, each cut out along its own outline.
