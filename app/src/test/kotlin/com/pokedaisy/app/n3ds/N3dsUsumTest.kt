@@ -59,7 +59,23 @@ class N3dsUsumTest {
             z.pts(N3dsUsum.PT_BACK)
             for (i in 0 until 4) z.pts(N3dsUsum.PT_HEX[i])
             z.rect(100, 182, 300, 214, 240, 200, 60)
-            assertEquals(N3dsUsum.State.ZMOVE, z.read().state)
+            s = z.read()
+            assertEquals(N3dsUsum.State.ZMOVE, s.state)
+            assertTrue(s.gold[3] && !s.gold[0])
+            // It stands in its own move's place, not always the last one's.
+            val z2 = Canvas(sc)
+            z2.pts(N3dsUsum.PT_ARENA_DIM)
+            z2.pts(N3dsUsum.PT_BACK)
+            for (i in 0 until 4) z2.pts(N3dsUsum.PT_HEX[i])
+            z2.rect(60, 75, 320, 123, 240, 200, 60)
+            s = z2.read()
+            assertEquals(N3dsUsum.State.ZMOVE, s.state)
+            assertTrue(s.gold[1] && !s.gold[3])
+            assertEquals(1, s.sel)
+            // The commands' cursor: the red arrow at POKEMON's inner end; none, no choice.
+            assertEquals(-1, c.read().sel)
+            c.rect(64, 63, 78, 75, 238, 0, 0)
+            assertEquals(1, c.read().sel)
             val y = Canvas(sc)
             y.pts(N3dsUsum.PT_ARENA_DIM)
             y.pts(N3dsUsum.PT_YESNO)
@@ -171,8 +187,10 @@ class N3dsUsumTest {
             assertEquals(page == 1, m.news)
             assertFalse(N3dsUsum.readXMenu(c.frame).up)
             assertEquals(N3dsUsum.Page.NONE, N3dsUsum.readPage(c.frame, true))
+            c.rect(86, 95, 88, 96, 43, 108, 100)
             val art = N3dsUsum.xmenuArt(c.px, c.w, c.h, m)
             assertTrue(m.clean)
+            assertEquals(0, art[95 * sc * c.w + 86 * sc] ushr 24)  // a speck beside an icon goes
             fun at(x: Int, y: Int) = art[y * sc * c.w + x * sc]
             assertEquals(255, at(225, 42) ushr 24)
             assertEquals(255, at(254, 56) ushr 24)
@@ -195,7 +213,7 @@ class N3dsUsumTest {
         val l = N3dsUsum.place(c, top)
         val want = listOf(floatArrayOf(1449.87f, 731.07f, 1.7333f), floatArrayOf(1449.87f, 829.87f, 1.7333f),
             floatArrayOf(1595.47f, 740.60f, 1.7333f), floatArrayOf(1460.27f, 984.13f, 1.7333f),
-            floatArrayOf(1372.21f, 996.27f, 2.08f), floatArrayOf(1296.08f, 1004.67f, 1.2f))
+            floatArrayOf(1357.65f, 992.11f, 2.08f), floatArrayOf(1281.52f, 1004.67f, 1.2f))
         assertEquals(want.size, l.pieces.size)
         for ((i, wv) in want.withIndex()) { near(wv[0], l.pieces[i].x); near(wv[1], l.pieces[i].y); near(wv[2], l.pieces[i].k) }
         val mv = N3dsUsum.Scene().apply { state = N3dsUsum.State.MOVES; bars.fill(true); big = true; sel = 2 }

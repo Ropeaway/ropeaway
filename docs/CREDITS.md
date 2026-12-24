@@ -144,7 +144,8 @@ code, so each counts as Lidor's design and work too:
   `ONE SCREEN` X menu (`linux/n3ds/n3ds_usum_xmenu.h`) is ported from the same add-on's X menu: its background test,
   the options cut out of the menu's background with their labels white on a dark edge, the L and R keys with the other
   page's news, back and SAVE. The Android app's copy of both (`N3dsUsum.kt`, `N3dsUsumView.kt`) is the same port. Sun and
-  Moon use the same reader and layout, with outlines and colours measured here.
+  Moon use the same reader and layout, with outlines and colours measured here. The redrawn buttons of
+  `BATTLE BUTTON LOOK` (`linux/n3ds/n3ds_usum_look.h`, `N3dsUsumLook.kt`: plates, icons and letters) are drawn here.
   X / Y and Omega Ruby / Alpha Sapphire's `ONE SCREEN` X menu column and their pages beside the game
   (`linux/n3ds/n3ds_strip.h`, `N3dsStrip.kt`) follow FullDex's "Menus: Laid out" view for those games; the idea only,
   written here (FullDex's X / Y and ORAS layout code isn't published). Their command buttons cut along their own

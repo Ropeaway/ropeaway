@@ -110,6 +110,7 @@ enum pd_new_feature {
     PD_NEW_OVERLAY,       // the desktop's SETTINGS > SCREEN > OVERLAY: a frame round a GB / GBA game (linux/overlay.h)
     PD_NEW_DS_SHINY_ODDS, // a DS game's SETTINGS (gear tab) > SHINY ODDS (app/src/main/cpp/nds/pk_nds_shiny.h)
     PD_NEW_HOME_TABS,     // HOME's PLAY ORDER (phase shelves) and ORIGINALS (its looks) tabs on the desktop (linux/main.c)
+    PD_NEW_BUTTON_LOOK,   // SETTINGS > 3DS > BATTLE BUTTON LOOK: Sun .. Ultra Moon's battle buttons (n3ds_usum_look.h)
     PD_NEW_COUNT
 };
 

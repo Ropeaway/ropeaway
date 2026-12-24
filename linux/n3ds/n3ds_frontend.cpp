@@ -8,6 +8,7 @@
 #include "n3ds_layout.h"
 #include "n3ds_strip.h"
 #include "n3ds_usum.h"
+#include "n3ds_usum_look.h"
 #include "n3ds_usum_page.h"
 #include "n3ds_usum_xmenu.h"
 
@@ -176,6 +177,7 @@ constexpr int L_AUTO = -1;
 struct Prefs {
   int layout = L_AUTO, dockedLayout = L_AUTO;
   int touchGrow = n3ds::GROW_OVER;  // TOUCH GROWS
+  int buttonLook = n3ds::usum::LOOK_DEFAULT;  // BATTLE BUTTON LOOK (Sun, Moon, Ultra Sun, Ultra Moon)
   int resolution = 1;               // 3DS RESOLUTION: 1 (ORIGINAL) to 10 times the 3DS's pixels, OpenGL only
 };
 Prefs load_prefs(const fs::path& path) {
@@ -187,6 +189,7 @@ Prefs load_prefs(const fs::path& path) {
     if (std::sscanf(line.c_str(), "layout=%d", &v) == 1 && v >= L_AUTO && v < n3ds::L_COUNT) p.layout = v;
     else if (std::sscanf(line.c_str(), "dockedlayout=%d", &v) == 1 && v >= L_AUTO && v < n3ds::L_COUNT) p.dockedLayout = v;
     else if (std::sscanf(line.c_str(), "touchgrow=%d", &v) == 1 && v >= 0 && v < n3ds::GROW_COUNT) p.touchGrow = v;
+    else if (std::sscanf(line.c_str(), "buttonlook=%d", &v) == 1 && v >= 0 && v < n3ds::usum::LOOK_COUNT) p.buttonLook = v;
     else if (std::sscanf(line.c_str(), "resolution=%d", &v) == 1 && v >= 1 && v <= 10) p.resolution = v;
     else if (std::sscanf(line.c_str(), "automoved=%d", &v) == 1 && v == 1) moved = true;
   }
@@ -201,6 +204,7 @@ bool save_prefs(const fs::path& path, const Prefs& p) {
   const std::string text = "# 3DS preferences\nlayout=" + std::to_string(p.layout) +
                            "\ndockedlayout=" + std::to_string(p.dockedLayout) +
                            "\ntouchgrow=" + std::to_string(p.touchGrow) +
+                           "\nbuttonlook=" + std::to_string(p.buttonLook) +
                            "\nresolution=" + std::to_string(p.resolution) + "\nautomoved=1\n";
   return atomic_file(path, reinterpret_cast<const uint8_t*>(text.data()), text.size());
 }
@@ -237,6 +241,21 @@ static void draw_usum_piece(SDL_Renderer* r, SDL_Texture* t, const n3ds::usum::P
   if (c.frame & n3ds::usum::F_DARK) fill(((c.frame & n3ds::usum::F_LIGHT) ? 3.0f : 2.0f) * k, 0, 0, {13, 18, 38, a}, false);
   if (c.frame & n3ds::usum::F_LIGHT) fill(1.3f * k, 0, 0, {242, 250, 255, a}, false);
   fill(0, 0, 0, {255, 255, 255, a}, true);
+}
+// The touch screen's picture alone inside a piece's outline: its rim is the look's (n3ds_usum_look.h).
+static void draw_usum_art(SDL_Renderer* r, SDL_Texture* t, const n3ds::usum::Piece& c) {
+  float b[4];
+  n3ds::usum::poly_box(c.poly, b);
+  SDL_Vertex v[10];
+  int idx[24], m = 0;
+  for (int i = 0; i < c.poly.n; i++) {
+    const float x = std::clamp(c.poly.p[i][0], b[0], b[2]), y = std::clamp(c.poly.p[i][1], b[1], b[3]);
+    v[i].position = {c.x + (x - b[0]) * c.k, c.y + (y - b[1]) * c.k};
+    v[i].color = {255, 255, 255, Uint8(255 * c.alpha)};
+    v[i].tex_coord = {x / n3ds::LAYOUT_TOUCH_W, y / n3ds::LAYOUT_TOUCH_H};
+    if (i > 1) idx[m++] = 0, idx[m++] = i - 1, idx[m++] = i;
+  }
+  SDL_RenderGeometry(r, t, v, c.poly.n, idx, m);
 }
 
 // Ultra Sun / Ultra Moon's X menu on ONE SCREEN (n3ds_usum_xmenu.h): each option cut out of the touch screen (art: the
@@ -502,6 +521,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   const fs::path config = data / "n3ds-settings.ini";
   Prefs prefs = load_prefs(config);
   if (const char* v = std::getenv("POCKET_N3DS_LAYOUT")) prefs.layout = prefs.dockedLayout = std::clamp(std::atoi(v), 0, n3ds::L_COUNT - 1);
+  if (const char* v = std::getenv("POCKET_N3DS_BUTTONS")) prefs.buttonLook = std::clamp(std::atoi(v), 0, n3ds::usum::LOOK_COUNT - 1);
   bool docked = pd_n3ds_docked && pd_n3ds_docked();
   // A 3DS LAYOUT that follows AUTO: lay points at autoLay, AUTO's pick, asked again each frame; a step by hand makes it
   // the player's pick.
@@ -648,7 +668,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     fs::remove(resumePath, ec);
   }
 
-  Texture tex[2], toastTex, stripTex, cardTex, cutTex;
+  Texture tex[2], toastTex, stripTex, cardTex, cutTex, lookTex[2];
   // ONE SCREEN's battle strip (n3ds_strip.h): the touch screen's battle buttons along the top screen's foot while a
   // battle menu waits. Shown after two frames that match, gone after four that don't (a message plays).
   const n3ds::StripGame* stripGame = header.cart ? n3ds::strip_game(header.titleId) : nullptr;
@@ -666,7 +686,13 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   const bool smGame = header.cart && n3ds::usum::is_sm(header.titleId);
   const bool usumGame = smGame || (header.cart && n3ds::usum::is_usum(header.titleId));
   n3ds::usum::Scene usumScene;
-  n3ds::usum::Layout usumLay;
+  // The picked look (n3ds_usum_look.h): its layout, and its drawing under and over the touch screen's pieces, painted
+  // again only when lookKey (the scene, the window, the moves' texts) changes. lookMisses: frames the moves couldn't be
+  // read (they slide in and out), kept as they were for a moment, then shown as GAME ART.
+  n3ds::usum::LookLayout usumLay, lookHeld;
+  n3ds::usum::Picture lookPic[2];
+  uint64_t lookKey = 0;
+  int lookMisses = 0;
   long long usumKnown = -1000;
   // Their touch-screen pages (n3ds_usum_page.h): ONE SCREEN and WINGS show the touch screen instead of the top one
   // while a page is up (after three frames that show one; back after twenty that don't, or at once when a battle's
@@ -841,7 +867,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
             if (opens) xmOpened = touchByHand = true, xmLeft = false, xmMisses = 0;
             break;
           }
-          if (e.type == SDL_MOUSEBUTTONDOWN && (n3ds::usum::tap(usumLay, int(px), int(py), tx, ty, &opens) ||
+          if (e.type == SDL_MOUSEBUTTONDOWN && (n3ds::usum::tap_look(usumLay, int(px), int(py), tx, ty, &opens) ||
                                                  n3ds::strip_tap(stripGame, stripLay, int(px), int(py), tx, ty, &opens))) {
             stripTapX = tx, stripTapY = ty, stripTapUntil = frame + 6, mouseDown = false;
             if (opens) stripOpened = touchByHand = true, stripLeft = false;
@@ -1364,11 +1390,48 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       } else if (frame - usumKnown >= 10) {
         usumScene = {};
       }
-      if (usumScene.battle() && !lastPlace.touch.shown()) usumLay = n3ds::usum::place(usumScene, lastPlace.top);
-      if (!usumLay.pieces.empty() && !stripPx.empty() && stripTex.fit(renderer, stripW, stripH)) {
+      if (usumScene.battle() && !lastPlace.touch.shown() && !stripPx.empty()) {
+        namespace us = n3ds::usum;
+        const us::Frame f = us::frame_of(stripPx.data(), stripW, stripH);
+        lookMisses = us::readable(f, usumScene) ? 0 : lookMisses + 1;
+        if (!lookMisses || lookMisses >= 8) {
+          const int look = lookMisses ? int(us::LOOK_ART) : prefs.buttonLook;
+          usumLay = lookHeld = us::place_look(usumScene, lastPlace.top, look);
+          const uint64_t key = us::look_key(f, usumScene, lastPlace.top, look);
+          if (key != lookKey) {
+            lookKey = key;
+            us::BarColors bars[4];
+            bool effect[4] = {};
+            for (int b = 0; b < 4 && !usumLay.plates.empty() && usumScene.state == us::S_MOVES; b++)
+              bars[b] = us::bar_colors(f, b), effect[b] = us::has_effect(f, b);
+            const us::Drawing d = us::draw_look(usumLay, bars, effect);
+            lookPic[0] = us::paint_look(d.under, lastPlace.top), lookPic[1] = us::paint_look(d.over, lastPlace.top);
+            for (const us::Lift& t : d.lifts) us::paste_lift(lookPic[0], f, t);
+            for (int i = 0; i < 2; i++)
+              if (!lookPic[i].px.empty() && lookTex[i].fit(renderer, lookPic[i].w, lookPic[i].h))
+                SDL_UpdateTexture(lookTex[i].p, nullptr, lookPic[i].px.data(), lookPic[i].w * 4);
+          }
+        } else if (lookHeld.state == usumScene.state) {
+          usumLay = lookHeld;
+        } else {
+          usumLay.state = usumScene.state;  // sliding in: nothing to show yet
+        }
+      } else {
+        lookHeld = {}, lookMisses = 0;
+      }
+      if (!usumLay.empty() && !stripPx.empty() && stripTex.fit(renderer, stripW, stripH)) {
         SDL_UpdateTexture(stripTex.p, nullptr, stripPx.data(), stripW * 4);
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-        for (const n3ds::usum::Piece& c : usumLay.pieces) draw_usum_piece(renderer, stripTex.p, c);
+        auto layer = [&](int i) {
+          const n3ds::usum::Picture& p = lookPic[i];
+          if (p.px.empty() || !lookTex[i].p) return;
+          SDL_SetTextureBlendMode(lookTex[i].p, SDL_BLENDMODE_BLEND);
+          const SDL_Rect to{p.x, p.y, p.w, p.h};
+          SDL_RenderCopy(renderer, lookTex[i].p, nullptr, &to);
+        };
+        layer(0);
+        for (const n3ds::usum::Piece& c : usumLay.art) draw_usum_art(renderer, stripTex.p, c);
+        layer(1);
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
       }
     } else if (usumGame) {
@@ -1641,6 +1704,17 @@ extern "C" bool pd_n3ds_resolution_save(const char* root, int scale) {
 // TOUCH GROWS (Settings): how TOUCH IN WING's touch screen grows, 0 OVER THE GAME, 1 BESIDE THE GAME.
 extern "C" int pd_n3ds_touch_grow_load(const char* root) {
   return load_prefs(fs::u8path(root) / "n3ds-settings.ini").touchGrow;
+}
+// BATTLE BUTTON LOOK (Settings): how Sun, Moon, Ultra Sun and Ultra Moon's battle buttons are drawn on ONE SCREEN.
+extern "C" const char* pd_n3ds_button_look_name(int look) { return n3ds::usum::look_name(look); }
+extern "C" int pd_n3ds_button_look_load(const char* root) {
+  return load_prefs(fs::u8path(root) / "n3ds-settings.ini").buttonLook;
+}
+extern "C" bool pd_n3ds_button_look_save(const char* root, int look) {
+  const fs::path path = fs::u8path(root) / "n3ds-settings.ini";
+  Prefs p = load_prefs(path);
+  p.buttonLook = (look % n3ds::usum::LOOK_COUNT + n3ds::usum::LOOK_COUNT) % n3ds::usum::LOOK_COUNT;
+  return save_prefs(path, p);
 }
 extern "C" bool pd_n3ds_touch_grow_save(const char* root, int grow) {
   const fs::path path = fs::u8path(root) / "n3ds-settings.ini";

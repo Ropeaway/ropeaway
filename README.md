@@ -1312,6 +1312,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Sun and Moon in `ONE SCREEN`** (both apps, `ONE SCREEN` and `WINGS`): the same battle buttons, X menu at the right
   and touch-screen pages as Ultra Sun and Ultra Moon, with Sun and Moon's own art, outlines and colours (measured on
   Sun; Moon shares its screens but hasn't been played yet). `SAVE` is one of their X menu's options, not a bar.
+- **BATTLE BUTTON LOOK** (both apps, `SETTINGS` > `BY CONSOLE` > `3DS`): three looks for the battle buttons of Sun,
+  Moon, Ultra Sun, Ultra Moon and Prismatic Moon in `ONE SCREEN` and `WINGS`. `REDRAWN` (the default): slanted plates in
+  the game's colours with icons and large letters, FIGHT the biggest, the moves stacked with their name, type, PP and
+  effect lifted from the touch screen. `GAME ART`: the game's own pieces, a third larger with a thick rim. `LOW ROW`:
+  the redrawn plates in one row along the bottom, the moves two by two. A gold edge follows the game's cursor on the
+  commands too, and a Z-move's gold bar shows in its own move's place, not always the last (it read as the target
+  picker before).
 - **3DS battle strip, X menu and pages on Android** (`3DS LAYOUT` `ONE SCREEN` and `WINGS`): the desktop's strip
   for X / Y and Omega Ruby / Alpha Sapphire (`N3dsStrip.kt`, the same tables and placement as `n3ds_strip.h`): the
   battle buttons along the bottom right of the picture, the X menu in a column at its right edge, and the games'

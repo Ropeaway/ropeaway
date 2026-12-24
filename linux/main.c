@@ -13601,6 +13601,9 @@ extern int pd_n3ds_layout_load(const char *root, bool docked);
 extern bool pd_n3ds_layout_save(const char *root, int layout, bool docked);
 extern int pd_n3ds_touch_grow_load(const char *root);
 extern bool pd_n3ds_touch_grow_save(const char *root, int grow);
+extern const char *pd_n3ds_button_look_name(int look); // BATTLE BUTTON LOOK: Sun .. Ultra Moon's battle buttons
+extern int pd_n3ds_button_look_load(const char *root);
+extern bool pd_n3ds_button_look_save(const char *root, int look);
 extern int pd_n3ds_resolution_load(const char *root); // 3DS RESOLUTION, 1 (ORIGINAL) .. 10
 extern bool pd_n3ds_resolution_save(const char *root, int scale);
 #endif
@@ -14941,7 +14944,8 @@ enum {
   ROW_CONSOLE0 = 480,     // BY CONSOLE's pages, + CON_*
   ROW_DS_RES = 490,       // DS RESOLUTION (SETTINGS > DS)
   ROW_N3DS_RES,           // 3DS RESOLUTION (SETTINGS > 3DS)
-  ROW_N3DS_TOUCH_GROW     // TOUCH GROWS for 3DS games (ROW_TOUCH_GROW: DS games')
+  ROW_N3DS_TOUCH_GROW,    // TOUCH GROWS for 3DS games (ROW_TOUCH_GROW: DS games')
+  ROW_N3DS_BUTTONS        // BATTLE BUTTON LOOK (SETTINGS > 3DS)
 };
 static bool text_entry(const char *title, char *buf, size_t size);
 static void link_setup(const char *firstRom, const char *firstName);
@@ -17045,6 +17049,8 @@ static int settings_page_in(bool *foldersChanged) {
         int grow = touch_grow_load(root, true);
         if (grow >= 0)
           ROW(ROW_N3DS_TOUCH_GROW, "TOUCH GROWS\t%s", grow == 1 ? "BESIDE THE GAME" : "OVER THE GAME");
+        ROW(ROW_N3DS_BUTTONS, "%sBATTLE BUTTON LOOK\t%s", menu_new(PD_NEW_BUTTON_LOOK) ? PD_MENU_NEW : "",
+            pd_n3ds_button_look_name(pd_n3ds_button_look_load(root)));
         ROW(ROW_N3DS_RES, "%s3DS RESOLUTION\t%s", menu_new(PD_NEW_BY_CONSOLE) ? PD_MENU_NEW : "",
             resolution_name(pd_n3ds_resolution_load(root)));
       }
@@ -17486,6 +17492,14 @@ static int settings_page_in(bool *foldersChanged) {
       if (r > 0 && !pd_ds_resolution_save(root, r))
         notice("Couldn't save DS RESOLUTION");
     }
+#endif
+      save = false;
+      focusId = id;
+      break;
+    case ROW_N3DS_BUTTONS:
+#ifdef POCKET_N3DS
+      if (!pd_n3ds_button_look_save(root, pd_n3ds_button_look_load(root) + 1))
+        notice("Couldn't save BATTLE BUTTON LOOK");
 #endif
       save = false;
       focusId = id;
