@@ -73,7 +73,7 @@ inline constexpr StripPiece COMMAND[] = {
 };
 // FIGHT's burst, BAG's case, RUN's tab and POKEMON's disc, a little larger than each.
 inline constexpr StripShape COMMAND_SHAPES[] = {{160, 104, 112, 82}, {30, 236, 80, 60}, {160, 222, 60, 28}, {300, 262, 84, 84}};
-// On the buttons alone: the background behind them changes with the place (X / Y's does).
+// On the buttons alone: the background behind them can change (X / Y's BATTLE BG option does).
 inline constexpr StripDot COMMAND_DOTS[] = {{314, 210, 0x81D483}, {24, 212, 0xEEC460}, {206, 144, 0xF03500},
                                            {90, 116, 0xED0000},  {138, 216, 0x59B5E6}};
 // Picking a move: two moves and MEGA EVOLUTION above, two moves and the back arrow below (Mega on or off).
@@ -122,7 +122,7 @@ inline constexpr StripPiece COMMAND[] = {
     {232, 178, 88, 62, 0, 278, 212, true},
 };
 // FIGHT's oval and the three discs below it, along their dark rims: the background behind them is light grey in one
-// place and dark in another (Route 14 at night), so neither the cut nor the dots look at it.
+// BATTLE BG option and dark in another (CARBON), so neither the cut nor the dots look at it.
 inline constexpr StripShape COMMAND_SHAPES[] = {{160, 104, 113, 69}, {28, 228, 60, 49}, {160, 239, 48, 48}, {292, 228, 60, 49}};
 inline constexpr StripDot COMMAND_DOTS[] = {{234, 232, 0x2DAC28}, {212, 58, 0xF54645}, {112, 150, 0xFA3F2E},
                                            {264, 118, 0xC33025}, {84, 234, 0xF2A605}, {160, 204, 0x1FCCEF},
