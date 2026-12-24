@@ -40,9 +40,9 @@ class N3dsUsumTest {
             assertFalse(Canvas(sc).read().battle)
             val c = Canvas(sc)
             c.pts(N3dsUsum.PT_ARENA)
-            c.rect(262, 36, 316, 76, 230, 40, 40)
-            c.rect(262, 160, 316, 200, 230, 40, 40)
-            c.rect(5, 135, 55, 175, 240, 170, 40)
+            c.rect(262, 36, 316, 76, 234, 63, 5)
+            c.rect(262, 130, 316, 200, 234, 63, 5)
+            c.rect(5, 135, 55, 175, 246, 200, 54)
             c.pts(N3dsUsum.PT_RUN)
             var s = c.read()
             assertEquals(N3dsUsum.State.CMD, s.state)
@@ -72,8 +72,17 @@ class N3dsUsumTest {
             assertEquals(N3dsUsum.State.ZMOVE, s.state)
             assertTrue(s.gold[1] && !s.gold[3])
             assertEquals(1, s.sel)
-            // The commands' cursor: the red arrow at POKEMON's inner end; none, no choice.
+            // Ultra Sun and Ultra Moon's cursor: the command under it pulses brighter. BAG at its palest is still BAG.
             assertEquals(-1, c.read().sel)
+            c.rect(5, 135, 55, 175, 250, 240, 150)
+            s = c.read()
+            assertTrue(s.bag && s.run)
+            assertEquals(2, s.sel)
+            c.rect(5, 135, 55, 175, 246, 200, 54)
+            c.rect(262, 130, 316, 160, 240, 110, 30)
+            assertEquals(0, c.read().sel)
+            c.rect(262, 130, 316, 160, 234, 63, 5)
+            // Sun and Moon's: the red arrow at POKEMON's inner end.
             c.rect(64, 63, 78, 75, 238, 0, 0)
             assertEquals(1, c.read().sel)
             val y = Canvas(sc)
@@ -188,9 +197,13 @@ class N3dsUsumTest {
             assertFalse(N3dsUsum.readXMenu(c.frame).up)
             assertEquals(N3dsUsum.Page.NONE, N3dsUsum.readPage(c.frame, true))
             c.rect(86, 95, 88, 96, 43, 108, 100)
+            val iy = N3dsUsum.XM_ROWS_SM[1][0] + 5 - 2  // darker teal joined to an icon's top edge
+            c.rect(33 + 44, iy - 1, 33 + 48, iy, 48, 89, 76)
             val art = N3dsUsum.xmenuArt(c.px, c.w, c.h, m)
             assertTrue(m.clean)
             assertEquals(0, art[95 * sc * c.w + 86 * sc] ushr 24)  // a speck beside an icon goes
+            assertEquals(0, art[(iy - 1) * sc * c.w + 78 * sc] ushr 24)  // and one on its edge
+            assertEquals(0xFFFAFAFA.toInt(), art[iy * sc * c.w + 78 * sc])  // the icon under it stays
             fun at(x: Int, y: Int) = art[y * sc * c.w + x * sc]
             assertEquals(255, at(225, 42) ushr 24)
             assertEquals(255, at(254, 56) ushr 24)

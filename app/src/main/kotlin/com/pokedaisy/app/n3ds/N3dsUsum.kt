@@ -101,7 +101,7 @@ object N3dsUsum {
         Kind.FIGHT -> R > 150 && G < R - 60
         Kind.FIGHT2 -> R > 150 && G < R - 40
         Kind.GOLD -> R > 200 && G > 160 && B < 120
-        Kind.BAG -> R > 220 && G > 120 && G < 235 && B < 100
+        Kind.BAG -> R > 220 && G > 120 && B < 160 && G > B + 60  // orange, pulsing to a pale yellow under the cursor
         Kind.BAG_SM -> R > 150 && G > 120 && B < 90 && R >= G - 10  // olive yellow
         Kind.ORANGE -> R > 230 && G > 120 && G < 190 && B < 90
         Kind.ORANGE2 -> R > 220 && G > 60 && G < 160 && B < 100
@@ -237,6 +237,10 @@ object N3dsUsum {
     /** The commands' cursor, a red arrow at each one's inner end: FIGHT, POKEMON, BAG, RUN. */
     private val ARROW = listOf(intArrayOf(228, 95, 243, 135), intArrayOf(55, 45, 86, 115), intArrayOf(55, 128, 86, 195), intArrayOf(145, 185, 175, 210))
 
+    /** Ultra Sun and Ultra Moon's: a patch of each command, and its colour there without the cursor (FIGHT: green + blue,
+     * the others: green). */
+    private val PULSE = listOf(intArrayOf(262, 130, 316, 160, 68), intArrayOf(5, 92, 55, 120, 130), intArrayOf(5, 135, 55, 175, 200), intArrayOf(110, 222, 200, 238, 131))
+
     /** sm: Sun / Moon's art. */
     class Scene(val sm: Boolean = false) {
         var state = State.NONE
@@ -343,6 +347,17 @@ object N3dsUsum {
                 if (n >= best) { best = n + 1; s.sel = i }
             }
             s.bag = regionFrac(f, 5, 135, 55, 175, if (sm) Kind.BAG_SM else Kind.BAG) >= 0.5f
+            // Ultra Sun and Ultra Moon draw no arrow: the command under the cursor pulses brighter than it rests.
+            if (s.sel < 0 && !sm && s.bag) {
+                var most = 6f  // the pulse's faintest is 12 or more above rest; resting, each is within 1
+                for ((i, a) in PULSE.withIndex()) {
+                    var gg = 0
+                    var bb = 0
+                    for (y in a[1] until a[3]) for (x in a[0] until a[2]) { val c = f.at(x, y); gg += g(c); bb += b(c) }
+                    val up = (if (i == 0) gg + bb else gg).toFloat() / ((a[2] - a[0]) * (a[3] - a[1])) - a[4]
+                    if (up >= most) { most = up; s.sel = i }
+                }
+            }
             s.ball = regionFrac(f, 27, 19, 38, 30, Kind.ORANGE) >= 0.3f
             s.weather = regionFrac(f, 128, 8, 191, 18, Kind.TABBLUE) >= 0.5f
             s.run = ptsFrac(f, PT_RUN, 0, 0, 36) >= 0.5f
@@ -701,6 +716,20 @@ object N3dsUsum {
                         }
                         if (qn < 20 * f.sx * f.sy) for (j2 in 0 until qn) reach[q[j2]] = true
                     }
+                }
+                // Teal too dark for the flood, but still teal (green and blue well above a red of 30 or more), on an icon's
+                // edge: peeled off a pixel at a time, two deep. The icons' own outlines are dark grey or brown, and the
+                // pill's own rim has no red.
+                if (m.sm) repeat(2 * max(f.sx, f.sy)) {
+                    qn = 0
+                    for (y in 0 until H) for (x in 0 until W) {
+                        val k = y * W + x
+                        if (reach[k]) continue
+                        val edge = (x > 0 && reach[k - 1]) || (x + 1 < W && reach[k + 1]) || (y > 0 && reach[k - W]) || (y + 1 < H && reach[k + W])
+                        val p = px[(y0 + y) * w + x0 + x]
+                        if (edge && r(p) > 30 && g(p) > r(p) + 25 && b(p) > r(p) + 10 && max(g(p), b(p)) < 130) q[qn++] = k
+                    }
+                    for (j in 0 until qn) reach[q[j]] = true
                 }
                 val n = reach.count { !it }
                 m.pill[s] = n > W * H / 30 && n < W * H * 85 / 100

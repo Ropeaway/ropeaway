@@ -124,5 +124,57 @@ int main() {
   assert(look_key(f, s, top, LOOK_REDRAWN) == was);
   rect(230, 34, 232, 44, 0xFFFFFF);
   assert(look_key(f, s, top, LOOK_REDRAWN) != was);
+
+  // Sun and Moon's names: dark letters on a light bar. Read the same, lifted white, and the plate darkened behind them.
+  {
+    std::vector<uint32_t> lp(320 * 240, 0x203040);
+    auto box = [&](int x0, int y0, int x1, int y1, uint32_t c) {
+      for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++) lp[size_t(y) * 320 + x] = c;
+    };
+    box(160, 27, 320, 50, 0xC8C8C8);
+    const Frame lf = frame_of(lp.data(), 320, 240);
+    Scene ls;
+    ls.state = S_MOVES, ls.bars[0] = true;
+    assert(!polarity(lf, LIFT_NAME, 0).dark && !readable(lf, ls));  // a blank light bar is no name
+    for (int i = 0; i < 6; i++) box(170 + 9 * i, 32, 172 + 9 * i, 44, 0x202020);
+    assert(polarity(lf, LIFT_NAME, 0).dark && readable(lf, ls));
+    const std::vector<uint32_t> ln = lift_art(lf, {LIFT_NAME, 0, 164, 29, 136, 20, 0, 0, 0, 0}, 680, 100);
+    assert(ln[size_t(45) * 680 + (171 - 164) * 5] == 0xFFFFFFFF);  // a stroke, white
+    assert(ln[size_t(45) * 680 + (175 - 164) * 5 + 2] == 0);       // the bar between two, gone
+    assert((bar_colors(lf, 0).top & 0xFF) < 0xC8 * 6 / 10);
+    assert(!polarity(f, LIFT_NAME, 0).dark && bar_colors(f, 0).top == mean_of(f, 304, 27, 318, 31));
+    // its PP: white digits with a black edge on the bar's darker foot, still light letters
+    box(160, 50, 320, 66, 0x505050);
+    for (int i = 0; i < 5; i++) box(214 + 10 * i, 53, 220 + 10 * i, 63, 0x000000), box(215 + 10 * i, 54, 219 + 10 * i, 62, 0xFFFFFF);
+    assert(!polarity(lf, LIFT_PP, 0).dark && polarity(lf, LIFT_NAME, 0).dark);
+  }
+
+  // The commands sliding in: drawn only once their flags have held still, the cursor moving at once.
+  {
+    Settle st;
+    Scene cmd, moves;
+    cmd.state = S_CMD, moves.state = S_MOVES, moves.bars[0] = true;
+    Scene full = cmd;
+    full.bag = full.ball = full.run = true, full.sel = 0;
+    assert(st.feed(moves, 0).state == S_MOVES);  // other screens pass straight through
+    long t = 100;
+    for (; t < 300; t += 16) assert(st.feed(cmd, t).state == S_NONE);  // half drawn: nothing yet
+    assert(st.feed(full, t).state == S_NONE);
+    assert(st.feed(full, t += 16).state == S_NONE);
+    assert(st.feed(full, t += 48).state == S_CMD && st.shown.bag);
+    Scene moved = full;
+    moved.sel = 2;
+    assert(st.feed(moved, t += 16).sel == 2);  // the cursor alone, at once
+    Scene bare = full;
+    bare.bag = false;
+    const Scene held = st.feed(bare, t += 16);  // a flag changes: the last settled commands, until it holds
+    assert(held.state == S_CMD && held.bag && held.sel == 2);
+    assert(!st.feed(bare, t += 64).bag);
+    // half-drawn commands that stay that way are shown after a while
+    Settle st2;
+    st2.feed(moves, 0);
+    assert(st2.feed(cmd, 16).state == S_NONE && st2.feed(cmd, 16 + Settle::BARE).state == S_CMD);
+  }
   std::puts("n3ds usum look ok");
 }

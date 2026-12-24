@@ -290,10 +290,51 @@ inline uint32_t mean_of(const Frame& f, int x0, int y0, int x1, int y1) {
     }
   return 0xFF000000u | uint32_t(R / n) << 16 | uint32_t(G / n) << 8 | uint32_t(B / n);
 }
-inline BarColors bar_colors(const Frame& f, int bar) {
-  return {mean_of(f, 304, 27 + 50 * bar, 318, 31 + 50 * bar), mean_of(f, 304, 51 + 50 * bar, 318, 57 + 50 * bar)};
+// Which way a move's text runs: light letters on a darker bar (Ultra Sun and Ultra Moon, and every game's PP), or dark
+// letters on a light bar (Sun and Moon's names). Told in the box where every name, or the PP, begins: the letters are
+// the few pixels far darker or far brighter than the box's middle brightness (its median, which is the bar's), while
+// the bar's own shading stays near it. Sun's PP has white digits with a thin black edge: the edge never reaches far
+// below a bar that is already dark there.
+struct Polarity {
+  bool dark = false;  // dark letters
+  float bar = 255;    // the bar there, the letters left out: its brightest channel, on average
+};
+inline Polarity polarity(const Frame& f, int kind, int bar) {
+  Polarity p;
+  if (kind != LIFT_NAME && kind != LIFT_PP) return p;
+  const bool name = kind == LIFT_NAME;
+  const int x0 = name ? 166 : 206, x1 = name ? 220 : 276, y0 = (name ? 32 : 51) + 50 * bar, y1 = (name ? 44 : 64) + 50 * bar;
+  std::vector<float> lum, top;
+  for (int y = y0; y < y1; y++)
+    for (int x = x0; x < x1; x++) {
+      int r, g, b;
+      f.at(x, y, r, g, b);
+      lum.push_back(0.299f * r + 0.587f * g + 0.114f * b), top.push_back(float(std::max({r, g, b})));
+    }
+  std::vector<float> sorted = lum;
+  std::sort(sorted.begin(), sorted.end());
+  const float mid = sorted[sorted.size() / 2];
+  int below = 0, above = 0, n = 0;
+  float sum = 0;
+  for (size_t i = 0; i < lum.size(); i++) {
+    below += lum[i] < mid - 60, above += lum[i] > mid + 60;
+    if (lum[i] >= mid - 60) sum += top[i], n++;
+  }
+  p.dark = below > above;
+  if (n) p.bar = sum / n;
+  return p;
 }
-inline float ink(int kind, const Frame& f, int bar, int x, int y) {
+inline uint32_t darker(uint32_t c, float k) {
+  return (c & 0xFF000000u) | uint32_t((c >> 16 & 255) * k) << 16 | uint32_t((c >> 8 & 255) * k) << 8 | uint32_t((c & 255) * k);
+}
+inline BarColors bar_colors(const Frame& f, int bar) {
+  BarColors c{mean_of(f, 304, 27 + 50 * bar, 318, 31 + 50 * bar), mean_of(f, 304, 51 + 50 * bar, 318, 57 + 50 * bar)};
+  // A light bar with dark letters (Sun and Moon): darkened, so its letters, drawn white, read as well as on the others.
+  if (polarity(f, LIFT_NAME, bar).dark) c.top = darker(c.top, 0.5f), c.foot = darker(c.foot, 0.6f);
+  return c;
+}
+// How much a pixel is one of the text's letters, 0 .. 255, whichever way the text runs.
+inline float ink(int kind, const Frame& f, int bar, int x, int y, const Polarity& p = {}) {
   int r, g, b;
   f.at(x, y, r, g, b);
   if (kind == LIFT_EFFECT) {  // inside the tab alone: white or coloured words on black
@@ -302,17 +343,20 @@ inline float ink(int kind, const Frame& f, int bar, int x, int y) {
   }
   const float ix = x + 0.5f - 154.7f, iy = y + 0.5f - 32 - 50 * bar;
   if (kind == LIFT_NAME && ix * ix + iy * iy < 10.6f * 10.6f) return 0;  // the "i" beside it
-  return float(std::min({r, g, b}));
+  if (!p.dark) return float(std::min({r, g, b}));
+  // Dark letters: how far below the bar they are, the bar itself 0 and near black 255.
+  return std::clamp(255 * (p.bar - float(std::max({r, g, b}))) / std::max(p.bar - 20, 40.0f), 0.0f, 255.0f);
 }
-// Every move's name reads as light letters on its bar: enough of them, and not a lit screen.
+// Every move's name reads as letters on its bar, either way: enough of them, and not a lit screen.
 inline bool readable(const Frame& f, const Scene& s) {
   if (s.state != S_MOVES) return true;
   if (!f.ok()) return false;
   for (int bar = 0; bar < 4; bar++) {
     if (!s.bars[bar]) continue;
+    const Polarity p = polarity(f, LIFT_NAME, bar);
     int n = 0;
     for (int y = 29 + 50 * bar; y < 49 + 50 * bar; y++)
-      for (int x = 164; x < 300; x++) n += ink(LIFT_NAME, f, bar, x, y) > 180;
+      for (int x = 164; x < 300; x++) n += ink(LIFT_NAME, f, bar, x, y, p) > 180;
     if (n < 12 || n > 1100) return false;
   }
   return true;
@@ -323,6 +367,31 @@ inline bool has_effect(const Frame& f, int bar) {
     for (int x = 242; x < 320; x++) n += ink(LIFT_EFFECT, f, bar, x, y) > 150;
   return n >= 12;
 }
+
+// The commands, shown once they have settled. As they slide in (after B, or as a turn starts) BAG, the quick ball,
+// RUN and the rest come in a few frames apart, and drawing every half-read frame makes the buttons jump. Fed each
+// reading of the touch screen with its time in ms, it gives the scene to draw: a new set of commands once the same set
+// has been read for WAIT ms (for BARE ms while it has neither RUN nor back, which every finished command screen has);
+// until then the last settled commands, or nothing (S_NONE) when coming from another screen. The cursor alone moving is
+// never held back, and every other screen passes straight through.
+struct Settle {
+  static constexpr long WAIT = 50, BARE = 400;
+  Scene shown, seen;
+  long since = 0;
+  static bool same(const Scene& a, const Scene& b) {
+    bool eq = a.state == b.state && a.sm == b.sm && a.bag == b.bag && a.ball == b.ball && a.weather == b.weather &&
+              a.run == b.run && a.back == b.back;
+    for (int i = 0; i < 4; i++) eq = eq && a.info[i] == b.info[i];
+    return eq;
+  }
+  Scene feed(const Scene& s, long ms) {
+    if (s.state != S_CMD) return seen = shown = s;
+    if (!same(seen, s)) since = ms;
+    seen = s;
+    if (same(shown, s) || ms - since >= (s.run || s.back ? WAIT : BARE)) return shown = s;
+    return shown.state == S_CMD ? shown : Scene{};
+  }
+};
 
 // Changes when a look has to be painted again: the scene, where it goes, and the moves' texts and colours.
 inline uint64_t look_key(const Frame& f, const Scene& s, const DsBox& top, int look) {
@@ -553,13 +622,14 @@ inline std::vector<uint32_t> lift_art(const Frame& f, const Lift& l, int w, int 
   const int x0 = int(l.x) - 2, y0 = int(l.y) - 2, W = int(l.w) + 5, H = int(l.h) + 5;
   // the source, once: ink for a text, and its colours
   std::vector<float> src(size_t(W) * H * 4, 0.f);
+  const Polarity pol = polarity(f, l.kind, l.bar);
   for (int y = 0; y < H; y++)
     for (int x = 0; x < W; x++) {
       const int X = std::clamp(x0 + x, 0, LAYOUT_TOUCH_W - 1), Y = std::clamp(y0 + y, 0, LAYOUT_TOUCH_H - 1);
       int r, g, b;
       f.at(X, Y, r, g, b);
       float* p = &src[(size_t(y) * W + x) * 4];
-      p[0] = l.kind == LIFT_CHIP ? 0 : ink(l.kind, f, l.bar, X, Y), p[1] = float(r), p[2] = float(g), p[3] = float(b);
+      p[0] = l.kind == LIFT_CHIP ? 0 : ink(l.kind, f, l.bar, X, Y, pol), p[1] = float(r), p[2] = float(g), p[3] = float(b);
     }
   auto weights = [](float t, float* v) {
     v[0] = ((-t + 2) * t - 1) * t / 2, v[1] = ((3 * t - 5) * t * t + 2) / 2, v[2] = ((-3 * t + 4) * t + 1) * t / 2, v[3] = (t - 1) * t * t / 2;

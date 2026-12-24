@@ -686,6 +686,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   const bool smGame = header.cart && n3ds::usum::is_sm(header.titleId);
   const bool usumGame = smGame || (header.cart && n3ds::usum::is_usum(header.titleId));
   n3ds::usum::Scene usumScene;
+  n3ds::usum::Settle usumSettle;  // the commands drawn once they have stopped sliding in
   // The picked look (n3ds_usum_look.h): its layout, and its drawing under and over the touch screen's pieces, painted
   // again only when lookKey (the scene, the window, the moves' texts) changes. lookMisses: frames the moves couldn't be
   // read (they slide in and out), kept as they were for a moment, then shown as GAME ART.
@@ -1390,19 +1391,22 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       } else if (frame - usumKnown >= 10) {
         usumScene = {};
       }
-      if (usumScene.battle() && !lastPlace.touch.shown() && !stripPx.empty()) {
+      const n3ds::usum::Scene settled = usumSettle.feed(usumScene, long(frame * 1000 / 60));  // the game's own time
+      if (usumScene.battle() && !settled.battle()) {
+        usumLay.state = usumScene.state;  // the commands sliding in: nothing to show yet
+      } else if (usumScene.battle() && !lastPlace.touch.shown() && !stripPx.empty()) {
         namespace us = n3ds::usum;
         const us::Frame f = us::frame_of(stripPx.data(), stripW, stripH);
-        lookMisses = us::readable(f, usumScene) ? 0 : lookMisses + 1;
+        lookMisses = us::readable(f, settled) ? 0 : lookMisses + 1;
         if (!lookMisses || lookMisses >= 8) {
           const int look = lookMisses ? int(us::LOOK_ART) : prefs.buttonLook;
-          usumLay = lookHeld = us::place_look(usumScene, lastPlace.top, look);
-          const uint64_t key = us::look_key(f, usumScene, lastPlace.top, look);
+          usumLay = lookHeld = us::place_look(settled, lastPlace.top, look);
+          const uint64_t key = us::look_key(f, settled, lastPlace.top, look);
           if (key != lookKey) {
             lookKey = key;
             us::BarColors bars[4];
             bool effect[4] = {};
-            for (int b = 0; b < 4 && !usumLay.plates.empty() && usumScene.state == us::S_MOVES; b++)
+            for (int b = 0; b < 4 && !usumLay.plates.empty() && settled.state == us::S_MOVES; b++)
               bars[b] = us::bar_colors(f, b), effect[b] = us::has_effect(f, b);
             const us::Drawing d = us::draw_look(usumLay, bars, effect);
             lookPic[0] = us::paint_look(d.under, lastPlace.top), lookPic[1] = us::paint_look(d.over, lastPlace.top);
@@ -1411,10 +1415,10 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
               if (!lookPic[i].px.empty() && lookTex[i].fit(renderer, lookPic[i].w, lookPic[i].h))
                 SDL_UpdateTexture(lookTex[i].p, nullptr, lookPic[i].px.data(), lookPic[i].w * 4);
           }
-        } else if (lookHeld.state == usumScene.state) {
+        } else if (lookHeld.state == settled.state) {
           usumLay = lookHeld;
         } else {
-          usumLay.state = usumScene.state;  // sliding in: nothing to show yet
+          usumLay.state = settled.state;  // sliding in: nothing to show yet
         }
       } else {
         lookHeld = {}, lookMisses = 0;

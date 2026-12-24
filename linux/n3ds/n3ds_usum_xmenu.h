@@ -165,6 +165,23 @@ inline void xmenu_art(const uint32_t* px, int w, int h, XMenu& m, std::vector<ui
           if (q.size() < size_t(20 * f.sx * f.sy))
             for (int k : q) reach[size_t(k)] = 1;
         }
+        // Teal too dark for the flood, but still teal (green and blue well above a red of 30 or more), on an icon's edge:
+        // peeled off a pixel at a time, two deep. The icons' own outlines are dark grey or brown, and the pill's own rim
+        // has no red.
+        for (int round = 0; round < 2 * std::max(f.sx, f.sy); round++) {
+          q.clear();
+          for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+              const size_t k = size_t(y) * W + x;
+              if (reach[k]) continue;
+              const bool edge = (x > 0 && reach[k - 1]) || (x + 1 < W && reach[k + 1]) || (y > 0 && reach[k - W]) ||
+                                (y + 1 < H && reach[k + W]);
+              const uint32_t p = px[size_t(y0 + y) * w + size_t(x0 + x)];
+              const int R = p >> 16 & 255, G = p >> 8 & 255, B = p & 255;
+              if (edge && R > 30 && G > R + 25 && B > R + 10 && std::max(G, B) < 130) q.push_back(int(k));
+            }
+          for (int k : q) reach[size_t(k)] = 1;
+        }
       }
       int n = 0;
       for (unsigned char v : reach) n += !v;

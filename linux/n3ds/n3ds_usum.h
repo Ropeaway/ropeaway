@@ -121,7 +121,9 @@ inline bool px_is(int kind, int R, int G, int B) {
     case C_FIGHT: return R > 150 && G < R - 60;
     case C_FIGHT2: return R > 150 && G < R - 40;
     case C_GOLD: return R > 200 && G > 160 && B < 120;
-    case C_BAG: return R > 220 && G > 120 && G < 235 && B < 100;
+    // Ultra Sun and Ultra Moon's BAG, orange; with the cursor on it, it pulses up to a pale yellow (green and blue
+    // both rise). Green stays well above blue, which no white, teal or green in that place has.
+    case C_BAG: return R > 220 && G > 120 && B < 160 && G > B + 60;
     case C_BAG_SM: return R > 150 && G > 120 && B < 90 && R >= G - 10;  // olive yellow
     case C_ORANGE: return R > 230 && G > 120 && G < 190 && B < 90;
     case C_ORANGE2: return R > 220 && G > 60 && G < 160 && B < 100;
@@ -372,6 +374,24 @@ inline Scene read_scene(const Frame& f, bool sm = false) {
       if (n >= best) best = n + 1, s.sel = i;
     }
     s.bag = region_frac(f, 5, 135, 55, 175, sm ? C_BAG_SM : C_BAG) >= 0.5f;
+    // Ultra Sun and Ultra Moon draw no arrow: the command under the cursor pulses brighter. Each command's colour in a
+    // patch of it, and how far its brightening channels stand above the colour it has without the cursor.
+    if (s.sel < 0 && !sm && s.bag) {
+      static constexpr short PATCH[4][4] = {{262, 130, 316, 160}, {5, 92, 55, 120}, {5, 135, 55, 175}, {110, 222, 200, 238}};
+      static constexpr float REST[4] = {68, 130, 200, 131};  // FIGHT: green + blue; the others: green
+      float most = 6;  // the pulse's faintest is 12 or more above rest; resting, each is within 1
+      for (int i = 0; i < 4; i++) {
+        long G = 0, B = 0, n = 0;
+        for (int y = PATCH[i][1]; y < PATCH[i][3]; y++)
+          for (int x = PATCH[i][0]; x < PATCH[i][2]; x++) {
+            int r, g, b;
+            f.at(x, y, r, g, b);
+            G += g, B += b, n++;
+          }
+        const float up = (i == 0 ? float(G + B) : float(G)) / n - REST[i];
+        if (up >= most) most = up, s.sel = i;
+      }
+    }
     s.ball = region_frac(f, 27, 19, 38, 30, C_ORANGE) >= 0.3f;
     s.weather = region_frac(f, 128, 8, 191, 18, C_TABBLUE) >= 0.5f;
     s.run = pts_frac(f, PT_RUN, 8, 0, 0, 36) >= 0.5f;

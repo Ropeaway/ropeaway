@@ -535,25 +535,27 @@ class N3dsActivity : ComponentActivity() {
      * they show as GAME ART. */
     private var lookMisses = 0
     private var lookState = N3dsUsum.State.NONE
+    private val lookSettle = N3dsUsumLook.Settle()
 
     /** Sun .. Ultra Moon's battle buttons in the player's BATTLE BUTTON LOOK. */
     private fun showUsumBattle(v: N3dsUsumView, top: N3dsBox) {
         val f = usumFrame
         val pic = usumPic
-        if (!usumScene.battle || f == null || pic == null) {
+        val scene = lookSettle.feed(usumScene, android.os.SystemClock.uptimeMillis())
+        if (!scene.battle || f == null || pic == null) {
             lookMisses = 0
             lookState = N3dsUsum.State.NONE
             v.hideBattle()
             return
         }
-        lookMisses = if (N3dsUsumLook.readable(f, usumScene)) 0 else lookMisses + 1
+        lookMisses = if (N3dsUsumLook.readable(f, scene)) 0 else lookMisses + 1
         if (lookMisses in 1..3) {
-            if (lookState != usumScene.state) v.hideBattle()  // sliding in: nothing to show yet
+            if (lookState != scene.state) v.hideBattle()  // sliding in: nothing to show yet
             return
         }
         val look = if (lookMisses > 0) N3dsButtonLook.ART else prefs.n3dsButtonLook
-        lookState = usumScene.state
-        v.showBattle(N3dsUsumLook.place(usumScene, top, look), pic, f, N3dsUsumLook.key(f, usumScene, top, look))
+        lookState = scene.state
+        v.showBattle(N3dsUsumLook.place(scene, top, look), pic, f, N3dsUsumLook.key(f, scene, top, look))
     }
 
     /** A press on a strip piece: that point of the touch screen pressed for a few frames. BAG and POKEMON's page brings
