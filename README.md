@@ -1290,7 +1290,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   the bottom right of the top screen, clear of the player's HP box; a click presses them. The command menu is cut to
   shape (`strip_mask`, both apps): its buttons keep their touch-screen places in one cluster at the bottom right, each
   cut along its own edge with a soft shadow, instead of as boxes; the moves, Mega and back are cut the same way, in
-  their row. Found by colour dots on the buttons themselves, so they show whatever the place puts behind them, and not
+  their row. Found by colour dots on the buttons themselves, so they show on every battle background, and not
   by game memory. X / Y's Mega button comes once its screen is measured. Ultra Sun and Ultra Moon
   take FullDex's one-screen battle buttons instead (ported from its Ultra Sun / Ultra Moon add-on): FIGHT beside
   POKEMON over BAG with RUN under them, the moves stacked at the bottom right with Z-Power or Mega beside them, the

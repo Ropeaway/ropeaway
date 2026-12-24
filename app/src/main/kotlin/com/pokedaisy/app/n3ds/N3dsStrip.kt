@@ -87,7 +87,7 @@ object N3dsStrip {
         P(56, 28, 208, 150, 0, 160, 100), P(0, 184, 90, 56, 0, -1, -1, opensTouch = true), P(116, 202, 88, 38, 0),
         P(234, 180, 86, 60, 0, -1, -1, opensTouch = true),
     )
-    /** On the buttons alone: the background behind them changes with the place (X / Y's does). */
+    /** On the buttons alone: the background behind them can change (X / Y's BATTLE BG option does). */
     private val ORAS_COMMAND_DOTS = listOf(
         D(314, 210, 0x81D483), D(24, 212, 0xEEC460), D(206, 144, 0xF03500), D(90, 116, 0xED0000), D(138, 216, 0x59B5E6),
     )
@@ -136,7 +136,7 @@ object N3dsStrip {
         P(48, 30, 224, 140, 0, 160, 100), P(0, 178, 88, 62, 0, 42, 212, opensTouch = true),
         P(112, 190, 96, 50, 0, 160, 218), P(232, 178, 88, 62, 0, 278, 212, opensTouch = true),
     )
-    /** On the buttons alone: the background is light grey in one place and dark in another (Route 14 at night). */
+    /** On the buttons alone: the background is light grey or dark by the BATTLE BG option (CARBON). */
     private val XY_COMMAND_DOTS = listOf(
         D(234, 232, 0x2DAC28), D(212, 58, 0xF54645), D(112, 150, 0xFA3F2E),
         D(264, 118, 0xC33025), D(84, 234, 0xF2A605), D(160, 204, 0x1FCCEF), D(118, 54, 0xF84A49),
