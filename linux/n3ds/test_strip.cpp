@@ -43,7 +43,7 @@ static void check(const StripGame* g) {
                       l.band.w, l.band.h, l.placed[0].w, l.placed[0].h);
         continue;
       }
-      if (sc.shapeCount) {
+      if (sc.cluster) {
         // Cut to shape: one cluster at the bottom right, inside the top screen, clear of the player's HP box.
         assert(l.band.x >= p.top.x + int(p.top.w * STRIP_CLEAR_LEFT) && l.band.x + l.band.w <= p.top.x + p.top.w);
         assert(l.band.y >= p.top.y && l.band.y + l.band.h <= p.top.y + p.top.h);
@@ -75,8 +75,33 @@ static void check(const StripGame* g) {
                     l.band.h, l.placed[0].h);
     }
   assert(!strip_place(g, 0, DsBox{}, 1920).shown());
-  // The cut: a button drawn on the light grey background, ringed dark, comes out whole; the grey round it doesn't.
-  {
+  // Every battle menu has an outline for each button, inside the button's own piece or running off the touch screen,
+  // and holds the piece's middle or its own tap point.
+  for (int s = 0; s < g->count; s++) {
+    const StripScreen& sc = g->screens[s];
+    assert(sc.menu ? !sc.shapeCount : sc.shapeCount == sc.count);
+    for (int i = 0; i < sc.shapeCount; i++) {
+      const StripPiece& p = sc.pieces[i];
+      assert(strip_inside(sc.shapes[i], p.x + p.w / 2, p.y + p.h / 2));
+      if (sc.cluster) continue;  // drawn from the whole screen, not piece by piece
+      for (int y = 0; y < LAYOUT_TOUCH_H; y++)
+        for (int x = 0; x < LAYOUT_TOUCH_W; x++)
+          assert(!strip_inside(sc.shapes[i], x, y) || (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h));
+    }
+  }
+  // Exact outlines: the same cut whatever is behind the buttons, light or dark; the corners go.
+  for (int s = 0; s < g->count; s++) {
+    const StripScreen& sc = g->screens[s];
+    if (!sc.shapeCount || sc.loose) continue;
+    std::vector<uint32_t> light(size_t(LAYOUT_TOUCH_W) * LAYOUT_TOUCH_H, 0xFFE9E9E9u), dark(light.size(), 0xFF4C4C4Cu);
+    std::vector<unsigned char> a, b;
+    assert(strip_mask(sc, light.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H, a));
+    assert(strip_mask(sc, dark.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H, b) && a == b);
+    const StripPiece& p = sc.pieces[0];
+    assert(a[size_t(p.y + p.h / 2) * LAYOUT_TOUCH_W + p.x + p.w / 2] == 255 && a[size_t(p.y) * LAYOUT_TOUCH_W + p.x + p.w - 1] == 0);
+  }
+  // A loose cut: a button drawn on the light grey background, ringed dark, comes out whole; the grey round it doesn't.
+  if (g->screens[0].loose) {
     const StripScreen& sc = g->screens[0];
     assert(sc.shapeCount > 0);
     std::vector<uint32_t> px(size_t(LAYOUT_TOUCH_W) * LAYOUT_TOUCH_H, 0xFFC8C8C8u);
@@ -96,7 +121,6 @@ static void check(const StripGame* g) {
       for (int x = 0; x < 2 * LAYOUT_TOUCH_W; x++) big[size_t(y) * 2 * LAYOUT_TOUCH_W + x] = px[size_t(y / 2) * LAYOUT_TOUCH_W + x / 2];
     std::vector<unsigned char> m2;
     assert(strip_mask(sc, big.data(), 2 * LAYOUT_TOUCH_W, 2 * LAYOUT_TOUCH_H, m2) && m2 == m);  // any scale
-    assert(!strip_mask(g->screens[1], px.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H, m));          // the moves: boxes
   }
   // BAG and POKEMON open touch-screen pages; FIGHT, RUN and the moves don't.
   assert(g->screens[0].pieces[1].opensTouch && g->screens[0].pieces[3].opensTouch && !g->screens[0].pieces[0].opensTouch);
@@ -146,6 +170,29 @@ static void check_pages(const StripGame* xy, const StripGame* oras) {
     for (int y = 230 * scale; y < h; y++)
       for (int x = 310 * scale; x < w; x++) field[size_t(y) * w + x] = 0xFFC9C9C9u;
     assert(!strip_page(xy, field.data(), w, h));
+  }
+  // The bar's twelve points as read on X (2026-12-24): the party and the bag are pages; the CONTINUE screen's warm
+  // floor, the title's art and that art dimmed as it fades aren't.
+  const struct {
+    bool page;
+    uint32_t at[12];
+  } read[] = {
+      {true, {0xD0D0D0, 0x686868, 0x868686, 0x7A7A7A, 0x686868, 0xD0D0D0,
+             0xD0D0D0, 0xD0D0D0, 0xD0D0D0, 0xCECECE, 0xA1A1A1, 0xCBCBCB}},
+      {true, {0x9F9F77, 0x91916B, 0x7C7C5C, 0x6E6E4F, 0x626247, 0x5F5F40,
+             0x8D8D8D, 0xD0D0D0, 0xD0D0D0, 0xCECECE, 0x747474, 0xCBCBCB}},
+      {false, {0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1,
+             0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1}},
+      {false, {0xD2D9CB, 0xD3DCC4, 0xDDE6D1, 0xDFE7D0, 0xECF4D1, 0xD6ECD9,
+             0xABBDE2, 0xC8D0C0, 0xC6D0BC, 0xC9CDB7, 0xCCD2C2, 0xD1D6C7}},
+      {false, {0x697160, 0x626A58, 0x656B5B, 0x1F1F22, 0x4E4A47, 0x161718,
+             0x6A6F6D, 0x6C6B63, 0x5B634B, 0x505A40, 0x505746, 0x5A6151}},
+  };
+  static constexpr int XS[] = {4, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 316};
+  for (auto& f : read) {
+    std::vector<uint32_t> px(size_t(LAYOUT_TOUCH_W) * LAYOUT_TOUCH_H, 0xFF0B1F4Du);
+    for (int i = 0; i < 12; i++) px[size_t(238) * LAYOUT_TOUCH_W + XS[i]] = 0xFF000000u | f.at[i];
+    assert(strip_page(xy, px.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H) == f.page);
   }
   // Omega Ruby / Alpha Sapphire's: the dark teal bar, or the pale one under a question; not X / Y's grey, nor the
   // field's grey foot (AreaNav's).

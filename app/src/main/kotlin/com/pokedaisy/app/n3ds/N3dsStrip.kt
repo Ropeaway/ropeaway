@@ -27,15 +27,48 @@ object N3dsStrip {
         val opensTouch: Boolean = false,
     )
     class Dot(val x: Int, val y: Int, val rgb: Int)
-    /** A button's rough outline, an ellipse a little larger than the button ([mask]). */
-    class Shape(val cx: Int, val cy: Int, val rx: Int, val ry: Int)
+    /** A button's outline, which [mask] keeps the inside of: an ellipse, a box with round corners ([round] > 0), or a
+     * polygon ([poly]: x, y, x, y...; the rest unused). */
+    class Shape(val cx: Int, val cy: Int, val rx: Int, val ry: Int, val round: Int = 0, val poly: IntArray? = null) {
+        constructor(vararg poly: Int) : this(0, 0, 0, 0, 0, poly)
+
+        /** A touch-screen pixel's middle inside it. */
+        fun holds(px: Int, py: Int): Boolean {
+            val x = px + 0.5
+            val y = py + 0.5
+            if (poly != null) {
+                var inside = false
+                val n = poly.size / 2
+                var j = n - 1
+                for (i in 0 until n) {
+                    val xi = poly[2 * i].toDouble(); val yi = poly[2 * i + 1].toDouble()
+                    val xj = poly[2 * j].toDouble(); val yj = poly[2 * j + 1].toDouble()
+                    if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside
+                    j = i
+                }
+                return inside
+            }
+            if (round > 0) {
+                val dx = abs(x - cx) - (rx - round)
+                val dy = abs(y - cy) - (ry - round)
+                if (dx <= 0 || dy <= 0) return dx <= round && dy <= round
+                return dx * dx + dy * dy <= round.toDouble() * round
+            }
+            val dx = (x - cx) / rx
+            val dy = (y - cy) / ry
+            return dx * dx + dy * dy <= 1
+        }
+    }
     class Screen(
         val name: String, val pieces: List<Piece>, val dots: List<Dot>,
         /** A field menu (the X menu), not a battle: its pieces go in one column at the top screen's right edge. */
         val menu: Boolean = false,
-        /** A battle menu cut to shape: its buttons stay where the touch screen has them, in one cluster at the top
-         * screen's bottom right, each cut along its own edge ([mask]) instead of as a box. */
+        /** A battle menu cut to shape: each button cut along its own edge ([mask]) instead of as a box. */
         val shapes: List<Shape> = emptyList(),
+        /** Its buttons stay where the touch screen has them, in one cluster at the top screen's bottom right. */
+        val cluster: Boolean = false,
+        /** The shapes are a little larger than the buttons: the light background joined to their outside goes too. */
+        val loose: Boolean = false,
     ) {
         /** The touch-screen rows a cut-to-shape screen shows: from its highest button to the foot. */
         val clusterTop get() = pieces.minOf { it.y }
@@ -54,14 +87,22 @@ object N3dsStrip {
         P(56, 28, 208, 150, 0, 160, 100), P(0, 184, 90, 56, 0, -1, -1, opensTouch = true), P(116, 202, 88, 38, 0),
         P(234, 180, 86, 60, 0, -1, -1, opensTouch = true),
     )
+    /** On the buttons alone: the background behind them changes with the place (X / Y's does). */
     private val ORAS_COMMAND_DOTS = listOf(
-        D(146, 30, 0xFFFFFF), D(314, 210, 0x81D483), D(24, 212, 0xEEC460), D(306, 44, 0xFFFFFF),
-        D(206, 144, 0xF03500), D(4, 60, 0xFDFDFD), D(90, 116, 0xED0000), D(138, 216, 0x59B5E6),
+        D(314, 210, 0x81D483), D(24, 212, 0xEEC460), D(206, 144, 0xF03500), D(90, 116, 0xED0000), D(138, 216, 0x59B5E6),
     )
     /** Picking a move: two moves and MEGA EVOLUTION above, two moves and the back arrow below (Mega on or off). */
     private val ORAS_MOVES = listOf(
-        P(0, 44, 155, 54, 0), P(165, 44, 155, 54, 0), P(105, 162, 110, 78, 0), P(0, 104, 155, 54, 1),
-        P(165, 104, 155, 54, 1), P(260, 198, 60, 42, 1),
+        P(0, 44, 155, 54, 0), P(165, 44, 155, 54, 0), P(100, 162, 120, 78, 0), P(0, 104, 155, 54, 1),
+        P(165, 104, 155, 54, 1), P(258, 198, 62, 42, 1),
+    )
+    private val ORAS_MOVES_SHAPES = listOf(
+        Shape(0, 45, 83, 45, 88, 48, 148, 48, 155, 98, 50, 98, 45, 95, 0, 95),
+        Shape(320, 45, 239, 45, 234, 48, 172, 48, 165, 98, 270, 98, 275, 95, 320, 95),
+        Shape(160, 226, 59, 59, 0),
+        Shape(0, 105, 83, 105, 88, 108, 148, 108, 155, 158, 50, 158, 45, 155, 0, 155),
+        Shape(320, 105, 239, 105, 234, 108, 172, 108, 165, 158, 270, 158, 275, 155, 320, 155),
+        Shape(258, 240, 258, 214, 264, 214, 264, 206, 272, 206, 272, 200, 320, 200, 320, 240),
     )
     private val ORAS_MOVES_DOTS = listOf(
         D(156, 26, 0x9D9494), D(12, 228, 0xBBA652), D(310, 192, 0x3AB65B), D(208, 104, 0xE90A02),
@@ -82,9 +123,10 @@ object N3dsStrip {
     )
     val ORAS = Game(listOf(
         Screen("COMMAND", ORAS_COMMAND, ORAS_COMMAND_DOTS,
-            shapes = listOf(Shape(160, 104, 112, 82), Shape(30, 236, 80, 60), Shape(160, 222, 60, 28), Shape(300, 262, 84, 84))),
-        Screen("MOVES", ORAS_MOVES, ORAS_MOVES_DOTS),
-        Screen("MOVES", ORAS_MOVES, ORAS_MEGA_DOTS),
+            shapes = listOf(Shape(160, 104, 112, 82, 0), Shape(30, 236, 80, 60, 0), Shape(160, 222, 60, 28, 0), Shape(300, 262, 84, 84, 0)),
+            cluster = true, loose = true),
+        Screen("MOVES", ORAS_MOVES, ORAS_MOVES_DOTS, shapes = ORAS_MOVES_SHAPES),
+        Screen("MOVES", ORAS_MOVES, ORAS_MEGA_DOTS, shapes = ORAS_MOVES_SHAPES),
         Screen("X MENU", ORAS_XMENU, ORAS_XMENU_DOTS, menu = true),
     ), Pages.TEAL_BAR)
 
@@ -94,14 +136,20 @@ object N3dsStrip {
         P(48, 30, 224, 140, 0, 160, 100), P(0, 178, 88, 62, 0, 42, 212, opensTouch = true),
         P(112, 190, 96, 50, 0, 160, 218), P(232, 178, 88, 62, 0, 278, 212, opensTouch = true),
     )
+    /** On the buttons alone: the background is light grey in one place and dark in another (Route 14 at night). */
     private val XY_COMMAND_DOTS = listOf(
-        D(46, 28, 0xE9E9E9), D(234, 232, 0x2DAC28), D(212, 58, 0xF54645), D(112, 150, 0xFA3F2E),
+        D(234, 232, 0x2DAC28), D(212, 58, 0xF54645), D(112, 150, 0xFA3F2E),
         D(264, 118, 0xC33025), D(84, 234, 0xF2A605), D(160, 204, 0x1FCCEF), D(118, 54, 0xF84A49),
     )
     /** Picking a move: two moves above, two moves and the back arrow below. */
     private val XY_MOVES = listOf(
         P(0, 42, 157, 56, 0), P(162, 42, 158, 56, 0), P(0, 102, 157, 56, 1), P(162, 102, 158, 56, 1),
-        P(258, 196, 62, 44, 1, 290, 218),
+        P(255, 195, 65, 45, 1, 290, 218),
+    )
+    /** The moves run off the touch screen's sides, round at their inner ends; back is a disc. */
+    private val XY_MOVES_SHAPES = listOf(
+        Shape(48, 70, 109, 28, 28), Shape(271, 70, 109, 28, 28), Shape(48, 130, 109, 28, 28), Shape(271, 130, 109, 28, 28),
+        Shape(300, 240, 45, 45, 0),
     )
     private val XY_MOVES_DOTS = listOf(
         D(160, 78, 0xBF7070), D(4, 234, 0xC09960), D(314, 188, 0x769676), D(182, 232, 0x698EB2),
@@ -119,8 +167,9 @@ object N3dsStrip {
     )
     val XY = Game(listOf(
         Screen("COMMAND", XY_COMMAND, XY_COMMAND_DOTS,
-            shapes = listOf(Shape(160, 100, 116, 78), Shape(28, 268, 88, 88), Shape(160, 262, 64, 64), Shape(292, 268, 88, 88))),
-        Screen("MOVES", XY_MOVES, XY_MOVES_DOTS),
+            shapes = listOf(Shape(160, 104, 113, 69, 0), Shape(28, 228, 60, 49, 0), Shape(160, 239, 48, 48, 0), Shape(292, 228, 60, 49, 0)),
+            cluster = true),
+        Screen("MOVES", XY_MOVES, XY_MOVES_DOTS, shapes = XY_MOVES_SHAPES),
         Screen("X MENU", XY_XMENU, XY_XMENU_DOTS, menu = true),
     ), Pages.GREY_BAR)
 
@@ -152,11 +201,13 @@ object N3dsStrip {
     /** Screen [s] is one of the game's battle menus (not its X menu). */
     fun battle(game: Game?, s: Int) = game != null && s >= 0 && s < game.screens.size && !game.screens[s].menu
 
+    /** A page's grey: its channels no further apart. */
+    private const val GREY = 5
     private val BAR_XS = intArrayOf(4, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 316)
 
     /** A touch-screen page (party, bag, summary, Pokedex, map, trainer card, save question), by the bar along its foot at
      * twelve points across it. X / Y: light grey, lit or dimmed under a question, on three or more, the last at its right
-     * end. Omega Ruby / Alpha Sapphire: dark teal on three or more, or a pale grey-green on four or more under a question. */
+     * end; a true grey ([GREY]: the CONTINUE screen's floor and the title's dimmed art are warm ones). Omega Ruby / Alpha Sapphire: dark teal on three or more, or a pale grey-green on four or more under a question. */
     fun page(game: Game?, px: IntArray?, w: Int, h: Int): Boolean {
         if (game == null || game.pages == Pages.NONE || px == null || w < N3dsPlacer.TOUCH_W || h < N3dsPlacer.TOUCH_H || px.size < w * h) return false
         val sx = w / N3dsPlacer.TOUCH_W
@@ -179,7 +230,7 @@ object N3dsStrip {
             val r = p shr 16 and 255
             val g = p shr 8 and 255
             val b = p and 255
-            return r in lo..hi && abs(r - g) <= 12 && abs(r - b) <= 12
+            return r in lo..hi && abs(r - g) <= GREY && abs(r - b) <= GREY
         }
         val lit = grey(316, 180, 245)
         if (!lit && !grey(316, 70, 95)) return false
@@ -196,8 +247,9 @@ object N3dsStrip {
     const val CLUSTER_W = 0.30f
     const val CLUSTER_H = 0.45f
 
-    /** The cut for a cut-to-shape screen at the touch screen's own 320 x 240 (true: kept): inside one of its shapes and
-     * not the background, every light grey-white pixel that joins up with the outside of the shapes (strip_mask). */
+    /** The cut for a cut-to-shape screen at the touch screen's own 320 x 240 (true: kept): inside one of its shapes
+     * and, where they're loose, not the background: every light grey-white pixel that joins up with the outside of the
+     * shapes (strip_mask). */
     fun mask(sc: Screen, px: IntArray, w: Int, h: Int): BooleanArray? {
         val W = N3dsPlacer.TOUCH_W
         val H = N3dsPlacer.TOUCH_H
@@ -211,11 +263,8 @@ object N3dsStrip {
         var qn = 0
         for (y in 0 until H) for (x in 0 until W) {
             val i = y * W + x
-            inside[i] = sc.shapes.any { e ->
-                val dx = (x + 0.5 - e.cx) / e.rx
-                val dy = (y + 0.5 - e.cy) / e.ry
-                dx * dx + dy * dy <= 1
-            }
+            inside[i] = sc.shapes.any { it.holds(x, y) }
+            if (!sc.loose) continue
             val p = px[y * sy * w + x * sx]
             val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255
             bg[i] = maxOf(r, g, b) - minOf(r, g, b) <= 60 && (299 * r + 587 * g + 114 * b) / 1000 >= 90
@@ -288,7 +337,7 @@ object N3dsStrip {
             }
             return Layout(s, band, placed)
         }
-        if (sc.shapes.isNotEmpty()) {
+        if (sc.cluster) {
             // One cluster at the bottom right, the buttons where the touch screen has them, at one scale.
             val y0 = sc.clusterTop
             val rh = N3dsPlacer.TOUCH_H - y0

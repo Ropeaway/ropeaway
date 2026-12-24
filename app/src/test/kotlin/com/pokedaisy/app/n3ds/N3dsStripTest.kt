@@ -39,7 +39,7 @@ class N3dsStripTest {
             assertEquals(!sc.menu, N3dsStrip.battle(g, s))
             if (sc.menu) checkMenu(g, s, l, top) else {
                 assertTrue(l.band.x >= top.x + (top.w * N3dsStrip.CLEAR_LEFT).toInt() && l.band.right <= top.right)
-                if (sc.shapes.isNotEmpty()) {  // cut to shape: one cluster at the bottom right, inside the top screen
+                if (sc.cluster) {  // cut to shape: one cluster at the bottom right, inside the top screen
                     assertTrue(l.band.y >= top.y && l.band.bottom <= top.bottom)
                     assertTrue(l.band.w <= top.w * N3dsStrip.CLUSTER_W + 2 && l.band.h <= top.h * N3dsStrip.CLUSTER_H + 2)
                 } else {
@@ -117,6 +117,25 @@ class N3dsStripTest {
             assertFalse(N3dsStrip.page(xy, IntArray(w * h) { 0xFF0B1F4D.toInt() }, w, h))  // the field's dark foot
             assertFalse(N3dsStrip.page(xy, foot(0xFFC9C9C9.toInt(), 310), w, h))  // grey only at the corner: a button
         }
+        // The bar's twelve points as read on X (2026-12-24): the party and the bag are pages; the CONTINUE screen's warm
+        // floor, the title's art and that art dimmed as it fades aren't.
+        val xs = intArrayOf(4, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 316)
+        for ((at, page) in listOf(
+            intArrayOf(0xD0D0D0, 0x686868, 0x868686, 0x7A7A7A, 0x686868, 0xD0D0D0,
+                0xD0D0D0, 0xD0D0D0, 0xD0D0D0, 0xCECECE, 0xA1A1A1, 0xCBCBCB) to true,
+            intArrayOf(0x9F9F77, 0x91916B, 0x7C7C5C, 0x6E6E4F, 0x626247, 0x5F5F40,
+                0x8D8D8D, 0xD0D0D0, 0xD0D0D0, 0xCECECE, 0x747474, 0xCBCBCB) to true,
+            intArrayOf(0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1,
+                0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1, 0xE8E5E1) to false,
+            intArrayOf(0xD2D9CB, 0xD3DCC4, 0xDDE6D1, 0xDFE7D0, 0xECF4D1, 0xD6ECD9,
+                0xABBDE2, 0xC8D0C0, 0xC6D0BC, 0xC9CDB7, 0xCCD2C2, 0xD1D6C7) to false,
+            intArrayOf(0x697160, 0x626A58, 0x656B5B, 0x1F1F22, 0x4E4A47, 0x161718,
+                0x6A6F6D, 0x6C6B63, 0x5B634B, 0x505A40, 0x505746, 0x5A6151) to false,
+        )) {
+            val px = IntArray(N3dsPlacer.TOUCH_W * N3dsPlacer.TOUCH_H) { 0xFF0B1F4D.toInt() }
+            for (i in xs.indices) px[238 * N3dsPlacer.TOUCH_W + xs[i]] = 0xFF000000.toInt() or at[i]
+            assertEquals(page, N3dsStrip.page(xy, px, N3dsPlacer.TOUCH_W, N3dsPlacer.TOUCH_H))
+        }
         // Omega Ruby / Alpha Sapphire's: the dark teal bar, or the pale one under a question; not X / Y's grey, nor the
         // field's grey foot (AreaNav's).
         for (scale in 1..2) {
@@ -151,10 +170,33 @@ class N3dsStripTest {
         assertEquals(N3dsBox(704, 824, 1056, 256), N3dsStrip.place(N3dsStrip.XY, 1, top, 1920).band)
     }
 
-    /** The cut: a button drawn on the light grey background, ringed dark, comes out whole; the grey round it doesn't. */
+    /** Exact outlines: the same cut whatever is behind the buttons, light or dark; the corners go. */
+    @Test
+    fun cutOnAnyBackground() {
+        val w = N3dsPlacer.TOUCH_W
+        val h = N3dsPlacer.TOUCH_H
+        for (sc in N3dsStrip.XY.screens + N3dsStrip.ORAS.screens) {
+            assertEquals(if (sc.menu) 0 else sc.pieces.size, sc.shapes.size)
+            for ((i, e) in sc.shapes.withIndex()) {
+                val p = sc.pieces[i]
+                assertTrue(e.holds(p.x + p.w / 2, p.y + p.h / 2))
+                if (!sc.cluster) for (y in 0 until h) for (x in 0 until w)
+                    assertTrue(!e.holds(x, y) || (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h))
+            }
+            if (sc.menu) assertNull(N3dsStrip.mask(sc, IntArray(w * h), w, h))
+            if (sc.menu || sc.loose) continue
+            val a = N3dsStrip.mask(sc, IntArray(w * h) { 0xFFE9E9E9.toInt() }, w, h)!!
+            assertTrue(a.contentEquals(N3dsStrip.mask(sc, IntArray(w * h) { 0xFF4C4C4C.toInt() }, w, h)))
+            val p = sc.pieces[0]
+            assertTrue(a[(p.y + p.h / 2) * w + p.x + p.w / 2])
+            assertFalse(a[p.y * w + p.x + p.w - 1])
+        }
+    }
+
+    /** A loose cut: a button drawn on the light grey background, ringed dark, comes out whole; the grey round it doesn't. */
     @Test
     fun cutToShape() {
-        for (g in listOf(N3dsStrip.XY, N3dsStrip.ORAS)) {
+        for (g in listOf(N3dsStrip.ORAS)) {
             val sc = g.screens[0]
             val e = sc.shapes[0]
             val w = N3dsPlacer.TOUCH_W
@@ -169,7 +211,6 @@ class N3dsStripTest {
             assertTrue(m[e.cy * w + e.cx])
             assertFalse(m[e.cy * w + e.cx + e.rx - 4])
             assertFalse(m[2 * w + 2])
-            assertNull(N3dsStrip.mask(g.screens[1], px, w, N3dsPlacer.TOUCH_H))
         }
     }
 }

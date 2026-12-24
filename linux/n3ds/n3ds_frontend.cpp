@@ -1398,7 +1398,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         const n3ds::StripScreen& sc = stripGame->screens[stripScreen];
         const int sx = stripW / n3ds::LAYOUT_TOUCH_W, sy = stripH / n3ds::LAYOUT_TOUCH_H;
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-        // Cut to shape: the buttons where the touch screen has them, each along its own edge, over a soft shadow.
+        // Cut to shape: each button along its own edge over a soft shadow, all of them where the touch screen has them
+        // (a cluster) or each in its place in the strip.
         std::vector<unsigned char> mask;
         bool cutDrawn = false;
         if (sc.shapeCount && n3ds::strip_mask(sc, stripPx.data(), stripW, stripH, mask) && cutTex.fit(renderer, stripW, stripH)) {
@@ -1410,17 +1411,25 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
             }
           SDL_UpdateTexture(cutTex.p, nullptr, cut.data(), stripW * 4);
           SDL_SetTextureBlendMode(cutTex.p, SDL_BLENDMODE_BLEND);
-          const int y0 = n3ds::strip_cluster_top(sc);
-          const SDL_Rect src{0, y0 * sy, stripW, (n3ds::LAYOUT_TOUCH_H - y0) * sy};
-          const DsBox& b = stripLay.band;
-          const int off = std::max(2, b.h / 50);
-          const SDL_Rect shadow{b.x + off, b.y + 3 * off / 2, b.w, b.h}, dst{b.x, b.y, b.w, b.h};
-          SDL_SetTextureColorMod(cutTex.p, 0, 0, 0);
-          SDL_SetTextureAlphaMod(cutTex.p, 110);
-          SDL_RenderCopy(renderer, cutTex.p, &src, &shadow);
-          SDL_SetTextureColorMod(cutTex.p, 255, 255, 255);
-          SDL_SetTextureAlphaMod(cutTex.p, 255);
-          SDL_RenderCopy(renderer, cutTex.p, &src, &dst);
+          const int off = std::max(2, stripLay.band.h / 50);
+          auto draw = [&](const SDL_Rect& src, const DsBox& b) {
+            const SDL_Rect shadow{b.x + off, b.y + 3 * off / 2, b.w, b.h}, dst{b.x, b.y, b.w, b.h};
+            SDL_SetTextureColorMod(cutTex.p, 0, 0, 0);
+            SDL_SetTextureAlphaMod(cutTex.p, 110);
+            SDL_RenderCopy(renderer, cutTex.p, &src, &shadow);
+            SDL_SetTextureColorMod(cutTex.p, 255, 255, 255);
+            SDL_SetTextureAlphaMod(cutTex.p, 255);
+            SDL_RenderCopy(renderer, cutTex.p, &src, &dst);
+          };
+          if (sc.cluster) {
+            const int y0 = n3ds::strip_cluster_top(sc);
+            draw({0, y0 * sy, stripW, (n3ds::LAYOUT_TOUCH_H - y0) * sy}, stripLay.band);
+          } else {
+            for (int i = 0; i < sc.count; i++) {
+              const n3ds::StripPiece& pc = sc.pieces[i];
+              draw({pc.x * sx, pc.y * sy, pc.w * sx, pc.h * sy}, stripLay.placed[size_t(i)]);
+            }
+          }
           cutDrawn = true;
         }
         for (int i = 0; i < sc.count && !cutDrawn; i++) {

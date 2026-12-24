@@ -63,15 +63,18 @@ class N3dsStripView(context: Context) : View(context) {
         val sy = a.height / N3dsPlacer.TOUCH_H
         val c = cut
         if (sc.shapes.isNotEmpty() && c != null) {
-            // Cut to shape: the buttons where the touch screen has them, each along its own edge, over a soft shadow.
-            val b = lay.band
+            // Cut to shape: each button along its own edge over a soft shadow, all of them where the touch screen has
+            // them (a cluster) or each in its place in the strip.
+            val csx = c.width / N3dsPlacer.TOUCH_W
             val csy = c.height / N3dsPlacer.TOUCH_H
-            src.set(0, sc.clusterTop * csy, c.width, c.height)
-            val off = maxOf(2, b.h / 50)
-            dst.set(b.x + off, b.y + 3 * off / 2, b.right + off, b.bottom + 3 * off / 2)
-            canvas.drawBitmap(c, src, dst, shadow)
-            dst.set(b.x, b.y, b.right, b.bottom)
-            canvas.drawBitmap(c, src, dst, pic)
+            if (sc.cluster) {
+                src.set(0, sc.clusterTop * csy, c.width, c.height)
+                drawCut(canvas, c, lay.band)
+            } else for ((i, b) in lay.placed.withIndex()) {
+                val p = sc.pieces.getOrNull(i) ?: continue
+                src.set(p.x * csx, p.y * csy, (p.x + p.w) * csx, (p.y + p.h) * csy)
+                drawCut(canvas, c, b)
+            }
             return
         }
         for ((i, b) in lay.placed.withIndex()) {
@@ -83,6 +86,15 @@ class N3dsStripView(context: Context) : View(context) {
             dst.set(b.x, b.y, b.right, b.bottom)
             canvas.drawBitmap(a, src, dst, pic)
         }
+    }
+
+    /** [src] of the cut picture in [b], over its shadow. */
+    private fun drawCut(canvas: Canvas, c: Bitmap, b: N3dsBox) {
+        val off = maxOf(2, lay.band.h / 50)
+        dst.set(b.x + off, b.y + 3 * off / 2, b.right + off, b.bottom + 3 * off / 2)
+        canvas.drawBitmap(c, src, dst, shadow)
+        dst.set(b.x, b.y, b.right, b.bottom)
+        canvas.drawBitmap(c, src, dst, pic)
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
