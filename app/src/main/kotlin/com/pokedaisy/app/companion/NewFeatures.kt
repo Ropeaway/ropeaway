@@ -483,6 +483,8 @@ object NewFeatures {
     const val WING_CARDS = "wingcards"
     /** HOME's PLAY ORDER (phase shelves) and ORIGINALS (its looks) tabs (the desktop's PD_NEW_HOME_TABS, "hometabs"). */
     const val HOME_TABS = "hometabs"
+    /** BY CONSOLE > 3DS > BATTLE BUTTON LOOK (n3ds.N3dsUsumLook; the desktop's PD_NEW_BUTTON_LOOK, "buttonlook"). */
+    const val BUTTON_LOOK = "buttonlook"
 
     val ALL = listOf(
         DAMAGE_RANGES, HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, REPEL_ASK, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -580,6 +582,7 @@ object NewFeatures {
         FOLLOWER_FALLBACK,
         WING_CARDS,
         HOME_TABS,
+        BUTTON_LOOK,
     )
 
     private const val DAYS = 7

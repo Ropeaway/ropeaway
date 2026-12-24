@@ -311,3 +311,16 @@ class N3dsTouchPeek {
         const val HOLD_MS = 333L
     }
 }
+
+/** BATTLE BUTTON LOOK: how ONE SCREEN draws Sun, Moon, Ultra Sun and Ultra Moon's battle buttons (N3dsUsumLook), the
+ * desktop's three. The names are the setting's values. */
+enum class N3dsButtonLook(val label: String) {
+    ART("GAME ART"), REDRAWN("REDRAWN"), ROW("LOW ROW");
+
+    fun next() = entries[(ordinal + 1) % entries.size]
+
+    companion object {
+        val DEFAULT = REDRAWN
+        fun of(name: String?) = entries.firstOrNull { it.name == name } ?: DEFAULT
+    }
+}

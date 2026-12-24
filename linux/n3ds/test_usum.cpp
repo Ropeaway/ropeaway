@@ -138,7 +138,19 @@ int main() {
     z.pts(PT_BACK, 8);
     for (int i = 0; i < 4; i++) z.pts(PT_HEX[i], 5);
     z.rect(100, 182, 300, 214, 240, 200, 60);
-    assert(z.read().state == S_ZMOVE);
+    assert(z.read().state == S_ZMOVE && z.read().gold[3] && !z.read().gold[0]);
+    // It stands in its own move's place, not always the last one's.
+    Canvas z2(sc);
+    z2.pts(PT_ARENA_DIM, 8);
+    z2.pts(PT_BACK, 8);
+    for (int i = 0; i < 4; i++) z2.pts(PT_HEX[i], 5);
+    z2.rect(60, 75, 320, 123, 240, 200, 60);
+    s = z2.read();
+    assert(s.state == S_ZMOVE && s.gold[1] && !s.gold[3] && s.sel == 1);
+    // The commands' cursor: the red arrow at POKEMON's inner end; none, no choice.
+    assert(c.read().sel == -1);
+    c.rect(64, 63, 78, 75, 238, 0, 0);
+    assert(c.read().sel == 1);
     // A yes/no question.
     Canvas y(sc);
     y.pts(PT_ARENA_DIM, 8);
@@ -286,10 +298,12 @@ int main() {
       c.pts(PT_BACK, 8);
       assert(read_page(frame_of(c.px.data(), c.w(), c.h()), true) == PG_NONE);
       std::vector<uint32_t> art;
+      c.rect(86, 95, 88, 96, 43, 108, 100);
       xmenu_art(c.px.data(), c.w(), c.h(), m, art);
       for (int i = 0; i < 6; i++) assert(m.pill[i] && m.label[i]);
       auto a = [&](int x, int y) { return art[size_t(y * sc) * c.w() + size_t(x * sc)]; };
       assert((a(180, 44) >> 24) == 255 && (a(180 + 45, 42) >> 24) == 255 && (a(179 + 75, 56) >> 24) == 255);
+      assert((a(86, 95) >> 24) == 0);  // a speck beside an icon goes
       assert((a(16, 40) >> 24) == 0 && (a(303, 56) >> 24) == 0 && (a(303, 84) >> 24) == 0 && (a(160, 100) >> 24) == 0);
       assert(a(33 + 13, 84) == 0xFFFFFFFFu);
     }

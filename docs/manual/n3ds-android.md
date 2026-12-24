@@ -3,7 +3,7 @@ title: 3DS games on Android
 summary: Play your own decrypted 3DS carts on the phone or handheld through Azahar, with both screens, touch, save states and your save beside the game.
 section: player
 order: 6.9
-keywords: [3ds, nintendo 3ds, azahar, citra, cci, .3ds, decrypted, encrypted, skipped, not a us cart, region, europe, japan, unzip, needs android 10, no 3ds player, x, y, omega ruby, alpha sapphire, sun, moon, ultra sun, ultra moon, legacy, rising ruby, sinking sapphire, prismatic moon, gates to infinity, super mystery dungeon, two screens, thor, retroid pocket duo, 3ds layout, layout, wings, party, trainer, touch in wing, picture in picture, side by side, stacked, r3, l2]
+keywords: [3ds, nintendo 3ds, azahar, citra, cci, .3ds, decrypted, encrypted, skipped, not a us cart, region, europe, japan, unzip, needs android 10, no 3ds player, x, y, omega ruby, alpha sapphire, sun, moon, ultra sun, ultra moon, legacy, rising ruby, sinking sapphire, prismatic moon, gates to infinity, super mystery dungeon, two screens, thor, retroid pocket duo, 3ds layout, battle button look, redrawn, game art, low row, layout, wings, party, trainer, touch in wing, picture in picture, side by side, stacked, r3, l2]
 ---
 
 The app plays a few Nintendo 3DS games on Azahar, the same 3DS emulator the
@@ -77,7 +77,7 @@ the one you pick is kept for your next 3DS game.
 | Layout | What you see |
 | --- | --- |
 | `BOTH SCREENS` | Both screens one over the other or side by side, whichever draws them larger. The default. |
-| `ONE SCREEN` | The game fills the screen. When there's room beside it, the touch screen is there, live; otherwise it floats in when you ask for it. In X, Y, Omega Ruby and Alpha Sapphire, while a battle waits on you, its buttons (`FIGHT`, `BAG`, `RUN`, `POKEMON`, then your moves and back) line up along the bottom right of the picture, clear of your HP box. The command menu's buttons keep the places they have on the touch screen, the big `FIGHT` button over the other three, each cut along its own edge with a soft shadow, at the bottom right of the picture. The moves are cut the same way. Tap one to press it. `BAG` and `POKEMON` bring the touch screen in for their pages. In X, Y, Omega Ruby and Alpha Sapphire the X menu stands in a column at the right of the picture, with the game's red cursor round the option it is on; tap one or use the D-pad and A. Their pages (your party, the bag, a summary, the Pokedex, the map, your trainer card, the save question) show both screens side by side while they are up, and the game comes back when you leave them. In Ultra Sun and Ultra Moon, a battle's buttons are cut out along their own shapes and set at the bottom right of the picture (`FIGHT` beside `POKEMON` over `BAG`, `RUN` under them, then the moves with the big power button beside them, the targets, the yes and no bars), with a gold ring round the one the game's cursor is on; the X menu is drawn at the right with `L` and `R` keys for its two pages, back and `SAVE`; and their pages show the touch screen alone while they are up. Sun and Moon work the same way, with `SAVE` among their X menu's six options. `WINGS` does the same. The hacks built on these games get the same: X Legacy and Y Legacy as X and Y, Rising Ruby and Sinking Sapphire as Omega Ruby and Alpha Sapphire, Prismatic Moon as Ultra Moon. |
+| `ONE SCREEN` | The game fills the screen. When there's room beside it, the touch screen is there, live; otherwise it floats in when you ask for it. In X, Y, Omega Ruby and Alpha Sapphire, while a battle waits on you, its buttons (`FIGHT`, `BAG`, `RUN`, `POKEMON`, then your moves and back) line up along the bottom right of the picture, clear of your HP box. The command menu's buttons keep the places they have on the touch screen, the big `FIGHT` button over the other three, each cut along its own edge with a soft shadow, at the bottom right of the picture. The moves are cut the same way. Tap one to press it. `BAG` and `POKEMON` bring the touch screen in for their pages. In X, Y, Omega Ruby and Alpha Sapphire the X menu stands in a column at the right of the picture, with the game's red cursor round the option it is on; tap one or use the D-pad and A. Their pages (your party, the bag, a summary, the Pokedex, the map, your trainer card, the save question) show both screens side by side while they are up, and the game comes back when you leave them. In Ultra Sun and Ultra Moon, a battle's buttons stand at the bottom right of the picture (`FIGHT`, `POKEMON`, `BAG` and `RUN`, then the moves with the big power button beside them, the targets, the yes and no bars), in the look you pick with `BATTLE BUTTON LOOK` (below), with a gold edge round the one the game's cursor is on; the X menu is drawn at the right with `L` and `R` keys for its two pages, back and `SAVE`; and their pages show the touch screen alone while they are up. Sun and Moon work the same way, with `SAVE` among their X menu's six options. `WINGS` does the same. The hacks built on these games get the same: X Legacy and Y Legacy as X and Y, Rising Ruby and Sinking Sapphire as Omega Ruby and Alpha Sapphire, Prismatic Moon as Ultra Moon. |
 | `PICTURE IN PICTURE` | The touch screen small in a corner of the game. |
 | `LARGE + SMALL` | The game large, the touch screen small beside it. |
 | `STACKED` | The touch screen under the game. |
@@ -95,6 +95,17 @@ Mystery Dungeon games the wings show the game's name only.
 layout while you play and names it. Your `TOUCH SCREEN` hotkey (`L2`) brings
 the touch screen in over the game in `ONE SCREEN`, or grows it in `TOUCH IN
 WING`: press it to bring it in and again to put it away, or hold it and let go.
+
+`BATTLE BUTTON LOOK` (`SETTINGS` > `BY CONSOLE` > `3DS`) picks how the battle
+buttons of Sun, Moon, Ultra Sun, Ultra Moon and Prismatic Moon look in
+`ONE SCREEN` and `WINGS`. Tap it to step through the three:
+
+- `REDRAWN` (the first pick): slanted buttons in the game's colours, with an
+  icon and large letters, `FIGHT` the biggest, and your moves stacked.
+- `GAME ART`: the game's own buttons cut out along their edges, large, with a
+  thick light rim.
+- `LOW ROW`: the redrawn buttons in one row along the bottom, and your moves two
+  by two, so more of the battle stays in view.
 
 `3DS LAYOUT` is in `SETTINGS` when the game has one screen to use: on a device
 with one, or with `SINGLE SCREEN` on. With a second screen in use, the top

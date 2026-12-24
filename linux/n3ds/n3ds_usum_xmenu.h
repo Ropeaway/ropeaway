@@ -147,6 +147,25 @@ inline void xmenu_art(const uint32_t* px, int w, int h, XMenu& m, std::vector<ui
           reach[k] = 1, q.push_back(yy * W + xx);
         }
       }
+      if (m.sm) {  // Sun's teal, darkened beside an icon: loose specks of a few pixels, not part of the art
+        std::vector<unsigned char> seen(reach);
+        for (size_t i = 0; i < seen.size(); i++) {
+          if (seen[i]) continue;
+          q.assign(1, int(i)), seen[i] = 1;
+          for (size_t j = 0; j < q.size(); j++) {
+            const int y = q[j] / W, x = q[j] % W;
+            for (int dy = -1; dy <= 1; dy++)
+              for (int dx = -1; dx <= 1; dx++) {
+                const int xx = x + dx, yy = y + dy;
+                if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+                const size_t k = size_t(yy) * W + xx;
+                if (!seen[k]) seen[k] = 1, q.push_back(int(k));
+              }
+          }
+          if (q.size() < size_t(20 * f.sx * f.sy))
+            for (int k : q) reach[size_t(k)] = 1;
+        }
+      }
       int n = 0;
       for (unsigned char v : reach) n += !v;
       m.pill[s] = n > W * H / 30 && n < W * H * 85 / 100;

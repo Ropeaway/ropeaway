@@ -513,6 +513,7 @@ class N3dsActivity : ComponentActivity() {
         if (s.battle) {
             usumScene = s
             usumKnownAt = now
+            usumFrame = f
             usumPic = android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
             stripMisses = 0
             if (!usumFromMenu && stripOpened && stripLeft) { stripOpened = false; touchByHand = false; applyLayout() }
@@ -523,9 +524,36 @@ class N3dsActivity : ComponentActivity() {
         val p = placement
         val v = usumView ?: return
         if (pageUp || p.touch.shown || !p.top.shown) { v.hide(); return }
-        v.showBattle(if (usumScene.battle) N3dsUsum.place(usumScene, p.top) else N3dsUsum.Layout(), usumPic)
+        showUsumBattle(v, p.top)
         v.showMenu(if (xmenu.up && xmArt != null) N3dsUsum.placeXMenu(xmenu, p.top) else N3dsUsum.XLayout(), xmArt, xmMask, xmRaw,
             p.top.h / 720f)
+    }
+
+    /** The touch screen as last read in a battle ([usumPic]'s pixels). */
+    private var usumFrame: N3dsUsum.Frame? = null
+    /** Reads in a row whose moves couldn't be made out (they slide in and out): the last buttons stay for a moment, then
+     * they show as GAME ART. */
+    private var lookMisses = 0
+    private var lookState = N3dsUsum.State.NONE
+
+    /** Sun .. Ultra Moon's battle buttons in the player's BATTLE BUTTON LOOK. */
+    private fun showUsumBattle(v: N3dsUsumView, top: N3dsBox) {
+        val f = usumFrame
+        val pic = usumPic
+        if (!usumScene.battle || f == null || pic == null) {
+            lookMisses = 0
+            lookState = N3dsUsum.State.NONE
+            v.hideBattle()
+            return
+        }
+        lookMisses = if (N3dsUsumLook.readable(f, usumScene)) 0 else lookMisses + 1
+        if (lookMisses in 1..3) {
+            if (lookState != usumScene.state) v.hideBattle()  // sliding in: nothing to show yet
+            return
+        }
+        val look = if (lookMisses > 0) N3dsButtonLook.ART else prefs.n3dsButtonLook
+        lookState = usumScene.state
+        v.showBattle(N3dsUsumLook.place(usumScene, top, look), pic, f, N3dsUsumLook.key(f, usumScene, top, look))
     }
 
     /** A press on a strip piece: that point of the touch screen pressed for a few frames. BAG and POKEMON's page brings

@@ -2081,6 +2081,14 @@ class SettingsActivity : ComponentActivity() {
                 prefs.docked != com.pokedaisy.app.companion.DockedSetting.OFF && FeatureFlags.n3dsInApk() &&
                     screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT)
             },
+            // ONE SCREEN's battle buttons in Sun, Moon, Ultra Sun and Ultra Moon (n3ds.N3dsUsumLook), a press steps on.
+            SettingRow(
+                tk("BATTLE BUTTON LOOK"), tk(prefs.n3dsButtonLook.label), subtitle = "Sun, Moon, Ultra Sun and Ultra Moon's battle buttons on ONE SCREEN",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BUTTON_LOOK),
+            ) {
+                prefs.n3dsButtonLook = prefs.n3dsButtonLook.next()
+                revision++
+            }.takeIf { FeatureFlags.n3dsInApk() && !usesSecondScreen },
         ) else emptyList()) + listOfNotNull(
             // TOUCH IN WING: a tap on its touch screen grows it over the game (the floating window) or beside it.
             SettingRow(

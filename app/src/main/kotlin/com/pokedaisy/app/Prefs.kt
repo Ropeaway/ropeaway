@@ -784,6 +784,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         if (docked) n3dsLayoutTvId = id else n3dsLayoutId = id
     }
 
+    /** BY CONSOLE > 3DS > BATTLE BUTTON LOOK: how ONE SCREEN draws Sun, Moon, Ultra Sun and Ultra Moon's battle buttons. */
+    var n3dsButtonLook: com.pokedaisy.app.n3ds.N3dsButtonLook
+        get() = com.pokedaisy.app.n3ds.N3dsButtonLook.of(p.getString("n3ds_button_look", null))
+        set(v) = p.edit().putString("n3ds_button_look", v.name).apply()
+
     /** SCREEN > TOUCH GROWS: how a tap grows DS LAYOUT TOUCH IN WING's touch screen: false OVER THE GAME (the floating
      * touch window, the default), true BESIDE THE GAME (the game a little smaller, the touch screen larger beside it). */
     var dsTouchGrowsBeside: Boolean

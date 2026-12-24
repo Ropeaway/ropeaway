@@ -188,11 +188,11 @@ object N3dsUsum {
     val POLY_BAG_SM = poly(-1f, 122f, 62f, 122f, 71f, 126f, 79f, 148f, 79f, 158f, 73f, 186f, 71f, 194f, 62f, 201f, -1f, 201f)
     val POLY_FIGHT_SM = poly(321f, 34f, 270f, 34f, 262f, 37f, 258f, 43f, 242f, 104f, 242f, 133f, 257f, 190f, 262f, 197f, 270f, 201f, 321f, 201f)
     val POLY_RUN_SM = poly(80f, 241f, 88f, 203f, 96f, 193f, 224f, 193f, 232f, 203f, 240f, 241f)
-    val POLY_BALL = poly(-1f, -1f, 34f, -1f, 34f, 30f, -1f, 30f)
+    /** The quick ball's corner, with its Y badge standing out at the foot right. */
+    val POLY_BALL = poly(-1f, -1f, 36f, -1f, 37f, 14f, 41f, 19f, 41f, 27f, 36f, 32f, 28f, 32f, 24f, 30f, -1f, 30f)
     val POLY_WEATHER = poly(121f, -1f, 199f, -1f, 196f, 21f, 185f, 33f, 135f, 33f, 124f, 21f)
     val POLY_BIG = poly(-1f, 16f, 80f, 50f, 126f, 120f, 80f, 190f, -1f, 212f)
     val POLY_BACK = poly(-1f, 211.5f, 35.5f, 211.5f, 35.5f, 241f, -1f, 241f)
-    val POLY_ZBAR = poly(53f, 173f, 321f, 173f, 321f, 226f, 68f, 226f, 53f, 204f)
     val POLY_YES = poly(8f, 73f, 306f, 73f, 306f, 104f, 8f, 104f)
     val POLY_NO = poly(10f, 139f, 304f, 139f, 304f, 169f, 10f, 169f)
     val POLY_MOVEINFO = poly(-1f, 36f, 321f, 36f, 321f, 205f, -1f, 205f)
@@ -205,6 +205,12 @@ object N3dsUsum {
         val t = 22f + 50 * bar
         val u = if (bar > 0) t + 4 else t
         return poly(144f, t, 234f, t, 238f, u, 321f, u, 321f, t + 54, 238f, t + 54, 234f, t + 50, 161f, t + 50, 145f, t + 28)
+    }
+
+    /** A Z-move's gold bar, over its own move's. */
+    fun polyZbar(bar: Int): Poly {
+        val t = 23f + 50 * bar
+        return poly(53f, t, 321f, t, 321f, t + 53, 68f, t + 53, 53f, t + 31)
     }
 
     fun polyHex(i: Int): Poly {
@@ -221,14 +227,26 @@ object N3dsUsum {
     /** The arena's info buttons: the foes' and ours, left and right as in a double battle. */
     val INFO_AT = listOf(floatArrayOf(130.5f, 52.5f), floatArrayOf(182.5f, 60.5f), floatArrayOf(98.5f, 122.5f), floatArrayOf(150.5f, 130.5f))
 
+    /** One with the Pokemon beside it. */
+    fun infoChip(i: Int): Poly {
+        val cx = INFO_AT[i][0]
+        val cy = INFO_AT[i][1]
+        return poly(cx - 9, cy - 3, cx - 3, cy - 9, cx + 36, cy - 9, cx + 40, cy - 5, cx + 40, cy + 36, cx - 9, cy + 36)
+    }
+
+    /** The commands' cursor, a red arrow at each one's inner end: FIGHT, POKEMON, BAG, RUN. */
+    private val ARROW = listOf(intArrayOf(228, 95, 243, 135), intArrayOf(55, 45, 86, 115), intArrayOf(55, 128, 86, 195), intArrayOf(145, 185, 175, 210))
+
     /** sm: Sun / Moon's art. */
     class Scene(val sm: Boolean = false) {
         var state = State.NONE
         var bag = false; var ball = false; var weather = false; var run = false; var back = false
         val info = BooleanArray(4)
         val bars = BooleanArray(4)
+        /** Z-moves: the bars that turned gold, the rest darkened behind them. */
+        val gold = BooleanArray(4)
         var big = false; var bigOn = false
-        /** The game's cursor: move 0-3 or 4 the big button; target 0-3. */
+        /** The game's cursor: move 0-3 or 4 the big button; target 0-3; command 0 FIGHT, 1 POKEMON, 2 BAG, 3 RUN. */
         var sel = -1
         var zinfo = false
         val battle get() = state != State.NONE
@@ -263,9 +281,14 @@ object N3dsUsum {
             for (bar in 0 until 4) { s.bars[bar] = ptsFrac(f, PT_ICIRC, 0, 50 * (bar - 1), 36) >= 0.75f; if (s.bars[bar]) nb++ }
             for (i in 0 until 4) if (ptsFrac(f, PT_HEX[i], 0, 0, 36) >= 0.6f) hexes++
             // The Z-move's gold bar first: behind it the plates' edges can read as targets (seen on Ultra Moon).
-            if (nb == 0 && regionFrac(f, 100, 182, 300, 214, Kind.GOLD) > 0.5f) {
+            // Each stands in its own move's place, the arrow at its left end.
+            for (bar in 0 until 4) {
+                s.gold[bar] = !s.bars[bar] && regionFrac(f, 100, 32 + 50 * bar, 300, 64 + 50 * bar, Kind.GOLD) > 0.5f
+                if (s.gold[bar] && (s.sel < 0 || redIn(f, 46, 36 + 50 * bar, 72, 60 + 50 * bar))) s.sel = bar
+            }
+            if (s.gold.any { it }) {
                 s.state = State.ZMOVE
-                s.bars.fill(true)  // darkened behind the Z-move
+                s.bars.fill(true)
             } else if (hexes > 0 && nb == 0) {
                 s.state = State.TARGETS
                 // The arrow left of a target's tip: its red outside the plates (inside, the foes' own red would count).
@@ -289,9 +312,6 @@ object N3dsUsum {
                     regionFrac(f, 84, 180, 140, 215, Kind.PURPLE) > 0.12f
                 for (bar in 0 until 4) if (s.bars[bar] && redIn(f, 142, 38 + 50 * bar, 160, 56 + 50 * bar)) s.sel = bar
                 if (s.big && redIn(f, 8, 92, 30, 112)) s.sel = 4
-            } else if (regionFrac(f, 100, 182, 300, 214, Kind.GOLD) > 0.5f) {
-                s.state = State.ZMOVE
-                s.bars.fill(true)
             }
         } else if (dim >= 0.75f) {
             if (ptsFrac(f, PT_YESNO, 0, 0, 36) >= 0.8f) {
@@ -315,6 +335,13 @@ object N3dsUsum {
                 State.CMD else State.IDLE
         }
         if (s.state == State.CMD) {
+            // (no arrow while the touch screen is used)
+            var best = 12
+            for ((i, a) in ARROW.withIndex()) {
+                var n = 0
+                for (y in a[1] until a[3]) for (x in a[0] until a[2]) { val c = f.at(x, y); if (pxIs(Kind.RED, r(c), g(c), b(c))) n++ }
+                if (n >= best) { best = n + 1; s.sel = i }
+            }
             s.bag = regionFrac(f, 5, 135, 55, 175, if (sm) Kind.BAG_SM else Kind.BAG) >= 0.5f
             s.ball = regionFrac(f, 27, 19, 38, 30, Kind.ORANGE) >= 0.3f
             s.weather = regionFrac(f, 128, 8, 191, 18, Kind.TABBLUE) >= 0.5f
@@ -377,7 +404,7 @@ object N3dsUsum {
                 if (!s.info[i]) continue
                 val cx = INFO_AT[i][0]
                 val cy = INFO_AT[i][1]
-                val chip = poly(cx - 9, cy - 3, cx - 3, cy - 9, cx + 36, cy - 9, cx + 40, cy - 5, cx + 40, cy + 36, cx - 9, cy + 36)
+                val chip = infoChip(i)
                 val cw = w(chip, k)
                 val ch = h(chip, k)
                 add(chip, right - cw, y - ch, k, F_DARK or F_LIGHT, true).apply { fx = cx; fy = cy; opensTouch = true }
@@ -454,9 +481,9 @@ object N3dsUsum {
             for (bar in 0 until 4) {
                 if (!s.bars[bar]) continue
                 val zb = s.state == State.ZMOVE
-                if (zb && bar == 3) {  // the Z-move in the last move's place
-                    val wz = w(POLY_ZBAR, k)
-                    add(POLY_ZBAR, right - wz, y + (173 - (22 + 150)) * k, k, F_DARK, true).lit = true
+                if (zb && s.gold[bar]) {  // a Z-move in its own move's place
+                    val wz = w(polyZbar(bar), k)
+                    add(polyZbar(bar), right - wz, y + k, k, F_DARK, true).lit = s.sel == bar
                     leftEdge = right - wz
                     y += hbar + gap
                     continue
@@ -652,6 +679,27 @@ object N3dsUsum {
                         val k = yy * W + xx
                         if (reach[k] || !pass[k]) continue
                         reach[k] = true; q[qn++] = k
+                    }
+                }
+                if (m.sm) {  // Sun's teal, darkened beside an icon: loose specks of a few pixels, not part of the art
+                    val seen = reach.copyOf()
+                    for (from in seen.indices) {
+                        if (seen[from]) continue
+                        seen[from] = true
+                        q[0] = from
+                        qn = 1
+                        var j = 0
+                        while (j < qn) {
+                            val y = q[j] / W; val x = q[j] % W
+                            j++
+                            for (dy in -1..1) for (dx in -1..1) {
+                                val xx = x + dx; val yy = y + dy
+                                if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue
+                                val k = yy * W + xx
+                                if (!seen[k]) { seen[k] = true; q[qn++] = k }
+                            }
+                        }
+                        if (qn < 20 * f.sx * f.sy) for (j2 in 0 until qn) reach[q[j2]] = true
                     }
                 }
                 val n = reach.count { !it }

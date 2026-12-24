@@ -177,11 +177,16 @@ inline const Poly POLY_MON_SM = poly({{-1, 38}, {62, 38}, {71, 42}, {79, 64}, {7
 inline const Poly POLY_BAG_SM = poly({{-1, 122}, {62, 122}, {71, 126}, {79, 148}, {79, 158}, {73, 186}, {71, 194}, {62, 201}, {-1, 201}});
 inline const Poly POLY_FIGHT_SM = poly({{321, 34}, {270, 34}, {262, 37}, {258, 43}, {242, 104}, {242, 133}, {257, 190}, {262, 197}, {270, 201}, {321, 201}});
 inline const Poly POLY_RUN_SM = poly({{80, 241}, {88, 203}, {96, 193}, {224, 193}, {232, 203}, {240, 241}});
-inline const Poly POLY_BALL = poly({{-1, -1}, {34, -1}, {34, 30}, {-1, 30}});
+// The quick ball's corner, with its Y badge standing out at the foot right.
+inline const Poly POLY_BALL = poly({{-1, -1}, {36, -1}, {37, 14}, {41, 19}, {41, 27}, {36, 32}, {28, 32}, {24, 30}, {-1, 30}});
 inline const Poly POLY_WEATHER = poly({{121, -1}, {199, -1}, {196, 21}, {185, 33}, {135, 33}, {124, 21}});
 inline const Poly POLY_BIG = poly({{-1, 16}, {80, 50}, {126, 120}, {80, 190}, {-1, 212}});
 inline const Poly POLY_BACK = poly({{-1, 211.5f}, {35.5f, 211.5f}, {35.5f, 241}, {-1, 241}});
-inline const Poly POLY_ZBAR = poly({{53, 173}, {321, 173}, {321, 226}, {68, 226}, {53, 204}});
+// A Z-move's gold bar, over its own move's.
+inline Poly poly_zbar(int b) {
+  const float T = 23.0f + 50 * b;
+  return poly({{53, T}, {321, T}, {321, T + 53}, {68, T + 53}, {53, T + 31}});
+}
 inline const Poly POLY_YES = poly({{8, 73}, {306, 73}, {306, 104}, {8, 104}});
 inline const Poly POLY_NO = poly({{10, 139}, {304, 139}, {304, 169}, {10, 169}});
 // A move's details: the wavy panel's whole height (usum_masks.h MI_TOP / MI_BOT, their outer ends).
@@ -234,14 +239,20 @@ inline const char* state_name(int s) {
 }
 // The arena's info buttons: the foes' and ours, left and right as in a double battle.
 inline constexpr float INFO_AT[4][2] = {{130.5f, 52.5f}, {182.5f, 60.5f}, {98.5f, 122.5f}, {150.5f, 130.5f}};
+// One with the Pokemon beside it.
+inline Poly info_chip(int i) {
+  const float cx = INFO_AT[i][0], cy = INFO_AT[i][1];
+  return poly({{cx - 9, cy - 3}, {cx - 3, cy - 9}, {cx + 36, cy - 9}, {cx + 40, cy - 5}, {cx + 40, cy + 36}, {cx - 9, cy + 36}});
+}
 struct Scene {
   int state = S_NONE;
   bool sm = false;  // Sun / Moon's art
   bool bag = false, ball = false, weather = false, run = false, back = false;
   bool info[4] = {};
   bool bars[4] = {};
+  bool gold[4] = {};  // Z-moves: the bars that turned gold, the rest darkened behind them
   bool big = false, bigOn = false;
-  int sel = -1;  // the game's cursor: move 0-3 or 4 the big button; target 0-3
+  int sel = -1;  // the game's cursor: move 0-3 or 4 the big button; target 0-3; command 0 FIGHT, 1 POKEMON, 2 BAG, 3 RUN
   bool zinfo = false;
   bool battle() const { return state != S_NONE; }
 };
@@ -281,10 +292,21 @@ inline Scene read_scene(const Frame& f, bool sm = false) {
     int nb = 0, hexes = 0;
     for (int b = 0; b < 4; b++) nb += s.bars[b] = pts_frac(f, PT_ICIRC, 4, 0, 50 * (b - 1), 36) >= 0.75f;
     for (int i = 0; i < 4; i++) hexes += pts_frac(f, PT_HEX[i], 5, 0, 0, 36) >= 0.6f;
+    // The gold bar of each move that has a Z-move, in that move's place, and the arrow at its left end.
+    auto zmoves = [&] {
+      int gold = 0;
+      for (int b = 0; b < 4; b++) {
+        s.gold[b] = !s.bars[b] && region_frac(f, 100, 32 + 50 * b, 300, 64 + 50 * b, C_GOLD) > 0.5f;
+        if (!s.gold[b]) continue;
+        gold++;
+        if (s.sel < 0 || red_in(f, 46, 36 + 50 * b, 72, 60 + 50 * b)) s.sel = b;
+      }
+      return gold > 0;
+    };
     // The Z-move's gold bar first: behind it the plates' edges can read as targets (seen on Ultra Moon).
-    if (!nb && region_frac(f, 100, 182, 300, 214, C_GOLD) > 0.5f) {
+    if (zmoves()) {
       s.state = S_ZMOVE;
-      for (bool& b : s.bars) b = true;  // darkened behind the Z-move
+      for (bool& b : s.bars) b = true;
     } else if (hexes && !nb) {
       s.state = S_TARGETS;
       // The arrow left of a target's tip: its red outside the plates (inside, the foes' own red would count).
@@ -312,9 +334,6 @@ inline Scene read_scene(const Frame& f, bool sm = false) {
       for (int b = 0; b < 4; b++)
         if (s.bars[b] && red_in(f, 142, 38 + 50 * b, 160, 56 + 50 * b)) s.sel = b;
       if (s.big && red_in(f, 8, 92, 30, 112)) s.sel = 4;
-    } else if (region_frac(f, 100, 182, 300, 214, C_GOLD) > 0.5f) {
-      s.state = S_ZMOVE;
-      for (bool& b : s.bars) b = true;  // darkened behind the Z-move
     }
   } else if (dim >= 0.75f) {
     if (pts_frac(f, PT_YESNO, 10, 0, 0, 36) >= 0.8f) {
@@ -339,6 +358,19 @@ inline Scene read_scene(const Frame& f, bool sm = false) {
                   : S_IDLE;
   }
   if (s.state == S_CMD) {
+    // The red arrow, at each command's inner end (none while the touch screen is used).
+    static constexpr short ARROW[4][4] = {{228, 95, 243, 135}, {55, 45, 86, 115}, {55, 128, 86, 195}, {145, 185, 175, 210}};
+    int best = 12;
+    for (int i = 0; i < 4; i++) {
+      int n = 0;
+      for (int y = ARROW[i][1]; y < ARROW[i][3]; y++)
+        for (int x = ARROW[i][0]; x < ARROW[i][2]; x++) {
+          int r, g, b;
+          f.at(x, y, r, g, b);
+          n += px_is(C_RED, r, g, b);
+        }
+      if (n >= best) best = n + 1, s.sel = i;
+    }
     s.bag = region_frac(f, 5, 135, 55, 175, sm ? C_BAG_SM : C_BAG) >= 0.5f;
     s.ball = region_frac(f, 27, 19, 38, 30, C_ORANGE) >= 0.3f;
     s.weather = region_frac(f, 128, 8, 191, 18, C_TABBLUE) >= 0.5f;
@@ -417,7 +449,7 @@ struct Placer {
     for (int i = 3; i >= 0; i--) {
       if (!s.info[i]) continue;
       const float cx = INFO_AT[i][0], cy = INFO_AT[i][1];
-      const Poly chip = poly({{cx - 9, cy - 3}, {cx - 3, cy - 9}, {cx + 36, cy - 9}, {cx + 40, cy - 5}, {cx + 40, cy + 36}, {cx - 9, cy + 36}});
+      const Poly chip = info_chip(i);
       float w, h;
       size(chip, k, w, h);
       Piece* c = add(chip, right - w, y - h, k, F_DARK | F_LIGHT, true);
@@ -485,10 +517,11 @@ struct Placer {
     for (int b = 0; b < 4; b++) {
       if (!s.bars[b]) continue;
       const bool zb = s.state == S_ZMOVE;
-      if (zb && b == 3) {  // the Z-move in the last move's place
+      if (zb && s.gold[b]) {  // a Z-move in its own move's place
+        const Poly gold = poly_zbar(b);
         float wz, hz;
-        size(POLY_ZBAR, k, wz, hz);
-        add(POLY_ZBAR, right - wz, y + (173 - (22 + 150)) * k, k, F_DARK, true)->lit = true;
+        size(gold, k, wz, hz);
+        add(gold, right - wz, y + k, k, F_DARK, true)->lit = s.sel == b;
         leftEdge = right - wz;
         y += hbar + gap;
         continue;
