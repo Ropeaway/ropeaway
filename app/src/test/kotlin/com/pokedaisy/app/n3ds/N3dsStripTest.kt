@@ -166,7 +166,7 @@ class N3dsStripTest {
         assertEquals(N3dsBox(1322, 193, 422, 108), xm.placed[0])
         assertEquals(N3dsBox(1484, 937, 97, 70), xm.placed[6])
         val cmd = N3dsStrip.place(N3dsStrip.ORAS, 0, top, 1920)
-        assertEquals(N3dsBox(1248, 730, 480, 318), cmd.band)
+        assertEquals(N3dsBox(1248, 724, 480, 324), cmd.band)
         assertEquals(N3dsBox(1248, 733, 480, 315), N3dsStrip.place(N3dsStrip.XY, 0, top, 1920).band)
         assertEquals(N3dsBox(704, 824, 1056, 256), N3dsStrip.place(N3dsStrip.XY, 1, top, 1920).band)
     }
@@ -185,13 +185,24 @@ class N3dsStripTest {
                     assertTrue(!e.holds(x, y) || (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h))
             }
             if (sc.menu) assertNull(N3dsStrip.mask(sc, IntArray(w * h), w, h))
-            if (sc.menu || sc.loose) continue
+            if (sc.menu || sc.shapes[0].loose) continue
             val a = N3dsStrip.mask(sc, IntArray(w * h) { 0xFFE9E9E9.toInt() }, w, h)!!
             assertTrue(a.contentEquals(N3dsStrip.mask(sc, IntArray(w * h) { 0xFF4C4C4C.toInt() }, w, h)))
             val p = sc.pieces[0]
             assertTrue(a[(p.y + p.h / 2) * w + p.x + p.w / 2])
             assertFalse(a[p.y * w + p.x + p.w - 1])
         }
+    }
+
+    /** What was left round BAG, RUN and POKEMON in Alpha Sapphire (2026-12-24): coloured bricks and the black bar. */
+    @Test
+    fun noBricksRoundOrasButtons() {
+        val w = N3dsPlacer.TOUCH_W
+        val sc = N3dsStrip.ORAS.screens[0]
+        val px = IntArray(w * N3dsPlacer.TOUCH_H) { if (it < 228 * w) 0xFFE4A998.toInt() else 0xFF020404.toInt() }
+        val m = N3dsStrip.mask(sc, px, w, N3dsPlacer.TOUCH_H)!!
+        for ((x, y) in listOf(69 to 187, 105 to 212, 192 to 204, 201 to 208, 98 to 231, 125 to 237, 215 to 235)) assertFalse(m[y * w + x])
+        for (p in sc.pieces.drop(1)) assertTrue(m[(p.y + p.h / 2) * w + p.x + p.w / 2])
     }
 
     /** A loose cut: a button drawn on the light grey background, ringed dark, comes out whole; the grey round it doesn't. */
@@ -212,6 +223,8 @@ class N3dsStripTest {
             assertTrue(m[e.cy * w + e.cx])
             assertFalse(m[e.cy * w + e.cx + e.rx - 4])
             assertFalse(m[2 * w + 2])
+            px[e.cy * w + e.cx + e.rx - 5] = 0xFF202020.toInt()  // a dark speck apart from the button goes too
+            assertTrue(m.contentEquals(N3dsStrip.mask(sc, px, w, N3dsPlacer.TOUCH_H)))
         }
     }
 }
