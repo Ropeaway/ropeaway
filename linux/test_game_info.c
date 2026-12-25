@@ -77,6 +77,10 @@ int main(void) {
   assert(!patch_newer_version_of(pr, b->version, newer, sizeof newer)); // the newest
   assert(patch_newer_version_of(pr, "1.0", newer, sizeof newer) && !strcmp(newer, pr->version));
   assert(!patch_newer_version_of(NULL, "1.0", newer, sizeof newer));
+  // A game versioned by date: a later day of the same month is newer, the same day isn't.
+  const struct game_info *rt = game_info_by_id("riverteal");
+  assert(rt && patch_newer_version_of(rt, "2026.12.07", newer, sizeof newer) && !strcmp(newer, rt->version));
+  assert(!patch_newer_version_of(rt, rt->version, newer, sizeof newer));
   // A fan game: the size of its scripts (a stub's says nothing), else its archive's; version.txt's bare version.
   char dir[300], path[400], fp[48], ver[32];
   snprintf(dir, sizeof dir, "%s/game-build-XXXXXX", pocket_temp_root());
