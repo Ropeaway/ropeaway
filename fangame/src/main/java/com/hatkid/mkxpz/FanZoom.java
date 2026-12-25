@@ -40,7 +40,7 @@ public final class FanZoom
     private static final long SAME_PRESS_MS = 150;
 
     /** SHINY ODDS' choices, the app's own (ShinyOdds.CHOICES): 0 is the game's own odds. */
-    public static final int[] SHINY_CHOICES = {0, 4096, 1024, 512, 128};
+    public static final int[] SHINY_CHOICES = {0, 4096, 1024, 512, 128, 64, 32, 16, 8, 4, 1};
 
     private final Context ctx;
     private final String gameId;

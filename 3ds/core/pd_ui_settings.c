@@ -25,7 +25,8 @@ void pd_speed_label(char* out, size_t n, int pct) {
     else if (pct % 100) snprintf(out, n, "%d.%dx", pct / 100, pct % 100 / 10);
     else snprintf(out, n, "%dx", pct / 100);
 }
-const char* const PD_SHINY_LABELS[PD_SHINY_CHOICES] = { "NORMAL", "1 IN 4096", "1 IN 1024", "1 IN 512", "1 IN 128" };
+const char* const PD_SHINY_LABELS[PD_SHINY_CHOICES] = { "NORMAL", "1 IN 4096", "1 IN 1024", "1 IN 512", "1 IN 128",
+    "1 IN 64", "1 IN 32", "1 IN 16", "1 IN 8", "1 IN 4", "1 IN 1" };
 const char* const PD_SCENE_SPEEDS[PD_SCENE_SPEED_COUNT] = { "SAME", "1x", "1.5x", "2x", "3x", "4x" };
 static const char* const SCENE_NAMES[PD_SCENE_COUNT] = { "BATTLE SPEED", "TEXT SPEED", "MENU SPEED", "BIKE SPEED", "SURF SPEED" };
 static const char* const VOLUMES[5] = { "20%", "40%", "60%", "80%", "100%" };

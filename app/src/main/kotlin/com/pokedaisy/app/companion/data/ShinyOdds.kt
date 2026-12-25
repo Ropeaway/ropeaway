@@ -24,9 +24,10 @@ import java.util.Random
 object ShinyOdds {
     /** The game's own odds: 8 shiny values in 65536. */
     const val NORMAL = 8192
-    val CHOICES = listOf(NORMAL, 4096, 1024, 512, 128)
-    /** Debug builds: almost every one, and every one, to check it quickly. */
-    val DEBUG_CHOICES = CHOICES + listOf(4, 1)
+    /** Down to every one, as the desktop's (linux/shiny_odds.c), from PokeDaisy 1.7.2. */
+    val CHOICES = listOf(NORMAL, 4096, 1024, 512, 128, 64, 32, 16, 8, 4, 1)
+    /** Debug builds offer the same now that release builds go down to 1 in 1. */
+    val DEBUG_CHOICES = CHOICES
     fun choices(debug: Boolean) = if (debug) DEBUG_CHOICES else CHOICES
 
     /**

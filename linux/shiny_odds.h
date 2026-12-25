@@ -10,8 +10,9 @@
 struct mCore;
 struct pd_game;
 
-/* SHINY ODDS' choices: the game's own odds (NORMAL), then better ones. */
-#define SHINY_CHOICES 5
+/* SHINY ODDS' choices: the game's own odds (NORMAL), then better ones, down to every one. Settings keep the index, so a
+ * new choice only ever goes at the end. */
+#define SHINY_CHOICES 11
 extern const int SHINY_ODDS[SHINY_CHOICES];
 
 struct shiny_target {

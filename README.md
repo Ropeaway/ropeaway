@@ -1599,8 +1599,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   keeps its map. `BATTLE VIEW` set to `INFO` opens the tab on `INFO`.
 - **FOE IVS on the desktop**: the `COMPANION` setting from the Android app. Battle `INFO` gets `STATS`, your Pokémon and
   the foe side by side with each stat's IV and EV and the nature, in wild and trainer battles.
-- **SHINY ODDS on the desktop**: `GAMEPLAY` gets `SHINY ODDS` (`NORMAL` up to `1 IN 128`) in the same GBA games and
-  hacks as on Android. A wild foe is made shiny as the game creates it, keeping its nature, gender and ability.
+- **SHINY ODDS on the desktop**: `GAMEPLAY` gets `SHINY ODDS` (`NORMAL` down to `1 IN 1`, on both apps) in the same GBA
+  games and hacks as on Android. A wild foe is made shiny as the game creates it, keeping its nature, gender and ability.
+- **The libretro core's companion** takes no press the frame it opens, so a frontend that also reports the companion
+  button as A no longer opens the row the cursor was left on.
 - **SHINY ODDS in PC fan games**: the Windows game menu and the Android player's menu get `SHINY ODDS` (the same
   choices). The companion script makes a new wild Pokemon shiny through the game's own hook for it (Essentials v15 to
   v21, Reborn style games), keeping everything else the game rolled; no game file is changed.

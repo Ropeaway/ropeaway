@@ -700,6 +700,9 @@ int main(int argc, char** argv) {
     ui.overlay = PD_OVERLAY_PICK_SPEED;
     draw(&p);
     shot(out, name, "pick-game-speed", px);
+    ui.overlay = PD_OVERLAY_PICK_SHINY; // SHINY ODDS' eleven choices, down to 1 IN 1
+    draw(&p);
+    shot(out, name, "pick-shiny", px);
     ui.overlay = PD_OVERLAY_NONE;
     draw(&p);
     tap(&p, HIT_SETTING + SETTING_SAVE_STATE, 0);

@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define NORMAL 8192
-const int SHINY_ODDS[SHINY_CHOICES] = {NORMAL, 4096, 1024, 512, 128};
+const int SHINY_ODDS[SHINY_CHOICES] = {NORMAL, 4096, 1024, 512, 128, 64, 32, 16, 8, 4, 1};
 
 #define MON 100
 #define BOX 80

@@ -162,8 +162,8 @@ On games with wings:
   goes back between the wings, with your party and the foe's card beside it, and fills the screen again when you're
   back on the map. Turning `WIDE VIEW` off in the game menu keeps the game between the wings.
 
-`SHINY ODDS: NORMAL` in the game menu steps through `1 IN 4096`, `1 IN 1024`, `1 IN 512` and `1 IN 128` each time
-you pick it: from the next wild Pokemon on, about one in that many is shiny. It's the same pick as `SHINY ODDS` in the
+`SHINY ODDS: NORMAL` in the game menu steps through `1 IN 4096`, `1 IN 1024`, `1 IN 512`, `1 IN 128` and on down to
+`1 IN 1` each time you pick it: from the next wild Pokemon on, about one in that many is shiny. It's the same pick as `SHINY ODDS` in the
 GBA games' `GAMEPLAY` group, so changing one changes the other. It works through the game's own step for a new wild
 Pokemon, after its own shiny roll, so trainers' Pokemon, gifts and eggs stay as they are, and a game whose own odds
 are already as good keeps them. A shiny made this way keeps its nature, gender, ability, IVs and moves. It works in
@@ -515,8 +515,8 @@ Windows (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instan
 
 Your zoom and `Wide view` are kept for each game for next time.
 
-- `Shiny odds: normal` steps through `1 in 4096`, `1 in 1024`, `1 in 512` and
-  `1 in 128` each time you tap it, as `SHINY ODDS` does in the Windows game
+- `Shiny odds: normal` steps through `1 in 4096`, `1 in 1024`, `1 in 512`,
+  `1 in 128` and on down to `1 in 1` each time you tap it, as `SHINY ODDS` does in the Windows game
   menu. It's kept for every fan game, and starts as the app's own `SHINY ODDS`.
 
 ### Older fan games on Android
