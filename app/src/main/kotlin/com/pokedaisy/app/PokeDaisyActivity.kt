@@ -179,17 +179,11 @@ class PokeDaisyActivity : Activity() {
 
     /** SHINY ODDS as saved, if this build offers it (a debug build's 1 in 4 / 1 in 1 are NORMAL in a release build). */
     private fun shinyOddsPref(): Int = Prefs(this).shinyOdds
-
-    /** MENU ON THE SIDE for the zoom renderer: off, the START menu at the right edge, or (AUTO ZOOM IN off, so a text
-     * box keeps the view out) every box the game draws over the field, whatever MENU ON THE SIDE says: pk_wide.h's
-     * PK_WIDE_SIDE_MENU_*. */
-    private fun sideMenuMode(p: Prefs): Int = when {
-        !p.expandZoomOnText -> 1 or 4
-        p.expandSideMenu -> 1
-        else -> 0
-    }
         .takeIf { it in com.pokedaisy.app.companion.data.ShinyOdds.choices(BuildConfig.DEBUG) }
         ?: com.pokedaisy.app.companion.data.ShinyOdds.NORMAL
+
+    /** MENU ON THE SIDE for the zoom renderer ([WideCamera.sideMenuMode]), as the settings have it. */
+    private fun sideMenuMode(p: Prefs): Int = WideCamera.sideMenuMode(p.expandZoomOnText, p.expandSideMenu)
 
     /** WHERE WAS I? ([com.pokedaisy.app.companion.Recap]): the running game's key, how long since it was last played,
      * and whether its card is still to come (the first sample out on the field). */
