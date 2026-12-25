@@ -6,6 +6,8 @@
 # One table per game info id; each line is fingerprint = version, written as the game's makers write it. Only builds
 # whose version is known for sure go here (from the hack's own release notes, its patch's checksum, its title screen or
 # its files): an unknown build shows no version and never a NEW VERSION.
+# A game versioned by date is written year.month.day with dots (2026.12.07), here and in games.toml: the apps only
+# compare numbers joined by dots.
 
 [aesthetic_red]
 "df958f9d667b4c06c0189ed26e58435ae5de069a" = "1.1 Final"
@@ -33,6 +35,9 @@
 
 [crown]
 "fe815c5f41912f7c311dd5252d39d14f1e2a1d7e" = "Beta 1 v9"
+
+[crystal_advance_redux]
+"9665a41d8f2e0e58bca4c17af6b1b92be9062e8b" = "2026.12.06"
 
 [dreams]
 "ab4206b55f9b82c4b09e0d0bcbc684188100ed1f" = "1.5.3"
@@ -130,6 +135,9 @@
 
 [rhythm]
 "34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0" = "1.7.0"
+
+[riverteal]
+"2a15013b8f8729a903f3b467d6fbee5657a53870" = "2026.12.07"
 
 [rowe]
 "81bd0f4bfa1c04ab2c6faab1bddd10e8a390ea77" = "2.1.9.1"

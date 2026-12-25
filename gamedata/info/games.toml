@@ -721,7 +721,7 @@ system = "GBA"
 base = "Emerald"
 region = "Hoenn, Johto, Kanto, the Sevii Islands and Sinnoh"
 author = "Lider Morti"
-version = "1.6"
+version = "1.9.1"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -730,8 +730,8 @@ windows = "Partly"
 android = "Partly"
 tags = ["Multi-region", "Big dex", "Gen-up mechanics", "QoL", "Long"]
 synopsis = "Emerald's story starts the adventure in Hoenn, then the campaign continues into other regions. Travel between leagues, build teams with modern battle mechanics and enter a world tournament in Johto."
-sources = ["https://www.whackahack.com/foro/threads/pokemon-super-emerald-una-aventura-por-hoenn-johto-kanto-archi-sete-y-sinnoh.69435/", "https://pokehackdex.com/romhacks/pokemon-super-emerald/"]
-checked = "2026-12-13"
+sources = ["https://www.hackdex.app/hack/pokemon-super-emerald", "https://www.whackahack.com/foro/threads/pokemon-super-emerald-una-aventura-por-hoenn-johto-kanto-archi-sete-y-sinnoh.69435/", "https://pokehackdex.com/romhacks/pokemon-super-emerald/"]
+checked = "2026-12-25"
 
 [[game]]
 id = "emerald_imperium"
@@ -973,7 +973,7 @@ system = "GBA"
 base = "FireRed"
 region = "Johto and Kanto"
 author = "arnie"
-version = "2026-09-09"
+version = "2026.12.23"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -982,8 +982,8 @@ windows = "Full"
 android = "Full"
 tags = ["Remake", "Multi-region", "QoL"]
 synopsis = "Crystal's story returns on the GBA and continues to Kanto after the League. You can choose from several protagonists, travel with a following partner and turn on optional level caps."
-sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-crystal-advance-redux.527988/", "https://romhackguides.com/hacks/crystal-advance-redux/"]
-checked = "2026-12-13"
+sources = ["https://www.hackdex.app/hack/pokemon-crystal-advance-redux", "https://www.pokecommunity.com/threads/pok%C3%A9mon-crystal-advance-redux.527988/", "https://romhackguides.com/hacks/crystal-advance-redux/"]
+checked = "2026-12-25"
 
 [[game]]
 id = "gs_chronicles"
@@ -1184,7 +1184,7 @@ system = "GBA"
 base = "Emerald"
 region = "Porta Bella"
 author = "Runawayturtle1"
-version = "1.0"
+version = "1.2.01"
 status = "Complete"
 difficulty = "Harder"
 creatures = "Realmon"
@@ -1193,8 +1193,8 @@ windows = "Partly"
 android = "Partly"
 tags = ["New story", "Genre twist", "Short"]
 synopsis = "A new story follows a detective investigating a storm in a coastal city. A power that reveals opponents' intentions changes the mostly double battles, and the whole case fits into a short campaign."
-sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-spirits-of-the-storm-a-bite-sized-doubles-experience.538262/", "https://www.pokeharbor.com/2025/09/pokemon-spirits-of-the-storm/"]
-checked = "2026-12-13"
+sources = ["https://www.hackdex.app/hack/spirits-of-the-storm", "https://www.pokecommunity.com/threads/pok%C3%A9mon-spirits-of-the-storm-a-bite-sized-doubles-experience.538262/", "https://www.pokeharbor.com/2025/09/pokemon-spirits-of-the-storm/"]
+checked = "2026-12-25"
 
 # Unconfirmed starter choices.
 [[game]]
@@ -1375,7 +1375,7 @@ system = "GBA"
 base = "FireRed"
 region = "Vedeo"
 author = "Adric"
-version = "1.7.1"
+version = "1.8.2"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -1384,8 +1384,8 @@ windows = "Partly"
 android = "Partly"
 tags = ["New region", "New story", "Open world", "Big dex", "Mature"]
 synopsis = "A new story follows a trainer helping a musical legend regain its strength. The journey adds quests, a collectible album and a roster drawn from later generations."
-sources = ["https://adriccustoms.com/PKMNRHYTHM/Docs"]
-checked = "2026-12-13"
+sources = ["https://www.hackdex.app/hack/pokemon-rhythm-release-v100", "https://adriccustoms.com/PKMNRHYTHM/Docs"]
+checked = "2026-12-25"
 
 # Unconfirmed starter choices.
 [[game]]
@@ -1397,7 +1397,7 @@ system = "GBA"
 base = "Emerald"
 region = "Floha"
 author = "pokemon_riverteal"
-version = "2026-12-07"
+version = "2026.12.21"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -1406,8 +1406,8 @@ windows = "Partly"
 android = "Partly"
 tags = ["New region", "Genre twist", "QoL"]
 synopsis = "A new adventure ties badge progression to catching and studying creatures. The latest build adds a multi-stage League, tools for tracking wild encounters and a postgame Battle Frontier."
-sources = ["https://www.reddit.com/r/PokemonROMhacks/comments/1xk6w45/", "https://pokehackdex.com/romhacks/pokemon-riverteal/"]
-checked = "2026-12-13"
+sources = ["https://www.hackdex.app/hack/pokemon-riverteal", "https://www.reddit.com/r/PokemonROMhacks/comments/1xk6w45/", "https://pokehackdex.com/romhacks/pokemon-riverteal/"]
+checked = "2026-12-25"
 
 [[game]]
 id = "saiph"
@@ -1537,7 +1537,8 @@ synopsis = "A new story follows a teenager from a small island as she sets out t
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-elysium-gba.502953/", "https://www.pokeharbor.com/2023/09/pokemon-elysium/", "https://veturian.github.io/pokemon/elysium/", "https://www.romhackhub.com/hacks/pokemon-elysium/"]
 checked = "2026-12-13"
 
-# Elysium Part B: continues Part A (play order: after it). Unconfirmed: what the save carries over.
+# Elysium Part B: continues Part A (play order: after it). Progress moves over with Part A's save or save state, made
+# once Part A ends (its PokéCommunity thread).
 [[game]]
 id = "elysium_part_b"
 title = "Elysium Part B"
@@ -3811,7 +3812,7 @@ system = "NDS"
 base = "Platinum"
 region = "Sinnoh"
 author = ""
-version = "1.0.1"
+version = "1.0.5"
 status = "Complete"
 difficulty = "Harder"
 creatures = "Mixed"
@@ -3820,8 +3821,8 @@ windows = "Partly"
 android = "Partly"
 tags = ["Mature", "Gen-up mechanics", "QoL", "New story"]
 synopsis = "Platinum's journey with every line of dialogue rewritten as an adult comedy. Hundreds of new battles, smarter opponents and newer battle rules raise the stakes, while fast travel, reusable TMs and no required field moves keep it quick. Every creature of the first four generations appears, plus a few original ones."
-sources = ["https://hackdex.app/hack/pokemon-flucient-platinum"]
-checked = "2026-12-19"
+sources = ["https://eeveeexpo.com/threads/9900", "https://hackdex.app/hack/pokemon-flucient-platinum"]
+checked = "2026-12-25"
 
 # Unconfirmed: its version number (its download names none) and its starter choices.
 [[game]]
