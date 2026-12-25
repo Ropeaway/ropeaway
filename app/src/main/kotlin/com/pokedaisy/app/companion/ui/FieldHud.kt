@@ -61,7 +61,9 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
@@ -447,7 +449,14 @@ fun FieldHud(
     onTap: () -> Unit = {},
     /** A panel opened (true) or closed: no tip comes up over one. */
     onPanel: (Boolean) -> Unit = {},
+    /** Where the HUD's parts are (window px; the minimap, the party, the buttons, DOCK's bar), none while it's away: the
+     * game's own boxes, zoomed out, keep clear of them. */
+    onParts: (List<Rect>) -> Unit = {},
 ) {
+    val places = remember { HudPlaces() }
+    places.report = if (shown) onParts else null
+    LaunchedEffect(shown) { if (shown) places.tell() else onParts(emptyList()) }
+    DisposableEffect(Unit) { onDispose { onParts(emptyList()) } }
     var panel by remember { mutableStateOf(initialPanel) }
     var summary by remember { mutableStateOf(0) }
     // The pocket the BAG opens on: the balls' own when they were tapped (-1 = the first).
@@ -534,7 +543,7 @@ fun FieldHud(
                 var repelFull by remember { mutableStateOf(0) }
                 if (repel <= 0) repelFull = 0
                 else if (repel > repelFull) repelFull = com.pokedaisy.app.companion.REPEL_KINDS.firstOrNull { it.second >= repel }?.second ?: repel
-                val parts = HudParts(snapshot, style, wildHere, m, onOpenCompanion, pc, repel, repelFull, onTouchScreen) { p, i ->
+                val parts = HudParts(snapshot, style, wildHere, m, onOpenCompanion, pc, repel, repelFull, onTouchScreen, places) { p, i ->
                     onTap()
                     if (p == FieldHudPanel.SUMMARY) summary = i
                     if (p == FieldHudPanel.BAG) bagPocket = i
@@ -648,6 +657,24 @@ private fun Modifier.hudScale(scale: Float): Modifier = layout { measurable, c -
     }
 }
 
+/** Where the HUD's parts are, for FieldHud's onParts. UI thread. */
+private class HudPlaces {
+    var report: ((List<Rect>) -> Unit)? = null
+    private val at = LinkedHashMap<Any, Rect>()
+    fun put(part: Any, r: Rect) { if (at.put(part, r) != r) tell() }
+    fun remove(part: Any) { if (at.remove(part) != null) tell() }
+    fun tell() { report?.invoke(at.values.toList()) }
+}
+
+/** [HudPlaces] hears where this part is for as long as it's there. Only a placed one counts, not the copies measured to
+ * see what fits ([HudFit], [DockLayout]). */
+@Composable
+private fun Modifier.hudPlace(p: HudParts): Modifier {
+    val part = remember { Any() }
+    DisposableEffect(p.places) { onDispose { p.places.remove(part) } }
+    return onGloballyPositioned { p.places.put(part, it.boundsInWindow()) }
+}
+
 /** What every layout draws from. */
 private class HudParts(
     val snapshot: SnapshotView,
@@ -664,6 +691,8 @@ private class HudParts(
     val repelFull: Int,
     /** Opens a DS game's touch screen over the game (DS LAYOUT); null = no button for it. */
     val touch: (() -> Unit)?,
+    /** Hears where each part is ([hudPlace]). */
+    val places: HudPlaces,
     /** Opens a panel; the index is the party member for SUMMARY, the pocket for BAG (-1: the first). */
     val open: (FieldHudPanel, Int) -> Unit,
 ) {
@@ -697,11 +726,11 @@ private fun CornersLayout(p: HudParts, swapped: Boolean, obstacles: List<Rect> =
         content = {
             // On the right, never top left: the games slide a new area's name in there (FireRed's and Emerald's sign).
             if (p.map) {
-                HudMiniMap(p.snapshot, mapW = 104, mapH = 64, m = p.m, modifier = Modifier.layoutId(CornerPart.MAP)) { p.open(FieldHudPanel.MAP, 0) }
+                HudMiniMap(p.snapshot, mapW = 104, mapH = 64, m = p.m, modifier = Modifier.layoutId(CornerPart.MAP).hudPlace(p)) { p.open(FieldHudPanel.MAP, 0) }
             }
-            PartyRow(p, Modifier.layoutId(CornerPart.PARTY))
+            PartyRow(p, Modifier.layoutId(CornerPart.PARTY).hudPlace(p))
             Column(
-                Modifier.layoutId(CornerPart.BUTTONS),
+                Modifier.layoutId(CornerPart.BUTTONS).hudPlace(p),
                 horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(u * 4),
             ) {
                 // The buttons toward the screen's edge: under the balls at the bottom, over them at the top.
@@ -881,7 +910,7 @@ private fun HudFit(p: HudParts, width: Float, content: @Composable (tight: Boole
 @Composable
 private fun CompactLayout(p: HudParts) {
     Box(Modifier.fillMaxSize().padding(p.m.u * 6)) {
-        BallsAndButtons(p, Modifier.align(Alignment.BottomStart), alignment = Alignment.Start, mapButton = true)
+        BallsAndButtons(p, Modifier.align(Alignment.BottomStart).hudPlace(p), alignment = Alignment.Start, mapButton = true)
     }
 }
 
@@ -928,8 +957,8 @@ private fun DockLayout(p: HudParts) {
         val placeables = subcompose(fits) {
             if (!fits) CornersLayout(p, swapped = false)
             else Box(Modifier.fillMaxSize().padding(u * 6)) {
-                if (p.map) HudMiniMap(p.snapshot, mapW = 80, mapH = 52, m = p.m, modifier = Modifier.align(Alignment.TopEnd)) { p.open(FieldHudPanel.MAP, 0) }
-                DockBar(p, party = true, Modifier.align(Alignment.BottomCenter))
+                if (p.map) HudMiniMap(p.snapshot, mapW = 80, mapH = 52, m = p.m, modifier = Modifier.align(Alignment.TopEnd).hudPlace(p)) { p.open(FieldHudPanel.MAP, 0) }
+                DockBar(p, party = true, Modifier.align(Alignment.BottomCenter).hudPlace(p))
             }
         }.map { it.measure(c) }
         layout(c.maxWidth, c.maxHeight) { placeables.forEach { it.place(0, 0) } }

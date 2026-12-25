@@ -3621,9 +3621,12 @@ static bool effectsUp(void) {
 // otherwise read as a text box: AUTO ZOOM IN). With AUTO ZOOM IN off (PK_WIDE_SIDE_MENU_ALL) every box on BG0 over the
 // field goes the same way: the PC's or a shop's menu, YES / NO, the SAVE card, the text box (along the bottom).
 
+#define SIDE_HUD_GAP 3 // GBA px between a box and the HUD's part over or under it
 #define SIDE_ROOM 24   // GBA px of window past the frame's edge it needs (less: left where the game put it)
 static int sideMenuMode;            // PK_WIDE_SIDE_MENU_RIGHT / LEFT, 0 off
 static bool sideAll;                // ... every box, not only the START menu (PK_WIDE_SIDE_MENU_ALL)
+static struct PkWideRect sideHud[PK_WIDE_HUD_MAX];   // the host's HUD over the window (pk_wide_side_hud)
+static int sideHuds;
 static bool sideEvery;              // the last frame's boxes were found as every box ([sideAllBoxes]), not the START menu
 static bool sideUp;                 // the last frame has boxes to move ([sideBox], frame pixels)
 static int sideDrawn;               // their scale in the last window drawn (0 = left where they were)
@@ -3632,6 +3635,12 @@ void pk_wide_side_menu(int mode) {
     int side = mode & 3;
     sideMenuMode = side == PK_WIDE_SIDE_MENU_RIGHT || side == PK_WIDE_SIDE_MENU_LEFT ? side : 0;
     sideAll = sideMenuMode && (mode & PK_WIDE_SIDE_MENU_ALL);
+}
+void pk_wide_side_hud(const struct PkWideRect* parts, int n) {
+    if (n > PK_WIDE_HUD_MAX) n = PK_WIDE_HUD_MAX;
+    sideHuds = 0;
+    for (int i = 0; i < n; i++)
+        if (parts[i].w > 0 && parts[i].h > 0) sideHud[sideHuds++] = parts[i];
 }
 int pk_wide_side_menu_drawn(void) { return gbGame ? 0 : sideDrawn; }
 
@@ -4212,20 +4221,46 @@ struct FullView {
  * menu alone (not [sideEvery]) goes to the chosen edge, centred top to bottom, at most nine tenths of the height. With
  * [sideEvery], a wide box (the text box) goes along the bottom (or the top, if the game drew it in the top half), the
  * others to the edge of the side the game drew them on, at the height they had (scaled to the window), stacked when
- * they'd meet and kept off the wide box. Only a box's own pixels move (BG0 opaque, and the cursor sprite over them): a
+ * they'd meet and kept off the wide box. The host's HUD ([sideHud]) counts as the edge where it's in a box's way: the
+ * text box sits right above a bar along the bottom, a menu right below a minimap, shrunk to the room left (the only
+ * scale that isn't whole). Only a box's own pixels move (BG0 opaque, and the cursor sprite over them): a
  * frame's rounded corners show the map there. */
 static uint32_t sideBuf[PK_WIDE_H * PK_WIDE_W];
 
 struct SidePlace { int dx, dy; };
 
-/** Where each box goes at scale k in window v (pad from the edges); false if they don't all fit. */
-static bool sidePlace(struct PkWideView v, int k, int pad, struct SidePlace* at) {
+/** The rows a box at columns dx .. dx + dw may take: [pad] off the window's edges and, with [hud], between the HUD's parts
+ * in those columns. A part half as tall as the window (a column down the side) leaves no such room: not counted. A wide
+ * box never goes in from its edge past three tenths of the window: that's mid-screen again. */
+static void sideRows(struct PkWideView v, int dx, int dw, int pad, bool wide, bool hud, int* top, int* bottom) {
+    *top = pad;
+    *bottom = v.h - pad;
+    for (int i = 0; hud && i < sideHuds; i++) {
+        struct PkWideRect r = sideHud[i];
+        if (r.h * 2 >= v.h || r.x >= dx + dw || r.x + r.w <= dx) continue;
+        if (r.y * 2 + r.h < v.h) {
+            int y = r.y + r.h + SIDE_HUD_GAP;
+            if (y > *top && !(wide && y > v.h * 3 / 10)) *top = y;
+        } else {
+            int y = r.y - SIDE_HUD_GAP;
+            if (y < *bottom && !(wide && y < v.h * 7 / 10)) *bottom = y;
+        }
+    }
+}
+
+/** Where each box goes in window v: the wide ones at scale k, the others at s sixteenths ([pad] from the edges, clear of
+ * the HUD with [hud]); false if they don't all fit. */
+static bool sidePlace(struct PkWideView v, int k, int s, int pad, bool hud, struct SidePlace* at) {
     if (!sideEvery) {
         const struct SideBox* b = &sideBox[0];
-        int dw = b->w * k, dh = b->h * k;
-        if (dw + pad > v.w || dh > v.h) return false;
+        int dw = b->w * s / 16, dh = b->h * s / 16, top, bottom;
+        if (dw + pad > v.w) return false;
         at[0].dx = sideMenuMode == PK_WIDE_SIDE_MENU_RIGHT ? v.w - pad - dw : pad;
+        sideRows(v, at[0].dx, dw, 0, false, hud, &top, &bottom);
+        if (dh > bottom - top) return false;
         at[0].dy = (v.h - dh) / 2;
+        if (at[0].dy + dh > bottom) at[0].dy = bottom - dh;
+        if (at[0].dy < top) at[0].dy = top;
         return true;
     }
     int wideTop = v.h, wideBot = 0;   // the band the wide boxes take, top to bottom
@@ -4236,7 +4271,9 @@ static bool sidePlace(struct PkWideView v, int k, int pad, struct SidePlace* at)
         if (b->w < 160) continue;
         if (dw + 2 * pad > v.w || dh + 2 * pad > v.h) return false;
         at[i].dx = (v.w - dw) / 2;
-        at[i].dy = b->y + b->h / 2 < PK_WIDE_H / 2 ? pad : v.h - pad - dh;
+        int top, bottom;
+        sideRows(v, at[i].dx, dw, pad, true, hud, &top, &bottom);
+        at[i].dy = b->y + b->h / 2 < PK_WIDE_H / 2 ? top : bottom - dh;
         if (at[i].dy < wideTop) wideTop = at[i].dy;
         if (at[i].dy + dh > wideBot) wideBot = at[i].dy + dh;
         if (at[i].dx < wl) wl = at[i].dx;
@@ -4252,15 +4289,18 @@ static bool sidePlace(struct PkWideView v, int k, int pad, struct SidePlace* at)
                 order[b] = order[b - 1];
                 order[b - 1] = t;
             }
-        int lo = pad, hi = v.h - pad, prev = lo;
+        int prev = pad;
         for (int j = 0; j < n; j++) {
             const struct SideBox* b = &sideBox[order[j]];
-            int dw = b->w * k, dh = b->h * k, dx = side ? v.w - pad - dw : pad;
+            int dw = b->w * s / 16, dh = b->h * s / 16, dx = side ? v.w - pad - dw : pad;
             if (dw + 2 * pad > v.w / 2 + v.w / 4) return false;
-            int top = lo, bottom = hi;   // kept off a wide box it would overlap
+            int top, bottom;
+            sideRows(v, dx, dw, pad, false, hud, &top, &bottom);
+            // Kept off a wide box it would overlap.
             if (wideBot > wideTop && dx < wr && dx + dw > wl) {
-                if (wideTop > v.h / 2) bottom = wideTop - pad / 2;
-                else top = wideBot + pad / 2;
+                if (wideTop + wideBot > v.h) {
+                    if (wideTop - pad / 2 < bottom) bottom = wideTop - pad / 2;
+                } else if (wideBot + pad / 2 > top) top = wideBot + pad / 2;
             }
             int want = (b->y + b->h / 2) * v.h / PK_WIDE_H - dh / 2;
             if (want < prev) want = prev;
@@ -4273,6 +4313,37 @@ static bool sidePlace(struct PkWideView v, int k, int pad, struct SidePlace* at)
         }
     }
     return true;
+}
+
+/** A box drawn at a scale that isn't whole (s sixteenths): each window pixel the average of the box's pixels under it by
+ * how much of them it covers, so lines keep an even weight; the map shows through where the box isn't its [own]. */
+static void sideDrawPart(const struct FullView* f, const struct SideBox* b, struct SidePlace at, int s,
+                         uint8_t own[PK_WIDE_H][PK_WIDE_W]) {
+    struct PkWideView v = f->v;
+    int dw = b->w * s / 16, dh = b->h * s / 16;
+    for (int j = 0; j < dh; j++) {
+        int oy = at.dy + j;
+        if (oy < 0 || oy >= v.h) continue;
+        int y0 = j * 16, y1 = y0 + 16;   // in 1/s of a box pixel
+        for (int x = 0; x < dw; x++) {
+            int ox = at.dx + x;
+            if (ox < 0 || ox >= v.w) continue;
+            int x0 = x * 16, x1 = x0 + 16;
+            uint32_t* out = &f->out[oy * v.w + ox];
+            uint32_t sum[4] = {0};
+            for (int sy = y0 / s; sy * s < y1 && sy < b->h; sy++) {
+                int wy = (y1 < (sy + 1) * s ? y1 : (sy + 1) * s) - (y0 > sy * s ? y0 : sy * s);
+                for (int sx = x0 / s; sx * s < x1 && sx < b->w; sx++) {
+                    int wx = (x1 < (sx + 1) * s ? x1 : (sx + 1) * s) - (x0 > sx * s ? x0 : sx * s);
+                    uint32_t c = own[sy][sx] ? f->frame[(b->y + sy) * PK_WIDE_W + b->x + sx] : *out;
+                    for (int ch = 0; ch < 4; ch++) sum[ch] += (c >> (8 * ch) & 0xFF) * (uint32_t) (wx * wy);
+                }
+            }
+            uint32_t c = 0;
+            for (int ch = 0; ch < 4; ch++) c |= (sum[ch] + 128) / 256 << (8 * ch);
+            *out = c;
+        }
+    }
 }
 
 static void sideMenuDraw(const struct FullView* f) {
@@ -4298,8 +4369,16 @@ static void sideMenuDraw(const struct FullView* f) {
     }
     if (k < 1) k = 1;
     struct SidePlace at[SIDE_BOXES];
-    while (k >= 1 && !sidePlace(v, k, pad, at)) k--;
+    while (k >= 1 && !sidePlace(v, k, k * 16, pad, false, at)) k--;
     if (k < 1) return;
+    // Clear of the HUD: the menus a sixteenth smaller at a time until they fit between its parts, never near their own
+    // size again. No such room: as if the HUD weren't there.
+    int s = k * 16;
+    if (sideHuds) {
+        int least = k > 1 ? 20 : 16;
+        while (s >= least && !sidePlace(v, k, s, pad, true, at)) s--;
+        if (s < least) sidePlace(v, k, s = k * 16, pad, false, at);
+    }
     // Where the game drew them: the map again.
     for (int i = 0; i < sideBoxes; i++) {
         const struct SideBox* b = &sideBox[i];
@@ -4323,6 +4402,10 @@ static void sideMenuDraw(const struct FullView* f) {
         const struct SideBox* b = &sideBox[i];
         for (int j = 0; j < b->h; j++)
             for (int x = 0; x < b->w; x++) own[j][x] = bg0Shows(b->x + x, b->y + j);
+        if (s % 16 && !(sideEvery && b->w >= 160)) {
+            sideDrawPart(f, b, at[i], s, own);
+            continue;
+        }
         int dw = b->w * k, dh = b->h * k;
         for (int j = 0; j < dh; j++) {
             int oy = at[i].dy + j;

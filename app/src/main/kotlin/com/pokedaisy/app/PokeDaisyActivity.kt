@@ -5822,6 +5822,11 @@ class PokeDaisyActivity : Activity() {
                     openPanel = hudOpenPanel.value, openTick = hudOpenTick.intValue,
                     onTap = { com.pokedaisy.app.companion.FeatureTips.used(TipId.HUD) },
                     onPanel = { hudPanelOpen.value = it },
+                    // Zoomed out, the game's boxes at the edges keep clear of the HUD: over its bar, under its minimap.
+                    onParts = { parts ->
+                        val at = IntArray(2).also(view::getLocationInWindow)
+                        view.camera.hudParts = parts.flatMap { listOf(it.left - at[0], it.top - at[1], it.right - at[0], it.bottom - at[1]) }.toFloatArray()
+                    },
                 )
                 // A DS game: the game's own buttons over the end of its text box, driven like Gen 3's menus.
                 if (romIsNds) {

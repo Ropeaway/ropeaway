@@ -307,6 +307,10 @@ int hud_step(const struct hud_hits *hh, int cur, int horizontal, int vertical) {
 }
 
 static void panel(struct hud *u, int x, int y, int w, int h) {
+  if (u->out && u->out->panels < HUD_MAX_PANELS) {
+    int i = u->out->panels++;
+    u->out->panel[i].x = x, u->out->panel[i].y = y, u->out->panel[i].w = w, u->out->panel[i].h = h;
+  }
   if (u->L->window) {
     pd_title_box(u->c, x, y, w, h, PD_TITLE_FILL);
     return;
@@ -955,7 +959,7 @@ bool hud_draw(struct pd_canvas *c, const struct pd_game *g, const struct pd_snap
   for (int i = 0; i < c->w * c->h; i++)
     c->px[i] = QUICK_CLEAR;
   if (out)
-    out->n = 0;
+    out->n = out->panels = 0;
   if (!s || !s->valid)
     return false;
   small = h->compact;
@@ -1028,7 +1032,7 @@ void hud_party_draw(struct pd_canvas *c, const struct pd_snapshot *s, void *ctx,
 void hud_ds_draw(struct pd_canvas *c, const struct pd_snapshot *s, const struct hud_state *h,
                  const struct pd_settings *st, void *ctx, hud_mon_draw_fn monDraw,
                  hud_item_draw_fn itemDraw, int repelItem, bool minimal, int right, struct hud_hits *out) {
-  if (out) out->n = 0;
+  if (out) out->n = out->panels = 0;
   for (int i = 0; i < c->w * c->h; i++)
     c->px[i] = QUICK_CLEAR;
   if (!s->valid)

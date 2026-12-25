@@ -181,4 +181,14 @@ class WideCameraTest {
         assertEquals(5, WideCamera.sideMenuMode(zoomOnText = false, sideMenu = true))
         assertEquals(5, WideCamera.sideMenuMode(zoomOnText = false, sideMenu = false))
     }
+
+    @Test fun theHudsPartsInTheWindowsOwnPixels() {
+        // A 2560x1600 tablet at 4x (640x400): the minimap top right and the bar along the bottom.
+        val win = WideCamera.Window(-200, -120, 640, 400, 0f, 0f, 4f)
+        val parts = floatArrayOf(2244f, 98f, 2540f, 346f, 488f, 1431f, 2076f, 1580f)
+        assertArrayEquals(intArrayOf(561, 24, 74, 63, 122, 357, 397, 38), WideCamera.hudRects(win, parts))
+        // The look-around between two pixels: the window starts a little above the view.
+        assertEquals(25, WideCamera.hudRects(win.copy(offY = -2f), parts)[1])
+        assertEquals(0, WideCamera.hudRects(win, FloatArray(0)).size)
+    }
 }

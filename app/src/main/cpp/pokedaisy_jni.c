@@ -763,6 +763,18 @@ Java_com_pokedaisy_app_MgbaCore_pkWideSideMenu(JNIEnv* env, jobject thiz, jint m
     pk_wide_side_menu(mode);
 }
 
+// ... and where the HUD is over the window (x, y, w, h each), for the game's boxes to keep clear of. Emu thread.
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkWideSideHud(JNIEnv* env, jobject thiz, jintArray parts) {
+    struct PkWideRect r[PK_WIDE_HUD_MAX];
+    jint v[4 * PK_WIDE_HUD_MAX];
+    int n = parts ? (*env)->GetArrayLength(env, parts) / 4 : 0;
+    if (n > PK_WIDE_HUD_MAX) n = PK_WIDE_HUD_MAX;
+    if (n) (*env)->GetIntArrayRegion(env, parts, 0, 4 * n, v);
+    for (int i = 0; i < n; i++) r[i] = (struct PkWideRect){v[4 * i], v[4 * i + 1], v[4 * i + 2], v[4 * i + 3]};
+    pk_wide_side_hud(r, n);
+}
+
 // REWIND: keep [entries] states (0 = off, the buffer freed). Emu thread, like pkRunFrame.
 JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkSetRewind(JNIEnv* env, jobject thiz, jint entries) {

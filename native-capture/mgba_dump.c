@@ -46,6 +46,7 @@
 //   widefuzz N SEED    - N frames of random windows and random bytes / pointers written over the RAM
 //                        WIDE reads: it must never crash (an ASan build reports any bad read)
 //   sidemenu 0|1|2|5   - MENU ON THE SIDE: the START menu drawn at the window's right (1) / left (2) edge, every box (5), 0 off
+//   sidehud [X Y W H]... - the HUD's parts over the window: the boxes keep clear of them (pk_wide_side_hud); none = no HUD
 //   wideinfo [lines]   - print the last frame's mode, score, torn and close (ZOOM steps in) flags
 //   wideshot FILE      - write the last wide frame (the window) as a PPM
 //   widecentre FILE    - write the last rebuild of the middle 240x160 (widecheck on) as a PPM
@@ -1832,6 +1833,13 @@ int main(int argc, char** argv) {
             // sidemenu 0|1|2|5: MENU ON THE SIDE off / right / left / every box (pk_wide_side_menu)
             sscanf(line, "%*s %d", &n);
             pk_wide_side_menu(n);
+        } else if (!strcmp(cmd, "sidehud")) {
+            struct PkWideRect r[PK_WIDE_HUD_MAX];
+            const char* p = strstr(line, "sidehud") + 7;
+            int used;
+            for (n = 0; n < PK_WIDE_HUD_MAX && sscanf(p, "%d %d %d %d%n", &r[n].x, &r[n].y, &r[n].w, &r[n].h, &used) == 4; n++)
+                p += used;
+            pk_wide_side_hud(r, n);
         } else if (!strcmp(cmd, "wideskip")) {
             // wideskip N: fast-forward's way from now on - only every Nth frame drawn, the others noted (0 / 1: all drawn).
             sscanf(line, "%*s %d", &n);
