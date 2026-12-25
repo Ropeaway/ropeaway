@@ -212,6 +212,15 @@ class WideCamera {
         const val SCENE_FADE = 5
         const val SCENE_MENU = 6
 
+        /** What [MgbaCore.pkWideSideMenu] gets (pk_wide.h's PK_WIDE_SIDE_MENU_*): with AUTO ZOOM IN off ([zoomOnText]:
+         * a text box keeps the view out) every box the game draws over the field at the edges, whatever MENU ON THE
+         * SIDE ([sideMenu]) says; else the START menu at the right edge, or off. */
+        fun sideMenuMode(zoomOnText: Boolean, sideMenu: Boolean): Int = when {
+            !zoomOnText -> 1 or 4
+            sideMenu -> 1
+            else -> 0
+        }
+
         /** The GBA's frame (a Game Boy game's is [GB_W] x [GB_H]) and pk_wide.h's largest window (PK_WIDE_MAX_VIEW_W / _H). */
         const val PK_W = 240
         const val PK_H = 160

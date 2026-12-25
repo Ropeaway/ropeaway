@@ -173,4 +173,12 @@ class WideCameraTest {
         cam.ndsMode(false)
         assertArrayEquals(floatArrayOf(6.75f, 5f, 4f, 3f), cam.levels(), 0.001f)
     }
+
+    @Test fun theSideMenuModeIsOneTheRendererKnows() {
+        // pk_wide.h: 0 off, 1 the START menu at the right edge, | 4 every box.
+        assertEquals(1, WideCamera.sideMenuMode(zoomOnText = true, sideMenu = true))
+        assertEquals(0, WideCamera.sideMenuMode(zoomOnText = true, sideMenu = false))
+        assertEquals(5, WideCamera.sideMenuMode(zoomOnText = false, sideMenu = true))
+        assertEquals(5, WideCamera.sideMenuMode(zoomOnText = false, sideMenu = false))
+    }
 }
