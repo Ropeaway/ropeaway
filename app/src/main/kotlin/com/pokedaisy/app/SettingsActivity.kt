@@ -135,7 +135,7 @@ class SettingsActivity : ComponentActivity() {
     /** The pages drawn in a Ropeaway look ([LookSettingsPage]); the rest keep the pixel OPTION windows for now. */
     private val LOOK_SCREENS get() = setOf(
         Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS, Screen.SHADERS, Screen.FIELD_HUD,
-        Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
+        Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN, Screen.SYSTEMS,
         Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD, Screen.LICENSES, Screen.TOUCH,
         Screen.CONTROLS, Screen.SAVE_SEARCH, Screen.STATES_FOLDER, Screen.DOCTOR, Screen.BUG, Screen.BUG_TEXT, Screen.CONSOLE,
         Screen.MY_LOOK, Screen.MY_THEME, Screen.CUSTOMIZE,
@@ -156,7 +156,7 @@ class SettingsActivity : ComponentActivity() {
         }) {}
     }
 
-    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, BUG, BUG_TEXT, POWER, CONSOLE, MY_LOOK, MY_THEME, CUSTOMIZE }
+    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, SYSTEMS, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, BUG, BUG_TEXT, POWER, CONSOLE, MY_LOOK, MY_THEME, CUSTOMIZE }
 
     private lateinit var prefs: Prefs
     private var screen by mutableStateOf(Screen.HOME)
@@ -535,6 +535,7 @@ class SettingsActivity : ComponentActivity() {
                         Screen.COVER_ART -> tk("COVER ART")
                         Screen.SCREENSCRAPER -> "ScreenScraper"
                         Screen.HIDDEN -> tk("HIDDEN GAMES")
+                        Screen.SYSTEMS -> tk("SYSTEMS ON HOME")
                         Screen.ACHIEVEMENTS -> "RetroAchievements"
                         Screen.CHEATS -> tk("CHEATS")
                         Screen.CHEAT_ADD -> tk("ADD CODE")
@@ -585,6 +586,7 @@ class SettingsActivity : ComponentActivity() {
                     Screen.COVER_ART -> CoverArtScreen(m, small)
                     Screen.SCREENSCRAPER -> ScreenScraperScreen(m, small)
                     Screen.HIDDEN -> HiddenScreen(m, small)
+                    Screen.SYSTEMS -> SubRowsScreen(m) { systemRows() }
                     Screen.ACHIEVEMENTS -> AchievementsScreen(m, small)
                     Screen.CHEATS -> CheatsScreen(m, small)
                     Screen.CHEAT_ADD -> CheatAddScreen(m, small)
@@ -1392,6 +1394,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.SAVES_FOLDER -> lookSavesFolderRows()
             Screen.BACKUPS -> lookBackupRows()
             Screen.HIDDEN -> lookHiddenRows()
+            Screen.SYSTEMS -> systemRows()
             Screen.COVER_ART -> lookCoverArtRows()
             Screen.SCREENSCRAPER -> lookScreenScraperRows()
             Screen.ACHIEVEMENTS -> lookAchievementsRows(raUser, raState.offline)
@@ -1430,6 +1433,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.SAVES_FOLDER -> tk("GAME SAVES")
             Screen.BACKUPS -> tk("SAVE BACKUPS")
             Screen.HIDDEN -> tk("HIDDEN GAMES")
+            Screen.SYSTEMS -> tk("SYSTEMS ON HOME")
             Screen.COVER_ART -> tk("COVER ART")
             Screen.SCREENSCRAPER -> "ScreenScraper"
             Screen.ACHIEVEMENTS -> "RetroAchievements"
@@ -1460,6 +1464,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.ROMS_FOLDERS -> tr("You can add several. Picking just the folders with your games (gba, gbc, nds) is quicker to look through than one big folder of everything.")
             Screen.SAVES_FOLDER -> tr("A save that is already somewhere else (beside the ROM, in this folder or in ALSO LOOK IN) keeps being played right there. Saves the app kept in its own folder move beside their game the next time it starts, and the old copy is kept.")
             Screen.BACKUPS -> tr("Backups made before a change stay where they are, and RESTORE BACKUP still finds them.")
+            Screen.SYSTEMS -> tr("Which systems' games Home lists. Turn one off and its games leave Home. Your files and saves stay where they are.")
             Screen.HIDDEN -> tr("Games hidden from the library with HIDE in their menu. Tap one to show it in the library again.")
             Screen.COVER_ART -> tr("Library covers are fetched once per ROM and kept on-device — nothing is bundled in the app. RetroAchievements has box art for every game with a set, SteamGridDB icons for FireRed, Emerald and the supported hacks; box art wins where there are both. Each needs your own free key: tap GET KEY, copy it from that page, paste it below and tap SAVE. Long-press a game for REPLACE COVER to pick another.")
             Screen.SCREENSCRAPER -> tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. With your free account, Ropeaway fetches them once per game and keeps them on the device. Its box art comes first for library covers, and with two screens the launcher shows the game you're on, in full, on the other one.")
@@ -1625,6 +1630,27 @@ class SettingsActivity : ComponentActivity() {
         files.forEach { (f, size) ->
             add(SettingRow(f.relativeToOrSelf(statesDir).path, humanSize(size), labelWeight = 0.75f) { deletingFile = f })
         }
+    }
+
+    /** SYSTEMS ON HOME: a switch a system ([LibrarySystems]); ANDROID GAMES' is the same one as LIBRARY's row. */
+    private fun systemRows(): List<SettingRow> = buildList {
+        val off = LibrarySystems.off(prefs.librarySystemsOff, prefs.androidGames)
+        for ((app, title) in listOf(false to tk("CONSOLES"), true to tk("APPS AND STREAMING"))) {
+            add(groupTitle(title))
+            LibrarySystems.System.entries.filter { it.app == app }.forEach { sys ->
+                val on = sys.category !in off
+                add(SettingRow(tk(sys.label), if (on) tk("ON") else tk("OFF")) {
+                    if (sys == LibrarySystems.System.ANDROID) prefs.androidGames = !on
+                    else prefs.librarySystemsOff = if (on) prefs.librarySystemsOff + sys.name else prefs.librarySystemsOff - sys.name
+                    revision++
+                })
+            }
+        }
+        if (off.isNotEmpty()) add(SettingRow(tk("SHOW ALL"), null) {
+            prefs.librarySystemsOff = emptySet()
+            prefs.androidGames = true
+            revision++
+        })
     }
 
     /** HIDDEN GAMES in the look: each hidden game with SHOW, and SHOW ALL for two or more. */
@@ -2396,6 +2422,13 @@ class SettingsActivity : ComponentActivity() {
                 prefs.librarySupportedOnly = !prefs.librarySupportedOnly
                 revision++
             },
+            // Which systems' games Home lists: GBA, DS, 3DS..., the Android games, the PC's and GeForce NOW's.
+            SettingRow(
+                tk("SYSTEMS ON HOME"), LibrarySystems.count(LibrarySystems.off(prefs.librarySystemsOff, prefs.androidGames)) ?: tk("ALL"),
+                subtitle = "Pick which systems' games show", opensPage = true,
+                keywords = "console platform emulator hide android apps filter gba ds 3ds switch",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.LIBRARY_SYSTEMS),
+            ) { screen = Screen.SYSTEMS },
             // The device's installed games (Android marks them so) as tiles on Home, each opened in its own app.
             SettingRow(
                 tk("ANDROID GAMES"), onOff(prefs.androidGames), subtitle = "Your installed games on Home, opened in their own app",

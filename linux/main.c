@@ -6747,6 +6747,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->libraryView = src->libraryView;
   dst->shelfLook = src->shelfLook;
   dst->librarySort = src->librarySort;
+  dst->librarySystemsOff = src->librarySystemsOff;
   dst->quickBtn = src->quickBtn;
   dst->quickHold = src->quickHold;     // QUICK MENU's OPEN, how the button works
   dst->quickHidden = src->quickHidden; // and its ACTIONS
@@ -14856,6 +14857,7 @@ enum {
   ROW_COLLECTION,
   ROW_PLAY_ORDERS,
   ROW_HIDDEN_GAMES,
+  ROW_SYSTEMS,
   ROW_LINK,
   ROW_BOXART,
   ROW_ART_STYLE,
@@ -16599,6 +16601,49 @@ static bool hidden_games_screen(void) {
   }
   return changed;
 }
+/* SETTINGS > LIBRARY > SYSTEMS ON HOME (the Android app's page of the same name): a switch a system. One that's off
+ * leaves the game list whole (its tab, search and shelves too); no file is touched. OFF is a bit a system (boxart.h's
+ * BOXART_*). True when it changed. */
+static const struct {
+  int system;
+  const char *name;
+} SYSTEM_ROWS[] = {{BOXART_GB, "GAME BOY"}, {BOXART_GBC, "GAME BOY COLOR"}, {BOXART_GBA, "GAME BOY ADVANCE"},
+                   {BOXART_NDS, "DS"},      {BOXART_N3DS, "3DS"},           {BOXART_PC, "PC FAN GAMES"}};
+#define SYSTEM_ROW_COUNT ((int)(sizeof SYSTEM_ROWS / sizeof SYSTEM_ROWS[0]))
+static int systems_on(int off) {
+  int on = 0;
+  for (int i = 0; i < SYSTEM_ROW_COUNT; i++)
+    on += !(off & 1 << SYSTEM_ROWS[i].system);
+  return on;
+}
+static bool systems_screen(int *off) {
+  int was = *off, sel = 1;
+  while (running) {
+    char text[SYSTEM_ROW_COUNT][48];
+    const char *rows[SYSTEM_ROW_COUNT + 2];
+    int n = 0;
+    rows[n++] = PD_MENU_GROUP "CONSOLES";
+    for (int i = 0; i < SYSTEM_ROW_COUNT; i++) {
+      snprintf(text[i], sizeof text[i], "%s\t%s", SYSTEM_ROWS[i].name, *off & 1 << SYSTEM_ROWS[i].system ? "OFF" : "ON");
+      rows[n++] = text[i];
+    }
+    int allRow = systems_on(*off) < SYSTEM_ROW_COUNT ? n : -1;
+    if (allRow >= 0)
+      rows[n++] = "SHOW ALL";
+    int c = menu_pick_hint("SYSTEMS ON HOME",
+                           "Which systems' games Home lists. Turn one off and its games leave Home. Your files and "
+                           "saves stay where they are.",
+                           rows, n, sel < n ? sel : n - 1);
+    if (c < 0)
+      break;
+    sel = c;
+    if (c == allRow)
+      *off = 0;
+    else if (c >= 1 && c <= SYSTEM_ROW_COUNT)
+      *off ^= 1 << SYSTEM_ROWS[c - 1].system;
+  }
+  return *off != was;
+}
 static bool play_orders_screen(void) {
   bool changed = false;
   int sel = 1;
@@ -16856,6 +16901,15 @@ static int settings_page_in(bool *foldersChanged) {
         static char hiddenLabel[24];
         snprintf(hiddenLabel, sizeof hiddenLabel, hiddenCount ? "%d" : "NONE", hiddenCount);
         ROW(ROW_HIDDEN_GAMES, "%sHIDDEN GAMES	%s" PD_MENU_PAGE, menu_new(PD_NEW_HIDDEN_GAMES) ? PD_MENU_NEW : "", hiddenLabel);
+      }
+      {
+        static char systemsLabel[16];
+        int on = systems_on(st.librarySystemsOff);
+        if (on == SYSTEM_ROW_COUNT)
+          snprintf(systemsLabel, sizeof systemsLabel, "ALL");
+        else
+          snprintf(systemsLabel, sizeof systemsLabel, "%d / %d", on, SYSTEM_ROW_COUNT);
+        ROW(ROW_SYSTEMS, "%sSYSTEMS ON HOME\t%s" PD_MENU_PAGE, menu_new(PD_NEW_LIBRARY_SYSTEMS) ? PD_MENU_NEW : "", systemsLabel);
       }
       ROW(ROW_LINK, "LINK PLAY" PD_MENU_PAGE);
       ROW(ROW_BOXART, "BOX ART DOWNLOAD	%s", st.boxartAuto ? "ON" : "OFF");
@@ -17601,6 +17655,10 @@ static int settings_page_in(bool *foldersChanged) {
     case ROW_COLLECTION:
       collection();
       save = false;
+      break;
+    case ROW_SYSTEMS:
+      if (systems_screen(&st.librarySystemsOff))
+        *foldersChanged = true; // the game list loads again without them
       break;
     case ROW_HIDDEN_GAMES:
       if (hidden_games_screen())
@@ -18820,6 +18878,7 @@ struct library {
   struct game_grid grid;
   int count;
   int sort; // SORT (library_view.h's LIBRARY_SORT_*), from settings.ini
+  int systemsOff; // SYSTEMS ON HOME: the systems left out, a bit each (1 << BOXART_*), from settings.ini
   char search[64]; // SEARCH: only the games with these words in their names ("" every game)
   bool searchLive; // typing on a real keyboard goes into SEARCH as it comes ("/" or CTRL+F)
   char searchBar[40], searchHint[120], searchEmpty[160];
@@ -18953,6 +19012,11 @@ static void library_kind(const struct rom_list *all, int i, int *system, bool *h
  * counts; a tab left empty (the last favourite unstarred) goes back to ALL. */
 /* SEARCH: game I of ALL by its name, the name the list gave it and its file's name. */
 static bool library_found(const struct library *l, int i) {
+  int system;
+  bool hack;
+  library_kind(&l->all, i, &system, &hack);
+  if (l->systemsOff & 1 << system) // SYSTEMS ON HOME: not in HIDDEN either
+    return false;
   if (!l->search[0])
     return true;
   const struct rom_list *all = &l->all;
@@ -19053,7 +19117,10 @@ static void library_search_words(struct library *l) {
   l->grid.emptyTitle = l->grid.emptyText = NULL;
   if (!l->search[0] && !l->searchLive) {
     LIBRARY_BAR[GRID_BAR_SEARCH] = "SEARCH";
-    if (!l->games.count && l->all.count) { // every game hidden (HIDE, HIDE FOLDER)
+    if (!l->games.count && l->all.count && l->systemsOff) {
+      l->grid.emptyTitle = "NO GAMES FROM THESE SYSTEMS";
+      l->grid.emptyText = "SETTINGS > LIBRARY > SYSTEMS ON HOME picks which systems' games show here.";
+    } else if (!l->games.count && l->all.count) { // every game hidden (HIDE, HIDE FOLDER)
       l->grid.emptyTitle = "EVERY GAME IS HIDDEN";
       l->grid.emptyText = "The HIDDEN tab has them: INCLUDE or INCLUDE FOLDER in a game's options brings it back.";
     }
@@ -19134,6 +19201,7 @@ static void library_load(struct library *l) {
     struct pd_settings st;
     pd_settings_load(&st, ini);
     l->sort = st.librarySort >= 0 && st.librarySort < LIBRARY_SORTS ? st.librarySort : 0;
+    l->systemsOff = st.librarySystemsOff;
   }
   LIBRARY_BAR[GRID_BAR_SORT] = LIBRARY_SORT_BAR[l->sort];
   library_order(&l->all, l->sort);
@@ -25661,11 +25729,12 @@ static void home_originals(struct home_state *h, struct library *l) {
       }
   }
   static const char *const PLAYS[] = {"GB", "GBC", "GBA", "NDS", "3DS"};
+  static const int PLAYS_SYSTEM[] = {BOXART_GB, BOXART_GBC, BOXART_GBA, BOXART_NDS, BOXART_N3DS};
   for (int j = 0; h->look == HOME_LOOK_COMPLETE && !l->search[0] && j < n && h->extraCount < 64; j++) {
     const struct game_info *e = game_info_at(j);
     bool plays = false;
     for (int k = 0; k < 5; k++)
-      plays |= !strcmp(e->system, PLAYS[k]);
+      plays |= !strcmp(e->system, PLAYS[k]) && !(l->systemsOff & 1 << PLAYS_SYSTEM[k]);
     if (owned[j] || !plays || strcmp(e->kind, "original") || !e->gen || !*e->gen)
       continue;
     bool twin = false; // the same games again (Green beside Red and Blue: same year, generation, region)
@@ -25875,7 +25944,9 @@ static void home_build(struct home_state *h, struct library *l) {
   snprintf(h->focusPath, sizeof h->focusPath, "%s", m->hero >= 0 && m->hero < l->count ? l->games.paths[m->hero] : "");
   m->empty = l->count ? NULL
              : l->search[0] ? "No game has those words in its name. B clears the search."
-                            : "Your shelf is empty. Pick the folder your games live in: Settings, Game folders.";
+                            : l->all.count && l->systemsOff
+                                ? "Your games' systems are turned off. Settings, Systems on Home shows them again."
+                                : "Your shelf is empty. Pick the folder your games live in: Settings, Game folders.";
 }
 /* The sheet over HOME: SORT AND GROUP's (Sort by, Order, Group by, Done) or FILTER's (a row for each of the filter's
  * rows that has a choice to make: each word with how many games it would show; then Done and Clear all). */

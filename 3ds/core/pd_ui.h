@@ -305,6 +305,7 @@ struct pd_settings {
     int libraryView;   // ... and LIBRARY VIEW: 0 the APP THEME's own layout, 1 SHELF, 2 GRID, 3 LIST (SELECT cycles)
     int shelfLook;     // ... and SHELF LOOK: how HOME's shelves show a game, 0 COVERS (box art), 1 CARTRIDGES
     int librarySort;   // ... and the game list's SORT (library_view.h's LIBRARY_SORT_*: A-Z, Z-A, ADDED, PLAYED, CONSOLE)
+    int librarySystemsOff; // ... and SYSTEMS ON HOME: the systems the game list leaves out, a bit each (linux/boxart.h's BOXART_*)
     bool savesBeside;  // hosts with hasSavesBeside: SAVES BESIDE GAMES (on), an added folder's game saves next to it
     int fullscreen;    // hosts with hasFullscreen: FULLSCREEN, 1 / 0, -1 = not chosen yet (the host picks by screen size)
     int buttonLayout;  // hosts with hasButtonLayout: BUTTON LAYOUT, enum pd_button_layout

@@ -410,6 +410,11 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getBoolean("library_supported_only", false)
         set(v) = p.edit().putBoolean("library_supported_only", v).apply()
 
+    /** SYSTEMS ON HOME: the systems turned off, by [LibrarySystems.System]'s names (ANDROID is [androidGames]'s). */
+    var librarySystemsOff: Set<String>
+        get() = p.getString("library_systems_off", null)?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+        set(v) = p.edit().putString("library_systems_off", v.joinToString(",")).apply()
+
     /** LOOK AROUND: EXPAND's right stick moves the view (GitHub #109). On by default. */
     var lookAround: Boolean
         get() = p.getBoolean("look_around", true)

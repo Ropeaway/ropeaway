@@ -3772,6 +3772,18 @@ fun main(args: Array<String>) {
             Prefs(android.content.Context()).esDeAutoExport = true
             SettingsActivity().apply { previewScreen("FOLDERS") }
         }) { onNodeWithText("Update ES-DE", substring = true, ignoreCase = true).performScrollTo() },
+        // SYSTEMS ON HOME: the apps and streaming off, only the consoles left; then Home that way.
+        *listOf(Triple("", 1920, 1080), Triple("-1200", 1920, 1200), Triple("-phone", 1080, 2400)).map { (tail, w, h) ->
+            Shot("settings-systems$tail", w, h, if (h == 2400) 2.625f else td, activity {
+                Prefs(android.content.Context()).apply { librarySystemsOff = setOf("STREAM", "CLOUD"); androidGames = false }
+                SettingsActivity().apply { previewScreen("SYSTEMS") }
+            })
+        }.toTypedArray(),
+        Shot("library-systems-consoles", 1920, 1080, td, activity {
+            cloudGamesActivity(com.pokedaisy.app.LibraryView.ALL).also {
+                Prefs(android.content.Context()).apply { librarySystemsOff = setOf("STREAM", "CLOUD", "NDS"); androidGames = false }
+            }
+        }),
         // FOLDERS > ROMS FOLDERS with two folders linked, then empty.
         Shot("settings-folders-roms", tw, th, td, activity {
             Prefs(android.content.Context()).romsFolders = listOf("/storage/XXXX-XXXX/ROMs/gba", "/storage/emulated/0/ROMs/nds")
