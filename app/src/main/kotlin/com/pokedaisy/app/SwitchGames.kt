@@ -2,6 +2,7 @@ package com.pokedaisy.app
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import java.io.File
 
 /**
@@ -17,7 +18,12 @@ import java.io.File
  */
 object SwitchGames {
     const val PACKAGE = "dev.nxnative.android.peanuts"
-    const val LAUNCH = "$PACKAGE.Launch"
+
+    /** The Switch add-on: Ropeaway's own light fork of Peanuts Native (the same launcher entry, no icon of its own).
+     * Its test build has an id and a key of its own. */
+    const val ADD_ON_TEST = "com.ropeaway.switchplayer.dev"
+    /** The test build's signing certificate (SHA-256): another app under its id is never handed a game. */
+    private const val ADD_ON_TEST_CERT = "513db540195353e543b883e6062e2e47200803698342de107a15c2db2d3c6584"
     const val RELEASES = "https://github.com/igawa6/peanuts-native/releases/latest"
 
     /** The file kinds a Switch dump comes in, and Peanuts Native's own `.nup`. */
@@ -76,13 +82,36 @@ object SwitchGames {
 
     fun identify(f: File): Known? = if (isSwitchName(f)) identify(f.name) else null
 
-    /** Peanuts Native is on this device (the activity's [PackageManager]: needs its package in the manifest's queries). */
-    fun installed(pm: PackageManager): Boolean = runCatching { pm.getPackageInfo(PACKAGE, 0) }.isSuccess
+    /** The app that plays Switch games here: the add-on when it's installed, else the player's own Peanuts Native, null
+     * with neither (the activity's [PackageManager]: both packages are in the manifest's queries). */
+    fun player(pm: PackageManager): String? = when {
+        Build.VERSION.SDK_INT >= 28 && runCatching {
+            pm.hasSigningCertificate(ADD_ON_TEST, certBytes(ADD_ON_TEST_CERT), PackageManager.CERT_INPUT_SHA256)
+        }.getOrDefault(false) -> ADD_ON_TEST
+        runCatching { pm.getPackageInfo(PACKAGE, 0) }.isSuccess -> PACKAGE
+        else -> null
+    }
 
-    /** Peanuts Native's launcher entry with [game]'s path: it starts a built game at once, else opens it on its Home. */
-    fun intent(game: File): Intent = Intent().setClassName(PACKAGE, LAUNCH)
-        .putExtra("game", game.absolutePath)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    internal fun certBytes(hex: String): ByteArray = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+
+    /** [player]'s launcher entry for [game]: it starts a built game at once. By path it reads only `.nup` files, so an
+     * ordinary dump goes by its title ID; the add-on takes both, and opens a game without a build on its own page. */
+    fun intent(player: String, game: File): Intent = Intent().setClassName(player, "$player.Launch").apply {
+        val (path, titleId) = extras(player == ADD_ON_TEST, game.name)
+        if (path) putExtra("game", game.absolutePath)
+        titleId?.let { putExtra("title_id", it) }
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /** Whether [name] is sent by its path, and the title ID sent with it or instead. */
+    internal fun extras(addOn: Boolean, name: String): Pair<Boolean, String?> {
+        val id = identify(name)?.titleId
+        return when {
+            addOn -> true to id
+            id == null || name.endsWith(".nup", ignoreCase = true) -> true to null
+            else -> false to id
+        }
+    }
 
     /** Play time counted for a hand-off: from the start until the library is back, when that's a minute or more and
      * under a day (a phone left asleep doesn't count). */

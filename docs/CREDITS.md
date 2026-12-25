@@ -197,6 +197,7 @@ and the download carries the license texts in its `licenses` folder.
   [Peanuts Native](https://github.com/igawa6/peanuts-native) (GPL 3.0 or later): Android Switch games are handed to the
   player's own copy of it (`SwitchGames.kt`, through its launcher entry in its `FRONTENDS.md`); nothing of it is
   bundled. Its list of games and the updates they need come from its README.
+  The optional Switch add-on is a light fork of it, kept in a repository of its own.
 - **Credit to RetroAchievements.org** for [rcheevos](https://github.com/RetroAchievements/rcheevos) (MIT): achievements.
 - **Credit to Ronny Chan and the librashader contributors** for
   [librashader](https://github.com/SnowflakePowered/librashader) (MPL 2.0 or GPL 3.0): RetroArch shader presets.

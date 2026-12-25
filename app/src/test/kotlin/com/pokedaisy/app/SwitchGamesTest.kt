@@ -43,6 +43,18 @@ class SwitchGamesTest {
         assertEquals(0L, SwitchGames.playedSeconds(0, 25L * 3600 * 1000))
     }
 
+    @Test fun ordinaryDumpsGoByTitleId() {
+        val dump = "Pokemon Sword [0100ABF008968000][v0].nsp"
+        assertEquals(false to "0100ABF008968000", SwitchGames.extras(false, dump))
+        assertEquals(true to "0100ABF008968000", SwitchGames.extras(true, dump))
+        assertEquals(true to null, SwitchGames.extras(false, "Pokemon Sword.nup"))
+        assertEquals(true to null, SwitchGames.extras(false, "Another game.xci"))
+    }
+
+    @Test fun certificateHex() {
+        assertEquals(listOf<Byte>(0x51, -1, 0), SwitchGames.certBytes("51ff00").toList())
+    }
+
     @Test fun everyIdIsABaseGame() {
         assertTrue(SwitchGames.KNOWN.all { it.titleId.length == 16 && it.titleId.endsWith("000") })
     }

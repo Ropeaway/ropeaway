@@ -391,7 +391,7 @@ What you need:
 - The game in one of your linked folders, as `.nsp`, `.xci`, `.nsz`, `.xcz` or `.nup`. Ropeaway knows it by the title id in its file name, or else by its name. Updates and DLC files are left off Home: Peanuts Native finds them beside the game.
 - The exact update Peanuts Native asks for. The game's card says which one.
 
-To play, tap the game. If Peanuts Native has already built it, the game starts at once, and when you stop it you're back in Ropeaway. If it hasn't, Peanuts Native opens on that game so you can build it once (5 to 40 minutes), then start it again from Ropeaway. If Peanuts Native isn't installed, its download page opens, and the game's menu has `GET PEANUTS NATIVE`.
+To play, tap the game. If Peanuts Native has already built it, the game starts at once, and when you stop it you're back in Ropeaway. If it hasn't, Peanuts Native says the game isn't there yet: open it, build the game once (5 to 40 minutes), then start it again from Ropeaway. If Peanuts Native isn't installed, its download page opens, and the game's menu has `GET PEANUTS NATIVE`.
 
 Your saves, mods and cheats for these games stay in Peanuts Native. Time spent there counts toward the game's `PLAY STATUS` when you come back.
 
