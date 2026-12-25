@@ -1063,6 +1063,11 @@ RETRO_API void retro_run(void) {
     quickOpen = flyList = repelList = false;
     flyAsk = 0;
   }
+  // The frame the companion opens, no press reaches its page: a frontend that reports the companion button as A too
+  // pressed the row the cursor was left on (from PokeDaisy 1.7.2, see docs/CREDITS.md). A key held through the open
+  // gives no new press until it's let go.
+  if (!wasCompanion && companion)
+    pressedKeys = 0;
   // The HUD button: the cursor goes onto the HUD, the D-pad moves it, A presses what it is on, B / the button leave.
   if (hudFocus && (companion || !hudShown)) {
     hudFocus = false;

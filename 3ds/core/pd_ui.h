@@ -420,7 +420,7 @@ extern const int PD_TURBO_RATES[PD_TURBO_CHOICES]; // TURBO RATE: 8, 15 (the def
 extern const int PD_GAME_SPEED_PCT[PD_GAME_SPEED_COUNT];
 int pd_game_speed_index(int pct);
 #define PD_SCENE_SPEED_COUNT 6
-#define PD_SHINY_CHOICES 5
+#define PD_SHINY_CHOICES 11 // linux/shiny_odds.h's SHINY_CHOICES: new ones only at the end (settings keep the index)
 extern const char* const PD_SHINY_LABELS[PD_SHINY_CHOICES];
 extern const char* const PD_SCENE_SPEEDS[PD_SCENE_SPEED_COUNT];
 extern const char* const PD_GAME_SPEEDS[PD_GAME_SPEED_COUNT];

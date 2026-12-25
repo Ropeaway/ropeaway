@@ -729,8 +729,8 @@ extern "C" { bool pd_ds_autosave=true,pd_ds_autosave_new=false; void (*pd_ds_aut
 // back to keep it. Its row's NEW tag.
 extern "C" { int pd_ds_shiny_odds=0; void (*pd_ds_shiny_odds_saved)(int)=nullptr; bool pd_ds_shiny_odds_new=false; }
 namespace {
-// SHINY ODDS' choices as odds (PD_SHINY_LABELS' order: NORMAL, then 1 in 4096 .. 1 in 128).
-constexpr int dsShinyOdds[PD_SHINY_CHOICES]={PK_NDS_SHINY_NORMAL,4096,1024,512,128};
+// SHINY ODDS' choices as odds (PD_SHINY_LABELS' order: NORMAL, then 1 in 4096 .. 1 in 1).
+constexpr int dsShinyOdds[PD_SHINY_CHOICES]={PK_NDS_SHINY_NORMAL,4096,1024,512,128,64,32,16,8,4,1};
 // A game SHINY ODDS works in: Platinum's, HeartGold / SoulSilver's and Black / White's engines (their hacks too), once
 // the companion has read the player's ID and party. 0 = none.
 int ds_shiny_gen(DsGame game,const DsCompanion& snap){

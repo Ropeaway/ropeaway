@@ -255,8 +255,8 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         set(v) = p.edit().putBoolean("autosave", v).apply()
 
     /** SHINY ODDS: a wild foe is shiny 1 in this many ([com.pokedaisy.app.companion.data.ShinyOdds]; NORMAL 8192 = the
-     * game's own odds). Read through [com.pokedaisy.app.companion.data.ShinyOdds.choices]: a debug build's 1 in 4 / 1 in 1
-     * count as NORMAL in a release build (PokeDaisyActivity.shinyOddsPref). */
+     * game's own odds). Read through [com.pokedaisy.app.companion.data.ShinyOdds.choices]: a value no choice has counts as
+     * NORMAL (PokeDaisyActivity.shinyOddsPref). */
     var shinyOdds: Int
         get() = p.getInt("shiny_odds", com.pokedaisy.app.companion.data.ShinyOdds.NORMAL)
         set(v) = p.edit().putInt("shiny_odds", v).apply()

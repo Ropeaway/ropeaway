@@ -36,6 +36,9 @@ PokeDaisy's other contributors, Keegan Whitacre, Thwonp, KewaiiGamer and Sleqa a
 - **MISSIONS on Android**: `Missions.kt`, `RomMissionText.kt`, `ThumbEval.kt`, `MissionsScreen.kt`, the mission tables in `gamedata/gen3/records/missions*.toml` and their translations come from PokeDaisy 1.7.2 (GPL-3.0), adapted to this app.
 - **HOME on Android**: `HomeTab.kt` (cards, shortcuts and their defaults), `HomeLayout.kt` (the layout engine), the HOME TAB settings rows and their translations come from PokeDaisy 1.7.2 (GPL-3.0), adapted to this app; the HOME screen itself is this app's own.
 - **Game Boy language carts on Android**: the German, French, Italian and Spanish Red / Blue and the French, Italian and Spanish Gold / Silver / Crystal configs, dex tables, art, music, field engines and text tables come from PokeDaisy 1.7.2 (GPL-3.0), adapted to this app.
+- **SHINY ODDS down to 1 IN 1** (both apps and PC fan games), **the libretro core's companion taking no press the frame it
+  opens**, and **melonDS's fault handler leaving a fault alone while no DS is running** (`melonds-pokedaisy.patch`'s
+  ARMJIT_Memory.cpp hunks) come from PokeDaisy 1.7.2 (GPL-3.0), adapted to this app.
 - **SHINY HUNT on Android**: `ShinyHunts.kt`, `HuntLog.kt`, `ShinyHunt.kt`, `HuntScreen.kt`, the HUD's hunt count, the HUNT tab's icon and their translations come from PokeDaisy 1.7.2 (GPL-3.0), adapted to this app.
 - **LEVEL UP ALL on Android**: `LevelUpAll.kt`, `LevelUpAllFlow.kt`, their test and their translations come from
   the PokeDaisy 1.7.2 beta's (`shared/.../LevelUpAll.kt`, `shared-ui/.../LevelUpAllFlow.kt`), fitted to this app's settings and

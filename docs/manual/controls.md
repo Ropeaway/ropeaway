@@ -308,7 +308,9 @@ It works on the Game Boy Advance originals in every language and on almost every
 `SHINY ODDS` sets how often a wild Pokémon is shiny. It's in the companion's `GAMEPLAY` group and opens a list:
 
 - **`NORMAL`** (the default) leaves the game's own odds, 1 in 8192 in the original games.
-- **`1 IN 4096`**, **`1 IN 1024`**, **`1 IN 512`** and **`1 IN 128`** make shinies more and more common.
+- **`1 IN 4096`**, **`1 IN 1024`**, **`1 IN 512`**, **`1 IN 128`**, **`1 IN 64`**, **`1 IN 32`**, **`1 IN 16`**,
+  **`1 IN 8`** and **`1 IN 4`** make shinies more and more common.
+- **`1 IN 1`** makes every wild Pokémon you meet shiny.
 
 It counts for every wild Pokémon you meet, in grass, caves, water and from a rod, and for the special ones the story puts in your path. Trainers' Pokémon, gifts, eggs and trades stay as they are. The change applies to the next Pokémon you meet, no restart needed.
 
@@ -331,8 +333,8 @@ PC fan games have it too, in the game menu on Windows and in the player's menu o
 
 The 3DS games follow it on Windows and Linux: X and Y, Omega Ruby and Alpha Sapphire, Sun and Moon, Ultra Sun and
 Ultra Moon, and the hacks built on them, such as Rising Ruby, Sinking Sapphire and Prismatic Moon. Their own odds are 1
-in 4096, so `1 IN 4096` changes nothing there; `1 IN 1024`, `1 IN 512` and `1 IN 128` give each new Pokémon the game
-makes more rolls at being shiny. The game's files are never changed, only the copy of its code that's running, and only from your pick on: a Pokémon you met
+in 4096, so `1 IN 4096` changes nothing there; the better choices give each new Pokémon the game makes more rolls at
+being shiny. The most these games allow is about 1 in 17, so `1 IN 16` and every choice past it give that. The game's files are never changed, only the copy of its code that's running, and only from your pick on: a Pokémon you met
 before stays as it was. While the odds are raised, they replace the extra rolls the Shiny Charm, a chain or the Masuda
 method would give, so set `NORMAL` for those. Pick the odds in a GBA game's `GAMEPLAY` group before you start the 3DS
 game; it takes them as it starts. The NATIVE 3DS player keeps the game's own odds.

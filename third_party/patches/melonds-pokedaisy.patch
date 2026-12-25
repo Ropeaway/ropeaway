@@ -1,3 +1,46 @@
+diff --git a/src/ARMJIT_Memory.cpp b/src/ARMJIT_Memory.cpp
+index 09bad072..1487b7b9 100644
+--- a/src/ARMJIT_Memory.cpp
++++ b/src/ARMJIT_Memory.cpp
+@@ -175,6 +175,10 @@ LONG ARMJIT_Memory::ExceptionHandler(EXCEPTION_POINTERS* exceptionInfo)
+     {
+         return EXCEPTION_CONTINUE_SEARCH;
+     }
++    // Ropeaway: a fault with no DS running isn't ours. Reading Current here faulted again, in this handler, until the
++    // stack ran out, and the crash report no longer said where the first fault was (from PokeDaisy 1.7.2).
++    if (!NDS::Current)
++        return EXCEPTION_CONTINUE_SEARCH;
+ 
+     u8* curArea = (u8*)(NDS::Current->CurCPU == 0 ? NDS::Current->JIT.Memory.FastMem9Start : NDS::Current->JIT.Memory.FastMem7Start);
+     FaultDescription desc {};
+@@ -211,6 +215,8 @@ void ARMJIT_Memory::SigsegvHandler(int sig, siginfo_t* info, void* rawContext)
+ 
+     ucontext_t* context = (ucontext_t*)rawContext;
+ 
++    if (NDS::Current) // Ropeaway: with no DS running the fault is the older handler's, below
++    {
+     FaultDescription desc {};
+     u8* curArea = (u8*)(NDS::Current->CurCPU == 0 ? NDS::Current->JIT.Memory.FastMem9Start : NDS::Current->JIT.Memory.FastMem7Start);
+ 
+@@ -222,6 +228,7 @@ void ARMJIT_Memory::SigsegvHandler(int sig, siginfo_t* info, void* rawContext)
+         context->CONTEXT_PC = (u64)desc.FaultPC;
+         return;
+     }
++    }
+ 
+     struct sigaction* oldSa;
+     if (sig == SIGSEGV)
+@@ -929,6 +936,10 @@ ARMJIT_Memory::ARMJIT_Memory(melonDS::NDS& nds) : NDS(nds)
+ 
+ ARMJIT_Memory::~ARMJIT_Memory() noexcept
+ {
++    // Ropeaway: this DS is going: the fault handler above must not look at it any more
++    if (melonDS::NDS::Current == &NDS)
++        melonDS::NDS::Current = nullptr;
++
+ #if defined(__SWITCH__)
+     virtmemLock();
+     if (FastMem9Reservation)
 diff --git a/src/GPU.cpp b/src/GPU.cpp
 index e1c7ddc4..95a6b4e2 100644
 --- a/src/GPU.cpp

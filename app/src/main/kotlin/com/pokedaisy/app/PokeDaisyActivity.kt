@@ -177,7 +177,7 @@ class PokeDaisyActivity : Activity() {
     /** RUMBLE's buzzes, once each: a battle's start and its first shiny foe. */
     private val rumbleWatch = Rumble.Watch()
 
-    /** SHINY ODDS as saved, if this build offers it (a debug build's 1 in 4 / 1 in 1 are NORMAL in a release build). */
+    /** SHINY ODDS as saved, if this build offers it (a value no choice has is NORMAL). */
     private fun shinyOddsPref(): Int = Prefs(this).shinyOdds
         .takeIf { it in com.pokedaisy.app.companion.data.ShinyOdds.choices(BuildConfig.DEBUG) }
         ?: com.pokedaisy.app.companion.data.ShinyOdds.NORMAL
