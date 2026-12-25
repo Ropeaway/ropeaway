@@ -162,6 +162,8 @@ object MgbaCore {
     external fun pkWideScene(): Int
     /** MENU ON THE SIDE: 0 off, 1 the START menu at the right edge, 2 the left, | 4 every box (pk_wide_side_menu). Any thread. */
     external fun pkWideSideMenu(mode: Int)
+    /** ... and where the HUD is over the window ([WideCamera.hudRects]): the boxes keep clear of it. Emu thread. */
+    external fun pkWideSideHud(parts: IntArray)
 
     /** REWIND: keep [entries] states, one every 2 frames (0 = off, its memory freed). Emu thread. */
     external fun pkSetRewind(entries: Int)

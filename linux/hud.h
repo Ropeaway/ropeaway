@@ -48,9 +48,12 @@ enum hud_target {
   HUD_TARGETS
 };
 #define HUD_MAX_HITS 16
+#define HUD_MAX_PANELS 8
 struct hud_hits {
   int n;
   struct { int x, y, w, h, id; } at[HUD_MAX_HITS];
+  int panels; // the HUD's windows, for the game's own boxes to keep clear of
+  struct { int x, y, w, h; } panel[HUD_MAX_PANELS];
 };
 
 /* The lead's slot if it is visible, otherwise the first visible target. */

@@ -75,6 +75,10 @@ class WideCamera {
      * view by the fraction the look-around / zoom has moved), [scale] screen pixels per GBA pixel. */
     data class Window(val x: Int, val y: Int, val w: Int, val h: Int, val offX: Float, val offY: Float, val scale: Float)
 
+    /** Where the HUD's parts are over the view (left, top, right, bottom each, screen pixels): zoomed out, the game's boxes
+     * moved to the edges keep clear of them. */
+    @Volatile var hudParts = FloatArray(0)
+
     @Volatile var current: Window? = null
         private set
 
@@ -219,6 +223,22 @@ class WideCamera {
             !zoomOnText -> 1 or 4
             sideMenu -> 1
             else -> 0
+        }
+
+        /** What [MgbaCore.pkWideSideHud] gets: [parts] ([hudParts]) in window [win]'s own pixels, x, y, w, h each, a
+         * partly covered pixel counted. */
+        fun hudRects(win: Window, parts: FloatArray): IntArray {
+            if (win.scale <= 0f) return IntArray(0)
+            val out = IntArray(parts.size / 4 * 4)
+            for (i in out.indices step 4) {
+                val x = floor((parts[i] - win.offX) / win.scale).toInt()
+                val y = floor((parts[i + 1] - win.offY) / win.scale).toInt()
+                out[i] = x
+                out[i + 1] = y
+                out[i + 2] = ceil((parts[i + 2] - win.offX) / win.scale).toInt() - x
+                out[i + 3] = ceil((parts[i + 3] - win.offY) / win.scale).toInt() - y
+            }
+            return out
         }
 
         /** The GBA's frame (a Game Boy game's is [GB_W] x [GB_H]) and pk_wide.h's largest window (PK_WIDE_MAX_VIEW_W / _H). */

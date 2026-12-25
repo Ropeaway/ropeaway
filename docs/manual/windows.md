@@ -2202,8 +2202,10 @@ off, every box the game draws over the map moves, twice as big, even with
 `MENU ON THE SIDE` off: menus like the PC's or a shop's and `YES` / `NO` go to
 the side of the screen the game drew them on, and the text box goes along the
 bottom. With `AUTO ZOOM IN` on, a box that doesn't pull the view in (some hacks'
-conversations) moves the same way. Turn `MENU ON THE SIDE` off to keep the
-START menu where the game draws it.
+conversations) moves the same way. With the `HUD` on, the text box sits right
+above its bar and a menu starts right below its minimap, a little smaller if it
+needs to be. Turn `MENU ON THE SIDE` off to keep the START menu where the game
+draws it.
 
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance
 game whose quick menu has them, and read `N/A` in the others. Give `RUN TOGGLE`

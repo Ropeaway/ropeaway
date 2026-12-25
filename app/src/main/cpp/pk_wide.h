@@ -220,6 +220,12 @@ int pk_wide_scene(void);
  * same way: for AUTO ZOOM IN off, since a text box then no longer pulls the camera in. Any thread. */
 enum { PK_WIDE_SIDE_MENU_OFF, PK_WIDE_SIDE_MENU_RIGHT, PK_WIDE_SIDE_MENU_LEFT, PK_WIDE_SIDE_MENU_ALL = 4 };
 void pk_wide_side_menu(int mode);
+/** Where the host's HUD is over the window (its own pixels from its top-left; at most PK_WIDE_HUD_MAX, 0 = none): a box
+ * moved to an edge keeps between the HUD's parts over and under it, a menu that no longer fits drawn a little smaller.
+ * Before the frame it's for, emu thread. */
+struct PkWideRect { int x, y, w, h; };
+#define PK_WIDE_HUD_MAX 8
+void pk_wide_side_hud(const struct PkWideRect* parts, int n);
 /** The scale the boxes were last drawn at on the side (0 = they weren't: no box, OFF, or no room past the frame). */
 int pk_wide_side_menu_drawn(void);
 

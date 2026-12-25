@@ -1312,8 +1312,10 @@ class EmulatorEngine(
                         camera.walking = input.mask and DIRECTIONS != 0
                         wideScene = MgbaCore.pkWideScene()
                         val win = camera.frame(wideScene)
-                        if (win != null) MgbaCore.pkWideSetView(win.x, win.y, win.w, win.h)
-                        else MgbaCore.pkWideSetView(0, 0, 0, 0)
+                        if (win != null) {
+                            MgbaCore.pkWideSetView(win.x, win.y, win.w, win.h)
+                            MgbaCore.pkWideSideHud(WideCamera.hudRects(win, camera.hudParts))
+                        } else MgbaCore.pkWideSetView(0, 0, 0, 0)
                     } catch (t: Throwable) {
                         Log.e("pokedaisy", "WIDE camera failed; zoom off for this run", t)
                         wideCamera = null

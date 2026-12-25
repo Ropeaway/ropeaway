@@ -366,6 +366,8 @@ static void follower_scan_start(const char *dataRoot, const char *running, const
   }
 }
 static unsigned wideW, wideH;
+static SDL_Rect hudOver[HUD_MAX_PANELS]; // the HUD's windows over the game's area, in the renderer's pixels from its corner
+static int hudOvers;                    // (0: not shown)
 static int wideBoxW, wideBoxH; // the game's area beside the wings (0: the whole screen), EXPAND's window sized to it
 static struct wide_camera wideCam; // EXPAND's zoom (wide_camera.h)
 static float wideScale = 1;        // screen pixels per game pixel of the window now
@@ -3405,6 +3407,16 @@ static void wide_tick(struct mCore *c, bool skip, const struct pd_settings *s) {
     wideShiftX = (float)v.x + (float)wideW / 2 - cx;
     wideShiftY = (float)v.y + (float)wideH / 2 - cy;
   }
+  // The game's boxes at the edges keep clear of the HUD (WideCamera.hudRects): the window is centred on the area.
+  struct PkWideRect over[HUD_MAX_PANELS];
+  float offX = ((float)ow - (float)wideW * wideScale) / 2, offY = ((float)oh - (float)wideH * wideScale) / 2;
+  int overs = wideScale > 0 ? hudOvers : 0;
+  for (int i = 0; i < overs; i++) {
+    int x = (int)floorf(((float)hudOver[i].x - offX) / wideScale), y = (int)floorf(((float)hudOver[i].y - offY) / wideScale);
+    over[i] = (struct PkWideRect){x, y, (int)ceilf(((float)(hudOver[i].x + hudOver[i].w) - offX) / wideScale) - x,
+                                  (int)ceilf(((float)(hudOver[i].y + hudOver[i].h) - offY) / wideScale) - y};
+  }
+  pk_wide_side_hud(over, overs);
   // Like the app's EXPAND, the window shows whatever the scene: the map past
   // the edges on the overworld (text boxes and the START menu too), the
   // battle's own scenery, and off the map a glow from the frame's own edge
@@ -3906,6 +3918,10 @@ static void present_hud_game(const struct pd_game *g, const struct pd_snapshot *
     SDL_Rect at = {area.x + (area.w - w * scale) / 2, area.y + (area.h - hh * scale) / 2, w * scale, hh * scale};
     SDL_RenderCopy(renderer, hudTexture, &(SDL_Rect){0, 0, w, hh}, &at);
     hudAt = at;
+    hudOvers = hudHits.panels;
+    for (int i = 0; i < hudOvers; i++)
+      hudOver[i] = (SDL_Rect){at.x - area.x + hudHits.panel[i].x * scale, at.y - area.y + hudHits.panel[i].y * scale,
+                              hudHits.panel[i].w * scale, hudHits.panel[i].h * scale};
     hudAtScale = scale;
   }
   safety_toast_draw();
@@ -13249,6 +13265,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         cardsAtOn = boxAtOn = false; // no cards to press or drag
         cardDrag = -1;
       }
+      hudOvers = 0;
       if (viewShown.cards && snap.valid && !snap.isDouble) {
         present_cards_game(&game, &snap, settings.appTheme, settings.darkMode, gw, gh, settings.btCards,
                            ui.battleInput != NULL);
