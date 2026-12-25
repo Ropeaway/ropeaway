@@ -7,10 +7,12 @@ class PackageManager {
     fun getPackageArchiveInfo(path: String, flags: Int): PackageInfo? = null
     fun getPackageInfo(name: String, flags: Int) = PackageInfo()
     fun getLaunchIntentForPackage(name: String): android.content.Intent? = null
+    fun hasSigningCertificate(name: String, certificate: ByteArray, type: Int) = false
 
     companion object {
         const val GET_SIGNATURES = 0x40
         const val GET_SIGNING_CERTIFICATES = 0x8000000
+        const val CERT_INPUT_SHA256 = 1
     }
 }
 

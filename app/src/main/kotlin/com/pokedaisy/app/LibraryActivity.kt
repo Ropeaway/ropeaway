@@ -1136,7 +1136,7 @@ open class LibraryActivity : ComponentActivity() {
                         // Found in a linked folder: a fan game (FAN GAMES' player), or a 3DS cart that can't play here and why.
                         listOfNotNull(
                             com.pokedaisy.app.companion.ui.look.HomeTag("Fan game", com.pokedaisy.app.companion.ui.look.HomeTagKind.TAN).takeIf { rom.absolutePath in fanDirs },
-                            com.pokedaisy.app.companion.ui.look.HomeTag("Peanuts Native", com.pokedaisy.app.companion.ui.look.HomeTagKind.TAN).takeIf { rom.absolutePath in switchRoms },
+                            com.pokedaisy.app.companion.ui.look.HomeTag("Peanuts Native", com.pokedaisy.app.companion.ui.look.HomeTagKind.TAN).takeIf { rom.absolutePath in switchRoms && !switchAddOn() },
                             com.pokedaisy.app.companion.ui.look.HomeTag("New", com.pokedaisy.app.companion.ui.look.HomeTagKind.GREEN).takeIf {
                                 rom.absolutePath in linkedRoms && com.pokedaisy.app.companion.NewFeatures.isNew(
                                     if (isPcLink(rom)) com.pokedaisy.app.companion.NewFeatures.PC_GAMES else com.pokedaisy.app.companion.NewFeatures.ANDROID_GAMES)
@@ -1182,7 +1182,7 @@ open class LibraryActivity : ComponentActivity() {
                     agoText(played[rom] ?: 0L).let { if (it.isEmpty()) "" else "Played $it" },
                     if (linked) when (linkCategory(rom)) { RomCategory.STREAM -> "Game on your PC"; RomCategory.CLOUD -> "GeForce NOW game"; else -> "Android game" }
                     else "${games[i].console} $kind",
-                    if (rom.absolutePath in switchRoms) "Plays in Peanuts Native"
+                    if (rom.absolutePath in switchRoms) if (switchAddOn()) "Plays in the Switch add-on" else "Plays in Peanuts Native"
                     else if (linked) when (linkCategory(rom)) {
                         RomCategory.STREAM -> "Streams with Artemis"; RomCategory.CLOUD -> "Streams with GeForce NOW"; else -> "Opens in its own app"
                     }
@@ -2558,21 +2558,25 @@ open class LibraryActivity : ComponentActivity() {
      * Peanuts Native. */
     private fun switchMenuItems(rom: File, onRename: () -> Unit): List<RomMenuItem> = buildList {
         addAll(foundMenuItems(rom, onRename, cover = true).dropLast(1))
-        if (!SwitchGames.installed(packageManager)) {
+        if (SwitchGames.player(packageManager) == null) {
             add(RomMenuItem(tr("GET {0}", "PEANUTS NATIVE"), Icons.Filled.FileOpen, opens = true,
                 isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SWITCH_GAMES)) { openPeanutsPage() })
         }
         add(RomMenuItem(tr("HIDE"), Icons.Filled.VisibilityOff) { hideRom(rom) })
     }
 
+    /** The Switch add-on plays them here, not the player's own Peanuts Native. */
+    private fun switchAddOn(): Boolean = SwitchGames.player(packageManager) == SwitchGames.ADD_ON_TEST
+
     /** What a Switch game's card says under its name: where it plays, and the update its build needs. */
     private fun switchSentence(rom: File): String {
         val k = SwitchGames.identify(rom)
         val update = k?.update?.takeIf { it != "base" }?.let { tr("It needs update {0}.", it) }.orEmpty()
-        return if (SwitchGames.installed(packageManager)) {
-            tr("A Switch game: PLAY opens it in Peanuts Native, which builds it once on this device.") + (if (update.isEmpty()) "" else " $update")
-        } else {
-            tr("A Switch game: install Peanuts Native to play it. Ropeaway hands it over and comes back when you stop.")
+        return when (SwitchGames.player(packageManager)) {
+            SwitchGames.ADD_ON_TEST -> tr("A Switch game: PLAY builds it once on this device, then plays it.") + (if (update.isEmpty()) "" else " $update")
+            SwitchGames.PACKAGE ->
+                tr("A Switch game: PLAY opens it in Peanuts Native, which builds it once on this device.") + (if (update.isEmpty()) "" else " $update")
+            else -> tr("A Switch game: install Peanuts Native to play it. Ropeaway hands it over and comes back when you stop.")
         }
     }
 
@@ -2580,10 +2584,11 @@ open class LibraryActivity : ComponentActivity() {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SwitchGames.RELEASES))) }
     }
 
-    /** [rom] in the player's own Peanuts Native: it plays a game it has built at once, and opens one it hasn't on its
+    /** [rom] in the Switch add-on, or the player's own Peanuts Native: it plays a game it has built at once, and opens one it hasn't on its
      * own Home to build. Its saves stay there. */
     private fun launchInPeanuts(rom: File) {
-        if (!SwitchGames.installed(packageManager)) {
+        val player = SwitchGames.player(packageManager)
+        if (player == null) {
             Toast.makeText(this, tr("Install Peanuts Native first: its page is opening"), Toast.LENGTH_LONG).show()
             openPeanutsPage()
             return
@@ -2591,10 +2596,10 @@ open class LibraryActivity : ComponentActivity() {
         prefs.lastRomPath = rom.absolutePath
         prefs.pushRecentRom(rom.absolutePath)
         try {
-            startActivity(SwitchGames.intent(rom))
+            startActivity(SwitchGames.intent(player, rom))
             switchGame = rom to System.currentTimeMillis()
         } catch (e: Exception) {
-            Toast.makeText(this, tr("Peanuts Native couldn't open this game"), Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(if (player == SwitchGames.PACKAGE) "Peanuts Native couldn't open this game" else "The Switch add-on couldn't open this game"), Toast.LENGTH_LONG).show()
         }
     }
 
