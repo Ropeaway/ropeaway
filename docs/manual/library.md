@@ -3,7 +3,7 @@ title: Your game library
 summary: Add games, sort and favorite them, set covers, and use each game's menu for saves, info, cheats and more.
 section: start
 order: 4
-keywords: [home screen mode, home app, default launcher, android home screen, all apps, app drawer, geforce now, gfn, cloud, cloud games, pinned shortcut, game shortcuts, pc games, my pc, artemis, moonlight, apollo, vibepollo, sunshine, streaming, stream from pc, add pc games, android games, android apps, installed games, play store games, apps on home, steam like, switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, export to es-de, update es-de, keep it updated, gamelist, es-de covers, es-de names, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
+keywords: [systems on home, hide android apps, hide a console, only gba games, show only, which systems, home screen mode, home app, default launcher, android home screen, all apps, app drawer, geforce now, gfn, cloud, cloud games, pinned shortcut, game shortcuts, pc games, my pc, artemis, moonlight, apollo, vibepollo, sunshine, streaming, stream from pc, add pc games, android games, android apps, installed games, play store games, apps on home, steam like, switch, switch games, nintendo switch, peanuts native, nsp, xci, nsz, xcz, nup, fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, export to es-de, update es-de, keep it updated, gamelist, es-de covers, es-de names, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, built on, base game, fakemon, new creatures, release, beta, demo, play status, clear all, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
 ---
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
@@ -343,6 +343,17 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 `IMPORT SAVE`, `RESTORE BACKUP` and `SAVE FOLDER` are explained in [Saves, backups and save states](saves.md#import-saves-from-other-emulators).
 
 With the device held upright, or if the menu doesn't fit the screen's height, it spreads over two columns.
+
+## Pick which systems show
+
+If you only want some of your games on Home, open Settings > `LIBRARY` > `SYSTEMS ON HOME`. Each system has its own switch:
+
+- `CONSOLES`: Game Boy, Game Boy Color, Game Boy Advance, DS, 3DS, Nintendo Switch and fan games.
+- `APPS AND STREAMING`, on Android only: your Android games, the games on your PC and your GeForce NOW games.
+
+Turn off all three under `APPS AND STREAMING` to keep Home to your console games. A system you turn off leaves Home completely: its games, its tab, and its results in search. Your files, saves, covers and play time stay as they are, and `SHOW ALL` brings everything back. To narrow Home for a moment instead, use `Filter`.
+
+On Windows and Linux the page has the consoles Ropeaway plays there and PC fan games. Each app keeps its own choice.
 
 ## Android games on Home
 

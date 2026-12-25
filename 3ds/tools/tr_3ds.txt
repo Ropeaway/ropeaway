@@ -600,3 +600,6 @@
 "You haven't caught %s yet" to Tr(fr = "Vous n'avez pas encore capturé %s", de = "Du hast %s noch nicht gefangen", it = "Non hai ancora catturato %s", es = "Aún no has capturado a %s", br = "Você ainda não capturou %s", pt = "Ainda não capturaste %s"),
 "You haven't caught %s or %s yet" to Tr(fr = "Vous n'avez encore capturé ni %s ni %s", de = "Du hast %s und %s noch nicht gefangen", it = "Non hai ancora catturato né %s né %s", es = "Aún no has capturado ni a %s ni a %s", br = "Você ainda não capturou %s nem %s", pt = "Ainda não capturaste %s nem %s"),
 "%d of %d caught here." to Tr(fr = "%d sur %d capturés ici.", de = "%d von %d hier gefangen.", it = "%d su %d catturati qui.", es = "%d de %d capturados aquí.", br = "%d de %d capturados aqui.", pt = "%d de %d capturados aqui."),
+"SYSTEMS ON HOME" to Tr(ja = "ホームに だす きしゅ", fr = "SYSTÈMES DE L'ACCUEIL", de = "SYSTEME AUF HOME", it = "SISTEMI NELLA HOME", es = "SISTEMAS EN INICIO", br = "SISTEMAS NO INÍCIO", pt = "SISTEMAS NO INÍCIO", ko = "홈에 표시할 기종"),
+"PC FAN GAMES" to Tr(fr = "JEUX DE FANS PC", de = "PC-FANSPIELE", it = "FAN GAME PER PC", es = "JUEGOS DE FANS DE PC", br = "FAN GAMES DE PC", pt = "FAN GAMES DE PC"),
+"CONSOLES" to Tr(ja = "ゲームき", fr = "CONSOLES", de = "KONSOLEN", it = "CONSOLE", es = "CONSOLAS", br = "CONSOLES", pt = "CONSOLAS", ko = "게임기"),

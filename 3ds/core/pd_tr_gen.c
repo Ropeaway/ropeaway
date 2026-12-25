@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1048] = {
+const struct pd_tr_entry pd_tr_table[1052] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL", NULL, NULL } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)", NULL, NULL } },
@@ -177,6 +177,7 @@ const struct pd_tr_entry pd_tr_table[1048] = {
     { "COMPANION BUTTON", { "COMPANION BUTTON", "BOUTON COMPAGNON", "ASSISTENTENTASTE", "PULSANTE COMPAGNO", "BOTÓN COMPAÑERO", "BOTÃO DO COMPANHEIRO", "BOTÃO COMPANHEIRO", "コンパニオンの ボタン", "컴패니언 버튼" } },
     { "COMPANION OPENS AS", { "COMPANION OPENS AS", "LE COMPAGNON S'OUVRE EN", "BEGLEITER ÖFFNET ALS", "IL COMPAGNO SI APRE COME", "EL COMPAÑERO SE ABRE COMO", "O COMPANHEIRO ABRE COMO", "O COMPANHEIRO ABRE COMO", "コンパニオンの ひらきかた", "컴패니언 여는 방식" } },
     { "COMPANION VIEW", { "COMPANION VIEW", "VUE COMPAGNON", "ASSISTENT", "VISTA COMPAGNO", "VISTA COMPAÑERO", "VISTA COMPANHEIRO", "VISTA COMPANHEIRO", "コンパニオンの ひょうじ", "컴패니언 보기" } },
+    { "CONSOLES", { "CONSOLES", NULL, "KONSOLEN", "CONSOLE", "CONSOLAS", NULL, "CONSOLAS", "ゲームき", "게임기" } },
     { "CONTINUE", { "CONTINUE", "REPRENDRE", "WEITER", "CONTINUA", "SEGUIR", "CONTINUAR", "CONTINUAR", NULL, NULL } },
     { "CONTINUE THIS HUNT", { "CONTINUE THIS HUNT", "REPRENDRE CETTE CHASSE", "DIESE JAGD FORTSETZEN", "CONTINUA QUESTA CACCIA", "SEGUIR ESTA CAZA", "CONTINUAR ESTA CAÇA", "CONTINUAR ESTA CAÇA", "この さがしを つづける", "이 사냥 계속하기" } },
     { "CONTINUE WHERE YOU LEFT OFF?", { "CONTINUE WHERE YOU LEFT OFF?", "REPRENDRE LÀ OÙ VOUS EN ÉTIEZ ?", "WEITERMACHEN, WO DU WARST?", "RIPRENDERE DA DOVE ERI?", "¿SEGUIR DONDE LO DEJASTE?", "CONTINUAR DE ONDE PAROU?", "CONTINUAR ONDE PARASTE?", NULL, NULL } },
@@ -322,6 +323,7 @@ const struct pd_tr_entry pd_tr_table[1048] = {
     { "Friendship by day", { "Friendship by day", "Amitié de jour", "Freundschaft am Tag", "Affetto di giorno", "Amistad de día", "Amizade de dia", "Amizade de dia", NULL, NULL } },
     { "Friendship by night", { "Friendship by night", "Amitié de nuit", "Freundschaft in der Nacht", "Affetto di notte", "Amistad de noche", "Amizade de noite", "Amizade de noite", NULL, NULL } },
     { "GAME", { "GAME", "JEU", "SPIEL", "GIOCO", "JUEGO", "JOGO", "JOGO", "ゲーム", "게임" } },
+    { "GAME BOY", { "GAME BOY", NULL, NULL, NULL, NULL, NULL, NULL, "ゲームボーイ", "게임보이" } },
     { "GAME BUTTONS", { "GAME BUTTONS", "BOUTONS JEU", "SPIELTASTEN", "TASTI GIOCO", "BOTONES JUEGO", "BOTÕES DO JOGO", "BOTÕES DO JOGO", "ゲームの ボタン", "게임 버튼" } },
     { "GAME ONLY", { "GAME ONLY", "JEU SEUL", "NUR SPIEL", "SOLO GIOCO", "SOLO JUEGO", "SÓ O JOGO", "SÓ O JOGO", "ゲームだけ", "게임만" } },
     { "GAME SPEED", { "GAME SPEED", "VITESSE JEU", "SPIELTEMPO", "VELOCITÀ GIOCO", "VEL. JUEGO", "VEL. DO JOGO", "VEL. DO JOGO", "ゲームそくど", "게임 속도" } },
@@ -625,6 +627,7 @@ const struct pd_tr_entry pd_tr_table[1048] = {
     { "PATCH A ROM", { "PATCH A ROM", "PATCHER UNE ROM", "ROM PATCHEN", "PATCHA UNA ROM", "PARCHEAR UNA ROM", "APLICAR PATCH EM ROM", "APLICAR PATCH A ROM", "ROMに パッチを あてる", "ROM 패치" } },
     { "PC", { "PC", NULL, NULL, NULL, NULL, NULL, NULL, "パソコン", NULL } },
     { "PC BOX", { "PC BOX", "BOÎTE PC", "PC-BOX", "BOX PC", "CAJA PC", "CAIXA PC", "CAIXA PC", "パソコンの ボックス", "PC 박스" } },
+    { "PC FAN GAMES", { "PC FAN GAMES", "JEUX DE FANS PC", "PC-FANSPIELE", "FAN GAME PER PC", "JUEGOS DE FANS DE PC", "FAN GAMES DE PC", "FAN GAMES DE PC", NULL, NULL } },
     { "PC GAMES", { "PC GAMES", "JEUX PC", "PC-SPIELE", "GIOCHI PC", "JUEGOS DE PC", "JOGOS DE PC", "JOGOS DE PC", NULL, NULL } },
     { "PC ONLY", { "PC ONLY", "PC SEUL", "NUR PC", "SOLO PC", "SOLO PC", "SÓ O PC", "SÓ O PC", "ボックスだけ", "PC만" } },
     { "PEOPLE", { "PEOPLE", "GENS", "LEUTE", "PERSONE", "GENTE", "PESSOAS", "PESSOAS", "ひとびと", "사람들" } },
@@ -848,6 +851,7 @@ const struct pd_tr_entry pd_tr_table[1048] = {
     { "SWITCH OFF", { "SWITCH OFF", "COUPER", "ABSCHALTEN", "SPEGNI", "APAGAR", "DESLIGAR", "DESLIGAR", "オフにする", "끄기" } },
     { "SYNC FOLDER", { "SYNC FOLDER", "DOSSIER SYNCHRO", "SYNC-ORDNER", "CARTELLA SYNC", "CARPETA SYNC", "PASTA SYNC", "PASTA SYNC", "どうき フォルダ", "동기화 폴더" } },
     { "SYNCED SAVE", { "SYNCED SAVE", "SAUVEGARDE SYNCHRO", "SYNC-SPIELSTAND", "SALVATAGGIO SYNC", "PARTIDA SYNC", "SAVE SINCRONIZADO", "GRAVAÇÃO SINCRONIZADA", "どうきした セーブ", "동기화된 세이브" } },
+    { "SYSTEMS ON HOME", { "SYSTEMS ON HOME", "SYSTÈMES DE L'ACCUEIL", "SYSTEME AUF HOME", "SISTEMI NELLA HOME", "SISTEMAS EN INICIO", "SISTEMAS NO INÍCIO", "SISTEMAS NO INÍCIO", "ホームに だす きしゅ", "홈에 표시할 기종" } },
     { "Save a state of the game as it is now? It replaces the last one. The save file isn't touched.", { "Save a state of the game as it is now? It replaces the last one. The save file isn't touched.", "Sauvegarder l'état du jeu maintenant ? Il remplace le dernier. La sauvegarde ne change pas.", "Einen State des Spiels jetzt sichern? Er ersetzt den letzten. Der Spielstand bleibt unberührt.", "Salvare uno stato del gioco così com'è? Sostituisce l'ultimo. Il salvataggio resta intatto.", "¿Guardar un estado del juego tal cual? Reemplaza al último. La partida no se toca.", "Salvar um estado do jogo agora? Substitui o último. O save não muda.", "Guardar um estado do jogo agora? Substitui o último. O jogo guardado não muda.", NULL, NULL } },
     { "Save backup failed; game not opened", { "Save backup failed; game not opened", "Copie de la sauvegarde impossible, jeu non ouvert", "Sicherung des Spielstands fehlgeschlagen, Spiel nicht geöffnet", "Copia del salvataggio non riuscita, gioco non aperto", "No se ha podido copiar la partida, juego no abierto", "Falha ao copiar o save, jogo não aberto", "Falha ao copiar o jogo guardado, jogo não aberto", NULL, NULL } },
     { "Save synced", { "Save synced", "Sauvegarde synchronisée", "Spielstand synchronisiert", "Salvataggio sincronizzato", "Partida sincronizada", "Save sincronizado", "Gravação sincronizada", NULL, NULL } },
@@ -1052,4 +1056,4 @@ const struct pd_tr_entry pd_tr_table[1048] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀", "♀のみ", "♀만" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂", "♂のみ", "♂만" } },
 };
-const int pd_tr_table_count = 1048;
+const int pd_tr_table_count = 1052;

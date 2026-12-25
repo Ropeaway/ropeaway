@@ -509,6 +509,11 @@ puts the whole folder back.
 game and folder with `SHOW`, as on Android. Pick one to put it back in the
 list, or `SHOW ALL` to bring them all back. The row says how many are hidden.
 
+`SETTINGS` > `LIBRARY` > `SYSTEMS ON HOME` picks which systems' games the list
+shows: Game Boy, Game Boy Color, Game Boy Advance, DS, 3DS and PC fan games, each
+with its own switch. Turn one off and its games leave the list, its tab and search
+until you turn it on again. Your files and saves stay where they are.
+
 Box art is looked for by itself in the background (`SETTINGS` > `LIBRARY` >
 `BOX ART DOWNLOAD`, on): first the libretro thumbnails, which have the original
 games, by the file's name and then by the game the file itself says it is (so a

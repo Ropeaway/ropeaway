@@ -933,7 +933,9 @@ open class LibraryActivity : ComponentActivity() {
         }
         if (!complete) return Originals(hacks, emptyList())
         val all = com.pokedaisy.app.companion.ui.look.GAME_INFO
-        val plays = setOf("GB", "GBC", "GBA", "NDS", "3DS")
+        val off = systemsOff()
+        val plays = listOf("GB" to RomCategory.GB, "GBC" to RomCategory.GBC, "GBA" to RomCategory.GBA, "NDS" to RomCategory.NDS, "3DS" to RomCategory.N3DS)
+            .filter { LibrarySystems.shows(it.second, off) }.map { it.first }.toSet()
         val missing = all.filterIndexed { j, e ->
             e.kind == "original" && e.gen.isNotEmpty() && e.system in plays && e.id !in owned &&
                 all.withIndex().none { (k, o) -> // the same games again (Green beside Red and Blue: same year, generation, region)
@@ -1289,7 +1291,9 @@ open class LibraryActivity : ComponentActivity() {
                 games = games,
                 shelves = shelves,
                 hero = hero, view = ropeView, logo = ropeLogo, carts = ropeCarts,
-                empty = if (library.isEmpty()) "No games yet. Open Settings and add the folder your games are in." else null,
+                empty = if (library.isNotEmpty()) null
+                    else if (systemsHideAll()) tr("Your games' systems are turned off. Settings > LIBRARY > SYSTEMS ON HOME shows them again.")
+                    else "No games yet. Open Settings and add the folder your games are in.",
                 order = ordered,
                 tabs = views.shown.map { v ->
                     val new = (v == LibraryView.PLAY_ORDER || v == LibraryView.ORIGINALS) &&
@@ -1717,7 +1721,9 @@ open class LibraryActivity : ComponentActivity() {
                 } else if (roms.isEmpty()) {
                     OptionListWindow(m, Modifier.fillMaxWidth().padding(horizontal = SCREEN_MARGIN)) {
                         GbaText(
-                            if (searchQuery.isNotBlank()) tr("No games match your search.") else tr(
+                            if (searchQuery.isNotBlank()) tr("No games match your search.")
+                            else if (systemsHideAll()) tr("Your games' systems are turned off. Settings > LIBRARY > SYSTEMS ON HOME shows them again.")
+                            else tr(
                                 "No ROMs yet. Tap + to add a ROM file (a .gba, .zip or .7z) or your ROMs folders, or drop files into {0}",
                                 "Android/data/$packageName/files/roms/",
                             ),
@@ -3086,13 +3092,23 @@ open class LibraryActivity : ComponentActivity() {
     /** Imported ROMs plus the linked folders' supported ones (from their last scan). */
     /** The library, alphabetical. Every ROM it lists for the first time is dated ([RomAdded]): NEW
      * unless setup is running or a newly linked folder's first scan brought it in. Any thread. */
-    /** [listRoms] as the library shows it: SUPPORTED ONLY leaves out what the companion can't read. */
+    /** [listRoms] as the library shows it: SUPPORTED ONLY leaves out what the companion can't read, SYSTEMS ON HOME the
+     * systems turned off. */
     private fun shownRoms(): List<File> = listRoms().let { roms ->
         if (prefs.librarySupportedOnly) roms.filterNot { it.absolutePath in unsupportedRoms } else roms
     }.let { it + linkedGameFiles() }.let { roms ->
+        val off = systemsOff()
+        if (off.isEmpty()) roms else roms.filter { LibrarySystems.shows(platformOf(it), off) }
+    }.let { roms ->
         val query = searchQuery
         if (query.isBlank()) roms else roms.filter { matchesSearch(query, listOf(romLabel(it), it.name)) }
     }
+
+    /** SYSTEMS ON HOME: the systems turned off. */
+    private fun systemsOff() = LibrarySystems.off(prefs.librarySystemsOff, prefs.androidGames)
+
+    /** Home is empty only because SYSTEMS ON HOME has every game's system off. */
+    private fun systemsHideAll() = searchQuery.isBlank() && systemsOff().isNotEmpty() && (listRoms().isNotEmpty() || LinkedGames.files(filesDir).isNotEmpty())
 
     private fun listRoms(): List<File> = RomFolder.libraryRoms(this, prefs).also { roms ->
         RomAdded.record(this, roms, initial = setup != null || linkingFolder)
@@ -4214,7 +4230,9 @@ open class LibraryActivity : ComponentActivity() {
                 } else if (games.isEmpty()) {
                     OptionListWindow(m, Modifier.fillMaxWidth().padding(horizontal = SCREEN_MARGIN)) {
                         GbaText(
-                            if (library.isNotEmpty()) emptyViewText(launcher.view) else if (searchQuery.isNotBlank()) tr("No games match your search.") else tr(
+                            if (library.isNotEmpty()) emptyViewText(launcher.view) else if (searchQuery.isNotBlank()) tr("No games match your search.")
+                            else if (systemsHideAll()) tr("Your games' systems are turned off. Settings > LIBRARY > SYSTEMS ON HOME shows them again.")
+                            else tr(
                                 "No ROMs yet. Tap + to add a ROM file (a .gba, .zip or .7z) or your ROMs folders, or drop files into {0}",
                                 "Android/data/$packageName/files/roms/",
                             ),

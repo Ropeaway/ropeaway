@@ -228,6 +228,9 @@ object NewFeatures {
     /** SETTINGS > LIBRARY > HOME SCREEN MODE: Home as Android's home screen, pinned shortcuts as tiles (AndroidGames). */
     const val HOME_SCREEN_MODE = "home_screen_mode"
 
+    /** SETTINGS > LIBRARY > SYSTEMS ON HOME: which systems' games Home lists (LibrarySystems). */
+    const val LIBRARY_SYSTEMS = "library_systems"
+
     /** Home > TOOLS > ALL APPS: every app on the device, for HOME SCREEN MODE. */
     const val ALL_APPS = "all_apps"
 
@@ -509,6 +512,7 @@ object NewFeatures {
         ANDROID_GAMES,
         PC_GAMES,
         HOME_SCREEN_MODE,
+        LIBRARY_SYSTEMS,
         ALL_APPS,
         DATA_PACKS,
         SAVE_IMPORT,
