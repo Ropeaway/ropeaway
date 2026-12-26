@@ -252,7 +252,7 @@ void ds_read_battle_companion(const PkNdsFieldGame* game,uint32_t (*read32)(uint
   // Boundless Black 2: Black 2's battle with species past 649 and Fairy as its 18th type.
   const DsOrigin* boundless=gen5 && ds_unova_sequel(save.game) && !ds_redux()?ds_boundless():nullptr;
   for(unsigned i=0;i<mons.size() && !managed;++i){
-    const auto* b=at(mons[i],gen5?0x140:0xc0);
+    const auto* b=at(mons[i],gen5?0x144:0xc0);
     if(!b)continue;
     auto& m=out.battlers[i];
     const int speciesId=u16(b+(gen5?0x0c:0));
@@ -261,7 +261,8 @@ void ds_read_battle_companion(const PkNdsFieldGame* game,uint32_t (*read32)(uint
     if(m.level<1 || m.level>100)continue;
     m.maxHp=gen5?u16(b+0x0e):int(read32(mons[i]+0x50));
     if(m.maxHp<=0 || m.maxHp>999)continue;
-    m.species=speciesId;
+    // BTL_POKEPARAM's form as it is now, so one that changed in the battle too (PokeDaisy 1.7.2).
+    m.species=boundless?boundless->formSpecies(speciesId,b[0x141]):speciesId;
     m.hp=std::clamp(gen5?int(u16(b+0x10)):int(read32(mons[i]+0x4c)),0,m.maxHp);
     const unsigned types=gen5?0xf8:0x24;
     auto battle_type=[&](int type) {
@@ -311,7 +312,8 @@ void ds_read_battle_companion(const PkNdsFieldGame* game,uint32_t (*read32)(uint
     auto& mon=out.party[i];
     const auto id=identities[PD_POS_PLAYER_LEFT];
     const bool same=gen5?id==unsigned(i):id==mon.personality;
-    if(!same || live.species!=mon.species)continue;
+    if(!same || ds_base_species(live.species,save.game)!=ds_base_species(mon.species,save.game))continue;
+    if(boundless)mon.species=live.species;  // the form it's in now
     mon.hp=live.hp;mon.maxHp=live.maxHp;mon.status=live.status;
     std::copy(std::begin(live.moves),std::end(live.moves),mon.moves);
     std::copy(std::begin(live.pp),std::end(live.pp),mon.pp);
@@ -331,6 +333,11 @@ void ds_read_battle_companion(const PkNdsFieldGame* game,uint32_t (*read32)(uint
       out.foeActive=int(i);
   }
   out.foeCount=int(count);
+  if(boundless && out.foeActive>=0 && out.foeActive<out.foeCount){
+    auto& foe=out.foes[out.foeActive];
+    const int now=out.battlers[PD_POS_OPPONENT_LEFT].species;
+    if(ds_base_species(foe.species,save.game)==ds_base_species(now,save.game))foe.species=now;
+  }
   if(out.foeActive>=out.foeCount)out.foeActive=-1;
 }
 

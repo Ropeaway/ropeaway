@@ -605,6 +605,50 @@ DsOrigin ds_read_unova_hack(const std::vector<uint8_t>& rom){
   return o;
 }
 
+namespace {
+// Boundless Black 2's forms (PokeDaisy 1.7.2's read_forms, boundless.cpp): a species' personal record has its first form's
+// record at +0x1C, the place of that one's picture at +0x1E and how many forms there are at +0x20. The added forms' party
+// icons are in a table of the added code, a fixed distance before the species' words in every build; retail's go by Black
+// 2's own rule. If the table isn't where it should be there are no forms: each shows as its species, never as another.
+void boundless_forms(DsOrigin& o,const Bytes& arm9,const Bytes& personal,size_t newSpecies){
+  constexpr size_t rowCount=307,rowSize=14,rowsBefore=0x148A;
+  constexpr int fronts=22585,icons=2262;
+  if(newSpecies<rowsBefore || newSpecies-rowsBefore+rowCount*rowSize>arm9.size())return;
+  const size_t table=newSpecies-rowsBefore;  // rows of { species, form, front, icon, palette, two more }
+  for(size_t i=0;i<rowCount;++i){
+    const size_t row=table+i*rowSize;
+    if(u16(arm9,row+4)!=fronts+int(i)*20 || u16(arm9,row+6)!=icons+int(i)*2 || u16(arm9,row+8)>2)return;
+  }
+  o.speciesTypes.resize(dsBoundlessLastForm+1,{255,255});
+  for(int species=1;species<=dsBoundlessLastSpecies;++species){
+    if(species>=650 && species<dsBoundlessFirstNew)continue;
+    try{
+      const auto record=member(personal,species);
+      if(record.size()<0x38)continue;
+      const int first=u16(record,0x1C),sprite=u16(record,0x1E),count=record[0x20];
+      for(int form=1;first && form<count;++form){
+        const int id=first+form-1;
+        if(!((id>650 && id<dsBoundlessFirstNew) || (id>=dsBoundlessFirstNewForm && id<=dsBoundlessLastForm)))continue;
+        const auto own=member(personal,id);
+        if(own.size()!=record.size() || own[6]>17 || own[7]>17)continue;
+        const bool added=species>=dsBoundlessFirstNew;
+        int icon=added?species+41:species,palette=o.iconPalettes[species];
+        size_t row=table;
+        const size_t end=table+rowCount*rowSize;
+        while(row<end && (u16(arm9,row)!=species || u16(arm9,row+2)!=form))row+=rowSize;
+        const size_t retail=size_t(684+sprite+form);
+        if(row<end){icon=(u16(arm9,row+6)-8)/2;palette=u16(arm9,row+8);}
+        else if(sprite && !added && retail+2<std::size(pd_ds_data::sequelIconPalettes)){
+          icon=int(retail);palette=pd_ds_data::sequelIconPalettes[retail+2]&15;
+        }
+        o.forms.push_back({uint16_t(species),uint16_t(id),uint16_t(form)});
+        o.formIcons.push_back({uint16_t(id),uint16_t(icon),uint16_t(palette)});
+        o.speciesTypes[id]={gen5_type(own[6]),gen5_type(own[7])};
+      }
+    }catch(const std::exception&){}
+  }
+}
+}
 DsOrigin ds_read_boundless(const std::vector<uint8_t>& rom,int build){
   // NdsArt.readBoundless / hackTables: Black 2's banks (species 90, moves 403, items 64, places 109) to its own ids, the
   // personal records' types to 1085, the move records' type and power, the zones' places (/a/0/1/2 member 0, 48 bytes
@@ -657,6 +701,7 @@ DsOrigin ds_read_boundless(const std::vector<uint8_t>& rom,int build){
       o.national[dsBoundlessFirstNew+i]=uint16_t(word&0x3FFF);
       o.iconPalettes[dsBoundlessFirstNew+i]=uint8_t(word>>14);
     }
+    boundless_forms(o,arm9,personal,b.newSpecies);
     // NdsArt.gen5TmMoves: the ARM9's TM / HM table, found by retail's TM01..TM18, stored TM01..TM92, HM01..HM06,
     // TM93..TM95; kept in tmMovesBlack's order (TM01..TM95, HM01..HM06). Left at 0 when it isn't found.
     for(size_t at=0;at+101*2<=arm9.size();at+=2){
@@ -1147,6 +1192,17 @@ DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
         if(d<descriptions.size())details[species].description=descriptions[d];
         if(c<categories.size())details[species].category=categories[c];
       }
+      // A form's growth and machines are its own record's (the DEX lists species, so it has no page).
+      if(!b->forms.empty())details.resize(dsBoundlessLastForm+1);
+      for(const auto& f:b->forms){
+        const auto record=member(personal,f[1]);
+        if(record.size()<0x28+13)continue;
+        auto& entry=details[f[1]];
+        std::copy_n(record.begin(),6,entry.stats.begin());
+        if(record[0x15]<6)entry.growth=record[0x15];
+        std::copy_n(record.begin()+0x28,entry.machineBits.size(),entry.machineBits.begin());
+        entry.hasMachines=b->machines[0]>0;
+      }
       art.details=std::move(details);
       art.regional.assign(dsBoundlessLastNational+1,0);
       for(int species=1;species<=count && size_t(species)<b->national.size();++species){
@@ -1304,8 +1360,8 @@ std::vector<DsDexMove> ds_level_moves(const DsDexArt& art,DsGame game,int specie
     }
     return moves;
   }
-  const bool boundless=ds_unova_sequel(game) && ds_boundless() && !ds_redux();  // species ids to 1085
-  if(species<=0 || species>(boundless?dsBoundlessLastSpecies:unova?649:493))return moves;
+  const bool boundless=ds_unova_sequel(game) && ds_boundless() && !ds_redux();  // species ids to 1085, then its forms'
+  if(species<=0 || species>(boundless?dsBoundlessLastForm:unova?649:493))return moves;
   try{
     const auto record=member(art.learnsets,species);
     const size_t stride=unova?4:2;
@@ -1344,7 +1400,7 @@ std::vector<DsDexMachine> ds_dex_machines(const DsDexArt& art,DsGame game,int sp
   }
   const bool heartfelt=game==DsGame::Johto && ds_heartfelt();
   const DsOrigin* boundless=ds_unova_sequel(game) && !ds_redux()?ds_boundless():nullptr;
-  if(species<=0 || species>(boundless?dsBoundlessLastSpecies:unova?649:heartfelt?dsHeartfeltLastSpecies:493))return machines;
+  if(species<=0 || species>(boundless?dsBoundlessLastForm:unova?649:heartfelt?dsHeartfeltLastSpecies:493))return machines;
   // HeartFelt Gold: hg-engine's machine order is TM01..TM92, HM01..HM08, then HM07's Dive, TM00, TM93..TM100 and the
   // newer TMs and TRs past them; the DEX lists the TM01..TM100 and HM01..HM08 a species fits.
   if(heartfelt && art.machineMoves.size()>=110){
@@ -1510,10 +1566,16 @@ std::vector<std::vector<uint32_t>> ds_party_icons(const std::vector<uint8_t>& ro
     // in the palette its code's table names (ds_read_boundless).
     const auto* boundless=sequel && !ds_redux()?ds_boundless():nullptr;
     const int last=heartfelt?dsHeartfeltLastSpecies:boundless?dsBoundlessLastSpecies:egg;
-    std::vector<std::vector<uint32_t>> icons(last+1);
-    for(int species=1;species<=last;species++){
-      if(boundless && species>egg && species<dsBoundlessFirstNew)continue;
-      const int id=(sequel?8:unova||johto?7:iconBase)+(unova?2:1)*(boundless && species>=dsBoundlessFirstNew?species+41:species);
+    const bool forms=boundless && !boundless->formIcons.empty();
+    std::vector<std::vector<uint32_t>> icons((forms?dsBoundlessLastForm:last)+1);
+    for(int species=1;species<int(icons.size());species++){
+      const std::array<uint16_t,3>* form=nullptr;
+      if(boundless && ((species>egg && species<dsBoundlessFirstNew) || species>dsBoundlessLastSpecies)){
+        for(const auto& f:boundless->formIcons)if(f[0]==species)form=&f;
+        if(!form)continue;
+      }
+      const int icon=form?(*form)[1]:boundless && species>=dsBoundlessFirstNew?species+41:species;
+      const int id=(sequel?8:unova||johto?7:iconBase)+(unova?2:1)*icon;
       Bytes tile;
       try {
         const auto graphic=member(narc,id);
@@ -1524,13 +1586,13 @@ std::vector<std::vector<uint32_t>> ds_party_icons(const std::vector<uint8_t>& ro
       }
       const auto* renegade=game==DsGame::Platinum?ds_renegade():nullptr;
       const auto* own=renegade?renegade:heartfelt?heartfelt:boundless;
-      if(own && size_t(species)>=own->iconPalettes.size() && species>egg)continue;
-      const unsigned bank=own && size_t(species)<own->iconPalettes.size()?own->iconPalettes[species]:banks[species];
+      if(!form && own && size_t(species)>=own->iconPalettes.size() && species>egg)continue;
+      const unsigned bank=form?(*form)[2]:own && size_t(species)<own->iconPalettes.size()?own->iconPalettes[species]:banks[species];
       if((bank+1)*16>pal.size())continue;
-      auto& icon=icons[species];icon.resize(32*32,0);
+      auto& picture=icons[species];picture.resize(32*32,0);
       for(int y=0;y<32;y++)for(int x=0;x<32;x++){
         int v=pixel(tile,(y/8)*4+x/8,x%8,y%8);
-        if(v)icon[y*32+x]=pal.at(bank*16+v);
+        if(v)picture[y*32+x]=pal.at(bank*16+v);
       }
     }
     return icons;

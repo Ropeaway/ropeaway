@@ -92,8 +92,8 @@ object NdsArt {
     fun gen5Player(game: GameKind?) = if (game.isBw2) BLACK2_PLAYER else BLACK_PLAYER
     fun gen5Cursor(game: GameKind?, frame: Int) = if (game.isBw2) black2Cursor(frame) else blackCursor(frame)
     // 12: HeartFelt Gold's DEX pages and fronts ([dexHeartfelt]). 13: Diamond / Pearl's Town Map ([DIAMOND_MAP]).
-    // 14: Boundless Black 2's art, DEX and Town Map.
-    private const val VERSION = 14
+    // 14: Boundless Black 2's art, DEX and Town Map. 15: its forms' icons, fronts and moves.
+    private const val VERSION = 15
     /** The Town Map's art under rom-art/regionmap: the map, each fly location's block sprite and the player's head. */
     const val PLATINUM_MAP = "platinum_sinnoh"
     fun platinumBlock(shape: Int, variant: Int) = "pt_block_${shape}_$variant"
@@ -233,7 +233,7 @@ object NdsArt {
         if (marker.isFile && runCatching { marker.readText() }.getOrNull() == stamp) return false
         if (boundlessBuild != null) {
             val arm9 = Gen5Lz.arm9(f, header)?.bytes ?: return false
-            if (!extractGen5(f, header, dir, boundlessFiles(arm9, boundlessBuild) ?: return false)) return false
+            if (!extractGen5(f, header, dir, boundlessFiles(arm9, boundlessBuild, boundlessForms(f, header, arm9, boundlessBuild)) ?: return false)) return false
             marker.parentFile?.mkdirs()
             marker.writeText(stamp)
             return true
@@ -877,6 +877,10 @@ object NdsArt {
             val p = personal.member(id) ?: continue
             if (p.size >= 8) types[id] = SpeciesTypes(gen5Type(u8(p, 6)), gen5Type(u8(p, 7)))
         }
+        // Boundless: its forms' types, each from its own record.
+        val forms = if (kind != Gen5Hack.Kind.BOUNDLESS) emptyList() else boundlessForms(f, header)
+        val formIds = forms.associate { ((it.species shl 8) or it.form) to it.id }
+        for (form in forms) personal.member(form.id)?.let { types[form.id] = SpeciesTypes(gen5Type(u8(it, 6)), gen5Type(u8(it, 7))) }
         val moveNames = runCatching { readNames(rom) }.getOrNull()?.moves.orEmpty()
         val moveRecords = Narc(file(f, header, "/a/0/2/1") ?: return null)
         val moves = HashMap<Int, MoveInfo>()
@@ -920,7 +924,8 @@ object NdsArt {
         val guide = when {
             kind == Gen5Hack.Kind.REDUX || kind == Gen5Hack.Kind.MOON_BLACK2 -> runCatching { gen5Guide(f, header, zones) }.getOrNull()
             kind == Gen5Hack.Kind.BOUNDLESS -> runCatching {
-                gen5Guide(f, header, zones, lastSpecies = Gen5Hack.BOUNDLESS_LAST_SPECIES, evoReqs = Gen4Dex::boundlessEvoReqs) { zonePlaces[it] }
+                gen5Guide(f, header, zones, lastSpecies = Gen5Hack.BOUNDLESS_LAST_SPECIES, evoReqs = Gen4Dex::boundlessEvoReqs,
+                    formSpecies = { species, form -> formIds[(species shl 8) or form] ?: species }) { zonePlaces[it] }
             }.getOrNull()
             kind == Gen5Hack.Kind.UNOVA && String(header, 0x0C, 4, Charsets.ISO_8859_1) == "IRBO" ->
                 runCatching { gen5Guide(f, header, zones, Gen5CartGuide.FILES_BW, bwBossKeys) }.getOrNull()
@@ -941,7 +946,7 @@ object NdsArt {
         Gen5Hack.Data(
             kind, types, moves, categories, chart, seasons.map { it.toIntArray() }, zonePlaces, guide,
             build = build, national = national, machines = gen5TmMoves(arm9) ?: IntArray(0),
-            townMapPlaces = townPlaces, townMapZones = townZones,
+            townMapPlaces = townPlaces, townMapZones = townZones, forms = forms,
         )
     }
 
@@ -1024,15 +1029,16 @@ object NdsArt {
         bossKeys: List<Pair<String, Int>> = b2w2BossKeys,
         lastSpecies: Int = 649,
         evoReqs: (Int, Int) -> List<EvoReq> = Gen4Dex::gen5EvoReqs,
+        formSpecies: (Int, Int) -> Int = { s, _ -> s },
         placeOf: ((Int) -> Int?)? = null,
     ): CartGuide? {
         if (zones.size < Gen5CartGuide.ZONE_SIZE) return null
         val sets = Narc(file(f, header, files.wild) ?: return null)
-        val wild = Gen5CartGuide.wildRows(zones, List(sets.size) { sets.member(it) }, files.wildNone)
+        val wild = Gen5CartGuide.wildRows(zones, List(sets.size) { sets.member(it) }, files.wildNone, formSpecies)
         val bosses = runCatching {
             val trdata = Narc(file(f, header, files.trdata)!!)
             val trpoke = Narc(file(f, header, files.trpoke)!!)
-            Gen5CartGuide.bossRows(bossKeys, trdata::member, trpoke::member)
+            Gen5CartGuide.bossRows(bossKeys, trdata::member, trpoke::member, formSpecies)
         }.getOrDefault(emptyList())
         val items = runCatching {
             val events = Narc(file(f, header, files.events)!!)
@@ -1119,6 +1125,9 @@ object NdsArt {
         val iconNumber: (Int) -> Int = { it },
         /** The species the DEX lists, and where each one's category, description and front picture are. */
         val dexSpecies: List<IntRange> = listOf(1..649),
+        /** Boundless Black 2's forms, written after them under their own ids: no text, number or evolutions, so the DEX
+         * doesn't list them; their moves, machines, growth and front picture. */
+        val dexForms: List<Gen5Hack.Form> = emptyList(),
         val categoryLine: (Int) -> Int = { it },
         val descriptionLine: (Int) -> Int = { it },
         val frontMember: (Int) -> Int = { it * 20 },
@@ -1160,15 +1169,17 @@ object NdsArt {
      * sprites; retail's species' icons in retail's palettes, the added ones' ([Gen5Hack.boundlessIconNumber]) in the
      * palette the top two bits of its National Dex word name; retail's item icons and the added items' by its own rule
      * ([Gen5Hack.boundlessItemIcon]); the DEX over retail's species and the added ones, their pages' lines and fronts
-     * where its cart keeps them, each row's National Dex number in the regional column; its wide Town Map. Null when the
-     * tables don't fit the ARM9. PokeDaisy 1.7.1's boundlessFiles.
+     * where its cart keeps them, each row's National Dex number in the regional column; its [forms]' icons, fronts, moves and
+     * machines under their own ids; its wide Town Map. Null when the tables don't fit the ARM9. PokeDaisy 1.7.1's
+     * boundlessFiles.
      */
-    private fun boundlessFiles(arm9: ByteArray, build: Gen5Hack.BoundlessBuild): Gen5Files? {
+    private fun boundlessFiles(arm9: ByteArray, build: Gen5Hack.BoundlessBuild, forms: List<Gen5Hack.Form>): Gen5Files? {
         val first = Gen5Hack.BOUNDLESS_FIRST_NEW
         val last = Gen5Hack.BOUNDLESS_LAST_SPECIES
         val added = last - first + 1
         if (arm9.size < maxOf(build.newSpecies + added * 2, build.itemIconGaps + build.itemIconGapCount * 2)) return null
-        val palettes = ByteArray(last + 1)
+        val formById = forms.associateBy { it.id }
+        val palettes = ByteArray(Gen5Hack.BOUNDLESS_LAST_FORM + 1)
         iconPalettesBlack2.copyInto(palettes, 0, 0, minOf(iconPalettesBlack2.size, first))
         val national = IntArray(last + 1) { if (it in 1..649) it else 0 }
         for (i in 0 until added) {
@@ -1176,18 +1187,72 @@ object NdsArt {
             palettes[first + i] = (word ushr 14).toByte()
             national[first + i] = word and 0x3FFF
         }
+        for (form in forms) palettes[form.id] = form.palette.toByte()
         val gaps = IntArray(build.itemIconGapCount) { u16(arm9, build.itemIconGaps + it * 2) }
         val itemIcons = itemIconsBlack2 + (1..Gen5Hack.BOUNDLESS_LAST_ITEM).mapNotNull { item ->
             Gen5Hack.boundlessItemIcon(item, gaps)?.let { item to it }
         }
         return GEN5_BLACK2_FILES.copy(
             icons = BOUNDLESS_ICONS, items = BOUNDLESS_ITEMS, iconPalettes = palettes, itemIcons = itemIcons,
-            iconIds = listOf(1..BLACK_EGG, first..last), iconNumber = Gen5Hack::boundlessIconNumber,
-            dex = BOUNDLESS_DEX, front = BOUNDLESS_FRONT, dexSpecies = listOf(1..649, first..last),
+            iconIds = listOf(1..BLACK_EGG, first..last) + forms.map { it.id..it.id },
+            iconNumber = { formById[it]?.icon ?: Gen5Hack.boundlessIconNumber(it) },
+            dex = BOUNDLESS_DEX, front = BOUNDLESS_FRONT, dexSpecies = listOf(1..649, first..last), dexForms = forms,
             categoryLine = Gen5Hack::boundlessCategoryLine, descriptionLine = Gen5Hack::boundlessDescriptionLine,
-            frontMember = Gen5Hack::boundlessFrontMember, nationalColumn = { national.getOrElse(it) { 0 } },
+            frontMember = { formById[it]?.front ?: Gen5Hack.boundlessFrontMember(it) }, nationalColumn = { national.getOrElse(it) { 0 } },
             map = BOUNDLESS_MAP, wideMap = true,
         )
+    }
+
+    /**
+     * Boundless Black 2's forms ([Gen5Hack.Form]) from its personal archive: each species with more than one (+0x20) and a
+     * record for them (+0x1C). The added ones' pictures are [Gen5Hack.boundlessFormPictures]'; retail's own go by Black 2's
+     * rule: +0x1E the first form's place among the form pictures, icon and front picture 684 + that + form, the palette two
+     * further on in its table. A 0 there is a form drawn as its species. PokeDaisy 1.7.2's boundlessForms.
+     */
+    private fun boundlessForms(
+        f: RandomAccessFile, header: ByteArray,
+        arm9: ByteArray? = Gen5Lz.arm9(f, header)?.bytes,
+        build: Gen5Hack.BoundlessBuild? = Gen5Hack.boundlessBuild { off, len -> if (off + len > f.length()) null else f.read(off, len) },
+    ): List<Gen5Hack.Form> {
+        if (arm9 == null || build == null) return emptyList()
+        val personal = Narc(file(f, header, "/a/0/1/6") ?: return emptyList())
+        val pictures = Gen5Hack.boundlessFormPictures(arm9, build).ifEmpty { return emptyList() }
+        val firstNew = Gen5Hack.BOUNDLESS_FIRST_NEW
+        val out = ArrayList<Gen5Hack.Form>()
+        for (species in (1..649) + (firstNew..Gen5Hack.BOUNDLESS_LAST_SPECIES)) {
+            val p = personal.member(species)?.takeIf { it.size >= 0x38 } ?: continue
+            val first = u16(p, 0x1C)
+            val sprite = u16(p, 0x1E)
+            if (first == 0) continue
+            for (form in 1 until u8(p, 0x20)) {
+                val id = first + form - 1
+                if (!Gen5Hack.boundlessIsForm(id)) continue
+                val record = personal.member(id)?.takeIf { it.size == p.size } ?: continue
+                if (u8(record, 6) > 17 || u8(record, 7) > 17) continue
+                val own = pictures[(species shl 8) or form]
+                out += when {
+                    own != null -> Gen5Hack.Form(id, species, form, (own[0] - GEN5_BLACK2_FILES.iconBase) / 2, own[1], own[2])
+                    sprite != 0 && species < firstNew -> (684 + sprite + form).let { icon ->
+                        Gen5Hack.Form(id, species, form, icon, iconPalettesBlack2.getOrElse(icon + 2) { 0 }.toInt() and 0xF, icon * 20)
+                    }
+                    else -> Gen5Hack.Form(
+                        id, species, form, Gen5Hack.boundlessIconNumber(species),
+                        if (species >= firstNew) u16(arm9, build.newSpecies + (species - firstNew) * 2) ushr 14
+                        else iconPalettesBlack2[species].toInt() and 0xF,
+                        Gen5Hack.boundlessFrontMember(species),
+                    )
+                }
+            }
+        }
+        return out
+    }
+
+    /** Boundless Black 2's species [names] with each form's id ([Gen5Hack.Form.id]) named as its species. */
+    private fun withFormNames(f: RandomAccessFile, header: ByteArray, names: List<String>): List<String> {
+        val forms = runCatching { boundlessForms(f, header) }.getOrDefault(emptyList()).ifEmpty { return names }
+        val out = MutableList(maxOf(names.size, Gen5Hack.BOUNDLESS_LAST_FORM + 1)) { names.getOrElse(it) { "" } }
+        for (form in forms) out[form.id] = names.getOrNull(form.species) ?: continue
+        return out
     }
 
     /**
@@ -1358,7 +1423,9 @@ object NdsArt {
         }
         val tradePair = evos.indices.filter { s -> evos[s].any { it[0] == 7 } }.takeIf { it.size == 2 }
         val sb = StringBuilder()
-        for (species in dexSpecies) {
+        val formIds = files.dexForms.map { it.id }.toSet()
+        for (species in dexSpecies + formIds) {
+            val form = species in formIds
             val p = personal.member(species) ?: continue
             if (p.size < 0x38) continue
             fun b(o: Int) = u8(p, o)
@@ -1367,15 +1434,15 @@ object NdsArt {
                 ?: (if (species * 2 + 2 <= unova.size) u16(unova, species * 2) else 999).let { if (it == 999) 0 else it + 1 }
             val cells = listOf(
                 species.toString(),
-                category.getOrElse(files.categoryLine(species)) { "" },
-                text.getOrElse(files.descriptionLine(species)) { "" }.replace("\n", "\\n"),
+                if (form) "" else category.getOrElse(files.categoryLine(species)) { "" },
+                if (form) "" else text.getOrElse(files.descriptionLine(species)) { "" }.replace("\n", "\\n"),
                 u16(p, 0x24).toString(),
                 u16(p, 0x26).toString(),
                 b(0).toString(), b(1).toString(), b(2).toString(), b(4).toString(), b(5).toString(), b(3).toString(),
                 b(6).toString(), b(7).toString(), b(8).toString(), b(0x12).toString(), b(0x16).toString(), b(0x17).toString(),
                 ability(0x18), ability(0x19),
                 regional.toString(),
-                evos[species].joinToString(";") { (m, param, to) ->
+                if (form) "" else evos[species].joinToString(";") { (m, param, to) ->
                     val partner = if (m == 7 && tradePair != null) tradePair.first { it != species } else param
                     "$m,$partner,$to"
                 },
@@ -1390,7 +1457,7 @@ object NdsArt {
         }
         write(dir, files.dex, sb.toString().toByteArray())
         val pics = Narc(file(f, header, "/a/0/0/4") ?: return)
-        for (species in dexSpecies) {
+        for (species in dexSpecies + formIds) {
             val first = files.frontMember(species)
             val pal = palettes(pics.member(first + 18)).firstOrNull() ?: continue
             val chars = (0..1).firstNotNullOfOrNull { k ->
@@ -1656,7 +1723,8 @@ object NdsArt {
             val msg = Narc(file(f, header, banks.msg) ?: return null)
             fun lines(bank: Int) = msg.member(bank)?.let { Gen5Text.lines(it) }.orEmpty()
             val types = lines(banks.types)
-            return Names(lines(banks.species), lines(banks.moves), lines(banks.items),
+            val species = lines(banks.species).let { if (code == Gen5Hack.BOUNDLESS_CODE) withFormNames(f, header, it) else it }
+            return Names(species, lines(banks.moves), lines(banks.items),
                 lines(banks.places), FIGHTING[types.getOrNull(1)?.trim()?.uppercase()] ?: 'E', gen5 = true, bw2 = sequel)
         }
         val banks = when {

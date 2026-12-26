@@ -1710,6 +1710,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   pictures and icons, seen and caught from the save and from the hack's own Pokédex block in RAM; its `MAP` is its own
   Town Map, Unova and Johto side by side, with the places you've reached marked; its `GUIDE` has `HERE` by season,
   `NEXT BOSS` with its own teams, `EVOLUTIONS` (its new methods too) and `WHERE IS`, all read from the cart.
+- **Boundless Black 2's forms** (both apps): a Pokémon in another form with data of its own (the regional ones, and
+  retail's such as Rotom's) shows that form's picture, types and level-up moves in `PARTY` and in battle, as PokeDaisy
+  1.7.2 does. `GUIDE` knows them too: `HERE` tells a wild form apart (its types on the desktop, its picture on Android)
+  and `NEXT BOSS` gives its own types. It used to show the ordinary species' everywhere.
+  The Pokédex, `AREA` and a shiny hunt still count it as its species.
 - **Boundless Black 2's 512 KB saves come in at 1 MB** (both apps): melonDS gives the hack's game code 1 MB of save (it
   keeps its own blocks, the added species' Pokédex among them, in the second half), so a save another emulator cut to
   Black 2's 512 KB wouldn't open on the desktop. `IMPORT SAVE` now fills such a save out to 1 MB with blank flash, the

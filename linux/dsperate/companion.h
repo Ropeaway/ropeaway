@@ -34,6 +34,7 @@ struct DsOrigin {
   std::vector<uint8_t> moveKinds;                    // by move id: PD_MOVE_PHYSICAL / SPECIAL / STATUS, 255 unknown
   std::array<uint8_t,18*18> chart{};                 // attacker by defender, in quarters (4 = 1x)
   std::vector<std::array<uint16_t,3>> forms;         // species, its form's own species id, form
+  std::vector<std::array<uint16_t,3>> formIcons;     // Boundless Black 2: a form's own species id, its party icon, its palette
   std::array<int,138> machines{};                    // TM01..TM92, HM01..HM08, TM93..TM130
   std::vector<uint8_t> iconPalettes;                 // Renegade Platinum, HeartFelt Gold: each species' icon palette (empty: the game's own)
   int lastSpecies=dsOriginLastSpecies;               // the highest species id a party record may hold
@@ -99,6 +100,9 @@ const DsOrigin* ds_unova_hack();
 // ones it added from its code's own block), its Town Map (one picture 512 wide, Unova and the region it added) and a
 // GUIDE read from the cart as the Redux builds' is. No field reads.
 constexpr int dsBoundlessLastSpecies=1085,dsBoundlessFirstNew=710,dsBoundlessLastNational=1025;
+// Its forms (regional ones, Rotom's, Deoxys's...) with a personal record of their own have that record's number as their id:
+// retail's 651..709, the ones it added 1222..1546. No species has those, and a form's name is its species'.
+constexpr int dsBoundlessFirstNewForm=1222,dsBoundlessLastForm=1546;
 // One build (PokeDaisy's BoundlessBlack2.Build): the header's ARM9 offset and size, its CRC32 from crcFrom on, where the
 // unpacked ARM9 keeps the 18 x 18 chart and the added species' National Dex words, and how far its code's buffers sit
 // past v1.0's.
@@ -182,6 +186,8 @@ int ds_unova_month(const uint8_t* ram,size_t size,DsGame game);
 bool ds_decode_mon(const uint8_t* raw, size_t size, DsMon& mon, DsGame game=DsGame::Platinum);
 DsCompanion ds_read_companion(const uint8_t* ram, size_t size,DsGame game=DsGame::Platinum);
 const char* ds_species(int id,DsGame game=DsGame::Platinum);
+// The species a form's own id stands for (DsOrigin::baseSpecies); any other id itself. What a Pokédex goes by.
+int ds_base_species(int id,DsGame game);
 const char* ds_move(int id,DsGame game=DsGame::Platinum);
 const char* ds_item(int id,DsGame game=DsGame::Platinum);
 const char* ds_place(int id,DsGame game=DsGame::Platinum);
