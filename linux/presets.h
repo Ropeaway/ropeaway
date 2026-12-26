@@ -49,6 +49,11 @@ struct preset_notes {
   int count;
   char line[PRESET_NOTES][96];
   int part[PRESET_NOTES]; /* the PART_ a line is about (PART_ALL: only the whole set; 0: always shown) */
+  /* A move left out: why (move_picks.h's MP_*, 0 for any other line), its name as the set has it and, for MP_LATER, the
+   * level it's learnt at. */
+  int why[PRESET_NOTES], level[PRESET_NOTES];
+  char move[PRESET_NOTES][32];
+  int moves; /* how many moves the set has */
 };
 /* P filled into M as far as E's game allows: species (only another line's: a set for a later form keeps M's), moves it
  * can learn, nature, EVs, IVs (Hidden Power's type through them), held item and ability. NOTES gets a line for each

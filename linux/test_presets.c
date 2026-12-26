@@ -236,6 +236,14 @@ static void fill(const char *spec, const char *scratch) {
 }
 
 int main(void) {
+  { /* A copied set often ends without a line break: its last move counts, and moves[] has all four. */
+    const char *text = "Pikachu\n- One\n- Two\n- Three\n- Four";
+    struct preset_list l = {0};
+    CHECK(presets_parse("paste.txt", text, strlen(text), 3, &l) == 1);
+    CHECK(!strcmp(l.v[0].moves[0], "One") && !strcmp(l.v[0].moves[3], "Four"));
+    presets_free(&l);
+    printf("PASS a set without a last line break keeps its last move\n");
+  }
   {
     /* Suggestions go by a line's last forms: every one of a branching line's; a Pokemon that doesn't evolve is its
      * own. (The game's species numbers: Hoenn's come after 276.) */

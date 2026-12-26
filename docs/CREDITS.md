@@ -250,6 +250,10 @@ and the download carries the license texts in its `licenses` folder.
   the save key PKHeX publishes. Credit to pk3DS (Kaphotics, GPLv3) for which text file holds the abilities' names, and
   for its shiny rate editor's byte pattern for the 3DS games' personality loop and its count load, which SHINY ODDS
   looks for in the running game and sets (`linux/n3ds/n3ds_shiny.h`).
+- **Credit to Universal Pokemon Randomizer ZX** ([Ajarmar and contributors](https://github.com/Ajarmar/universal-pokemon-randomizer-zx),
+  GPLv3) for where the DS and 3DS games keep their level-up, egg, TM and move tutor tables, and to PKHeX for the 3DS
+  games' tutor and machine lists: EDIT SAVE's `MOVES` page reads the player's own game by them
+  (`linux/learn_tables.cpp`).
 - **Credit to other emulators for their save formats**: IMPORT SAVES reads RetroArch's RZIP saves (GPLv3, format only), NO$GBA's
   backup header, the Action Replay `.duc` header and DeSmuME's save footer (GPLv2, format only) by their published
   layouts; no code is taken from them.

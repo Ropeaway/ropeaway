@@ -1178,11 +1178,20 @@ the screen in the theme's own font, in place of the usual `A Choose` and `B Back
     IV moves by one point at most, so a low one stays low.
   - `COPY AS SHOWDOWN` copies the Pokemon as a Showdown set, ready for
     `PASTE SET` or a team builder, and shows what it copied.
-  Picking a move lists the moves it can learn by its level first: by level
-  up, TM or HM, the move tutors, from an egg, or as what it evolved from.
-  `SEARCH ALL MOVES` finds any other. In a retail GBA game a new move it
-  couldn't learn there is refused; a move it already knows stays. In a ROM hack
-  the list comes from the hack's own tables and nothing is refused.
+  `MOVES` opens a page with its four moves beside what it can learn (above it in a
+  narrow window). Pick one of the four, then a move for it. Each move shows its
+  type, power and PP and how it's learned: the level, the TM or HM, a tutor or an
+  egg. `NOW` has the moves it can have at its level, `LATER` the ones it learns by
+  leveling up and at what level; LB and RB switch between them. Moves for later
+  can't be picked until its level is high enough. `EMPTY THIS SLOT` takes a move
+  out, and `PP BOOSTS` (GBA games) is under the four.
+  When a game's list can't tell everything, such as a ROM hack's tutors, the page
+  says which kinds are missing and `SEARCH ALL MOVES` finds any other. With no
+  list at all, it shows every move the game has and says so.
+  If moves you picked, or a set you filled in, can't be used, one message names
+  all of them: the ones that aren't in this game, and the ones it can't learn yet
+  with their level. `KEEP THE REST` leaves those out and `PICK ANOTHER` opens the
+  page. A move it already knows always stays.
   `PRESETS`, the first row in a Pokemon's `SETS` with `PASTE SET` under it, lists
   battle sets (see below) from this game's
   generation, with `OTHER GENERATIONS` for the rest: its last form's sets first,

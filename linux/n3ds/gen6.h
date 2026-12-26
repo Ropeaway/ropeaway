@@ -44,11 +44,13 @@ class RomFs {
   bool open(const std::filesystem::path& cart);
   // The file at path, whole; false when there's none.
   bool read(const std::string& path, std::vector<uint8_t>& out);
+  // The program's code (the first partition's ExeFS ".code", unpacked when the cart packs it); false without one.
+  bool code(std::vector<uint8_t>& out) const;
 
  private:
   std::filesystem::path cart_;
   std::vector<uint8_t> dirs_, files_;
-  uint64_t data_ = 0;
+  uint64_t data_ = 0, ncch_ = 0;
   bool find(const std::string& path, uint64_t& at, uint64_t& size) const;
   bool readAt(uint64_t at, void* out, size_t n) const;
 };
@@ -119,6 +121,10 @@ struct Gen6SaveTables {
   std::vector<std::vector<uint8_t>> personal;
   std::vector<uint8_t> movePp;
   std::vector<std::string> abilities;
+  // What the moves come from, a file each by species (forms after them), and the program's code (its TM table). Empty
+  // where the cart's couldn't be read: the editor then says so and lists what it can.
+  std::vector<std::vector<uint8_t>> levelUp, eggs, evolutions;
+  std::vector<uint8_t> code;
 };
 bool load_save_tables(const std::filesystem::path& cart, const Gen6Layout& layout, int language, Gen6SaveTables& out);
 

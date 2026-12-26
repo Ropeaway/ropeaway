@@ -10,7 +10,7 @@ import java.io.File
  * written until [build]'s bytes go through the app's checked write. The screens use this interface; the tests a fake
  * of it.
  */
-interface SaveEditor {
+interface SaveEditor : MoveSource {
     val title: String
     /** 3 for the GBA games, 4 for Diamond to SoulSilver, 5 for Black to White 2. */
     val generation: Int
@@ -40,12 +40,16 @@ interface SaveEditor {
 
     /** Names by id (null: not one this game has). */
     val speciesNames: List<String?>
-    val moveNames: List<String?>
+    override val moveNames: List<String?>
     val itemNames: List<String?>
     /** [species]' first and second ability (second null when it has one). */
     fun abilities(species: Int): Pair<String?, String?>
     /** The moves [species] may know at [level], or null when the game's lists aren't known. */
     fun learnable(species: Int, level: Int): Learnable?
+    /** The moves of [mon] (being changed, in [box] / [slot]) the game won't take; the ones it knew already are fine. */
+    fun moveProblems(box: Int, slot: Int, mon: Mon): List<MoveProblem> = emptyList()
+    /** KEEP THE REST: [mon] with those moves gone back to the ones it knew. */
+    fun keepRest(box: Int, slot: Int, mon: Mon): Mon = mon
     /** [species]' base stats in [STATS]' order, or null when the game's table isn't known. */
     fun baseStats(species: Int): List<Int>?
     /** The balls a Pokemon here can be in, in the order to offer them; empty when this game's ball isn't changed. */
@@ -111,8 +115,9 @@ interface SaveEditor {
 
     /** [hard]: the game couldn't have it (else it's worth a look: an event's move); [fixable]: [legalFix] puts it right. */
     data class Issue(val text: String, val hard: Boolean, val fixable: Boolean)
-    /** A set filled in: the Pokemon, what this game couldn't take of it, and how much was filled. */
-    data class Filled(val mon: Mon, val notes: List<String>, val filled: Int)
+    /** A set filled in: the Pokemon, what this game couldn't take of it (its moves in [bad], anything else in [notes]),
+     * how much was filled and how many moves the set has. */
+    data class Filled(val mon: Mon, val notes: List<String>, val filled: Int, val bad: List<MoveProblem> = emptyList(), val moves: Int = 0)
     class Pocket(val name: String, val slots: Int, val locked: String?)
     data class Stack(val id: Int, val count: Int)
     /** [complete]: a retail game, so a move outside [moves] is refused. */
@@ -232,6 +237,12 @@ private class NativeSaveEdit(private var h: Long) : SaveEditor {
     override fun abilities(species: Int): Pair<String?, String?> = n.nAbilities(h, species).let { it[0] to it[1] }
     override fun learnable(species: Int, level: Int): SaveEditor.Learnable? =
         n.nLearnable(h, species, level)?.let { SaveEditor.Learnable(it.dropLast(1), it.last() != 0) }
+    override fun learnList(species: Int, level: Int) = MoveList.of(n.nLearnList(h, species, level))
+    override fun moveInfo(move: Int) = MoveInfo.of(n.nMoveInfo(h, move))
+    override fun moveProblems(box: Int, slot: Int, mon: SaveEditor.Mon) =
+        n.nMoveProblems(h, box, slot, mon.ints())?.map { MoveProblem.of(it) }.orEmpty()
+    override fun keepRest(box: Int, slot: Int, mon: SaveEditor.Mon) =
+        n.nKeepRest(h, box, slot, mon.ints())?.let { mon.copy(moves = it.slice(0..3), ppUps = it.slice(4..7)) } ?: mon
     override fun baseStats(species: Int): List<Int>? = n.nBaseStats(h, species)?.toList()
     override fun balls(): List<Int> = n.nBalls(h).toList()
     override fun ballName(ball: Int): String = n.nBallName(ball) ?: "?"
@@ -250,7 +261,9 @@ private class NativeSaveEdit(private var h: Long) : SaveEditor {
     override fun fillSet(box: Int, slot: Int, mon: SaveEditor.Mon, which: Int, parts: Int): SaveEditor.Filled? {
         val out = n.nPresetApply(h, box, slot, mon.ints(), mon.nick, which, parts) ?: return null
         @Suppress("UNCHECKED_CAST") val notes = (out[2] as Array<String?>).map { it.orEmpty() }
-        return SaveEditor.Filled(back(out, mon) ?: mon, notes, (out[3] as IntArray)[0])
+        @Suppress("UNCHECKED_CAST") val bad = (out[4] as Array<String?>).map { MoveProblem.ofSet(it) }
+        val counts = out[3] as IntArray
+        return SaveEditor.Filled(back(out, mon) ?: mon, notes.filterIndexed { i, _ -> bad[i] == null }, counts[0], bad.filterNotNull(), counts[1])
     }
     override fun showdown(box: Int, slot: Int, mon: SaveEditor.Mon) = n.nPresetExport(h, box, slot, mon.ints(), mon.nick).orEmpty()
 
@@ -452,6 +465,10 @@ internal object SaveEditNative {
     external fun nNatureNames(): Array<String?>
     external fun nAbilities(h: Long, species: Int): Array<String?>
     external fun nLearnable(h: Long, species: Int, level: Int): IntArray?
+    external fun nLearnList(h: Long, species: Int, level: Int): IntArray?
+    external fun nMoveInfo(h: Long, move: Int): String?
+    external fun nMoveProblems(h: Long, box: Int, slot: Int, values: IntArray): Array<String>?
+    external fun nKeepRest(h: Long, box: Int, slot: Int, values: IntArray): IntArray?
     external fun nBaseStats(h: Long, species: Int): IntArray?
     external fun nBalls(h: Long): IntArray
     external fun nBallName(ball: Int): String?

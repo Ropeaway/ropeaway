@@ -352,6 +352,11 @@ object NewFeatures {
      * ITEM and the CHANGES list. The tag sits on a game's SAVE EDITOR and the new rows inside. */
     const val SAVE_EDITOR_FULL = "save_editor_full"
 
+    /** SAVE EDITOR's MOVES page (saveedit/MovesPage.kt): the four moves beside what the Pokemon can learn now and later,
+     * and one message naming every move that can't be used. The tag sits on a Pokemon's MOVES (the desktop's
+     * PD_NEW_EDIT_MOVES, "editmoves"). */
+    const val SAVE_EDITOR_MOVES = "save_editor_moves"
+
     /** SCREEN's rows only where they work ([ScreenRows]): WING ROOM shows only with wings beside the game, and the DS
      * and 3DS rows only for those games. The tag sits on WING ROOM. */
     const val WING_ROOM = "wing_room"
@@ -549,6 +554,7 @@ object NewFeatures {
         FANGAME_ERRORS,
         FANGAME_LIST_REFRESH,
         SAVE_EDITOR_FULL,
+        SAVE_EDITOR_MOVES,
         WING_ROOM,
         LAYOUT_SCOPES,
         OPENS_AS,

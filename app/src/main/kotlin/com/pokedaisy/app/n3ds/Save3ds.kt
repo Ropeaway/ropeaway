@@ -1,5 +1,9 @@
 package com.pokedaisy.app.n3ds
 
+import com.pokedaisy.app.saveedit.MoveInfo
+import com.pokedaisy.app.saveedit.MoveList
+import com.pokedaisy.app.saveedit.MoveProblem
+import com.pokedaisy.app.saveedit.MoveSource
 import java.io.File
 
 /**
@@ -8,7 +12,7 @@ import java.io.File
  * every change is checked against the cart's own tables, the block CRCs are written again, Sun on are signed again, and
  * [build] checks the whole file before it's handed back. The screens use this interface; the tests a fake of it.
  */
-interface Save3dsEditor {
+interface Save3dsEditor : MoveSource {
     val title: String
     /** 6 (X to Alpha Sapphire) or 7 (Sun to Ultra Moon). */
     val generation: Int
@@ -31,10 +35,14 @@ interface Save3dsEditor {
     fun heal(): Int
     /** Names by id (null: not one this game has). */
     val speciesNames: List<String?>
-    val moveNames: List<String?>
+    override val moveNames: List<String?>
     val itemNames: List<String?>
     /** [species]' first and second ability (second null when it has one). */
     fun abilities(species: Int): Pair<String?, String?>
+    /** The moves of [mon] (being changed, in [box] / [slot]) the game won't take; the ones it knew already are fine. */
+    fun moveProblems(box: Int, slot: Int, mon: Mon): List<MoveProblem> = emptyList()
+    /** KEEP THE REST: [mon] with those moves gone back to the ones it knew. */
+    fun keepRest(box: Int, slot: Int, mon: Mon): Mon = mon
     /** The changed save, whole, or throws with why it can't be. */
     fun build(): ByteArray
     /** The file as read back: null when it's what [build] gave, else why not. */
@@ -123,6 +131,12 @@ private class NativeSave3ds(private var h: Long) : Save3dsEditor {
     override val moveNames: List<String?> by lazy { n.nMoveNames(h).toList() }
     override val itemNames: List<String?> by lazy { n.nItemNames(h).toList() }
     override fun abilities(species: Int): Pair<String?, String?> = n.nAbilities(h, species).let { it[0] to it[1] }
+    override fun learnList(species: Int, level: Int) = MoveList.of(n.nLearnList(h, species, level))
+    override fun moveInfo(move: Int) = MoveInfo.of(n.nMoveInfo(h, move))
+    override fun moveProblems(box: Int, slot: Int, mon: Save3dsEditor.Mon) =
+        n.nMoveProblems(h, box, slot, mon.ints())?.map { MoveProblem.of(it) }.orEmpty()
+    override fun keepRest(box: Int, slot: Int, mon: Save3dsEditor.Mon) =
+        n.nKeepRest(h, box, slot, mon.ints())?.let { mon.copy(moves = it.slice(0..3)) } ?: mon
     override fun build(): ByteArray {
         val why = arrayOfNulls<String>(1)
         return n.nBuild(h, why) ?: error(why[0] ?: "The save couldn't be built")
@@ -164,6 +178,10 @@ internal object Save3dsNative {
     external fun nMoveNames(h: Long): Array<String?>
     external fun nItemNames(h: Long): Array<String?>
     external fun nAbilities(h: Long, species: Int): Array<String?>
+    external fun nLearnList(h: Long, species: Int, level: Int): IntArray?
+    external fun nMoveInfo(h: Long, move: Int): String?
+    external fun nMoveProblems(h: Long, box: Int, slot: Int, values: IntArray): Array<String>?
+    external fun nKeepRest(h: Long, box: Int, slot: Int, values: IntArray): IntArray?
     external fun nBuild(h: Long, why: Array<String?>): ByteArray?
     external fun nVerify(h: Long, bytes: ByteArray): String?
 }

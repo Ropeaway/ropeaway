@@ -1153,6 +1153,18 @@ fun trade(setup: com.pokedaisy.app.companion.ui.TradeState.() -> Unit = {}): () 
     content
 }
 
+/** SAVE EDITOR on a made-up Pokemon (SaveMovesDemo.kt). */
+fun saveMoves(whole: Boolean = true): () -> (@Composable () -> Unit) = {
+    val state = saveMovesDemo(whole)
+    val content: @Composable () -> Unit = {
+        com.pokedaisy.app.saveedit.EditSaveScreen(
+            state, "", com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(), saving = false, onSave = {}, onUndoAll = {}, onLeave = {},
+            onImportSets = {}, onTrade = null,
+        )
+    }
+    content
+}
+
 /** The Library just after an update, its WHAT'S NEW up with 1.3.2's notes. */
 fun whatsNewLibrary() = LibraryActivity().apply { whatsNew = com.pokedaisy.app.companion.WhatsNew.RELEASES.first() }
 
@@ -3021,6 +3033,14 @@ fun main(args: Array<String>) {
         // The update's one-time ScreenScraper window, over the classic library.
         Shot("library-ss-intro", tw, th, td, activity { Prefs(android.content.Context()).screenScraperAsked = false; withScreenScraper { LibraryActivity() } }),
         // SAVE EDITOR (a game's library menu): the save's party and boxes, then a Pokémon picked, moved and saved.
+        // EDIT SAVE's MOVES page and its message, on a wide screen and a phone held upright.
+        Shot("save-moves", tw, th, td, saveMoves()) { onNodeWithText("MOVES").performClick() },
+        Shot("save-moves-later", tw, th, td, saveMoves()) { onNodeWithText("MOVES").performClick(); onNodeWithText("LATER 2").performClick() },
+        Shot("save-moves-partial", tw, th, td, saveMoves(whole = false)) { onNodeWithText("MOVES").performClick() },
+        Shot("save-moves-problems", tw, th, td, saveMoves()) { onNodeWithText("KEEP THESE CHANGES").performClick() },
+        Shot("save-moves-phone", 1080, 2160, 2.75f, saveMoves()) { onNodeWithText("MOVES").performClick() },
+        Shot("save-moves-phone-problems", 1080, 2160, 2.75f, saveMoves()) { onNodeWithText("KEEP THESE CHANGES").performClick() },
+        Shot("save-moves-1610", 1920, 1200, 2f, saveMoves()) { onNodeWithText("MOVES").performClick() },
         Shot("pc-boxes", tw, th, td, pcBoxes()),
         Shot("pc-boxes-selected", tw, th, td, pcBoxes()) { onAllNodesWithText("ABRA")[0].performClick() },
         Shot("pc-boxes-moving", tw, th, td, pcBoxes()) {

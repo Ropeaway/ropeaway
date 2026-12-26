@@ -15,7 +15,7 @@ static const char *const KEEP[] = {"DS",  "GBA", "GB",  "GBC", "TV",  "UI",  "FF
                                    "RT",  "USB", "CRT", "LCD", "HDR", "SELECT", "START", "IPS", "OK",  "SGB", "GBP",
                                    "MGBA", "SDL", "VRR", "FPS", "BIOS", "RTC", "IV",  "IVS", "EV",  "EVS", "NPC",
                                    "MP3", "OGG", "API", "URL", "AI",  "XL",  "XP",  "RPG", "EU",  "US",  "JP",  "D-PAD", "OLED", "VBA", "SP",
-                                   "PS",  "XBOX", NULL};
+                                   "PS",  "XBOX", "TM",  "HM",  "PP",  NULL};
 
 static bool kept(const char *w, size_t n) {
   for (size_t i = 0; i < n; i++)

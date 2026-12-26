@@ -8,6 +8,7 @@
 // it again as the game does. The Pokemon are gen6.cpp's PK6 records (Sun's PK7 are the same). Species, moves, items
 // and abilities are the cart's own (load_tables, load_save_tables), in the save's language, so nothing is written that
 // the game doesn't have.
+#include "../learn_tables.h"
 #include "../save_edit.h"
 
 #include "gen6.h"
@@ -194,6 +195,7 @@ struct G6 {
   n3ds::Gen6SaveTables tables;
   std::string title;
   int speciesMax = 721;
+  LearnTables learn;
   std::vector<int> bagItems;  // what the bag holds (Items, Medicine, Berries): what a Pokemon may be given to hold
 };
 G6* G(save_edit* e) { return static_cast<G6*>(e->impl); }
@@ -346,12 +348,12 @@ bool set_mon(save_edit* e, int box, int slot, const se_mon* want, char* err, siz
   for (int i = 0; i < 4; i++) {
     const int mv = want->moves[i];
     if (!mv) continue;
-    if (!move_name(e, mv)) return say(err, n, "That isn't a move this game has"), false;
     for (int k = 0; k < i; k++)
       if (want->moves[k] == mv) return say(err, n, "A Pokemon can't know one move twice"), false;
     moveCount++;
   }
   if (!moveCount) return say(err, n, "A Pokemon needs at least one move"), false;
+  if (mp_refused(e, &now, want, err, n)) return false;
   if (want->held && want->held != now.held && !holdable(e, want->held))
     return say(err, n, "A Pokemon can be given an item the bag holds"), false;
   const char *a1 = nullptr, *a2 = nullptr;
@@ -587,12 +589,89 @@ bool base_six(save_edit* e, int species, int out[6]) {
   return true;
 }
 
+// ---- what the Pokemon learn (learn_tables.h) ----
+const std::vector<uint16_t> TYPE_TUTORS = {520, 519, 518, 338, 307, 308, 434, 620};
+// Omega Ruby / Alpha Sapphire's four tutors, each its own bits in the personal record (0x40, 0x44, 0x48, 0x4C).
+const std::vector<uint16_t> ORAS_TUTORS[4] = {
+    {450, 343, 162, 530, 324, 442, 402, 529, 340, 67, 441, 253, 9, 7, 8},
+    {277, 335, 414, 492, 356, 393, 334, 387, 276, 527, 196, 401, 399, 428, 406, 304, 231},
+    {20, 173, 282, 235, 257, 272, 215, 366, 143, 220, 202, 409, 355, 264, 351, 352},
+    {380, 388, 180, 495, 270, 271, 478, 472, 283, 200, 278, 289, 446, 214, 285}};
+// Ultra Sun / Ultra Moon's tutors on the beaches, bits from 0x3C.
+const std::vector<uint16_t> USUM_TUTORS = {
+    450, 343, 162, 530, 324, 442, 402, 529, 340, 67,  441, 253, 9,   7,   8,   277, 335, 414, 492, 356, 393, 334, 387,
+    276, 527, 196, 401, 428, 406, 304, 231, 20,  173, 282, 235, 257, 272, 215, 366, 143, 220, 202, 409, 264, 351, 352,
+    380, 388, 180, 495, 270, 271, 478, 472, 283, 200, 278, 289, 446, 285, 477, 502, 432, 710, 707, 675, 673};
+constexpr int VOLT_TACKLE = 344, PICHU = 172;
+
+// TM01 to TM100 and the HMs, in the personal record's bit order, from the program's own table.
+std::vector<se_learn> machines_of(const n3ds::Gen6Layout* layout, const Bytes& code, int moves) {
+  std::vector<uint16_t> t;
+  if (layout->family == n3ds::Gen6Layout::SM) {
+    t = machine_table(code, layout == &n3ds::GEN7_USUM ? Bytes{0x03, 0xBC, 0x03, 0xBD, 0x03, 0xBE, 0x03, 0xBF, 0x03}
+                                                       : Bytes{0x03, 0x40, 0x03, 0x41, 0x03, 0x42, 0x03, 0x43, 0x03},
+                      100, -1, moves);
+  } else {
+    // TM01 to TM92, HM01 to HM05 (Omega Ruby / Alpha Sapphire's HM06 too), TM93 to TM100, their HM07.
+    const bool oras = layout->family == n3ds::Gen6Layout::ORAS;
+    t = machine_table(code, {0xD4, 0x00, 0xAE, 0x02, 0xAF, 0x02, 0xB0, 0x02}, oras ? 107 : 105, 92, moves);
+    if (!t.empty()) std::rotate(t.begin() + 92, t.begin() + (oras ? 98 : 97), t.begin() + (oras ? 106 : 105));
+  }
+  std::vector<se_learn> out;
+  for (size_t i = 0; i < t.size(); i++) {
+    se_learn l{};
+    l.move = t[i], l.how = i < 100 ? SE_HOW_TM : SE_HOW_HM, l.number = uint8_t(i < 100 ? i + 1 : i - 99);
+    out.push_back(l);
+  }
+  return out;
+}
+LearnTables learn_of(const n3ds::Gen6Layout* layout, const n3ds::Gen6SaveTables& c, int species, int moves) {
+  LearnTables t(species, moves);
+  auto files = [](const std::vector<Bytes>& v) {
+    return [&v](unsigned id) { return id < v.size() ? v[id] : Bytes(); };
+  };
+  const auto levelUp = files(c.levelUp), personal = files(c.personal);
+  const bool seven = layout->family == n3ds::Gen6Layout::SM;
+  if (!t.read_up(levelUp, false)) return t;
+  t.read_evolutions(files(c.evolutions), 8, seven ? 8 : 6);
+  t.read_machines(personal, 0x28, machines_of(layout, c.code, moves));
+  if (t.read_eggs_files(files(c.eggs), seven)) t.add_egg(PICHU, VOLT_TACKLE);
+  t.read_tutors(personal, 0x38, TYPE_TUTORS);
+  t.add_tutor(647, 548), t.add_tutor(648, 547);  // the two taught by their own events
+  if (layout->family == n3ds::Gen6Layout::ORAS)
+    for (int g = 0; g < 4; g++) t.read_tutors(personal, 0x40 + 4 * size_t(g), ORAS_TUTORS[g]);
+  if (layout == &n3ds::GEN7_USUM) t.read_tutors(personal, 0x3C, USUM_TUTORS);
+  t.missing &= ~unsigned(SE_MISS_TUTOR);
+  t.read_forms(levelUp, [&](int s) {
+    std::vector<unsigned> out;
+    const Bytes& r = c.personal[size_t(s)];
+    if (r.size() > 0x20 && rd16(&r[0x1C]))
+      for (unsigned k = 1; k < r[0x20]; k++) out.push_back(rd16(&r[0x1C]) + k - 1);
+    return out;
+  });
+  return t;
+}
+int learn_list(save_edit* e, int species, int level, se_learn* out, int cap, unsigned* missing) {
+  return G(e)->learn.list(species, level, [e](int mv) { return move_name(e, mv) != nullptr; }, out, cap, missing);
+}
+bool move_info(save_edit* e, int move, const char** type, int* power, int* pp) {
+  static const char* const TYPES[18] = {"NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND",   "ROCK",
+                                        "BUG",    "GHOST",    "STEEL",  "FIRE",   "WATER",    "GRASS",
+                                        "ELECTRIC", "PSYCHIC", "ICE",   "DRAGON", "DARK",     "FAIRY"};
+  G6* g = G(e);
+  if (!move_name(e, move) || size_t(move) >= g->names.moveMeta.size()) return false;
+  const auto& m = g->names.moveMeta[size_t(move)];
+  *type = m[0] < 18 ? TYPES[m[0]] : "?";
+  *power = m[1], *pp = g->tables.movePp[size_t(move)];
+  return true;
+}
+
 #define SE_3DS_OPS                                                                                                 \
   {title,        money,        money_max,   set_money,     coins,         set_coins,      pockets,     pocket_name,    \
    pocket_slots, pocket_item,  pocket_locked, set_item,    item_max_count, boxes,        box_slots,   get_mon,        \
    set_mon,      heal,         species_name, species_max,  move_name,     move_max,       item_name,   item_max,       \
-   abilities,    build,        verify,      free_edit,     nullptr /* item_pocket */,    nullptr /* learnable */,      \
-   base_six,     nullptr /* balls */}
+   abilities,    build,        verify,      free_edit,     nullptr /* item_pocket */,    mp_learnable,                  \
+   base_six,     nullptr /* balls */, learn_list, move_info}
 const se_ops G7_OPS = SE_3DS_OPS;  // the same, told apart so se_generation says 7 (PRESETS by generation)
 const se_ops G6_OPS = SE_3DS_OPS;
 #undef SE_3DS_OPS
@@ -630,6 +709,8 @@ extern "C" struct save_edit* se_open_gen6_tables(const uint8_t* save, size_t sav
       g->tables.movePp.size() < (seven ? 700u : 600u) || g->tables.movePp[1] != 35 || !base_of(g.get(), 1) ||
       g->tables.abilities.size() < (seven ? 230u : 180u))
     return say(err, errSize, "This cart's tables aren't the ones the editor knows"), nullptr;
+  g->learn = learn_of(layout, g->tables, L.speciesMax, int(g->tables.movePp.size()) - 1);
+  g->tables.code = {};  // read: it's megabytes
   // What a Pokemon may be given to hold: what the Items, Medicine and Berries pockets (and Sun's Z-Crystals) carry.
   for (int p : {P_ITEMS, P_MEDICINE, P_BERRIES, P_Z})
     if (p < L.pocketCount)
