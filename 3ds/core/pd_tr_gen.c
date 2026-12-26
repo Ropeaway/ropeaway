@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1054] = {
+const struct pd_tr_entry pd_tr_table[1055] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL", NULL, NULL } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)", NULL, NULL } },
@@ -114,6 +114,7 @@ const struct pd_tr_entry pd_tr_table[1054] = {
     { "BATTLE SPEED", { "BATTLE SPEED", "VITESSE COMBAT", "KAMPFTEMPO", "VELOCITÀ LOTTA", "VEL. COMBATE", "VEL. BATALHA", "VEL. BATALHA", "バトル そくど", "배틀 속도" } },
     { "BATTLE STYLE", { "BATTLE STYLE", "STYLE DE COMBAT", "KAMPFSTIL", "STILE LOTTA", "ESTILO DE COMBATE", "ESTILO DE BATALHA", "ESTILO DE BATALHA", "バトルの みため", "배틀 스타일" } },
     { "BATTLE VIEW", { "BATTLE VIEW", "VUE COMBAT", "KAMPFANSICHT", "VISTA LOTTA", "VISTA COMBATE", "VISTA BATALHA", "VISTA BATALHA", "バトルがめん", "배틀 화면" } },
+    { "BEAUTY", { "BEAUTY", "BEAUTÉ", "SCHÖNHEIT", "BELLEZZA", "BELLEZA", "BELEZA", "BELEZA", "うつくしさ", "아름다움" } },
     { "BEFORE YOU READ", { "BEFORE YOU READ", "AVANT DE LIRE", "VOR DEM LESEN", "PRIMA DI LEGGERE", "ANTES DE LEER", "ANTES DE LER", "ANTES DE LER", "よむ まえに", "읽기 전에" } },
     { "BEFORE {0}", { "BEFORE {0}", "AVANT {0}", "VOR {0}", "PRIMA DI {0}", "ANTES DE {0}", "ANTES DE {0}", "ANTES DE {0}", "{0} の まえ", "{0} 전" } },
     { "BELLY", { "BELLY", "VENTRE", "BAUCH", "PANCIA", "BARRIGA", "BARRIGA", "BARRIGA", "おなか", "배" } },
@@ -1058,4 +1059,4 @@ const struct pd_tr_entry pd_tr_table[1054] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀", "♀のみ", "♀만" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂", "♂のみ", "♂만" } },
 };
-const int pd_tr_table_count = 1054;
+const int pd_tr_table_count = 1055;

@@ -1,5 +1,6 @@
 package com.pokedaisy.app.n3ds
 
+import com.pokedaisy.app.saveedit.ContestInfo
 import com.pokedaisy.app.saveedit.MoveInfo
 import com.pokedaisy.app.saveedit.MoveList
 import com.pokedaisy.app.saveedit.MoveProblem
@@ -47,24 +48,27 @@ interface Save3dsEditor : MoveSource {
     fun build(): ByteArray
     /** The file as read back: null when it's what [build] gave, else why not. */
     fun verify(bytes: ByteArray): String?
+    /** CONTEST STATS: how near [mon] (being changed, in [box] / [slot]) is to evolving by its beauty. */
+    fun contest(box: Int, slot: Int, mon: Mon): ContestInfo = ContestInfo(ContestInfo.NONE, 0)
     fun close()
 
     class Pocket(val name: String, val slots: Int, val locked: String?)
     data class Stack(val id: Int, val count: Int)
 
-    /** A Pokemon: the fields the editor changes. [ivs] / [evs] in HP, Attack, Defense, Speed, Sp. Atk, Sp. Def. */
+    /** A Pokemon: the fields the editor changes. [ivs] / [evs] in HP, Attack, Defense, Speed, Sp. Atk, Sp. Def; [contest] in
+     * [ContestInfo.NAMES]' order. */
     data class Mon(
         val species: Int, val level: Int, val nature: Int, val held: Int, val ability: Int,
         val moves: List<Int>, val ivs: List<Int>, val evs: List<Int>, val shiny: Boolean, val egg: Boolean,
-        val hp: Int, val maxHp: Int, val nick: String,
+        val hp: Int, val maxHp: Int, val nick: String, val contest: List<Int> = List(6) { 0 },
     ) {
         internal fun ints(): IntArray = (listOf(species, level, nature, held, ability) + moves + ivs + evs +
-            listOf(if (shiny) 1 else 0, if (egg) 1 else 0, hp, maxHp)).toIntArray()
+            listOf(if (shiny) 1 else 0, if (egg) 1 else 0, hp, maxHp) + contest).toIntArray()
 
         companion object {
             internal fun of(v: IntArray, nick: String) = Mon(
                 v[0], v[1], v[2], v[3], v[4], v.slice(5..8), v.slice(9..14), v.slice(15..20), v[21] != 0, v[22] != 0,
-                v[23], v[24], nick,
+                v[23], v[24], nick, v.slice(25..30),
             )
         }
     }
@@ -135,6 +139,7 @@ private class NativeSave3ds(private var h: Long) : Save3dsEditor {
     override fun moveInfo(move: Int) = MoveInfo.of(n.nMoveInfo(h, move))
     override fun moveProblems(box: Int, slot: Int, mon: Save3dsEditor.Mon) =
         n.nMoveProblems(h, box, slot, mon.ints())?.map { MoveProblem.of(it) }.orEmpty()
+    override fun contest(box: Int, slot: Int, mon: Save3dsEditor.Mon) = ContestInfo.of(n.nContest(h, box, slot, mon.ints()))
     override fun keepRest(box: Int, slot: Int, mon: Save3dsEditor.Mon) =
         n.nKeepRest(h, box, slot, mon.ints())?.let { mon.copy(moves = it.slice(0..3)) } ?: mon
     override fun build(): ByteArray {
@@ -173,6 +178,7 @@ internal object Save3dsNative {
     external fun nMon(h: Long, box: Int, slot: Int): IntArray?
     external fun nMonName(h: Long, box: Int, slot: Int): String?
     external fun nSetMon(h: Long, box: Int, slot: Int, values: IntArray): String?
+    external fun nContest(h: Long, box: Int, slot: Int, values: IntArray): IntArray?
     external fun nHeal(h: Long): Int
     external fun nSpeciesNames(h: Long): Array<String?>
     external fun nMoveNames(h: Long): Array<String?>

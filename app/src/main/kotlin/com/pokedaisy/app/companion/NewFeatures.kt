@@ -357,6 +357,10 @@ object NewFeatures {
      * PD_NEW_EDIT_MOVES, "editmoves"). */
     const val SAVE_EDITOR_MOVES = "save_editor_moves"
 
+    /** SAVE EDITOR's CONTEST STATS page (saveedit/ContestPage.kt) and its READY TO EVOLVE. The tag sits on a Pokemon's
+     * CONTEST STATS (the desktop's PD_NEW_CONTEST_STATS, "conteststats"). */
+    const val SAVE_EDITOR_CONTEST = "save_editor_contest"
+
     /** SCREEN's rows only where they work ([ScreenRows]): WING ROOM shows only with wings beside the game, and the DS
      * and 3DS rows only for those games. The tag sits on WING ROOM. */
     const val WING_ROOM = "wing_room"
@@ -555,6 +559,7 @@ object NewFeatures {
         FANGAME_LIST_REFRESH,
         SAVE_EDITOR_FULL,
         SAVE_EDITOR_MOVES,
+        SAVE_EDITOR_CONTEST,
         WING_ROOM,
         LAYOUT_SCOPES,
         OPENS_AS,

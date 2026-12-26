@@ -67,9 +67,9 @@ class Save3dsStateTest {
 
     @Test fun aMonGoesAcrossAsTheNativeSideReadsIt() {
         val mon = Save3dsEditor.Mon(25, 50, 3, 7, 1, listOf(1, 2, 3, 0), listOf(31, 30, 29, 28, 27, 26),
-            listOf(252, 0, 6, 0, 0, 252), shiny = true, egg = false, hp = 90, maxHp = 100, nick = "N")
+            listOf(252, 0, 6, 0, 0, 252), shiny = true, egg = false, hp = 90, maxHp = 100, nick = "N", contest = listOf(0, 170, 0, 0, 0, 9))
         val v = mon.ints()
-        assertEquals(25, v.size) // pk_save3ds_jni.cpp's kMonInts
+        assertEquals(31, v.size) // pk_save3ds_jni.cpp's kMonInts
         assertEquals(mon, Save3dsEditor.Mon.of(v, "N"))
     }
 

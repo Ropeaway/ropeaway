@@ -12,6 +12,7 @@ constexpr int SMEARGLE = 235, SKETCH = 166, STRUGGLE = 165, CHATTER = 448, EVOLU
 LearnTables::LearnTables(int speciesCount, int moveCount) : species(speciesCount), moves(moveCount) {
   const size_t n = size_t(species) + 1;
   up.resize(n), before.assign(n, 0), machines.resize(n), tutors.resize(n), eggs.resize(n), forms.assign(n, false);
+  beauty.assign(n, 0);
 }
 
 static std::vector<LearnTables::Up> up_moves(const std::vector<uint8_t> &f, bool gen4, int moves, bool *ok) {
@@ -55,7 +56,7 @@ bool LearnTables::read_up(const Member &file, bool gen4) {
   return false;
 }
 
-bool LearnTables::read_evolutions(const Member &file, int count, int stride) {
+bool LearnTables::read_evolutions(const Member &file, int count, int stride, int beautyMethod) {
   for (int s = 1; s <= species; s++) {
     const Bytes f = file(unsigned(s));
     for (int i = 0; i < count && size_t(i + 1) * size_t(stride) <= f.size(); i++) {
@@ -63,6 +64,9 @@ bool LearnTables::read_evolutions(const Member &file, int count, int stride) {
       const int to = rd16(f, at + 4);
       if (rd16(f, at) && to >= 1 && to <= species && to != s && !before[size_t(to)])
         before[size_t(to)] = uint16_t(s);
+      const int need = rd16(f, at + 2);
+      if (rd16(f, at) == beautyMethod && to >= 1 && to <= species && need >= 1 && need <= 255)
+        beauty[size_t(s)] = uint8_t(need);
     }
   }
   if (species >= 3 && before[2] == 1 && before[3] == 2) { // the first line, in every game and hack of these
@@ -70,6 +74,7 @@ bool LearnTables::read_evolutions(const Member &file, int count, int stride) {
     return true;
   }
   before.assign(size_t(species) + 1, 0);
+  beauty.assign(size_t(species) + 1, 0);
   return false;
 }
 
