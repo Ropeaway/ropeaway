@@ -8,6 +8,7 @@
 // it again as the game does. The Pokemon are gen6.cpp's PK6 records (Sun's PK7 are the same). Species, moves, items
 // and abilities are the cart's own (load_tables, load_save_tables), in the save's language, so nothing is written that
 // the game doesn't have.
+#include "../contest.h"
 #include "../learn_tables.h"
 #include "../save_edit.h"
 
@@ -262,6 +263,7 @@ bool plain_at(G6* g, int box, int slot, uint8_t plain[n3ds::PK6_PARTY]) {
          rd16(plain + 0x08);
 }
 
+constexpr int CONTEST_AT = 0x24;  // the contest stats and sheen, a byte each after the EVs
 bool get_mon(save_edit* e, int box, int slot, se_mon* out) {
   G6* g = G(e);
   uint8_t p[n3ds::PK6_PARTY];
@@ -282,6 +284,8 @@ bool get_mon(save_edit* e, int box, int slot, se_mon* out) {
   out->nature = p[0x1C] < 25 ? p[0x1C] : 0;
   out->shiny = is_shiny(pid, rd32(p + 0x0C));
   std::snprintf(out->nick, sizeof out->nick, "%s", nick_text(p + 0x40).c_str());
+  out->contest = true;
+  for (int i = 0; i < SE_CONTEST; i++) out->contestStats[i] = p[CONTEST_AT + i];
   if (box == SE_PARTY) out->hp = rd16(p + 0xF0), out->maxHp = rd16(p + 0xF2);
   return true;
 }
@@ -337,6 +341,7 @@ bool set_mon(save_edit* e, int box, int slot, const se_mon* want, char* err, siz
   if (!species_name(e, want->species)) return say(err, n, "That isn't a Pokemon this game has"), false;
   if (want->level < 1 || want->level > 100) return say(err, n, "Levels go from 1 to 100"), false;
   if (want->nature < 0 || want->nature > 24) return say(err, n, "That isn't a nature"), false;
+  if (!ct_allowed(want, err, n)) return false;
   int evTotal = 0;
   for (int i = 0; i < 6; i++) {
     if (want->ivs[i] < 0 || want->ivs[i] > 31) return say(err, n, "IVs go from 0 to 31"), false;
@@ -396,6 +401,7 @@ bool set_mon(save_edit* e, int box, int slot, const se_mon* want, char* err, siz
     p[0x15] = uint8_t((p[0x15] & ~7) | (want->ability && b[0x19] ? 2 : 1));  // Sun on keep other bits above
   }
   for (int i = 0; i < 6; i++) p[0x1E + i] = uint8_t(want->evs[i]);
+  for (int i = 0; want->contest && i < SE_CONTEST; i++) p[CONTEST_AT + i] = uint8_t(want->contestStats[i]);
   p[0x1C] = uint8_t(want->nature);
   for (int i = 0; i < 4; i++) {
     const int mv = want->moves[i];
@@ -633,7 +639,7 @@ LearnTables learn_of(const n3ds::Gen6Layout* layout, const n3ds::Gen6SaveTables&
   const auto levelUp = files(c.levelUp), personal = files(c.personal);
   const bool seven = layout->family == n3ds::Gen6Layout::SM;
   if (!t.read_up(levelUp, false)) return t;
-  t.read_evolutions(files(c.evolutions), 8, seven ? 8 : 6);
+  t.read_evolutions(files(c.evolutions), 8, seven ? 8 : 6, LearnTables::BEAUTY_GEN5);
   t.read_machines(personal, 0x28, machines_of(layout, c.code, moves));
   if (t.read_eggs_files(files(c.eggs), seven)) t.add_egg(PICHU, VOLT_TACKLE);
   t.read_tutors(personal, 0x38, TYPE_TUTORS);
@@ -654,6 +660,10 @@ LearnTables learn_of(const n3ds::Gen6Layout* layout, const n3ds::Gen6SaveTables&
 int learn_list(save_edit* e, int species, int level, se_learn* out, int cap, unsigned* missing) {
   return G(e)->learn.list(species, level, [e](int mv) { return move_name(e, mv) != nullptr; }, out, cap, missing);
 }
+int evo_beauty(save_edit* e, int species, bool*) {
+  const auto& beauty = G(e)->learn.beauty;
+  return species > 0 && size_t(species) < beauty.size() ? beauty[size_t(species)] : 0;
+}
 bool move_info(save_edit* e, int move, const char** type, int* power, int* pp) {
   static const char* const TYPES[18] = {"NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND",   "ROCK",
                                         "BUG",    "GHOST",    "STEEL",  "FIRE",   "WATER",    "GRASS",
@@ -671,7 +681,7 @@ bool move_info(save_edit* e, int move, const char** type, int* power, int* pp) {
    pocket_slots, pocket_item,  pocket_locked, set_item,    item_max_count, boxes,        box_slots,   get_mon,        \
    set_mon,      heal,         species_name, species_max,  move_name,     move_max,       item_name,   item_max,       \
    abilities,    build,        verify,      free_edit,     nullptr /* item_pocket */,    mp_learnable,                  \
-   base_six,     nullptr /* balls */, learn_list, move_info}
+   base_six,     nullptr /* balls */, learn_list, move_info, evo_beauty, false}
 const se_ops G7_OPS = SE_3DS_OPS;  // the same, told apart so se_generation says 7 (PRESETS by generation)
 const se_ops G6_OPS = SE_3DS_OPS;
 #undef SE_3DS_OPS

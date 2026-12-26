@@ -105,7 +105,7 @@ the fork's README.
 - **Save editing**: `EDIT SAVE` in a game's options (Android's `SAVE EDITOR`) changes money, the bag and
   your Pokemon in the GBA games and English HeartGold, SoulSilver and Platinum, with a
   backup first, with the same pages on both: `TRAINER`, `ADD ANY ITEM`, a Pokemon's
-  sections with `PRESETS`, `PASTE SET`, `QUICK SET`, `LEGALITY` and `BALL`, `MAKE AN EGG`,
+  sections with `PRESETS`, `PASTE SET`, `QUICK SET`, `CONTEST STATS`, `LEGALITY` and `BALL`, `MAKE AN EGG`,
   `COPY IT`, `MAKE THE OTHER STARTERS` and the `CHANGES` list before saving. It opens the 3DS games' saves too (X to Ultra Moon), on both. Moving Pokemon between the party and the boxes and trading
   between two saves (TRADE SAVES) work too, in the GBA games. `COLLECTION` lists
   every Pokemon in all your saves (`SETTINGS` > `LIBRARY` on the desktop, see

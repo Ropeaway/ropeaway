@@ -1801,6 +1801,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `PICK ANOTHER`, in place of a refusal that named none. A GBA hack with more moves than retail no longer has its own
   moves refused, and a pasted set that ends without a line break keeps its last move.
   Where a hack gave a Pokemon's slot to another and left the old egg moves there, they're not listed as the new one's.
+- **EDIT SAVE's CONTEST STATS** (GBA, DS and 3DS games, both apps): the six contest stats on sliders, and
+  `READY TO EVOLVE` for a Pokemon that evolves by Beauty: one press sets it to what the game's own evolution table asks
+  for, so it evolves in the game at its next level up. It says what would stop that (its held item, level 100, no
+  National Pokedex yet). Hacks whose saves don't keep these stats don't show it.
 - **EDIT SAVE's BALL** (GBA and DS games): `ORIGIN AND LEGALITY` has a `BALL` row that changes the ball a Pokemon
   was caught in, from the balls that game has (HeartGold and SoulSilver's own balls kept where those games keep them).
   Fan games that number their balls their own way don't show it.

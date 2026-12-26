@@ -13,6 +13,7 @@
 #include "settings_view.h"
 #include "keyboard_view.h"
 #include "layout_view.h"
+#include "contest.h"
 #include "move_picks.h"
 #include "moves_view.h"
 #include "game_info.h"
@@ -21472,6 +21473,68 @@ static void editor_starters(struct save_edit *e, int box, int slot) {
            se_nature_name(natures[0]), where[0], names[1], se_nature_name(natures[1]), where[1]);
   editor_say("MADE THE OTHER STARTERS", said);
 }
+/* CONTEST STATS: a slider a stat, and READY TO EVOLVE first for a Pokemon that evolves by its beauty: it gives it the
+ * BEAUTY the game asks for, so it evolves in the game at its next level up. */
+static void editor_contest(struct save_edit *e, struct se_mon *m) {
+  int row = 0, key;
+  while (running) {
+    int need, state = ct_state(e, m, &need), first = need > 0, n = 0;
+    char lines[SE_CONTEST + 1][64], hint[160], bar[120];
+    const char *rows[SE_CONTEST + 2];
+    if (first) {
+      if (m->contestStats[SE_BEAUTY] < need)
+        snprintf(lines[n], sizeof lines[n], "READY TO EVOLVE\tSET BEAUTY TO %d", need);
+      else
+        snprintf(lines[n], sizeof lines[n], "READY TO EVOLVE\t%s", state == CT_READY ? "YES" : "NOT YET");
+      rows[n] = lines[n], n++;
+    }
+    for (int i = 0; i < SE_CONTEST; i++, n++) {
+      char level[11];
+      for (int b = 0; b < 10; b++)
+        level[b] = b < m->contestStats[i] * 10 / 255 ? '#' : '.';
+      level[10] = 0;
+      snprintf(lines[n], sizeof lines[n], "%s\t%s %3d", ct_name(i), level, m->contestStats[i]);
+      rows[n] = lines[n];
+    }
+    rows[n++] = "DONE";
+    ct_hint(state, need, hint, sizeof hint);
+    if (!*hint)
+      snprintf(hint, sizeof hint, "Each runs from 0 to 255.");
+    snprintf(bar, sizeof bar, "A TYPE   B BACK   LEFT/RIGHT 1   %s 10   Y 255   X 0", shoulders_name());
+    pickBar = bar;
+    unsigned keys = 1u << LEFT | 1u << RIGHT | 1u << L | 1u << R | 1u << L2 | 1u << R2 | 1u << X | 1u << Y;
+    row = menu_pick_keys("CONTEST STATS", hint, rows, n, row, keys, &key);
+    if (row < 0 || row == n - 1)
+      return;
+    if (row < first) {
+      if (m->contestStats[SE_BEAUTY] < need)
+        m->contestStats[SE_BEAUTY] = need;
+      state = ct_state(e, m, &need);
+      if (state != CT_READY) { // its beauty is enough, but something else stops it
+        ct_hint(state, need, hint, sizeof hint);
+        editor_say("READY TO EVOLVE", hint);
+      }
+      continue;
+    }
+    int *value = &m->contestStats[row - first], next = *value;
+    long typed;
+    if (key == LEFT)
+      next--;
+    else if (key == RIGHT)
+      next++;
+    else if (key == L || key == L2)
+      next -= 10;
+    else if (key == R || key == R2)
+      next += 10;
+    else if (key == Y)
+      next = 255;
+    else if (key == X)
+      next = 0;
+    else if (editor_number(ct_name(row - first), next, 0, 255, &typed))
+      next = (int)typed;
+    *value = next < 0 ? 0 : next > 255 ? 255 : next;
+  }
+}
 static void editor_mon(struct save_edit *e, int box, int slot) {
   struct se_mon m;
   if (!e->ops->mon(e, box, slot, &m))
@@ -21546,14 +21609,15 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     /* The screen: a row for each section, with what's in it at a glance, then the actions. A opens a section, B in
      * one comes back here. A new row goes in its section's list; a new action (KEEP THESE CHANGES, MOVE IT) in
      * ACTIONS, after the sections (COPY IT, MAKE THE OTHER STARTERS). */
-    enum { S_SETS, S_BASICS, S_LEVEL, S_BATTLE, S_MOVES, S_ORIGIN, S_COUNT };
-    static const char *const sectionName[S_COUNT] = {"SETS",         "BASICS", "LEVEL",
-                                                     "BATTLE STATS", "MOVES",  "ORIGIN AND LEGALITY"};
+    enum { S_SETS, S_BASICS, S_LEVEL, S_BATTLE, S_CONTEST, S_MOVES, S_ORIGIN, S_COUNT };
+    static const char *const sectionName[S_COUNT] = {"SETS",          "BASICS", "LEVEL",              "BATTLE STATS",
+                                                     "CONTEST STATS", "MOVES",  "ORIGIN AND LEGALITY"};
     static const signed char sectionRows[S_COUNT][8] = {
         {R_PRESET, R_PASTE, R_QUICK, R_ROLES, -1},
         {R_SPECIES, R_NICK, R_SHINY, R_ABILITY, R_HELD, -1},
         {R_LEVEL, R_EXP, R_FRIEND, -1},
         {R_NATURE, R_IVS, R_MAX_IVS, R_EVS, R_STATS, -1},
+        {-1}, // CONTEST STATS: editor_contest
         {-1}, // MOVES: editor_moves
         {R_OT, R_FROM, R_BALL, R_LEGAL, -1},
     };
@@ -21582,6 +21646,17 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
       snprintf(summary[S_BATTLE], 128, "BATTLE STATS\t%s, IVS %s, EVS %d", se_nature_name(m.nature), ivs, evs);
     }
     {
+      int need, state = ct_state(e, &m, &need);
+      const char *tag = menu_new(PD_NEW_CONTEST_STATS) ? PD_MENU_NEW : "";
+      const int *c = m.contestStats;
+      if (state == CT_NONE)
+        snprintf(summary[S_CONTEST], 128, "%sCONTEST STATS\t%d/%d/%d/%d/%d/%d", tag, c[0], c[1], c[2], c[3], c[4], c[5]);
+      else if (state == CT_READY)
+        snprintf(summary[S_CONTEST], 128, "%sCONTEST STATS\tBEAUTY %d, READY TO EVOLVE", tag, c[SE_BEAUTY]);
+      else
+        snprintf(summary[S_CONTEST], 128, "%sCONTEST STATS\tBEAUTY %d, EVOLVES AT %d", tag, c[SE_BEAUTY], need);
+    }
+    {
       size_t at = (size_t)snprintf(summary[S_MOVES], 128, "%sMOVES\t", menu_new(PD_NEW_EDIT_MOVES) ? PD_MENU_NEW : "");
       int known = 0;
       for (int i = 0; i < 4 && at < 128; i++) {
@@ -21597,7 +21672,8 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     int row;
     if (section < 0) {
       for (int s = 0; s < S_COUNT; s++)
-        rows[shown] = summary[s], ids[shown++] = R_COUNT + s;
+        if (s != S_CONTEST || m.contest)
+          rows[shown] = summary[s], ids[shown++] = R_COUNT + s;
       for (int k = 0; ACTIONS[k] >= 0; k++)
         if (show[ACTIONS[k]])
           rows[shown] = text[ACTIONS[k]], ids[shown++] = ACTIONS[k];
@@ -21609,6 +21685,9 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
         section = ids[row] - R_COUNT;
         if (section == S_MOVES) { // a page of its own: the four slots beside the list
           editor_moves(e, &m, 0);
+          section = -1;
+        } else if (section == S_CONTEST) {
+          editor_contest(e, &m);
           section = -1;
         }
         continue;
@@ -23315,6 +23394,7 @@ static int editor_mon_diff(const struct se_mon *x, const struct se_mon *y, char 
   DIFF(memcmp(x->moves, y->moves, sizeof x->moves) || memcmp(x->ppUps, y->ppUps, sizeof x->ppUps), "MOVES")
   DIFF(memcmp(x->ivs, y->ivs, sizeof x->ivs), "IVS")
   DIFF(memcmp(x->evs, y->evs, sizeof x->evs), "EVS")
+  DIFF(memcmp(x->contestStats, y->contestStats, sizeof x->contestStats), "CONTEST STATS")
   DIFF(x->shiny != y->shiny, "SHINY")
   DIFF(x->ball != y->ball, "BALL")
   DIFF(x->friendship != y->friendship, "FRIENDSHIP")
@@ -25715,6 +25795,7 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     bool editNew = (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1)) || ((tags >> PD_NEW_EDITOR_SECTIONS) & 1) ||
                    (trade_is_gba(gamePath) && (menu_new(PD_NEW_NEW_POKEMON) || menu_new(PD_NEW_LAST_FORM_SETS))) ||
                    ((trade_is_gba(gamePath) || nds) && menu_new(PD_NEW_BALL_EDIT)) || menu_new(PD_NEW_EDIT_MOVES) ||
+                   menu_new(PD_NEW_CONTEST_STATS) ||
                    (rom_list_n3ds_file(gamePath) && (menu_new(PD_NEW_3DS_SAVES) || menu_new(PD_NEW_GEN7_SAVES)));
     OPT(OPT_EDIT, editNew ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;

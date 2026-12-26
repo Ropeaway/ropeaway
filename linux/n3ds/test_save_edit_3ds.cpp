@@ -240,6 +240,7 @@ void learnsets() {
     put16(t.eggs[s], 0, 1), put16(t.eggs[s], 2, 600);
   }
   for (uint32_t s = 1; s < 3; s++) put16(t.evolutions[s], 0, 4), put16(t.evolutions[s], 2, 16), put16(t.evolutions[s], 4, s + 1);
+  put16(t.evolutions[4], 0, 16), put16(t.evolutions[4], 2, 170), put16(t.evolutions[4], 4, 5);  // by beauty
   t.personal[1][0x28] = 1, t.personal[1][0x38] = 2;  // TM01 and the second type tutor
   t.code.assign(16, 0);
   for (uint32_t v : {0xD4u, 0x2AEu, 0x2AFu, 0x2B0u}) t.code.push_back(uint8_t(v)), t.code.push_back(uint8_t(v >> 8));
@@ -259,6 +260,8 @@ void learnsets() {
   assert(l[1].move == 610 && l[1].how == SE_HOW_TM && l[1].number == 1);
   assert(l[2].move == 519 && l[2].how == SE_HOW_TUTOR && l[3].move == 600 && l[3].how == SE_HOW_EGG);
   assert(l[4].move == 11 && l[4].level == 11 && l[7].level == 41);
+  bool national = false;
+  assert(e->ops->evo_beauty(e, 4, &national) == 170 && !e->ops->evo_beauty(e, 1, &national) && !national);
   const char* type;
   int power, pp;
   assert(e->ops->move_info(e, 10, &type, &power, &pp) && !std::strcmp(type, "ELECTRIC") && power == 90 && pp == 10);
@@ -333,7 +336,11 @@ int main() {
   assert(!e->ops->set_mon(e, SE_PARTY, 0, &bad, err, sizeof err));     // not an item the bag holds
   bad = want, std::snprintf(bad.nick, sizeof bad.nick, "ThirteenChars");
   assert(!e->ops->set_mon(e, SE_PARTY, 0, &bad, err, sizeof err));
+  bad = want, bad.contestStats[SE_CUTE] = 256;
+  assert(!e->ops->set_mon(e, SE_PARTY, 0, &bad, err, sizeof err));     // a contest stat over a byte
   want.held = 17;
+  assert(want.contest);
+  for (int i = 0; i < SE_CONTEST; i++) want.contestStats[i] = 200 + i;
   assert(e->ops->set_mon(e, SE_PARTY, 0, &want, err, sizeof err));
   assert(e->ops->mon(e, 3, 7, &m));
   want = m, want.species = 4, want.level = 30;
@@ -364,6 +371,7 @@ int main() {
   assert(e && e->ops->money(e) == 555555);
   assert(e->ops->pocket_item(e, 0, 0, &it) && it.id == 17 && it.count == 3);
   assert(e->ops->mon(e, SE_PARTY, 0, &m) && m.species == 1 && m.level == 50 && m.shiny && !std::strcmp(m.nick, "Zippo"));
+  assert(m.contestStats[SE_COOL] == 200 && m.contestStats[SE_BEAUTY] == 201 && m.contestStats[SE_SHEEN] == 205);
   assert(m.moves[1] == 7 && m.held == 17 && m.evs[0] == 252 && m.hp == m.maxHp && m.maxHp == (100 + 31 + 63) * 50 / 100 + 60);
   assert(e->ops->mon(e, SE_PARTY, 1, &m) && m.hp == m.maxHp);
   assert(e->ops->mon(e, 3, 7, &m) && m.species == 4 && m.level == 30 && !std::strcmp(m.nick, "Mon4"));

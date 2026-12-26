@@ -50,6 +50,8 @@ interface SaveEditor : MoveSource {
     fun moveProblems(box: Int, slot: Int, mon: Mon): List<MoveProblem> = emptyList()
     /** KEEP THE REST: [mon] with those moves gone back to the ones it knew. */
     fun keepRest(box: Int, slot: Int, mon: Mon): Mon = mon
+    /** CONTEST STATS: how near [mon] (being changed, in [box] / [slot]) is to evolving by its beauty. */
+    fun contest(box: Int, slot: Int, mon: Mon): ContestInfo = ContestInfo(ContestInfo.NONE, 0)
     /** [species]' base stats in [STATS]' order, or null when the game's table isn't known. */
     fun baseStats(species: Int): List<Int>?
     /** The balls a Pokemon here can be in, in the order to offer them; empty when this game's ball isn't changed. */
@@ -131,7 +133,8 @@ interface SaveEditor : MoveSource {
      * A Pokemon. [ivs] / [evs] in [STATS]' order. Where [extras] is set (Gen 3) [friendship], [ppUps] and [exp] (within
      * the level) are read and changed; where [origin] is set its [ot], [tid], [metGame] and [metLevel] are read (never
      * changed). [noIvs]: the game keeps none, so they stay 0. [ball]: the ball it was caught in (the games' own number,
-     * [SaveEditor.ballName]), 0 when the game's isn't read; changed to one of [SaveEditor.balls].
+     * [SaveEditor.ballName]), 0 when the game's isn't read; changed to one of [SaveEditor.balls]. [contest]: the contest
+     * stats and sheen in [ContestInfo.NAMES]' order, empty when the game's records keep none.
      */
     data class Mon(
         val species: Int, val level: Int, val nature: Int, val held: Int, val ability: Int,
@@ -139,21 +142,23 @@ interface SaveEditor : MoveSource {
         val hp: Int, val maxHp: Int,
         val extras: Boolean = false, val friendship: Int = 0, val ppUps: List<Int> = listOf(0, 0, 0, 0), val exp: Long = 0,
         val origin: Boolean = false, val tid: Long = 0, val metGame: Int = 0, val metLevel: Int = 0, val noIvs: Boolean = false,
-        val ball: Int = 0, val nick: String = "", val ot: String = "",
+        val ball: Int = 0, val nick: String = "", val ot: String = "", val contest: List<Int> = emptyList(),
     ) {
-        /** The 38 ints pk_saveedit_jni.cpp reads and writes, in its order. */
+        /** The 45 ints pk_saveedit_jni.cpp reads and writes, in its order. */
         internal fun ints(): IntArray = (listOf(species, level, nature, held, ability) + moves + ivs + evs +
             listOf(b(shiny), b(egg), hp, maxHp, b(extras), friendship) + ppUps +
-            listOf(exp.toInt(), b(origin), tid.toInt(), metGame, metLevel, b(noIvs), ball)).toIntArray()
+            listOf(exp.toInt(), b(origin), tid.toInt(), metGame, metLevel, b(noIvs), ball, b(contest.isNotEmpty())) +
+            contest.ifEmpty { List(ContestInfo.NAMES.size) { 0 } }).toIntArray()
 
         companion object {
-            const val INTS = 38
+            const val INTS = 45
             private fun b(v: Boolean) = if (v) 1 else 0
 
             internal fun of(v: IntArray, nick: String, ot: String) = Mon(
                 v[0], v[1], v[2], v[3], v[4], v.slice(5..8), v.slice(9..14), v.slice(15..20), v[21] != 0, v[22] != 0,
                 v[23], v[24], v[25] != 0, v[26], v.slice(27..30), v[31].toLong(), v[32] != 0,
                 v[33].toLong() and 0xFFFFFFFFL, v[34], v[35], v[36] != 0, v[37], nick, ot,
+                if (v[38] != 0) v.slice(39..44) else emptyList(),
             )
         }
     }
@@ -243,6 +248,7 @@ private class NativeSaveEdit(private var h: Long) : SaveEditor {
         n.nMoveProblems(h, box, slot, mon.ints())?.map { MoveProblem.of(it) }.orEmpty()
     override fun keepRest(box: Int, slot: Int, mon: SaveEditor.Mon) =
         n.nKeepRest(h, box, slot, mon.ints())?.let { mon.copy(moves = it.slice(0..3), ppUps = it.slice(4..7)) } ?: mon
+    override fun contest(box: Int, slot: Int, mon: SaveEditor.Mon) = ContestInfo.of(n.nContest(h, box, slot, mon.ints()))
     override fun baseStats(species: Int): List<Int>? = n.nBaseStats(h, species)?.toList()
     override fun balls(): List<Int> = n.nBalls(h).toList()
     override fun ballName(ball: Int): String = n.nBallName(ball) ?: "?"
@@ -469,6 +475,7 @@ internal object SaveEditNative {
     external fun nMoveInfo(h: Long, move: Int): String?
     external fun nMoveProblems(h: Long, box: Int, slot: Int, values: IntArray): Array<String>?
     external fun nKeepRest(h: Long, box: Int, slot: Int, values: IntArray): IntArray?
+    external fun nContest(h: Long, box: Int, slot: Int, values: IntArray): IntArray?
     external fun nBaseStats(h: Long, species: Int): IntArray?
     external fun nBalls(h: Long): IntArray
     external fun nBallName(ball: Int): String?

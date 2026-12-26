@@ -3052,6 +3052,13 @@ fun main(args: Array<String>) {
         Shot("save-moves-phone", 1080, 2160, 2.75f, saveMoves()) { onNodeWithText("MOVES").performClick() },
         Shot("save-moves-phone-problems", 1080, 2160, 2.75f, saveMoves()) { onNodeWithText("KEEP THESE CHANGES").performClick() },
         Shot("save-moves-1610", 1920, 1200, 2f, saveMoves()) { onNodeWithText("MOVES").performClick() },
+        // EDIT SAVE's CONTEST STATS: its row, the page, and READY TO EVOLVE pressed.
+        Shot("save-contest-row", 1920, 1080, 2f, saveMoves()),
+        Shot("save-contest", 1920, 1080, 2f, saveMoves()) { onNodeWithText("CONTEST STATS").performClick() },
+        Shot("save-contest-ready", 1920, 1200, 2f, saveMoves()) {
+            onNodeWithText("CONTEST STATS").performClick(); onNodeWithText("SET BEAUTY TO 170").performClick()
+        },
+        Shot("save-contest-phone", 1080, 2160, 2.75f, saveMoves()) { onNodeWithText("CONTEST STATS").performClick() },
         Shot("pc-boxes", tw, th, td, pcBoxes()),
         Shot("pc-boxes-selected", tw, th, td, pcBoxes()) { onAllNodesWithText("ABRA")[0].performClick() },
         Shot("pc-boxes-moving", tw, th, td, pcBoxes()) {

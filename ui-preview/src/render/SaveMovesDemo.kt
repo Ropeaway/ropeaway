@@ -1,5 +1,6 @@
 package render
 
+import com.pokedaisy.app.saveedit.ContestInfo
 import com.pokedaisy.app.saveedit.EditSaveState
 import com.pokedaisy.app.saveedit.MoveInfo
 import com.pokedaisy.app.saveedit.MoveList
@@ -9,7 +10,7 @@ import java.io.File
 import java.lang.reflect.Proxy
 
 /** SAVE EDITOR's MOVES page: a made-up Pokemon's moves (invented names, the manual's rule), in a game whose list is
- * [whole] or missing its tutors' and egg moves. */
+ * [whole] or missing its tutors' and egg moves. Its CONTEST STATS: it evolves with a BEAUTY of 170. */
 fun saveMovesDemo(whole: Boolean = true): EditSaveState {
     fun by(move: Int, how: Int, level: Int = 0, number: Int = 0) = MoveList.Learn(move, how, level, number)
     val names = listOf(
@@ -33,6 +34,7 @@ fun saveMovesDemo(whole: Boolean = true): EditSaveState {
     val mon = SaveEditor.Mon(
         species = 1, level = 20, nature = 0, held = 0, ability = 0, moves = listOf(1, 2, 3, 4), ivs = List(6) { 20 }, evs = List(6) { 0 },
         shiny = false, egg = false, hp = 50, maxHp = 50, extras = true, friendship = 70, origin = true, metGame = 4, metLevel = 5, nick = "SPARKIT", ot = "ASH",
+        contest = listOf(10, 20, 0, 5, 0, 30),
     )
     val editor = Proxy.newProxyInstance(SaveEditor::class.java.classLoader, arrayOf(SaveEditor::class.java)) { _, method, args ->
         when (method.name) {
@@ -46,6 +48,10 @@ fun saveMovesDemo(whole: Boolean = true): EditSaveState {
             "legality", "starterOthers", "balls", "getPockets", "getEggSpecies", "finalEvolutions" -> emptyList<Any>()
             "getGeneration" -> 3
             "getMoveReady" -> true
+            "contest" -> {
+                val now = args[2] as SaveEditor.Mon
+                ContestInfo(if (now.contest[ContestInfo.BEAUTY] >= 170) ContestInfo.READY else ContestInfo.LOW, 170)
+            }
             "moveProblems" -> listOf(
                 MoveProblem("SOUR PUFF", MoveProblem.NOT_HERE, 0, 1), MoveProblem("GLASS CUT", MoveProblem.NOT_HERE, 0, 2),
                 MoveProblem("FAST WIND", MoveProblem.LATER, 33, 3),

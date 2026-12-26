@@ -9,6 +9,7 @@
 #include <cstring>
 #include <string>
 
+#include "pk_contest_jni.h"
 #include "pk_moves_jni.h"
 #include "save_edit.h"
 
@@ -18,7 +19,7 @@ const struct se_ops *se_gen7_ops = nullptr;
 
 namespace {
 
-constexpr int kMonInts = 25;
+constexpr int kMonInts = 31;
 
 save_edit *edit(jlong h) { return reinterpret_cast<save_edit *>(static_cast<intptr_t>(h)); }
 
@@ -51,6 +52,8 @@ bool take(JNIEnv *env, jintArray values, se_mon &m) {
   for (int k = 0; k < 6; k++) m.ivs[k] = v[i++];
   for (int k = 0; k < 6; k++) m.evs[k] = v[i++];
   m.shiny = v[i++] != 0, m.egg = v[i++] != 0;
+  i += 2;  // hp, maxHp
+  for (int k = 0; k < SE_CONTEST; k++) m.contestStats[k] = v[i++];
   return true;
 }
 
@@ -129,8 +132,8 @@ JNIEXPORT jint JNICALL FN(nItemPocket)(JNIEnv *, jobject, jlong h, jint id) {
 JNIEXPORT jint JNICALL FN(nBoxes)(JNIEnv *, jobject, jlong h) { return edit(h)->ops->boxes(edit(h)); }
 JNIEXPORT jint JNICALL FN(nBoxSlots)(JNIEnv *, jobject, jlong h) { return edit(h)->ops->box_slots(edit(h)); }
 
-// A Pokemon as kMonInts ints: species, level, nature, held, ability, moves[4], ivs[6], evs[6], shiny, egg, hp, maxHp;
-// null for an empty slot. Its nickname comes from nMonName.
+// A Pokemon as kMonInts ints: species, level, nature, held, ability, moves[4], ivs[6], evs[6], shiny, egg, hp, maxHp,
+// contestStats[6]; null for an empty slot. Its nickname comes from nMonName.
 JNIEXPORT jintArray JNICALL FN(nMon)(JNIEnv *env, jobject, jlong h, jint box, jint slot) {
   se_mon m{};
   if (!edit(h)->ops->mon(edit(h), box, slot, &m)) return nullptr;
@@ -141,6 +144,7 @@ JNIEXPORT jintArray JNICALL FN(nMon)(JNIEnv *env, jobject, jlong h, jint box, ji
   for (int k = 0; k < 6; k++) v[i++] = m.ivs[k];
   for (int k = 0; k < 6; k++) v[i++] = m.evs[k];
   v[i++] = m.shiny, v[i++] = m.egg, v[i++] = m.hp, v[i++] = m.maxHp;
+  for (int k = 0; k < SE_CONTEST; k++) v[i++] = m.contestStats[k];
   jintArray out = env->NewIntArray(kMonInts);
   env->SetIntArrayRegion(out, 0, kMonInts, v);
   return out;
@@ -170,6 +174,12 @@ JNIEXPORT jintArray JNICALL FN(nKeepRest)(JNIEnv *env, jobject, jlong h, jint bo
   return take(env, values, want) ? pk_moves::keepRest(env, edit(h), now, want) : nullptr;
 }
 // The slot's Pokemon changed to V (nMon's ints). The fields nMon doesn't carry stay as they are.
+// CONTEST STATS' READY TO EVOLVE (pk_contest_jni.h); null when the slot is empty.
+JNIEXPORT jintArray JNICALL FN(nContest)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values) {
+  se_mon want{};
+  if (!edit(h)->ops->mon(edit(h), box, slot, &want) || !take(env, values, want)) return nullptr;
+  return pk_contest::state(env, edit(h), want);
+}
 JNIEXPORT jstring JNICALL FN(nSetMon)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values) {
   save_edit *e = edit(h);
   se_mon m{};
