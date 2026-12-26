@@ -6433,6 +6433,7 @@ extern void (*pd_ds_autosave_saved)(bool);
 extern int pd_ds_shiny_odds;
 extern void (*pd_ds_shiny_odds_saved)(int);
 extern bool pd_ds_shiny_odds_new;
+extern bool pd_ds_cheats_clear_new;
 /* CHEATS' master switch flipped on a DS game's page: kept in settings.ini, as the GBA companion keeps it. */
 static void ds_cheats_saved(bool on) {
   char cfg[1100];
@@ -10106,6 +10107,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       pd_ds_autosave_new = (dsNew >> PD_NEW_AUTOSAVE) & 1;
       pd_ds_cheevos_new = menu_new(PD_NEW_DS_CHEEVOS); // CHEEVOS' tile under MORE
       pd_ds_shiny_odds_new = menu_new(PD_NEW_DS_SHINY_ODDS);
+      pd_ds_cheats_clear_new = menu_new(PD_NEW_CHEATS_CLEAR);
     }
     pd_look_picture = NULL; // MY LOOK: DS games keep their own look for now
     // SYNC FOLDER: the synced save asked about before the game opens, this one sent after it closes.
@@ -11753,6 +11755,10 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         if (clickNow && settings.clickSound)
           companion_click();
         enum pd_action a = pd_ui_take_action(&ui);
+        if (cheatsOk && !ui.cheatNote) { // CHEATS opened: its last note cleared, the line ready for the next
+          cheatNote[0] = 0;
+          ui.cheatNote = cheatNote;
+        }
         switch (a) {
         case PD_ACTION_LEAVE_GAME:
           leave = true;
@@ -11932,6 +11938,16 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
           cheatNote[0] = 0;
           cheats_changed(c, settings.cheats);
           break;
+        case PD_ACTION_CHEATS_CLEAR: {
+          int n = pd_cheats_remove_all(&cheats);
+          if (n < 0) {
+            snprintf(cheatNote, sizeof cheatNote, "Couldn't save the change, so your codes are still here.");
+          } else {
+            snprintf(cheatNote, sizeof cheatNote, "%d code%s removed.", n, n == 1 ? "" : "s");
+            cheats_hand(c, settings.cheats);
+          }
+          break;
+        }
         case PD_ACTION_CHEAT_PASTE:
           cheats_paste(c, settings.cheats);
           break;

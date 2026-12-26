@@ -368,6 +368,11 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     if (has_hit(p, HIT_SETTING + SETTING_CHEAT_REMOVE)) { // below the fold on a small screen
         tap(p, HIT_SETTING + SETTING_CHEAT_REMOVE, 0);
         shot(p->out, p->name, "desktop-cheats-remove", p->c->px);
+        if (has_hit(p, HIT_SETTING + SETTING_CHEAT_REMOVE_ALL)) {
+            tap(p, HIT_SETTING + SETTING_CHEAT_REMOVE_ALL, 0);
+            shot(p->out, p->name, "desktop-cheats-remove-all", p->c->px);
+            tap(p, HIT_NO, 0);
+        }
     }
     pd_ui_back(p->ui);
     p->ui->cheats = NULL;

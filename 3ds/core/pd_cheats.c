@@ -3,6 +3,7 @@
 #include "pd_cheats.h"
 
 #include <ctype.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -445,13 +446,22 @@ bool pd_cheats_save(const struct pd_cheats* c) {
         remove(bp);
     }
     if (!c->count) {
-        remove(c->path);
-        return ok;
+        return (remove(c->path) == 0 || errno == ENOENT) && ok;
     }
     char* text = pd_cheats_write(c, false);
     ok = text && write_atomic(c->path, text) && ok;
     free(text);
     return ok;
+}
+
+int pd_cheats_remove_all(struct pd_cheats* c) {
+    struct pd_cheats none = *c;
+    none.list = NULL;
+    none.count = none.cap = 0;
+    if (!pd_cheats_save(&none)) return -1;
+    int n = c->count;
+    pd_cheats_clear(c);
+    return n;
 }
 
 // --- checks ---

@@ -486,6 +486,7 @@ enum pd_action {
     PD_ACTION_LEVEL_UP,     // LEVEL UP ALL tapped: the host reads the roster into ui.levelUp and opens it
     PD_ACTION_LEVEL_UP_APPLY, // ... answered (ui.levelUp->step WRITE): the host writes it on a free field
     PD_ACTION_CHEATS_CHANGED, // CHEATS: a code or a BUILT IN flipped or removed in ui.cheats (save it, hand it to the core)
+    PD_ACTION_CHEATS_CLEAR,   // CHEATS' REMOVE ALL, asked and answered (pd_cheats_remove_all, then the core)
     PD_ACTION_CHEAT_PASTE,    // CHEATS' ADD FROM CLIPBOARD
     PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
     PD_ACTION_SHARE_CARD,     // CARD's SAVE PICTURE: the host writes the share picture (pd_share.h) in ui.shareFrame
@@ -714,6 +715,7 @@ enum pd_overlay {
     PD_OVERLAY_NUZ_PICK,    // NUZLOCKE: an encounter's CAUGHT / MISSED / NOT USED (ui->nuzKey: its area)
     PD_OVERLAY_NUZ_CONFIRM, // NUZLOCKE: a Pokemon marked fainted or brought back, or NEW RUN (ui->nuzConfirm)
     PD_OVERLAY_CHEAT_FILES, // CHEATS' IMPORT FILE: ui->cheatFiles
+    PD_OVERLAY_CHEATS_CLEAR, // CHEATS' REMOVE ALL asked
     PD_OVERLAY_CONFIRM_HATCH, // QUICK HATCH's question
     PD_OVERLAY_HUNT_PICK,    // SHINY HUNT: a pick-list (ui->huntPick says which)
     PD_OVERLAY_HUNT_CONFIRM, // SHINY HUNT: FOUND IT or DELETE asked (ui->huntConfirm)

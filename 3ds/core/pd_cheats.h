@@ -51,6 +51,9 @@ void pd_cheats_free(struct pd_cheats* c);
 void pd_cheats_clear(struct pd_cheats* c);
 bool pd_cheats_push(struct pd_cheats* c, const char* name, const char* lines, const char* directive, bool enabled);
 void pd_cheats_remove(struct pd_cheats* c, int i);
+// REMOVE ALL: every code gone, from the list and its file; the BUILT IN picks stay. Returns how many there were, or -1
+// when the file couldn't be changed (the codes are all still there).
+int pd_cheats_remove_all(struct pd_cheats* c);
 int pd_cheats_enabled_count(const struct pd_cheats* c);
 // Something reaches the game: a code or a BUILT IN on, with the master switch [master] on.
 bool pd_cheats_active(const struct pd_cheats* c, bool master);

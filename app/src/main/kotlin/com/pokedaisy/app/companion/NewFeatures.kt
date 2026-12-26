@@ -357,6 +357,10 @@ object NewFeatures {
      * PD_NEW_EDIT_MOVES, "editmoves"). */
     const val SAVE_EDITOR_MOVES = "save_editor_moves"
 
+    /** CHEATS > REMOVE > REMOVE ALL: every code of the game gone at once, asked first (the desktop's PD_NEW_CHEATS_CLEAR,
+     * "cheatsclear"). The tag sits on REMOVE ALL. */
+    const val CHEATS_REMOVE_ALL = "cheats_remove_all"
+
     /** SCREEN's rows only where they work ([ScreenRows]): WING ROOM shows only with wings beside the game, and the DS
      * and 3DS rows only for those games. The tag sits on WING ROOM. */
     const val WING_ROOM = "wing_room"
@@ -555,6 +559,7 @@ object NewFeatures {
         FANGAME_LIST_REFRESH,
         SAVE_EDITOR_FULL,
         SAVE_EDITOR_MOVES,
+        CHEATS_REMOVE_ALL,
         WING_ROOM,
         LAYOUT_SCOPES,
         OPENS_AS,

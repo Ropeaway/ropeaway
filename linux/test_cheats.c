@@ -5,6 +5,8 @@
 #include "pd_cheats.h"
 #include "pd_game.h"
 #include "pd_new.h"
+#include "pd_settings.h"
+#include "pd_ui_internal.h"
 #include "../app/src/main/cpp/pk_cheats.h"
 
 #include <assert.h>
@@ -168,8 +170,21 @@ static void test_store(void) {
     struct pd_cheats back;
     pd_cheats_init(&back, false);
     assert(pd_cheats_load(&back, path) && back.count == 1 && back.builtIn == (PD_BUILTIN_PP | PD_BUILTIN_MONEY));
+    // REMOVE ALL: the codes and their file go, the BUILT IN picks stay.
+    assert(pd_cheats_push(&back, "Another", "82025840 0044", "", false));
+    assert(pd_cheats_remove_all(&back) == 2 && back.count == 0 && back.builtIn == (PD_BUILTIN_PP | PD_BUILTIN_MONEY));
+    struct pd_cheats after;
+    pd_cheats_init(&after, false);
+    assert(!pd_cheats_load(&after, path) && after.count == 0 && after.builtIn == (PD_BUILTIN_PP | PD_BUILTIN_MONEY));
+    pd_cheats_free(&after);
+    assert(pd_cheats_remove_all(&back) == 0); // none left: nothing to do, and no failure
+    // A file that can't be changed: every code is still there.
+    struct pd_cheats stuck;
+    pd_cheats_init(&stuck, false);
+    pd_cheats_push(&stuck, "Kept", "82025840 0044", "", true);
+    assert(pd_cheats_remove_all(&stuck) == -1 && stuck.count == 1);
+    pd_cheats_free(&stuck);
     // None left: the files go.
-    pd_cheats_clear(&back);
     back.builtIn = 0;
     assert(pd_cheats_save(&back));
     assert(access(path, F_OK) != 0);
@@ -235,6 +250,67 @@ static void test_builtin(void) {
 }
 
 // NEW tags: dated on the first launch, gone a week later, the date kept across launches.
+static uint32_t pixels[480 * 360];
+static bool has(const struct pd_ui* ui, int id) {
+    for (int i = 0; i < ui->hitCount; i++)
+        if (ui->hits[i].id == id) return true;
+    return false;
+}
+static void tap(struct pd_ui* ui, int id) {
+    for (int i = ui->hitCount - 1; i >= 0; i--)
+        if (ui->hits[i].id == id) {
+            struct pd_hit h = ui->hits[i];
+            pd_ui_touch(ui, h.x + 1, h.y + 1, true);
+            pd_ui_touch(ui, h.x + 1, h.y + 1, false);
+            return;
+        }
+    assert(!"no such hit");
+}
+
+// SETTINGS > CHEATS > REMOVE > REMOVE ALL: only while removing, asked first, CANCEL keeps every code.
+static void test_remove_all_page(void) {
+    uint8_t h[0xC0] = {0};
+    memcpy(h + 0xAC, "BPEE", 4);
+    struct pd_game g;
+    pd_game_detect(&g, h, 0x1000000);
+    struct pd_cheats c;
+    pd_cheats_init(&c, false);
+    pd_cheats_push(&c, "Walk Through Walls", "82025838 FFFF", "", true);
+    pd_cheats_push(&c, "Max Items", "82025840 0044", "", false);
+    struct pd_settings st;
+    pd_settings_defaults(&st);
+    struct pd_ui ui;
+    pd_ui_init(&ui, &st);
+    struct pd_snapshot snap = {0};
+    struct pd_host_info host = {.hasCheats = true, .fullSettings = true, .androidMenus = true, .batteryPct = -1, .newWide = ~0ull};
+    struct pd_canvas cv;
+    pd_canvas_init(&cv, 480, 360, pixels);
+    ui.cheats = &c;
+    ui.tab = PD_TAB_SETTINGS;
+    ui.settingsPage = PAGE_CHEATS;
+    const int remove = HIT_SETTING + SETTING_CHEAT_REMOVE, all = HIT_SETTING + SETTING_CHEAT_REMOVE_ALL;
+    pd_ui_draw(&ui, &cv, &g, &snap, &host);
+    assert(has(&ui, remove) && !has(&ui, all));
+    tap(&ui, remove);
+    pd_ui_draw(&ui, &cv, &g, &snap, &host);
+    tap(&ui, all);
+    assert(ui.overlay == PD_OVERLAY_CHEATS_CLEAR && pd_ui_take_action(&ui) == PD_ACTION_NONE);
+    pd_ui_draw(&ui, &cv, &g, &snap, &host);
+    assert(ui.startId == HIT_NO); // CANCEL picked first
+    tap(&ui, HIT_NO);
+    assert(ui.overlay == PD_OVERLAY_NONE && ui.cheatRemoving && c.count == 2 && pd_ui_take_action(&ui) == PD_ACTION_NONE);
+    pd_ui_draw(&ui, &cv, &g, &snap, &host);
+    tap(&ui, all);
+    pd_ui_draw(&ui, &cv, &g, &snap, &host);
+    tap(&ui, HIT_YES);
+    assert(ui.overlay == PD_OVERLAY_NONE && !ui.cheatRemoving && pd_ui_take_action(&ui) == PD_ACTION_CHEATS_CLEAR);
+    // The host empties the list: nothing left to remove.
+    pd_cheats_clear(&c);
+    pd_ui_draw(&ui, &cv, &g, &snap, &host);
+    assert(!has(&ui, remove) && !has(&ui, all));
+    pd_cheats_free(&c);
+}
+
 static void test_new_tags(void) {
     const char* path = "test_cheats_new.ini";
     remove(path);
@@ -265,6 +341,7 @@ int main(void) {
     test_ds();
     test_usrcheat();
     test_store();
+    test_remove_all_page();
     test_builtin();
     test_new_tags();
     puts("cheats ok");

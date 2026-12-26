@@ -762,6 +762,25 @@ class SettingsActivity : ComponentActivity() {
 
             coop.UnpairConfirm(m)
 
+            if (removingAllCheats) {
+                Confirm(
+                    title = tk("REMOVE ALL CHEATS?"),
+                    message = tr("Every code for this game ({0}) is removed. This can't be undone.", cheatList.size),
+                    confirmLabel = tk("REMOVE ALL"),
+                    m = m,
+                    onDismiss = { removingAllCheats = false },
+                    onConfirm = {
+                        removingAllCheats = false
+                        if (cheatStore()?.clear() == true) {
+                            cheatList = emptyList()
+                            cheatRemoveMode = false
+                        } else {
+                            cheatNotice = tk("CHEATS") to tr("Couldn't save the change, so your codes are still here.")
+                        }
+                    },
+                )
+            }
+
             cheatNotice?.let { (title, message) ->
                 Confirm(title, message, tk("OK"), m, onConfirm = { cheatNotice = null }, onDismiss = { cheatNotice = null }, cancelLabel = null)
             }
@@ -1416,6 +1435,9 @@ class SettingsActivity : ComponentActivity() {
                     SettingRow(tk("ADD CODE"), null, enabled = p.ready) { cheatRemoveMode = false; screen = Screen.CHEAT_ADD },
                     SettingRow(tk("IMPORT FILE"), null, enabled = p.ready) { p.import() },
                     if (cheatList.isNotEmpty()) SettingRow(if (cheatRemoveMode) tk("DONE") else tk("REMOVE"), null) { cheatRemoveMode = !cheatRemoveMode } else null,
+                    if (cheatRemoveMode && cheatList.isNotEmpty()) {
+                        SettingRow(tk("REMOVE ALL"), null, labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.CHEATS_REMOVE_ALL)) { removingAllCheats = true }
+                    } else null,
                 )
             }
             else -> homeRows()
@@ -3219,6 +3241,8 @@ class SettingsActivity : ComponentActivity() {
     private var cheatList by mutableStateOf<List<Cheat>>(emptyList())
     private var cheatRemoveMode by mutableStateOf(false)
     private var removingCheat by mutableStateOf<Int?>(null)
+    /** REMOVE ALL's confirm is up (CHEATS). */
+    private var removingAllCheats by mutableStateOf(false)
     /** A title + message to show over CHEATS (an import's result, a file that isn't one; internal for ui-preview). */
     internal var cheatNotice by mutableStateOf<Pair<String, String>?>(null)
 
@@ -3305,6 +3329,8 @@ class SettingsActivity : ComponentActivity() {
                 OptionButton(tk("IMPORT FILE"), m, enabled = ready, onClick = { page.import() })
                 Spacer(Modifier.weight(1f))
                 if (cheatList.isNotEmpty()) {
+                    // REMOVE's mode: one tap per cheat, or all of them at once (asked first).
+                    if (cheatRemoveMode) OptionButton(tk("REMOVE ALL"), m, onClick = { removingAllCheats = true })
                     OptionButton(if (cheatRemoveMode) tk("DONE") else tk("REMOVE"), m, onClick = { cheatRemoveMode = !cheatRemoveMode })
                 }
             }
