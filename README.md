@@ -1799,6 +1799,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   names every move that can't be used (not in this game, or learned later and when), with `KEEP THE REST` and
   `PICK ANOTHER`, in place of a refusal that named none. A GBA hack with more moves than retail no longer has its own
   moves refused, and a pasted set that ends without a line break keeps its last move.
+  Where a hack gave a Pokemon's slot to another and left the old egg moves there, they're not listed as the new one's.
 - **EDIT SAVE's BALL** (GBA and DS games): `ORIGIN AND LEGALITY` has a `BALL` row that changes the ball a Pokemon
   was caught in, from the balls that game has (HeartGold and SoulSilver's own balls kept where those games keep them).
   Fan games that number their balls their own way don't show it.

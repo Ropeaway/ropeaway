@@ -208,9 +208,41 @@ void problems() {
   l.how = SE_HOW_LEVEL, l.level = 13;
   assert(!std::strcmp(mp_how(&l, how, sizeof how), "LV 13"));
 }
+
+// A GBA game's egg moves: a table a hack moved is read where the code points, not where the old one was left; a run is
+// told from retail's; and a slot given to another Pokemon is told from a translated or rebalanced one.
+void gba_eggs() {
+  Bytes rom(0x1000, 0);
+  auto put = [&](size_t at, std::vector<unsigned> v) {
+    for (unsigned x : v)
+      rom[at] = uint8_t(x), rom[at + 1] = uint8_t(x >> 8), at += 2;
+  };
+  put(0x200, {20001, 113, 130, 219, 204, 80, 345, 320, 174, 20004, 187, 246, 20295, 235, 75, 230, 73, 175, 55, 20298, 1, 0xFFFF});
+  assert(mp_egg_table(rom.data(), rom.size(), 354, true) == 0x200);
+  assert(mp_egg_table(rom.data(), rom.size(), 354, false) == 0); // nothing points at it
+  put(0x800, {0x200, 0x0800});
+  assert(mp_egg_table(rom.data(), rom.size(), 354, false) == 0x200);
+  uint16_t egg[8];
+  bool retail;
+  assert(mp_egg_run(rom.data(), rom.size(), 0x200, 295, egg, 8, &retail) == 6 && retail && egg[1] == 75);
+  assert(mp_egg_run(rom.data(), rom.size(), 0x200, 298, egg, 8, &retail) == 1 && !retail);
+  assert(mp_egg_run(rom.data(), rom.size(), 0x200, 300, egg, 8, &retail) == 0 && !retail);
+  put(0x400, {20001, 113, 130, 20004, 187, 20295, 98, 423, 0xFFFF}); // the hack's own, further on
+  put(0x800, {0x400, 0x0800});
+  assert(mp_egg_table(rom.data(), rom.size(), 600, false) == 0x400);
+  assert(mp_egg_run(rom.data(), rom.size(), 0x400, 295, egg, 8, &retail) == 2 && !retail && egg[0] == 98);
+
+  const uint16_t lotad[] = {1 << 9 | 310, 3 << 9 | 45, 7 << 9 | 71, 13 << 9 | 267}, shinx[] = {33, 43, 268, 209};
+  const uint16_t same[] = {310, 45, 71, 55};
+  assert(mp_replaced("Shinx", "Lotad", shinx, 4, lotad, 4));
+  assert(!mp_replaced("LOTAD", "Lotad", shinx, 4, lotad, 4));    // itself, other moves
+  assert(!mp_replaced("NENUPIOT", "Lotad", same, 4, lotad, 4)); // itself, in French
+  assert(mp_replaced("Lotadx", "Lotad", shinx, 4, lotad, 4));
+}
 } // namespace
 
 int main() {
+  gba_eggs();
   tables();
   finds();
   problems();

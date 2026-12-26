@@ -1,6 +1,9 @@
 /* GPL-3.0, see ../NOTICE. EDIT SAVE's moves (move_picks.h). */
 #include "move_picks.h"
 
+#include "egg_moves_gen.h"
+
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -152,4 +155,77 @@ void mp_keep_rest(const struct se_mon *now, struct se_mon *want, const struct mp
       want->moves[i] = want->ppUps[i] = 0;
       want->moves[n] = mv, want->ppUps[n++] = ups;
     }
+}
+
+static unsigned le16(const uint8_t *p) { return p[0] | (unsigned)p[1] << 8; }
+
+/* A table starts with Bulbasaur's run, then Charmander's. */
+static bool egg_table_at(const uint8_t *rom, size_t size, size_t at, int lastMove) {
+  if (le16(rom + at) != 20001)
+    return false;
+  size_t p = at + 2;
+  int k = 0;
+  while (p + 2 < size && k < 12 && le16(rom + p) && (int)le16(rom + p) <= lastMove)
+    p += 2, k++;
+  return k >= 2 && le16(rom + p) == 20004;
+}
+
+uint32_t mp_egg_table(const uint8_t *rom, size_t size, int lastMove, bool first) {
+  uint32_t found[8];
+  int count = 0, best = -1;
+  for (size_t at = 2; at + 64 < size && count < 8; at += 2)
+    if (egg_table_at(rom, size, at, lastMove))
+      found[count++] = (uint32_t)at;
+  /* Pointed at from the code: a word holding its address. The last one, should the old table still be named too. */
+  for (size_t at = 0; count && at + 4 <= size; at += 4) {
+    if (rom[at + 3] != 8 && rom[at + 3] != 9)
+      continue;
+    uint32_t to = (le16(rom + at) | (uint32_t)le16(rom + at + 2) << 16) - 0x08000000u;
+    for (int i = best + 1; i < count; i++)
+      if (found[i] == to)
+        best = i;
+  }
+  return best >= 0 ? found[best] : first && count ? found[0] : 0;
+}
+
+int mp_egg_run(const uint8_t *rom, size_t size, uint32_t table, int species, uint16_t *out, int cap, bool *retail) {
+  *retail = false;
+  if (!table)
+    return 0;
+  size_t p = table;
+  for (; p + 2 <= size && p < table + 16000u && le16(rom + p) != 0xFFFF; p += 2)
+    if (le16(rom + p) == 20000u + (unsigned)species)
+      break;
+  if (p + 2 > size || p >= table + 16000u || le16(rom + p) == 0xFFFF)
+    return 0;
+  const size_t last = sizeof RETAIL_EGG_MOVES / sizeof *RETAIL_EGG_MOVES - 1;
+  size_t r = 0;
+  while (r < last && RETAIL_EGG_MOVES[r] != 20000 + species)
+    r++;
+  bool same = r < last;
+  int n = 0;
+  for (p += 2, r++; p + 2 <= size && le16(rom + p) <= 20000; p += 2, r++) {
+    same = same && r < last && RETAIL_EGG_MOVES[r] == le16(rom + p);
+    if (n < cap)
+      out[n++] = (uint16_t)le16(rom + p);
+  }
+  *retail = same && RETAIL_EGG_MOVES[r] > 20000;
+  return n;
+}
+
+bool mp_replaced(const char *name, const char *retailName, const uint16_t *own, int count, const uint16_t *retail,
+                 int retailCount) {
+  size_t i = 0;
+  while (name[i] && tolower((unsigned char)name[i]) == tolower((unsigned char)retailName[i]))
+    i++;
+  if (!name[i] && !retailName[i])
+    return false;
+  int same = 0;
+  for (int k = 0; k < count; k++) {
+    bool there = false;
+    for (int r = 0; r < retailCount; r++)
+      there |= (retail[r] & 0x1FF) == own[k];
+    same += there;
+  }
+  return same * 2 < count || !count;
 }
