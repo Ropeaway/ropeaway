@@ -95,6 +95,10 @@ class CheatsTest {
         store.save(list)
         assertEquals("deadbeef.cheats", store.file.name)
         assertEquals(list, CheatStore.forCrc(tmp.root, "deadbeef").load())
+        // REMOVE ALL: nothing left, and clearing an empty list is no failure.
+        assertTrue(store.clear())
+        assertEquals(emptyList<Cheat>(), CheatStore.forCrc(tmp.root, "deadbeef").load())
+        assertTrue(store.clear())
         store.save(emptyList())
         assertTrue(!store.file.exists())
     }

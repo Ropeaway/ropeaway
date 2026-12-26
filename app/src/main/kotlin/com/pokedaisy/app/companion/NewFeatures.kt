@@ -357,6 +357,10 @@ object NewFeatures {
      * PD_NEW_EDIT_MOVES, "editmoves"). */
     const val SAVE_EDITOR_MOVES = "save_editor_moves"
 
+    /** CHEATS > REMOVE > REMOVE ALL: every code of the game gone at once, asked first (the desktop's PD_NEW_CHEATS_CLEAR,
+     * "cheatsclear"). The tag sits on REMOVE ALL. */
+    const val CHEATS_REMOVE_ALL = "cheats_remove_all"
+
     /** SAVE EDITOR's CONTEST STATS page (saveedit/ContestPage.kt) and its READY TO EVOLVE. The tag sits on a Pokemon's
      * CONTEST STATS (the desktop's PD_NEW_CONTEST_STATS, "conteststats"). */
     const val SAVE_EDITOR_CONTEST = "save_editor_contest"
@@ -559,6 +563,7 @@ object NewFeatures {
         FANGAME_LIST_REFRESH,
         SAVE_EDITOR_FULL,
         SAVE_EDITOR_MOVES,
+        CHEATS_REMOVE_ALL,
         SAVE_EDITOR_CONTEST,
         WING_ROOM,
         LAYOUT_SCOPES,

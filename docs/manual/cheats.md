@@ -64,7 +64,7 @@ You don't have to leave the game. On the companion, open `SETTINGS` > `CHEATS`: 
 
 If the list says `NO CHEATS FOR THIS GAME`, add some on the top screen first.
 
-On the top screen's `CHEATS` page you can flip them the same way, and `REMOVE` lets you delete cheats you don't need any more (tap `DONE` when you're finished).
+On the top screen's `CHEATS` page you can flip them the same way, and `REMOVE` lets you delete cheats you don't need any more (tap `DONE` when you're finished). To clear a long imported list in one go, tap `REMOVE`, then `REMOVE ALL`. It asks once, then takes out every code of that game. Other games keep theirs.
 
 ![The top screen's CHEATS page: the master switch, the GAME row, a CODES list with each cheat ON or OFF, and ADD CODE and IMPORT FILE buttons](shots/settings-cheats.png)
 
@@ -94,7 +94,7 @@ The page has:
 - `CHEATS`, the master switch for every game.
 - `BUILT IN`, when the game has them: `INFINITE HP`, `INFINITE PP` and `MAX MONEY`, no code needed.
 - `YOUR CODES`: one row per cheat. Pick a row to flip it `ON` or `OFF`.
-- `ADD FROM CLIPBOARD`, `IMPORT FILE`, and `REMOVE` (pick the cheats to delete, then `DONE`).
+- `ADD FROM CLIPBOARD`, `IMPORT FILE`, and `REMOVE` (pick the cheats to delete, then `DONE`). While removing, `REMOVE ALL` takes out every code of this game at once. It asks first, and the `BUILT IN` cheats stay as they are.
 
 There's no keyboard on the companion, so you add a code by copying it first:
 
@@ -117,7 +117,7 @@ A DS game takes Action Replay DS codes on the desktop too. Open the DS companion
 - Each code has a row. Pick it to flip it `ON` or `OFF`.
 - `ADD FROM CLIPBOARD` adds the code you copied, as for a GBA game.
 - Each file in `DATA\cheats` gets an `IMPORT` row. A cheat database such as `usrcheat.dat` works too: only this game's codes come in, named after their folder.
-- `REMOVE`, then pick the codes to delete, and `DONE`.
+- `REMOVE`, then pick the codes to delete, and `DONE`. `REMOVE ALL`, above `DONE`, clears every code of this game after asking once.
 
 The `NOTE` row at the top says what the last step did. A DS game's list is kept in `DATA\cheats` like a GBA game's.
 

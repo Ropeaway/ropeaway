@@ -95,7 +95,7 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
 These are Ropeaway's C versions of features PokeDaisy's Android app has. Each was written from PokeDaisy's Kotlin
 code, so each counts as Lidor's design and work too:
 
-- CHEATS, SHINY HUNT, the NUZLOCKE tracker, the HOME tab, SPOILERS, WILD PIN, INSTANT TEXT and REUSABLE TMS, LEVEL UP
+- CHEATS (its REMOVE ALL from PokeDaisy 1.7.2), SHINY HUNT, the NUZLOCKE tracker, the HOME tab, SPOILERS, WILD PIN, INSTANT TEXT and REUSABLE TMS, LEVEL UP
   ALL, FF MUSIC, the wide camera and day and night tints.
 - The save editor's save formats (`linux/save_edit.c`, `linux/dsperate/save_edit_ds.cpp`) and the RetroAchievements
   memory maps (`linux/ra.c`).

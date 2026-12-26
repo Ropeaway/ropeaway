@@ -676,7 +676,8 @@ static void cheat_row(struct pd_ui* ui, struct pd_canvas* c, int x, int* y, int 
 }
 
 // CHEATS (CompanionSettingsScreen's cheatRows): the master switch, BUILT IN where the game has them, the player's
-// codes each ON / OFF (REMOVE while removing), then ADD FROM CLIPBOARD, IMPORT FILE and REMOVE / DONE.
+// codes each ON / OFF (REMOVE while removing), then ADD FROM CLIPBOARD, IMPORT FILE and REMOVE / DONE (REMOVE ALL over
+// DONE).
 static void cheats_page(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp, int iw) {
     struct pd_cheats* ch = ui->cheats;
     const bool master = ui->settings->cheats;
@@ -698,6 +699,11 @@ static void cheats_page(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp, 
     y += 4;
     page_row(ui, c, ix, &y, iw, SETTING_CHEAT_PASTE, "ADD FROM CLIPBOARD");
     page_row(ui, c, ix, &y, iw, SETTING_CHEAT_IMPORT, "IMPORT FILE");
+    if (ch->count && ui->cheatRemoving) {
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_CHEAT_REMOVE_ALL, "REMOVE ALL", NULL);
+        if (ui->newWide >> (PD_NEW_CHEATS_CLEAR - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "REMOVE ALL");
+    }
     if (ch->count) setting(ui, c, ix, &y, iw, SETTING_CHEAT_REMOVE, ui->cheatRemoving ? "DONE" : "REMOVE", NULL);
     const char* note = ui->cheatNote && *ui->cheatNote ? ui->cheatNote
                      : ch->ds ? "Action Replay DS codes. Copy a code, then ADD FROM CLIPBOARD."
@@ -716,6 +722,14 @@ bool ui_cheats_act(struct pd_ui* ui, int id) {
         } else if (id == HIT_NO || id == HIT_SCRIM) {
             ui->overlay = PD_OVERLAY_NONE;
         }
+        return true;
+    }
+    if (ui->overlay == PD_OVERLAY_CHEATS_CLEAR) {
+        if (id == HIT_YES) {
+            ui->cheatRemoving = false;
+            ui->action = PD_ACTION_CHEATS_CLEAR;
+        }
+        if (id == HIT_YES || id == HIT_NO || id == HIT_SCRIM) ui->overlay = PD_OVERLAY_NONE;
         return true;
     }
     struct pd_cheats* ch = ui->cheats;
@@ -754,6 +768,10 @@ bool ui_cheats_act(struct pd_ui* ui, int id) {
         // The host lists the cheats folder (ui->cheatFiles) and opens the pick, or says why it can't.
         ui->cheatImport = -1;
         ui->action = PD_ACTION_CHEAT_IMPORT;
+        return true;
+    }
+    if (id == HIT_SETTING + SETTING_CHEAT_REMOVE_ALL) {
+        if (ui->cheatRemoving && ch->count) ui->overlay = PD_OVERLAY_CHEATS_CLEAR;
         return true;
     }
     if (id == HIT_SETTING + SETTING_CHEAT_REMOVE) {
@@ -1942,6 +1960,16 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
         pick_list(ui, c, "IMPORT FILE", ui->cheatFiles, ui->cheatFileCount, -1);
         ui->startId = HIT_OPTION;
         break;
+    case PD_OVERLAY_CHEATS_CLEAR: {
+        char text[256];
+        snprintf(text, sizeof text,
+                 pd_tr(ui->cheats && ui->cheats->builtInOffered
+                           ? "Every code for this game (%d) is removed. The BUILT IN cheats stay as they are."
+                           : "Every code for this game (%d) is removed. This can't be undone."),
+                 ui->cheats ? ui->cheats->count : 0);
+        confirm(ui, c, "REMOVE ALL CHEATS?", text, "REMOVE ALL");
+        break;
+    }
     case PD_OVERLAY_CONFIRM_SAVE:
         confirm(ui, c, "SAVE STATE",
                 "Save a state of the game as it is now? It replaces the last one. The save file isn't touched.",

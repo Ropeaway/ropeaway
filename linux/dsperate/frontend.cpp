@@ -719,7 +719,7 @@ extern "C" { void (*pd_ds_present)(void)=nullptr; void (*pd_ds_point)(float,floa
 // save in memory, so rewinding never takes back a save the game wrote.
 extern "C" { bool (*pd_ds_rewind_held)(void)=nullptr; int pd_ds_rewind_on=0; }
 // CHEATS' master switch (settings.ini's, shared with GBA games), set by the host; flipping it here calls back to keep it.
-extern "C" { bool pd_ds_cheats=false; void (*pd_ds_cheats_saved)(bool)=nullptr; }
+extern "C" { bool pd_ds_cheats=false; void (*pd_ds_cheats_saved)(bool)=nullptr; bool pd_ds_cheats_clear_new=false; }
 // SHADER > PRESET's .slangp (under DATA/shaders), picked in the host's SETTINGS > DISPLAY OPTIONS.
 extern "C" { char pd_ds_preset[200]=""; }
 // SECOND SCREEN (../second_screen.h; settings.ini's, shared with GBA games), set by the host; flipping it here calls
@@ -1076,7 +1076,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   applyCheats();
   // SET > CHEATS' page: the master switch, a row a code, ADD FROM CLIPBOARD, IMPORT <file> for DATA/cheats' files,
   // REMOVE / DONE. B goes back to SET.
-  bool cheatPage=false,cheatRemoving=false;int cheatSel=0;std::string cheatNote;std::vector<std::string> cheatFiles;
+  // cheatAsking: REMOVE ALL's question in the page's place, CANCEL first.
+  bool cheatPage=false,cheatRemoving=false,cheatAsking=false;int cheatSel=0;std::string cheatNote;std::vector<std::string> cheatFiles;
   auto cheatFilesList=[&]{
     cheatFiles.clear();std::error_code ec;
     for(const auto& e:std::filesystem::directory_iterator(cheatDir,ec)){
@@ -1094,8 +1095,18 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     if(!pd_cheats_save(&cheats))cheatNote="COULDN'T KEEP THEM";
     applyCheats();
   };
-  auto cheatRows=[&]{return 1+cheats.count+1+int(cheatFiles.size())+(cheats.count?1:0);};
+  auto cheatRows=[&]{return 1+cheats.count+1+int(cheatFiles.size())+(!cheats.count?0:cheatRemoving?2:1);};
   auto cheatAct=[&](int row){
+    if(cheatAsking){
+      cheatAsking=false;
+      if(row==1){
+        const int gone=pd_cheats_remove_all(&cheats);
+        cheatNote=gone<0?"COULDN'T SAVE IT: YOUR CODES ARE STILL HERE":std::to_string(gone)+" REMOVED";
+        if(gone>=0)applyCheats();
+        cheatRemoving=false;cheatSel=0;
+      }else cheatSel=cheatRows()-2; // back on REMOVE ALL
+      return;
+    }
     const int n=cheats.count,files=int(cheatFiles.size());
     if(row==0){pd_ds_cheats=!pd_ds_cheats;if(pd_ds_cheats_saved)pd_ds_cheats_saved(pd_ds_cheats);applyCheats();return;}
     if(row<=n){
@@ -1133,7 +1144,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(!r.added && !r.badCheats && !r.duplicates)std::snprintf(note,sizeof note,"NO CHEATS FOR THIS GAME IN IT");
       cheatNote=note;if(r.added)cheatsKept();return;
     }
+    if(cheatRemoving && row==n+2+files){cheatAsking=true;cheatNote.clear();cheatSel=0;return;}
     cheatRemoving=!cheatRemoving;
+    cheatSel=cheatRows()-1; // REMOVE turns into DONE under the cursor, REMOVE ALL above it
   };
   Audio audio;SDL_AudioSpec want{},got{};want.freq=32768;want.format=AUDIO_S16SYS;want.channels=2;want.samples=512;
   audio.id=SDL_OpenAudioDevice(nullptr,0,&want,&got,SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
@@ -1825,13 +1838,13 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         RETRO_DEVICE_ID_JOYPAD_START,RETRO_DEVICE_ID_JOYPAD_RIGHT,RETRO_DEVICE_ID_JOYPAD_LEFT,RETRO_DEVICE_ID_JOYPAD_UP,
         RETRO_DEVICE_ID_JOYPAD_DOWN,RETRO_DEVICE_ID_JOYPAD_R,RETRO_DEVICE_ID_JOYPAD_L,RETRO_DEVICE_ID_JOYPAD_X,RETRO_DEVICE_ID_JOYPAD_Y};
       unsigned retro=0;for(int k=0;k<12;k++)if(pressed&(1u<<k))retro|=1u<<retroBit[k];
-      if(shell->frame.tab!=PD_TAB_SETTINGS || shell->frame.overlay!=PD_OVERLAY_NONE)cheatPage=cheatRemoving=false;
+      if(shell->frame.tab!=PD_TAB_SETTINGS || shell->frame.overlay!=PD_OVERLAY_NONE)cheatPage=cheatRemoving=cheatAsking=false;
       if(cheatPage && !layoutPick){
-        const int rows=cheatRows();
+        const int rows=cheatAsking?2:cheatRows();
         if(pressed&(1u<<6))cheatSel=(cheatSel+rows-1)%rows;
         if(pressed&(1u<<7))cheatSel=(cheatSel+1)%rows;
-        if(pressed&1){cheatAct(cheatSel);cheatSel=std::min(cheatSel,cheatRows()-1);}
-        if(pressed&2){cheatPage=cheatRemoving=false;retro&=~(1u<<RETRO_DEVICE_ID_JOYPAD_B);}
+        if(pressed&1){cheatAct(cheatSel);cheatSel=std::min(cheatSel,(cheatAsking?2:cheatRows())-1);}
+        if(pressed&2){if(cheatAsking)cheatAct(0);else cheatPage=cheatRemoving=false;retro&=~(1u<<RETRO_DEVICE_ID_JOYPAD_B);}
         retro&=~((1u<<RETRO_DEVICE_ID_JOYPAD_A)|(1u<<RETRO_DEVICE_ID_JOYPAD_UP)|(1u<<RETRO_DEVICE_ID_JOYPAD_DOWN));
       }else if(shell->frame.tab==PD_TAB_SETTINGS && shell->frame.overlay==PD_OVERLAY_NONE && !layoutPick){
         if(pressed&(1u<<6))setting=(setting+DS_SETTINGS-1)%DS_SETTINGS;
@@ -1842,7 +1855,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
             if(!gameLook){ownLook.shader=prefs.shader;ownLook.colors=prefs.colors;std::snprintf(ownLook.preset,sizeof ownLook.preset,"%s",pd_ds_preset);gameLook=game_look_save(lookPath,&ownLook);showToast(gameLook?"THIS GAME KEEPS ITS OWN LOOK":"COULDN'T KEEP THIS GAME'S LOOK");}
             else{game_look_forget(lookPath);gameLook=false;const DsPrefs usual=load_prefs(config);prefs.shader=usual.shader;prefs.colors=usual.colors;previous.shader=prefs.shader;previous.colors=prefs.colors;showToast("YOUR USUAL LOOK AGAIN");}}
           else if(setting==8)prefs.dim=!prefs.dim;else if(setting==9)prefs.wingLeft=!prefs.wingLeft;else if(setting==10)prefs.background=(prefs.look()+1)%POCKET_BACKGROUNDS;else if(setting==11)prefs.popout=!prefs.popout;
-          else if(setting==12 && nds->cheatsSupported()){cheatPage=true;cheatSel=0;cheatRemoving=false;cheatNote.clear();cheatFilesList();}
+          else if(setting==12 && nds->cheatsSupported()){cheatPage=true;cheatSel=0;cheatRemoving=cheatAsking=false;cheatNote.clear();cheatFilesList();}
           else if(setting==13 && nds->resolutionSupported()!=0 && nds->wideAvailable()){prefs.resolution=prefs.resolution>=8?1:prefs.resolution+1;}
           else if(setting==DS_SECOND_SCREEN_ROW){
             pd_ds_second_screen=!pd_ds_second_screen;if(pd_ds_second_screen_saved)pd_ds_second_screen_saved(pd_ds_second_screen);
@@ -2028,7 +2041,13 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={i==13?resolutionLabel.c_str():i==DS_SECOND_SCREEN_ROW?secondLabel.c_str():i==DS_AUTOSAVE_ROW?autosaveLabel.c_str():i==DS_SHINY_ROW?shinyLabel.c_str():labels[i],values[i].c_str()};
       shell->hostRows=rows;shell->hostRowCount=info+DS_SETTINGS;shell->hostInfo=info;shell->hostSelected=setting;
       std::vector<pd_option_row> cheatView;
-      if(cheatPage){
+      std::string cheatCount;
+      if(cheatPage && cheatAsking){
+        cheatCount=std::to_string(cheats.count);
+        cheatView={{"THIS GAME'S CODES",cheatCount.c_str()},{"CANCEL",""},{"REMOVE ALL",""}};
+        shell->hostRows=cheatView.data();shell->hostRowCount=int(cheatView.size());shell->hostInfo=1;shell->hostSelected=cheatSel;
+        shell->hostTitle="REMOVE ALL CHEATS?";
+      }else if(cheatPage){
         // CHEATS' page in SET's place: the last thing it did, then its rows.
         int n=0;
         if(!cheatNote.empty())cheatView.push_back({"NOTE",cheatNote.c_str()});
@@ -2038,6 +2057,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         cheatView.push_back({"ADD FROM CLIPBOARD",""});
         static std::string importLabels[16];
         for(const auto& f:cheatFiles){importLabels[n]="IMPORT "+f;cheatView.push_back({importLabels[n].c_str(),""});n++;}
+        if(cheats.count && cheatRemoving)cheatView.push_back({pd_ds_cheats_clear_new?"\x04""REMOVE ALL":"REMOVE ALL",""});
         if(cheats.count)cheatView.push_back({cheatRemoving?"DONE":"REMOVE",""});
         shell->hostRows=cheatView.data();shell->hostRowCount=int(cheatView.size());shell->hostInfo=noteRows;shell->hostSelected=cheatSel;
         shell->hostTitle="CHEATS";

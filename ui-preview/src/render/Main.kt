@@ -2845,6 +2845,17 @@ fun main(args: Array<String>) {
         Shot("rope-form-signin-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("ACHIEVEMENTS"); previewForm("RA_SIGN_IN") } }),
         Shot("rope-form-ss-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("SCREENSCRAPER"); previewForm("SS_SIGN_IN") } }),
         Shot("rope-page-cheats", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewCheats(false) } }),
+        // REMOVE's mode, then REMOVE ALL's question, in the look.
+        Shot("rope-cheats-remove", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; withCheats { SettingsActivity() } }) {
+            onNodeWithText("CODES", ignoreCase = true).performSemanticsAction(SemanticsActions.OnClick); mainClock.advanceTimeBy(300)
+            onNodeWithText("REMOVE", ignoreCase = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick); mainClock.advanceTimeBy(300)
+            onNodeWithText("REMOVE ALL", ignoreCase = true).assertExists()
+        },
+        Shot("rope-cheats-remove-all", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 30; withCheats { SettingsActivity() } }) {
+            onNodeWithText("CODES", ignoreCase = true).performSemanticsAction(SemanticsActions.OnClick); mainClock.advanceTimeBy(300)
+            onNodeWithText("REMOVE", ignoreCase = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick); mainClock.advanceTimeBy(300)
+            onNodeWithText("REMOVE ALL", ignoreCase = true).performSemanticsAction(SemanticsActions.OnClick)
+        },
         Shot("rope-form-cheat-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewCheats(true) } }),
         Shot("rope-form-cheat-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewCheats(true) } }),
         Shot("rope-page-licenses", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("LICENSES") } }),
@@ -3733,138 +3744,6 @@ fun main(args: Array<String>) {
         Shot("settings-overlay-remove", tw, th, td, activity { withOverlays { SettingsActivity() } }) {
             onNodeWithText("DISPLAY OPTIONS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick); onNodeWithText("OVERLAY").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("REMOVE").performClick()
-        },
-        // REMOVE's mode > REMOVE ALL: the confirm.
-        Shot("settings-overlay-remove-all", tw, th, td, activity { withOverlays { SettingsActivity() } }) {
-            onNodeWithText("DISPLAY OPTIONS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick); onNodeWithText("OVERLAY").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            onNodeWithText("REMOVE").performClick()
-            onNodeWithText("REMOVE ALL").performClick()
-        },
-        // The top screen with each overlay around a stand-in game, placed as EmulatorView places them.
-        Shot("overlay-sticker", tw, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER), tw, th)),
-        Shot("overlay-bezel", tw, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.BEZEL), tw, th)),
-        Shot("overlay-sticker-gb", tw, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER), tw, th, gameW = 160, gameH = 144)),
-        // A single screen with the companion's panel locked beside the game (half the screen).
-        Shot("overlay-sticker-docked", 960, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER), 960, th)),
-        Shot("overlay-sticker-4x3", 1024, 768, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER), 1024, 768)),
-        // An import with no viewport in its .cfg: the window found from its alpha.
-        Shot("overlay-imported", tw, th, 1f, overlayView(OverlayChoice.Imported("wood-frame"), tw, th)),
-        Shot("overlay-imported-stretch", tw, th, 1f, overlayView(OverlayChoice.Imported("wood-frame"), tw, th, stretch = true)),
-        Shot("settings-theme", tw, th, td, activity { SettingsActivity() }) { onNodeWithText("THEME").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) },
-        // THEME: Settings in another of the three looks (the rest with -Ptheme).
-        Shot("settings-theme-night", tw, th, td, activity { wearPreviewTheme(themeNamed("NIGHT TRAIL")); SettingsActivity() }),
-        Shot("settings-hotkeys", tw, th, td, activity { SettingsActivity() }) { onNodeWithText("HOTKEYS").performScrollTo().performClick() },
-        // A hotkey waiting for keys: CLEAR (unbind) / CANCEL over the list.
-        Shot("settings-hotkeys-capture", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("HOTKEYS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            onNodeWithText("SAVE STATE").performSemanticsAction(SemanticsActions.OnClick)
-        },
-        Shot("settings-hotkeys-end", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("HOTKEYS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            onNodeWithText("CLOSE APP").performScrollTo()
-        },
-        // The list's end: LIBRARY / ONLINE (RetroAchievements' BETA tag) / APP.
-        Shot("settings-home-bottom", tw, th, td, activity { SettingsActivity() }) { onNodeWithText("RUN SETUP").performScrollTo() },
-        Shot("settings-sound", tw, th, td, activity { SettingsActivity() }) { onNodeWithText("AUDIO EFFECTS").performScrollTo() },
-        Shot("settings-buttons", tw, th * 2, td, activity { SettingsActivity() }) { onNodeWithText("GAME BUTTONS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) },
-        // A GBA button waiting for its button, in place.
-        Shot("settings-buttons-capture", tw, th * 2, td, activity { SettingsActivity() }) {
-            onNodeWithText("GAME BUTTONS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            onNodeWithText("GBA B").performSemanticsAction(SemanticsActions.OnClick)
-        },
-        Shot("settings-hotkeys-off", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("HOTKEYS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            onAllNodesWithText("ON").onFirst().performSemanticsAction(SemanticsActions.OnClick)
-        },
-        // Search: "rebind" isn't a row's name - its keywords find GAME BUTTONS.
-        Shot("settings-search", tw, th, td, activity { SettingsActivity() }) {
-            onNode(hasSetTextAction()).performTextInput("rebind")
-        },
-        // DS RESOLUTION: found by "upscale" (its keywords), and its pick-list.
-        Shot("settings-ds-resolution", tw, th, td, activity { SettingsActivity() }) {
-            onNode(hasSetTextAction()).performTextInput("upscale")
-        },
-        Shot("settings-ds-resolution-pick", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("DS RESOLUTION").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        },
-        // Search: "hints" finds TIPS (its keywords), with its NEW tag.
-        Shot("settings-search-tips", tw, th, td, activity { SettingsActivity() }) {
-            onNode(hasSetTextAction()).performTextInput("hints")
-        },
-        Shot("settings-folders", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        },
-        // FOLDERS page with UPDATE ES-DE on.
-        Shot("settings-folders-esde", tw, th, td, activity {
-            Prefs(android.content.Context()).esDeAutoExport = true
-            SettingsActivity().apply { previewScreen("FOLDERS") }
-        }) { onNodeWithText("Update ES-DE", substring = true, ignoreCase = true).performScrollTo() },
-        // SYSTEMS ON HOME: the apps and streaming off, only the consoles left; then Home that way.
-        *listOf(Triple("", 1920, 1080), Triple("-1200", 1920, 1200), Triple("-phone", 1080, 2400)).map { (tail, w, h) ->
-            Shot("settings-systems$tail", w, h, if (h == 2400) 2.625f else td, activity {
-                Prefs(android.content.Context()).apply { librarySystemsOff = setOf("STREAM", "CLOUD"); androidGames = false }
-                SettingsActivity().apply { previewScreen("SYSTEMS") }
-            })
-        }.toTypedArray(),
-        Shot("library-systems-consoles", 1920, 1080, td, activity {
-            cloudGamesActivity(com.pokedaisy.app.LibraryView.ALL).also {
-                Prefs(android.content.Context()).apply { librarySystemsOff = setOf("STREAM", "CLOUD", "NDS"); androidGames = false }
-            }
-        }),
-        // FOLDERS > ROMS FOLDERS with two folders linked, then empty.
-        Shot("settings-folders-roms", tw, th, td, activity {
-            Prefs(android.content.Context()).romsFolders = listOf("/storage/XXXX-XXXX/ROMs/gba", "/storage/emulated/0/ROMs/nds")
-            SettingsActivity()
-        }) {
-            onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            waitForIdle()
-            onNodeWithText("ROMS FOLDERS").performSemanticsAction(SemanticsActions.OnClick)
-        },
-        Shot("settings-folders-roms-empty", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            waitForIdle()
-            onNodeWithText("ROMS FOLDERS").performSemanticsAction(SemanticsActions.OnClick)
-        },
-        Shot("settings-folders-saves", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            waitForIdle()
-            onNodeWithText("GAME SAVES").performSemanticsAction(SemanticsActions.OnClick)
-        },
-        Shot("settings-folders-also", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            waitForIdle()
-            onNodeWithText("ALSO LOOK IN").performSemanticsAction(SemanticsActions.OnClick)
-        },
-        // FOLDERS > SYNC FOLDER: its pick-list, then with a folder picked.
-        Shot("settings-folders-sync", tw, th, td, activity { SettingsActivity().apply { previewScreen("FOLDERS") } }) {
-            onNodeWithText("SYNC FOLDER", ignoreCase = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        },
-        Shot("settings-folders-sync-on", tw, th, td, activity {
-            Prefs(android.content.Context()).saveSyncDir = "/storage/emulated/0/Sync/Saves"
-            SettingsActivity().apply { previewScreen("FOLDERS") }
-        }),
-        // FOLDERS > SAVE BACKUPS: as it starts (beside each save), then with a folder of its own picked.
-        Shot("settings-folders-backups", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            waitForIdle()
-            onNodeWithText("SAVE BACKUPS").performSemanticsAction(SemanticsActions.OnClick)
-        },
-        Shot("settings-folders-backups-custom", tw, th, td, activity {
-            Prefs(android.content.Context()).saveBackupsDir = "/storage/emulated/0/Backups/PokeDaisy"
-            SettingsActivity()
-        }) {
-            onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            waitForIdle()
-            onNodeWithText("SAVE BACKUPS").performSemanticsAction(SemanticsActions.OnClick)
-        },
-        // CHEATS from the hub (no cheats yet), then as a game's library menu opens it.
-        Shot("settings-cheats-empty", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("CHEATS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        },
-        Shot("settings-cheats", tw, th, td, activity { withCheats { SettingsActivity() } }),
-        Shot("settings-cheats-remove", tw, th, td, activity { withCheats { SettingsActivity() } }) {
-            onNodeWithText("REMOVE").performClick()
-            onAllNodesWithText("REMOVE").onFirst().performClick()
         },
         Shot("settings-cheats-game", tw, th, td, activity { withCheats { SettingsActivity() } }) { onNodeWithText("GAME").performClick() },
         Shot("settings-cheats-import-error", tw, th, td, activity {

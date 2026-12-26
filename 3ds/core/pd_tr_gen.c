@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1055] = {
+const struct pd_tr_entry pd_tr_table[1060] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL", NULL, NULL } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)", NULL, NULL } },
@@ -205,6 +205,7 @@ const struct pd_tr_entry pd_tr_table[1055] = {
     { "Couldn't download that cover", { "Couldn't download that cover", "Impossible de télécharger cette jaquette", "Das Cover konnte nicht geladen werden", "Impossibile scaricare la copertina", "No se pudo descargar la portada", "Não foi possível baixar essa capa", "Não foi possível transferir essa capa", NULL, NULL } },
     { "Couldn't open the game:", { "Couldn't open the game:", "Impossible d'ouvrir le jeu :", "Das Spiel ließ sich nicht öffnen:", "Impossibile aprire il gioco:", "No se pudo abrir el juego:", "Não deu para abrir o jogo:", "Não foi possível abrir o jogo:", NULL, NULL } },
     { "Couldn't read that file.", { "Couldn't read that file.", "Impossible de lire ce fichier.", "Die Datei konnte nicht gelesen werden.", "Impossibile leggere il file.", "No se pudo leer el archivo.", "Não deu para ler o arquivo.", "Não foi possível ler o ficheiro.", NULL, NULL } },
+    { "Couldn't save the change, so your codes are still here.", { "Couldn't save the change, so your codes are still here.", "Impossible d'enregistrer la modification : vos codes sont toujours là.", "Die Änderung konnte nicht gespeichert werden. Deine Codes sind noch da.", "Impossibile salvare la modifica: i tuoi codici sono ancora qui.", "No se pudo guardar el cambio: tus códigos siguen aquí.", "Não foi possível salvar a mudança: seus códigos continuam aqui.", "Não foi possível guardar a alteração: os teus códigos continuam aqui.", "へんこうを ほぞん できませんでした。コードは そのまま のこっています。", "변경을 저장하지 못했어요. 코드는 그대로 있어요." } },
     { "D-PAD", { "D-PAD", "CROIX", "STEUERKREUZ", "CROCE", "CRUCETA", "DIRECIONAL", "DIRECIONAL", "じゅうじキー", "방향키" } },
     { "D-PAD DOWN", { "D-PAD DOWN", "CROIX BAS", "STEUERKREUZ UNTEN", "CROCE GIÙ", "CRUCETA ABAJO", "DIRECIONAL BAIXO", "DIRECIONAL BAIXO", NULL, NULL } },
     { "D-PAD LEFT", { "D-PAD LEFT", "CROIX GAUCHE", "STEUERKREUZ LINKS", "CROCE SINISTRA", "CRUCETA IZQUIERDA", "DIRECIONAL ESQUERDA", "DIRECIONAL ESQUERDA", NULL, NULL } },
@@ -266,6 +267,8 @@ const struct pd_tr_entry pd_tr_table[1055] = {
     { "Escort to {0}", { "Escort to {0}", "Escorter jusqu'à {0}", "Zu {0} begleiten", "Scortare da {0}", "Escoltar hasta {0}", "Escoltar até {0}", "Escoltar até {0}", "{0}の ところへ つれていく", "호위: {0}" } },
     { "Every boss is beaten", { "Every boss is beaten", "Tous les boss sont battus", "Alle Bosse besiegt", "Tutti i boss battuti", "Todos los jefes vencidos", "Todos os chefes vencidos", "Todos os chefes vencidos", "ボスは ぜんぶ たおした", "보스를 모두 이겼어요" } },
     { "Every boss is beaten.", { "Every boss is beaten.", "Tous les boss sont battus.", "Alle Bosse besiegt.", "Tutti i boss sconfitti.", "Todos los jefes derrotados.", "Todos os chefes foram derrotados.", "Todos os chefes foram derrotados.", "ボスは ぜんぶ たおした。", "보스를 모두 쓰러뜨렸어요." } },
+    { "Every code for this game (%d) is removed. The BUILT IN cheats stay as they are.", { "Every code for this game (%d) is removed. The BUILT IN cheats stay as they are.", "Tous les codes de ce jeu (%d) sont retirés. Les triches intégrées ne changent pas.", "Alle Codes für dieses Spiel (%d) werden entfernt. Die eingebauten Cheats bleiben, wie sie sind.", "Tutti i codici di questo gioco (%d) vengono rimossi. I trucchi integrati restano come sono.", "Se quitan todos los códigos de este juego (%d). Los trucos incluidos se quedan como están.", "Todos os códigos deste jogo (%d) são removidos. As trapaças incluídas ficam como estão.", "Todos os códigos deste jogo (%d) são removidos. As batotas incluídas ficam como estão.", NULL, NULL } },
+    { "Every code for this game (%d) is removed. This can't be undone.", { "Every code for this game (%d) is removed. This can't be undone.", "Tous les codes de ce jeu (%d) sont retirés. C'est définitif.", "Alle Codes für dieses Spiel (%d) werden entfernt. Das lässt sich nicht rückgängig machen.", "Tutti i codici di questo gioco (%d) vengono rimossi. Non si può annullare.", "Se quitan todos los códigos de este juego (%d). No se puede deshacer.", "Todos os códigos deste jogo (%d) são removidos. Não dá para desfazer.", "Todos os códigos deste jogo (%d) são removidos. Não é possível anular.", NULL, NULL } },
     { "Every egg that hatches counts", { "Every egg that hatches counts", "Chaque œuf qui éclot compte", "Jedes geschlüpfte Ei zählt", "Conta ogni uovo che si schiude", "Cuenta cada huevo que eclosiona", "Conta cada ovo que choca", "Conta cada ovo que choca", "かえった タマゴを ぜんぶ かぞえる", "부화한 알을 모두 세요" } },
     { "Every gym leader and the League are beaten.", { "Every gym leader and the League are beaten.", "Tous les champions d'arène et la Ligue sont battus.", "Alle Arenaleiter und die Liga sind besiegt.", "Tutti i capopalestra e la Lega sono battuti.", "Todos los líderes de gimnasio y la Liga están vencidos.", "Todos os líderes de ginásio e a Liga foram vencidos.", "Todos os líderes de ginásio e a Liga foram vencidos.", NULL, NULL } },
     { "Every wild POKéMON you meet counts", { "Every wild POKéMON you meet counts", "Chaque POKéMON sauvage rencontré compte", "Jedes wilde POKéMON zählt", "Conta ogni POKéMON selvatico incontrato", "Cuenta cada POKéMON salvaje que encuentras", "Conta cada POKéMON selvagem que você encontra", "Conta cada POKéMON selvagem que encontras", "であった やせいの ポケモンを ぜんぶ かぞえる", "만난 야생 포켓몬을 모두 세요" } },
@@ -690,6 +693,8 @@ const struct pd_tr_entry pd_tr_table[1055] = {
     { "REDRAW", { "REDRAW", "REDESSIN", "NEUZEICHNEN", "RIDISEGNO", "REDIBUJADO", "REDESENHO", "REDESENHO", "さいびょうが", "다시 그리기" } },
     { "RELAY", { "RELAY", "RELAIS", "RELAIS", NULL, "RETRANSMISOR", "RELÉ", "RELÉ", "リレー", "릴레이" } },
     { "REMOVE", { "REMOVE", "RETIRER", "ENTFERNEN", "RIMUOVI", "QUITAR", "REMOVER", "REMOVER", "はずす", "제거" } },
+    { "REMOVE ALL", { "REMOVE ALL", "TOUT RETIRER", "ALLE ENTFERNEN", "RIMUOVI TUTTI", "QUITAR TODAS", "REMOVER TODAS", "REMOVER TODAS", "ぜんぶ はずす", "모두 제거" } },
+    { "REMOVE ALL CHEATS?", { "REMOVE ALL CHEATS?", "RETIRER TOUTES LES TRICHES ?", "ALLE CHEATS ENTFERNEN?", "RIMUOVERE TUTTI I TRUCCHI?", "¿QUITAR TODOS LOS TRUCOS?", "REMOVER TODAS AS TRAPAÇAS?", "REMOVER TODAS AS BATOTAS?", "チートを ぜんぶ はずしますか?", "치트를 모두 제거할까요?" } },
     { "REMOVE FONT?", { "REMOVE FONT?", "RETIRER LA POLICE ?", "SCHRIFT ENTFERNEN?", "RIMUOVERE IL CARATTERE?", "¿QUITAR LA FUENTE?", "REMOVER A FONTE?", "REMOVER A LETRA?", NULL, NULL } },
     { "REMOVE PICTURE", { "REMOVE PICTURE", "RETIRER L'IMAGE", "BILD ENTFERNEN", "RIMUOVI IMMAGINE", "QUITAR IMAGEN", "REMOVER IMAGEM", "REMOVER IMAGEM", NULL, NULL } },
     { "REMOVE PICTURE?", { "REMOVE PICTURE?", "RETIRER L'IMAGE ?", "BILD ENTFERNEN?", "RIMUOVERE L'IMMAGINE?", "¿QUITAR LA IMAGEN?", "REMOVER A IMAGEM?", "REMOVER A IMAGEM?", NULL, NULL } },
@@ -1059,4 +1064,4 @@ const struct pd_tr_entry pd_tr_table[1055] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀", "♀のみ", "♀만" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂", "♂のみ", "♂만" } },
 };
-const int pd_tr_table_count = 1055;
+const int pd_tr_table_count = 1060;

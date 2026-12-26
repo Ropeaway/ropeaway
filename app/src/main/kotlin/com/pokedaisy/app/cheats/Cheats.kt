@@ -237,6 +237,9 @@ class CheatStore(val file: File) {
         if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
     }
 
+    /** REMOVE ALL: every cheat of this game gone. False when the file couldn't be deleted (they're all still there). */
+    fun clear(): Boolean = file.delete() || !file.exists()
+
     /** What imported: [added] cheats (all OFF), [badLines] code lines mGBA couldn't
      * read across [badCheats] cheats left out, [duplicates] already in the list. */
     class Import(val added: Int, val badCheats: Int, val badLines: Int, val duplicates: Int)
