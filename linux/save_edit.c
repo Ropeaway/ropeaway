@@ -2,6 +2,7 @@
  * app's Gen3SaveFile.kt / Gen3BoxMon.kt (pokeruby / pokeemerald / pokefirered's save.c and global.h); the tables are
  * the companion's (3ds/core), read for the ROM the save belongs to. */
 #include "save_edit.h"
+#include "contest.h"
 #include "move_picks.h"
 #include "save_dex.h"
 #include <ctype.h>
@@ -16,6 +17,7 @@
 #include "pd_experience.h"
 #include "pd_game.h"
 #include "pd_snapshot.h"
+#include "pd_dex_details.h"
 #include "pd_tables.h"
 #include "pocket_os.h"
 #include "save_tables_gen.h"
@@ -1309,6 +1311,10 @@ static int unown_letter(uint32_t p) {
 static bool retail_balls(const struct g3 *g) {
   return !g->hack || g->hack->box == HB_PLAIN || g->hack->box == HB_RETAIL;
 }
+/* Contest stats where retail keeps them. The other hacks' records keep none (CFRU's boxes), keep something else there
+ * (R.O.W.E.) or haven't been checked. */
+static bool keeps_contest(const struct g3 *g) { return !g->hack || g->hack->box == HB_RETAIL; }
+#define CONTEST_AT 30 /* after the EVs (pokeemerald's struct PokemonSubstruct2) */
 static bool g3_mon(struct save_edit *e, int box, int slot, struct se_mon *out) {
   struct g3 *g = G(e);
   const uint8_t *r = record(g, box, slot);
@@ -1350,6 +1356,9 @@ static bool g3_mon(struct save_edit *e, int box, int slot, struct se_mon *out) {
   out->metLevel = origins & 0x7F;
   out->metGame = (origins >> 7) & 0xF;
   out->ball = retail_balls(g) ? origins >> 11 & 15 : 0;
+  out->contest = keeps_contest(g);
+  for (int i = 0; out->contest && i < SE_CONTEST; i++)
+    out->contestStats[i] = m.data[CONTEST_AT + i];
   if (box == SE_PARTY) {
     out->hp = rd16(r + 0x56);
     out->maxHp = rd16(r + 0x58);
@@ -1623,6 +1632,8 @@ static bool g3_set_mon(struct save_edit *e, int box, int slot, const struct se_m
     say(err, n, "That ball isn't one this game has");
     return false;
   }
+  if (!ct_allowed(want, err, n))
+    return false;
   int evTotal = 0;
   for (int i = 0; i < 6; i++) {
     if (want->ivs[i] < 0 || want->ivs[i] > 31) {
@@ -1798,6 +1809,8 @@ static bool g3_set_mon(struct save_edit *e, int box, int slot, const struct se_m
   m.data[8] = ppUps;
   for (int i = 0; i < 6; i++)
     m.data[24 + i] = (uint8_t)want->evs[i];
+  for (int i = 0; want->contest && now.contest && i < SE_CONTEST; i++)
+    m.data[CONTEST_AT + i] = (uint8_t)want->contestStats[i];
   uint32_t iv = rd32(m.data + 40) & (1u << 30);
   for (int i = 0; i < 6; i++)
     iv |= (uint32_t)want->ivs[i] << (i * 5);
@@ -2157,6 +2170,7 @@ static bool g3_base_stats(struct save_edit *e, int species, int out[6]) {
   return true;
 }
 
+static int g3_evo_beauty(struct save_edit *e, int species, bool *national);
 static const struct se_ops G3_OPS = {
     g3_title,        g3_money,        g3_money_max,   g3_set_money,     g3_coins,     g3_set_coins,
     g3_pockets,      g3_pocket_name,  g3_pocket_slots, g3_pocket_item,  g3_pocket_locked, g3_set_item,
@@ -2164,6 +2178,7 @@ static const struct se_ops G3_OPS = {
     g3_species_name, g3_species_max,  g3_move_name,   g3_move_max,      g3_item_name, g3_item_max,
     g3_abilities,    g3_build,        g3_verify,      g3_free,      g3_item_pocket, mp_learnable,
     g3_base_stats,   g3_balls,        g3_learn_list,  g3_move_info,
+    g3_evo_beauty,   true,
 };
 
 struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8_t *rom, size_t romSize, char *err,
@@ -2337,6 +2352,22 @@ static int var_of(struct g3 *g, int id) { return rd16(g->sb1 + dex_of(g)->varsOf
 static bool national_dex(struct g3 *g) {
   const struct g3_dex *d = dex_of(g);
   return g->sb2[d->magicOff] == d->magic && var_of(g, d->natVar) == d->natVarValue && flag_on(g, d->natFlag);
+}
+/* A level up by beauty: gEvolutionTable's method 15. FireRed and LeafGreen let nothing past Mew evolve before the
+ * National Dex; Ruby, Sapphire and Emerald have no such rule. */
+#define EVO_BEAUTY 15
+static int g3_evo_beauty(struct save_edit *e, int species, bool *national) {
+  struct g3 *g = G(e);
+  if (!keeps_contest(g) || !g->game.cfg || g->game.cfg->dexEvoScheme == PD_EVO_SCHEME_EXPANSION_PARAMS)
+    return 0;
+  struct pd_evo evo[PD_EVO_MAX];
+  int n = pd_dex_evos_from(&g->game, species, evo, PD_EVO_MAX);
+  for (int i = 0; i < n; i++)
+    if (evo[i].method == EVO_BEAUTY) {
+      *national = g->tables && dex_of(g)->kanto && evo[i].to > SPECIES_MEW && !national_dex(g);
+      return evo[i].param;
+    }
+  return 0;
 }
 static bool in_regional(int species, bool kanto) {
   if (kanto)

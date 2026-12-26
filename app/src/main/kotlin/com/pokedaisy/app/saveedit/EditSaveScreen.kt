@@ -683,14 +683,16 @@ private const val S_SETS = 0
 private const val S_BASICS = 1
 private const val S_LEVEL = 2
 private const val S_BATTLE = 3
-private const val S_MOVES = 4
-private const val S_ORIGIN = 5
+private const val S_CONTEST = 4
+private const val S_MOVES = 5
+private const val S_ORIGIN = 6
 
 private fun sectionName(section: Int, origin: Boolean) = when (section) {
     S_SETS -> tk("SETS")
     S_BASICS -> tk("BASICS")
     S_LEVEL -> tk("LEVEL")
     S_BATTLE -> tk("BATTLE STATS")
+    S_CONTEST -> tk("CONTEST STATS")
     S_MOVES -> tk("MOVES")
     else -> if (origin) tk("ORIGIN AND LEGALITY") else tk("LEGALITY")
 }
@@ -725,11 +727,15 @@ private fun MonPage(s: EditSaveState, p: EditSaveState.Page.Mon, m: GbaTextMetri
         val ivs = if (d.ivs.all { it == d.ivs[0] }) "${d.ivs[0]}x6" else d.ivs.joinToString("/")
         val moves = d.moves.filter { it != 0 }.map { e.moveNames.getOrNull(it) ?: "?" }.ifEmpty { listOf(tr("NONE")) }.joinToString(", ")
         val item = if (d.held == 0) tr("NO ITEM") else e.itemNames.getOrNull(d.held) ?: "?"
-        val rows = listOf(
+        val rows = listOfNotNull(
             Opt(tk("SETS"), tk("PRESETS, PASTE, QUICK SET"), new = fresh) { s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_SETS) },
             Opt(tk("BASICS"), "$species, $ability, $item" + if (d.shiny) ", " + tr("SHINY") else "") { s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_BASICS) },
             Opt(tk("LEVEL"), if (d.extras) tr("{0}, FRIENDSHIP {1}", d.level, d.friendship) else d.level.toString()) { s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_LEVEL) },
             Opt(tk("BATTLE STATS"), tr("{0}, IVS {1}, EVS {2}", SaveEdit.natureNames.getOrElse(d.nature) { "?" }, ivs, d.evs.sum())) { s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_BATTLE) },
+            if (d.contest.isEmpty()) null
+            else Opt(tk("CONTEST STATS"), e.contest(p.box, p.slot, d).summary(d.contest), new = NewFeatures.isNew(NewFeatures.SAVE_EDITOR_CONTEST)) {
+                s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_CONTEST)
+            },
             Opt(tk("MOVES"), moves, new = NewFeatures.isNew(NewFeatures.SAVE_EDITOR_MOVES)) { s.moves.slot = 0; s.moves.later = false; s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_MOVES) },
             Opt(sectionName(S_ORIGIN, d.origin), legal) { s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_ORIGIN) },
         ).toMutableList()
@@ -751,6 +757,10 @@ private fun MonPage(s: EditSaveState, p: EditSaveState.Page.Mon, m: GbaTextMetri
             unchanged(tk("MAKE THE OTHER STARTERS"), false) { makeStarters(s, p.box, p.slot, m) }
         }
         Rows(rows, m, labelWeight = 0.4f)
+        return
+    }
+    if (p.section == S_CONTEST) {
+        ContestPage(d.contest, e.contest(p.box, p.slot, d), m) { set(d.copy(contest = it)) }
         return
     }
     if (p.section == S_MOVES) {
@@ -1448,6 +1458,7 @@ private fun monDiff(x: SaveEditor.Mon, y: SaveEditor.Mon): String = listOfNotNul
     tk("MOVES").takeIf { x.moves != y.moves || x.ppUps != y.ppUps },
     tk("IVS").takeIf { x.ivs != y.ivs },
     tk("EVS").takeIf { x.evs != y.evs },
+    tk("CONTEST STATS").takeIf { x.contest != y.contest },
     tk("SHINY").takeIf { x.shiny != y.shiny },
     tk("BALL").takeIf { x.ball != y.ball },
     tk("FRIENDSHIP").takeIf { x.friendship != y.friendship },

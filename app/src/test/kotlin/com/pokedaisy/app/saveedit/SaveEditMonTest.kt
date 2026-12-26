@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
- * The 38-int Pokemon pk_saveedit_jni.cpp reads and writes (its put / take order). The editing itself is the desktop's,
+ * The 45-int Pokemon pk_saveedit_jni.cpp reads and writes (its put / take order). The editing itself is the desktop's,
  * tested by its ctest (linux-save-edit-test).
  */
 class SaveEditMonTest {
@@ -15,7 +15,7 @@ class SaveEditMonTest {
         shiny = true, egg = false, hp = 88, maxHp = 101,
         extras = true, friendship = 220, ppUps = listOf(3, 0, 1, 0), exp = 46_656,
         origin = true, tid = 0xFEDC_BA98L, metGame = 3, metLevel = 5, noIvs = false, ball = 11,
-        nick = "FLAME", ot = "MAY",
+        nick = "FLAME", ot = "MAY", contest = listOf(1, 170, 3, 4, 5, 255),
     )
 
     @Test fun theIntsAreInTheBridgesOrder() {
@@ -30,10 +30,25 @@ class SaveEditMonTest {
         assertEquals(listOf(3, 0, 1, 0), v.slice(27..30))
         assertEquals(listOf(46_656, 1), v.slice(31..32))
         assertEquals(listOf(3, 5, 0, 11), v.slice(34..37))
+        assertEquals(listOf(1, 1, 170, 3, 4, 5, 255), v.slice(38..44))
     }
 
     @Test fun aPokemonComesBackAsItWent() {
         assertEquals(mon, SaveEditor.Mon.of(mon.ints(), "FLAME", "MAY"))
+    }
+
+    @Test fun aGameWithNoContestStatsHasNone() {
+        val none = mon.copy(contest = emptyList())
+        assertEquals(SaveEditor.Mon.INTS, none.ints().size)
+        assertEquals(none, SaveEditor.Mon.of(none.ints(), "FLAME", "MAY"))
+    }
+
+    @Test fun theContestPageSaysWhatItNeeds() {
+        val stats = listOf(1, 20, 3, 4, 5, 6)
+        assertEquals("1/20/3/4/5/6", ContestInfo.of(null).summary(stats))
+        assertEquals("BEAUTY 20, EVOLVES AT 170", ContestInfo.of(intArrayOf(ContestInfo.LOW, 170)).summary(stats))
+        assertEquals("BEAUTY 20, READY TO EVOLVE", ContestInfo(ContestInfo.READY, 20).summary(stats))
+        assertEquals("Evolves at a level up once BEAUTY is 170 or more.", ContestInfo(ContestInfo.LOW, 170).hint)
     }
 
     @Test fun aTrainerIdPastTwoBillionStaysPositive() {

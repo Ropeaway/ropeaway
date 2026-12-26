@@ -21,6 +21,9 @@ extern "C" {
 #define SE_PARTY (-1)    /* se_mon's box for the party */
 #define SE_POCKETS_MAX 10
 
+/* se_mon.contestStats, in every generation's order. */
+enum { SE_COOL, SE_BEAUTY, SE_CUTE, SE_SMART, SE_TOUGH, SE_SHEEN, SE_CONTEST };
+
 struct se_item {
   int id, count;
 };
@@ -49,6 +52,10 @@ struct se_mon {
   /* The ball it was caught in, by the games' own numbering (1 MASTER BALL to 12 PREMIER BALL in every generation, then
    * Gen 4's and 5's: se_ball_name), 0 when the game's isn't read. set_mon changes it to one of se_balls'. */
   int ball;
+  /* Read and changed where CONTEST is set (not in a hack whose records keep none): the contest stats and sheen, 0 to
+   * 255 each. */
+  bool contest;
+  int contestStats[SE_CONTEST];
 };
 
 /* A move a Pokemon can learn, and how: by level up (LEVEL the level, 0 on evolving), from TM / HM NUMBER, from a move
@@ -117,6 +124,11 @@ struct se_ops {
   int (*learn_list)(struct save_edit *, int species, int level, struct se_learn *out, int cap, unsigned *missing);
   /* A move's type's name, its power (0 = no set damage) and its PP (-1 = not known). NULL = not offered. */
   bool (*move_info)(struct save_edit *, int move, const char **type, int *power, int *pp);
+  /* The BEAUTY that makes SPECIES evolve at a level up, from the game's own evolution table (0 = it doesn't, or the
+   * table isn't known). NATIONAL: the game stops that evolution until the National Dex, which this save hasn't got.
+   * NULL = not known. contest.h's ct_beauty asks it. */
+  int (*evo_beauty)(struct save_edit *, int species, bool *national);
+  bool gen3; /* GBA items' numbers (contest.h's Everstone) */
 };
 
 struct save_edit {

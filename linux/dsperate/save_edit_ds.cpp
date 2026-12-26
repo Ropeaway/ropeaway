@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "../blz.h"
+#include "../contest.h"
 #include "../learn_tables.h"
 
 extern "C" {
@@ -236,7 +237,8 @@ LearnTables learn4(const uint8_t *rom, size_t size, bool johto) {
     return t;
   const auto personal = members(rom_file(rom, size, johto ? "/a/0/0/2" : "/poketool/personal/pl_personal.narc"));
   try_read([&] {
-    t.read_evolutions(members(rom_file(rom, size, johto ? "/a/0/3/4" : "/poketool/personal/evo.narc")), 7, 6);
+    t.read_evolutions(members(rom_file(rom, size, johto ? "/a/0/3/4" : "/poketool/personal/evo.narc")), 7, 6,
+                      LearnTables::BEAUTY_GEN4);
   });
   try_read([&] {
     const Bytes prefix = johto ? Bytes{0x1E, 0, 0x32, 0} : Bytes{0xD1, 0, 0xD2, 0, 0xD3, 0, 0xD4, 0};
@@ -298,7 +300,7 @@ LearnTables learn5(const uint8_t *rom, size_t size, bool sequel, int species, in
   if (!up)
     return t;
   const auto personal = members(rom_file(rom, size, "/a/0/1/6"));
-  try_read([&] { t.read_evolutions(members(rom_file(rom, size, "/a/0/1/9")), 7, 6); });
+  try_read([&] { t.read_evolutions(members(rom_file(rom, size, "/a/0/1/9")), 7, 6, LearnTables::BEAUTY_GEN5); });
   try_read([&] {
     // The program keeps TM01 to TM92, the six HMs, then TM93 to TM95; the bits go TMs, then HMs.
     std::vector<uint16_t> a = machine_table(rom_arm9(rom, size), {0x87, 0x03, 0x88, 0x03}, 101, 92, moves);
@@ -600,6 +602,18 @@ bool empty_record(const uint8_t *r) {
   return true;
 }
 
+// The contest stats and sheen, a byte each after the EVs (Gen 4 and 5: the record's 0x1E to 0x23).
+constexpr int CONTEST_AT = 0x16; // in block A
+void get_contest(Mon &m, se_mon *out) {
+  out->contest = true;
+  for (int i = 0; i < SE_CONTEST; i++)
+    out->contestStats[i] = m.A()[CONTEST_AT + i];
+}
+void set_contest(Mon &m, const se_mon *want) {
+  for (int i = 0; want->contest && i < SE_CONTEST; i++)
+    m.A()[CONTEST_AT + i] = uint8_t(want->contestStats[i]);
+}
+
 bool get_mon(save_edit *e, int box, int slot, se_mon *out) {
   G4 *g = G(e);
   const uint8_t *r = record(g, box, slot);
@@ -629,6 +643,7 @@ bool get_mon(save_edit *e, int box, int slot, se_mon *out) {
   out->shiny = is_shiny(pid, rd32(m.A() + 4));
   std::snprintf(out->nick, sizeof out->nick, "%s", nick_text(m.C()).c_str());
   out->ball = ball_in(m, g->lay->game == DsGame::Johto);
+  get_contest(m, out);
   if (box == SE_PARTY) {
     out->hp = rd16(m.party + 6);
     out->maxHp = rd16(m.party + 8);
@@ -680,6 +695,8 @@ bool set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, siz
     return say(err, n, "That isn't a nature"), false;
   if (want->ball && want->ball != now.ball && !ball_offered(e, want->ball))
     return say(err, n, "That ball isn't one this game has"), false;
+  if (!ct_allowed(want, err, n))
+    return false;
   int evTotal = 0;
   for (int i = 0; i < 6; i++) {
     if (want->ivs[i] < 0 || want->ivs[i] > 31)
@@ -768,6 +785,7 @@ bool set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, siz
   m.A()[13] = want->ability ? b[23] : b[22];
   for (int i = 0; i < 6; i++)
     m.A()[16 + i] = uint8_t(want->evs[i]);
+  set_contest(m, want);
   for (int i = 0; i < 4; i++) {
     int mv = want->moves[i];
     if (mv != rd16(m.B() + 2 * i)) {
@@ -1006,12 +1024,17 @@ bool move_info(save_edit *e, int move, const char **type, int *power, int *pp) {
   return true;
 }
 
+int evo_beauty(save_edit *e, int species, bool *) {
+  const auto &beauty = G(e)->learn.beauty;
+  return species > 0 && size_t(species) < beauty.size() ? beauty[size_t(species)] : 0;
+}
+
 const se_ops G4_OPS = {
     title,         money,      money_max,    set_money,    coins,     set_coins,  pockets,
     pocket_name,   pocket_slots, pocket_item, pocket_locked, set_item, item_max_count, boxes,
     box_slots,     get_mon,    set_mon,      heal,         species_name, species_max, move_name,
     move_max,      item_name,  item_max,     abilities,    build,     verify,     free_edit, item_pocket,
-    mp_learnable,  base_six,   balls,        learn_list,   move_info,
+    mp_learnable,  base_six,   balls,        learn_list,   move_info,  evo_beauty, false,
 };
 
 // ---- Black / White and Black 2 / White 2 ----
@@ -1272,6 +1295,7 @@ bool g5_mon(save_edit *e, int box, int slot, se_mon *out) {
   out->shiny = is_shiny(pid, rd32(m.A() + 4));
   std::snprintf(out->nick, sizeof out->nick, "%s", g5_nick(m.C()).c_str());
   out->ball = m.D()[0x1B];
+  get_contest(m, out);
   if (box == SE_PARTY) {
     out->hp = rd16(m.party + 6);
     out->maxHp = rd16(m.party + 8);
@@ -1295,6 +1319,8 @@ bool g5_set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, 
     return say(err, n, "That isn't a nature"), false;
   if (want->ball && want->ball != now.ball && !ball_offered(e, want->ball))
     return say(err, n, "That ball isn't one this game has"), false;
+  if (!ct_allowed(want, err, n))
+    return false;
   int evTotal = 0;
   for (int i = 0; i < 6; i++) {
     if (want->ivs[i] < 0 || want->ivs[i] > 31)
@@ -1392,6 +1418,7 @@ bool g5_set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, 
   }
   for (int i = 0; i < 6; i++)
     m.A()[16 + i] = uint8_t(want->evs[i]);
+  set_contest(m, want);
   for (int i = 0; i < 4; i++) {
     int mv = want->moves[i];
     if (mv != rd16(m.B() + 2 * i)) {
@@ -1614,6 +1641,11 @@ bool g5_move_info(save_edit *e, int move, const char **type, int *power, int *pp
   return true;
 }
 
+int g5_evo_beauty(save_edit *e, int species, bool *) {
+  const auto &beauty = G5_(e)->learn.beauty;
+  return species > 0 && size_t(species) < beauty.size() ? beauty[size_t(species)] : 0;
+}
+
 const se_ops G5_OPS = {
     g5_title,         g5_money,          g5_money_max,     g5_set_money,       coins,          set_coins,
     g5_pockets,       g5_pocket_name,    g5_pocket_slots,  g5_pocket_item,     g5_pocket_locked, g5_set_item,
@@ -1621,6 +1653,7 @@ const se_ops G5_OPS = {
     g5_species_name,  g5_species_max,    g5_move_name,     g5_move_max,        g5_item_name,   g5_item_max,
     g5_abilities,     g5_build,          g5_verify,        g5_free,            nullptr /* item_pocket */,
     mp_learnable,     g5_base_six,       g5_balls,         g5_learn_list,      g5_move_info,
+    g5_evo_beauty,    false,
 };
 
 save_edit *open_gen5(const uint8_t *save, size_t saveSize, const uint8_t *rom, size_t romSize, const char *code,

@@ -3,7 +3,7 @@ title: Save editor and save trades
 summary: Rearrange a game's PC, change its bag and moves, or trade Pokémon between two of your games' saves, straight in the save files.
 section: player
 order: 8
-keywords: [save editor, edit save, editor, pc boxes, boxes, trade saves, trade, trading, transfer, move pokemon between games, bag, money, coins, held item, moves, save file]
+keywords: [save editor, edit save, editor, pc boxes, boxes, trade saves, trade, trading, transfer, move pokemon between games, bag, money, coins, held item, moves, contest stats, beauty, cool, cute, smart, tough, sheen, ready to evolve, evolve, evolution, save file]
 ---
 
 Ropeaway can open a game's save file while the game is closed: you can tidy its PC, change what it holds, or move Pokémon between two of your games, the way a trade would. It works with FireRed, LeafGreen, Emerald, Ruby and Sapphire saves (and ROM hacks that kept their save layout), Platinum, HeartGold and SoulSilver, in English and the other Western languages.
@@ -20,6 +20,7 @@ Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game'
   - `BASICS`: change the species (any Pokémon the game has, so a starter can become its last form), name, shiny, ability and held item.
   - `LEVEL`: level, EXP and friendship.
   - `BATTLE STATS`: nature (the ones that suit it first), IVs and EVs on sliders, and `STATS` with each stat's base, now, least and most.
+  - `CONTEST STATS`: `COOL`, `BEAUTY`, `CUTE`, `SMART`, `TOUGH` and `SHEEN` on sliders, 0 to 255. A Pokémon that evolves once its Beauty is high enough also has `READY TO EVOLVE`: one press sets `BEAUTY` to what it needs, and it evolves in the game at its next level up. The line above says so if something would stop it, such as an item it holds, level 100, or a game that needs the National Pokédex first. A hack whose saves don't keep these stats doesn't show the section.
   - `MOVES`: its four moves beside what it can learn. `NOW` has the moves it can have at its level and how it learns each one, `LATER` the ones that come at a higher level. If moves can't be used in this game, one message names them all, with `KEEP THE REST` and `PICK ANOTHER`. `PP BOOSTS` is under the four.
   - `ORIGIN AND LEGALITY`: who caught it and where, the `BALL` it was caught in, and `LEGALITY`, with `FIX` and `FIX ALL` for what can be put right.
   - Then `KEEP THESE CHANGES`, `MOVE IT`, `COPY IT`, and for a starter `MAKE THE OTHER STARTERS`.
@@ -36,7 +37,7 @@ Pick `SAVE EDITOR` in the game's menu in the library, or `EDIT SAVE` on its card
 
 - `MONEY` changes your money.
 - `BAG` shows each pocket. Tap an item to change how many you have, or `REMOVE` to take it out. Key items, HMs and the Z pocket stay as they are, and a 3DS save can't be given an item it doesn't have yet.
-- `PARTY` and `BOXES` list your Pokémon. Tap one to change its level, nature, ability, held item (one your bag holds), moves, IVs, EVs and whether it's shiny, then `KEEP`. Eggs, and a Pokémon on a battle team you locked in the game, stay as they are.
+- `PARTY` and `BOXES` list your Pokémon. Tap one to change its level, nature, ability, held item (one your bag holds), moves, IVs, EVs, `CONTEST STATS` and whether it's shiny, then `KEEP`. Eggs, and a Pokémon on a battle team you locked in the game, stay as they are.
 - `HEAL THE PARTY` restores its HP and PP.
 - `SAVE` writes the save, backed up first. Sun, Moon, Ultra Sun and Ultra Moon check their save's signature, so the editor signs it again the way the game does.
 

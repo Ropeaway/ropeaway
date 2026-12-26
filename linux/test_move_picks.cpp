@@ -1,8 +1,10 @@
 // GPL-3.0. EDIT SAVE's moves (move_picks.h, learn_tables.h) on made-up tables: what a Pokemon learns now and later, each
 // game's layouts, tables that don't read left out and said to be missing, and every bad move named at once.
 #include "blz.h"
+#include "contest.h"
 #include "learn_tables.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -63,6 +65,12 @@ Bytes evo_file(unsigned s) {
   Bytes b(6 * 7, 0);
   if (s == 1 || s == 2)
     b[0] = 4, b[2] = 16, b[4] = uint8_t(s + 1);
+  if (s == 6) // by beauty in Gen 4 (method 15), a level up of another kind in Gen 5's numbering, then the other way
+    b[6] = 15, b[8] = 170, b[10] = 7;
+  if (s == 7)
+    b[0] = 16, b[2] = 160, b[4] = 8;
+  if (s == 5) // a beauty no stat can reach: not one
+    b[0] = 15, b[2] = 0x2C, b[3] = 1, b[4] = 6;
   return b;
 }
 
@@ -72,7 +80,8 @@ void tables() {
     unsigned missing;
     assert(t.list(1, 5, [](int) { return true; }, nullptr, 0, &missing) == -1); // nothing read
     assert(t.read_up([&](unsigned s) { return up_file(s, gen4); }, gen4));
-    assert(t.read_evolutions(evo_file, 7, 6));
+    assert(t.read_evolutions(evo_file, 7, 6, gen4 ? LearnTables::BEAUTY_GEN4 : LearnTables::BEAUTY_GEN5));
+    assert(t.beauty[6] == (gen4 ? 170 : 0) && t.beauty[7] == (gen4 ? 0 : 160) && !t.beauty[5] && !t.beauty[1]);
     // Species 2 at level 15: its own first two and its first form's; its later three wait for their levels.
     auto v = list(t, 2, 15, &missing);
     assert(missing == (SE_MISS_TM | SE_MISS_TUTOR | SE_MISS_EGG));
@@ -130,7 +139,8 @@ void tables() {
   // Tables that aren't learnsets are refused whole.
   LearnTables bad(SPECIES, MOVES);
   assert(!bad.read_up([](unsigned) { return Bytes(64, 0x7F); }, false) && !bad.read_up([](unsigned) { return Bytes(); }, true));
-  assert(!bad.read_evolutions([](unsigned) { return Bytes(42, 1); }, 7, 6) && (bad.missing & SE_MISS_EARLIER));
+  assert(!bad.read_evolutions([](unsigned) { return Bytes(42, 1); }, 7, 6, 257) && (bad.missing & SE_MISS_EARLIER));
+  assert(std::all_of(bad.beauty.begin(), bad.beauty.end(), [](uint8_t b) { return !b; }));
 }
 
 void finds() {
@@ -153,6 +163,45 @@ void finds() {
     assert(false);
   } catch (const std::runtime_error &) {
   }
+}
+
+// Evolving by beauty: what says no first, and each line it shows.
+bool early; // the game stops it before the National Dex
+int evo_beauty(save_edit *, int species, bool *national) {
+  *national = early;
+  return species == 6 ? 170 : 0;
+}
+void contest() {
+  se_ops ops{};
+  save_edit e{};
+  e.ops = &ops;
+  se_mon m{};
+  m.species = 6, m.level = 20, m.contest = true, m.contestStats[SE_BEAUTY] = 169;
+  int need = 1;
+  assert(ct_state(&e, &m, &need) == CT_NONE && !need); // a game that can't say
+  ops.evo_beauty = evo_beauty;
+  char line[120];
+  auto says = [&](int state, const char *part) {
+    const int is = ct_state(&e, &m, &need);
+    ct_hint(is, need, line, sizeof line);
+    return is == state && std::strstr(line, part) != nullptr;
+  };
+  assert(says(CT_LOW, "170"));
+  m.contestStats[SE_BEAUTY] = 170;
+  assert(says(CT_READY, "next level up"));
+  early = true;
+  assert(says(CT_NATIONAL, "National Dex"));
+  m.held = 229;
+  assert(says(CT_EVERSTONE, "Everstone"));
+  ops.gen3 = true; // where 229 is another item
+  assert(says(CT_NATIONAL, "National Dex"));
+  m.held = 195, m.level = 100;
+  assert(says(CT_LEVEL_100, "level 100"));
+  early = false, m.held = 0, m.level = 20, m.species = 7;
+  assert(says(CT_NONE, "") && !*line);
+  m.species = 6, m.contest = false; // a record that keeps none
+  assert(says(CT_NONE, ""));
+  assert(!std::strcmp(ct_name(SE_COOL), "COOL") && !std::strcmp(ct_name(SE_SHEEN), "SHEEN") && !*ct_name(SE_CONTEST));
 }
 
 void problems() {
@@ -246,5 +295,6 @@ int main() {
   tables();
   finds();
   problems();
+  contest();
   std::puts("PASS moves: learnt now and later, each layout, all the bad ones named");
 }

@@ -1,6 +1,7 @@
 /* SAVE EDITOR (save_edit.h): what it refuses, and, given real games, a whole round of changes on a copy of a save:
  * POCKET_SAVE_EDIT_GBA="<rom>|<save>" and / or POCKET_SAVE_EDIT_NDS="<rom>|<save>" (never committed, never the
  * originals: the test copies the save into a scratch folder first). */
+#include "contest.h"
 #include "save_edit.h"
 #include "legality.h"
 #include "presets.h"
@@ -257,6 +258,21 @@ static void round_trip(const char *spec, const char *scratch) {
     bad = again;
     bad.ppUps[0] = 4;
     CHECK(!o->set_mon(e, SE_PARTY, 0, &bad, err, sizeof err));
+  }
+
+  /* The contest stats, where the game's records keep them. */
+  if (again.contest) {
+    struct se_mon back;
+    int need;
+    want = again;
+    for (int i = 0; i < SE_CONTEST; i++)
+      want.contestStats[i] = again.contestStats[i] ^ (0x5A + i);
+    CHECK(o->set_mon(e, SE_PARTY, 0, &want, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
+    CHECK(o->mon(e, SE_PARTY, 0, &back) && !memcmp(back.contestStats, want.contestStats, sizeof back.contestStats));
+    CHECK(!memcmp(back.evs, again.evs, sizeof back.evs) && !memcmp(back.ivs, again.ivs, sizeof back.ivs));
+    CHECK(o->set_mon(e, SE_PARTY, 0, &again, err, sizeof err));
+    printf("  contest stats changed and back; the fish that evolves by beauty needs %d (state %d for the lead)\n",
+           ct_beauty(e, se_generation(e) == 3 ? 328 : 349, NULL), ct_state(e, &again, &need));
   }
 
   /* Legal moves: in a retail game a new move must be one it could learn; one it can is taken. */
@@ -706,6 +722,100 @@ static bool t_same_build(struct save_edit *e, const unsigned char *before, size_
   free(now);
   return same;
 }
+/* The save SAV from its blocks, one copy of it, each sector summed. */
+static void t_sectors(unsigned char *sav, const unsigned char *sb2, int sb2Size, const unsigned char *sb1, int sb1Size,
+                      const unsigned char *storage) {
+  for (int id = 0; id < 14; id++) {
+    unsigned char *sec = sav + id * 0x1000;
+    int size = id == 0 ? sb2Size : id <= 4 ? sb1Size - (id - 1) * 0xF80 : 0x83D0 - (id - 5) * 0xF80;
+    if (size > 0xF80)
+      size = 0xF80;
+    memcpy(sec, id == 0 ? sb2 : id <= 4 ? sb1 + (id - 1) * 0xF80 : storage + (id - 5) * 0xF80, (size_t)size);
+    sec[0xFF4] = (unsigned char)id;
+    uint16_t sum = test_sum(sec, size);
+    sec[0xFF6] = (unsigned char)sum, sec[0xFF7] = (unsigned char)(sum >> 8);
+    sec[0xFF8] = 0x25, sec[0xFF9] = 0x20, sec[0xFFA] = 0x01, sec[0xFFB] = 0x08;
+    sec[0xFFC] = 1;
+  }
+}
+/* CONTEST STATS on a made-up ROM of a game told by its code alone with only what they need (base stats, moves, one line that evolves by beauty) and a
+ * made-up save: read where the game keeps them, changed alone, and told apart when something stops the evolution. */
+static void contest_round(const char *code, uint32_t evolutions, int sb1Size, int sb2Size, int partyOff) {
+  enum { ROM = 0x1000000, FISH = 328, GROWN = 329 };
+  unsigned char *rom = calloc(1, ROM);
+  CHECK(rom);
+  memcpy(rom + 0xA0, "POKEMON TEST", 12), memcpy(rom + 0xAC, code, 4);
+  rom[0xB2] = 0x96;
+  static const unsigned char bulba[8] = {45, 49, 49, 45, 65, 65, 12, 3}, ivy[8] = {60, 62, 63, 60, 80, 80, 12, 3};
+  static const unsigned char pound[5] = {0, 40, 0, 100, 35};
+  unsigned char *stats = rom + 0x700000, *evo = rom + (evolutions - 0x08000000u) + FISH * 40;
+  memcpy(stats + 28, bulba, 8), memcpy(stats + 56, ivy, 8), memcpy(stats + FISH * 28, bulba, 8);
+  memcpy(rom + 0x780000 + 12, pound, 5), memcpy(rom + 0x780000 + 120, pound, 5);
+  evo[0] = 15, evo[2] = 170, evo[4] = GROWN & 0xFF, evo[5] = GROWN >> 8;
+
+  static unsigned char sav[0x20000], sb1[0x4000], sb2[0x1000], storage[9 * 0xF80];
+  memset(sav, 0, sizeof sav), memset(sb1, 0, sizeof sb1), memset(sb2, 0, sizeof sb2), memset(storage, 0, sizeof storage);
+  unsigned char plain[48] = {0}, rec[80] = {0};
+  t_wr32(rec, 0x1234567u), t_wr32(rec + 4, 12345u);
+  memset(rec + 8, 0xFF, 10), memset(rec + 0x14, 0xFF, 7);
+  rec[8] = rec[0x14] = 0xBB; /* A */
+  rec[0x12] = 2, rec[0x13] = 2;
+  plain[0] = FISH & 0xFF, plain[1] = FISH >> 8;
+  t_wr32(plain + 4, 1000);
+  plain[12] = 1, plain[20] = 35; /* Pound */
+  for (int i = 0; i < 12; i++)
+    plain[24 + i] = (unsigned char)(i + 1); /* the six EVs, then cool to sheen */
+  t_seal(rec, plain);
+  memcpy(storage + 4, rec, 80);
+  sb1[partyOff - 4] = 1;
+  memcpy(sb1 + partyOff, rec, 80);
+  sb1[partyOff + 0x54] = 10, sb1[partyOff + 0x55] = 0xFF, sb1[partyOff + 0x56] = 30, sb1[partyOff + 0x58] = 30;
+  t_sectors(sav, sb2, sb2Size, sb1, sb1Size, storage);
+  char err[200] = "", hint[120];
+  struct save_edit *e = se_open_gen3(sav, sizeof sav, rom, ROM, err, sizeof err); /* takes ROM */
+  if (!e)
+    fprintf(stderr, "%s: %s\n", code, err);
+  CHECK(e);
+  const struct se_ops *o = e->ops;
+  struct se_mon m, back;
+  int need;
+  CHECK(o->mon(e, 0, 0, &m) && m.species == FISH && m.contest);
+  for (int i = 0; i < SE_CONTEST; i++)
+    CHECK(m.contestStats[i] == 7 + i);
+  CHECK(ct_beauty(e, FISH, NULL) == 170 && !ct_beauty(e, GROWN, NULL) && !ct_beauty(e, 1, NULL) && !ct_beauty(e, 0, NULL));
+  /* FireRed and LeafGreen stop it before the National Dex only where the game is retail: this ROM isn't. */
+  CHECK(ct_state(e, &m, &need) == CT_LOW && need == 170);
+  ct_hint(CT_LOW, need, hint, sizeof hint);
+  CHECK(strstr(hint, "170"));
+  back = m, back.held = 195;
+  CHECK(ct_state(e, &back, &need) == CT_EVERSTONE);
+  back = m, back.level = 100;
+  CHECK(ct_state(e, &back, &need) == CT_LEVEL_100);
+  back = m, back.species = 1;
+  CHECK(ct_state(e, &back, &need) == CT_NONE && !need);
+  back = m, back.contestStats[SE_SHEEN] = 256;
+  CHECK(!o->set_mon(e, 0, 0, &back, err, sizeof err) && strstr(err, "contest"));
+  for (int box = -1; box < 1; box++) { /* SE_PARTY, then box 1 */
+    CHECK(o->mon(e, box, 0, &m));
+    m.contestStats[SE_BEAUTY] = need = 170;
+    CHECK(o->set_mon(e, box, 0, &m, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
+    CHECK(o->mon(e, box, 0, &back) && !memcmp(back.contestStats, m.contestStats, sizeof m.contestStats) &&
+          !memcmp(back.evs, m.evs, sizeof m.evs) && ct_state(e, &back, &need) == CT_READY);
+  }
+  /* In the written save: the beauty byte and nothing else of the record. */
+  uint8_t *built = NULL;
+  size_t size = 0;
+  unsigned char now[80], opened[48];
+  CHECK(o->build(e, &built, &size, err, sizeof err));
+  t_built_record(built, 0, 0, now);
+  t_open(now, opened);
+  CHECK(opened[31] == 170);
+  opened[31] = plain[31];
+  CHECK(!memcmp(opened, plain, sizeof plain) && !memcmp(now, rec, 0x1C));
+  free(built);
+  se_close(e);
+  printf("PASS contest stats in a %s save\n", code);
+}
 static void new_pokemon_round(const char *romPath, int sb1Size, int sb2Size, int partyOff, bool kanto,
                               const char *label) {
   FILE *f = fopen(romPath, "rb");
@@ -747,18 +857,7 @@ static void new_pokemon_round(const char *romPath, int sb1Size, int sb2Size, int
   sb1[partyOff - 4] = 1;
   memcpy(sb1 + partyOff, rec, 80);
   sb1[partyOff + 0x54] = 10, sb1[partyOff + 0x55] = 0xFF, sb1[partyOff + 0x56] = 30, sb1[partyOff + 0x58] = 30;
-  for (int id = 0; id < 14; id++) {
-    unsigned char *sec = sav + id * 0x1000;
-    int size = id == 0 ? sb2Size : id <= 4 ? sb1Size - (id - 1) * 0xF80 : 0x83D0 - (id - 5) * 0xF80;
-    if (size > 0xF80)
-      size = 0xF80;
-    memcpy(sec, id == 0 ? sb2 : id <= 4 ? sb1 + (id - 1) * 0xF80 : storage + (id - 5) * 0xF80, (size_t)size);
-    sec[0xFF4] = (unsigned char)id;
-    uint16_t sum = test_sum(sec, size);
-    sec[0xFF6] = (unsigned char)sum, sec[0xFF7] = (unsigned char)(sum >> 8);
-    sec[0xFF8] = 0x25, sec[0xFF9] = 0x20, sec[0xFFA] = 0x01, sec[0xFFB] = 0x08;
-    sec[0xFFC] = 1;
-  }
+  t_sectors(sav, sb2, sb2Size, sb1, sb1Size, storage);
   char err[200] = "";
   struct save_edit *e = se_open_gen3(sav, sizeof sav, rom, (size_t)romSize, err, sizeof err);
   if (!e)
@@ -918,6 +1017,8 @@ int main(void) {
   puts("PASS the balls' names by the games' numbers");
   check_round();
   pockets_numbering();
+  contest_round("AXVE", 0x08203B68, 0x3AC0, 0x890, 0x238);
+  contest_round("BPGE", 0x08259734, 0x3D68, 0xF24, 0x38);
   {
     const int frlg[5] = {42, 30, 13, 58, 43}, em[5] = {30, 30, 16, 64, 46};
     const char *fr = getenv("POCKET_TEST_FIRERED"), *emerald = getenv("POCKET_TEST_EMERALD");

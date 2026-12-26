@@ -17,6 +17,7 @@ extern "C" {
 #include "http.h"  // no C++ guard of its own
 }
 #include "legality.h"
+#include "pk_contest_jni.h"
 #include "pk_moves_jni.h"
 #include "presets.h"
 #include "save_edit.h"
@@ -26,8 +27,8 @@ namespace {
 
 // A Pokemon as kMonInts ints: species, level, nature, held, ability, moves[4], ivs[6], evs[6], shiny, egg, hp, maxHp
 // (the 3DS bridge's 25, pk_save3ds_jni.cpp), then extras, friendship, ppUps[4], exp, origin, tid, metGame, metLevel,
-// noIvs, ball. Its nickname and OT name come from nMonText.
-constexpr int kMonInts = 38;
+// noIvs, ball, contest, contestStats[6]. Its nickname and OT name come from nMonText.
+constexpr int kMonInts = 45;
 
 save_edit *edit(jlong h) { return reinterpret_cast<save_edit *>(static_cast<intptr_t>(h)); }
 
@@ -82,9 +83,11 @@ void put(const se_mon &m, jint *v) {
   for (int k = 0; k < 4; k++) v[i++] = m.ppUps[k];
   v[i++] = static_cast<jint>(m.exp), v[i++] = m.origin, v[i++] = static_cast<jint>(static_cast<uint32_t>(m.tid));
   v[i++] = m.metGame, v[i++] = m.metLevel, v[i++] = m.noIvs, v[i++] = m.ball;
+  v[i++] = m.contest;
+  for (int k = 0; k < SE_CONTEST; k++) v[i++] = m.contestStats[k];
 }
 
-// The fields the editor changes, from V; the read-only ones (hp, maxHp, extras, origin and where it came from, noIvs)
+// The fields the editor changes, from V; the read-only ones (hp, maxHp, extras, origin and where it came from, noIvs, contest)
 // stay as the save has them.
 void take(const jint *v, se_mon &m) {
   int i = 0;
@@ -99,6 +102,8 @@ void take(const jint *v, se_mon &m) {
   m.exp = v[i++];
   i += 5;  // origin, tid, metGame, metLevel, noIvs
   m.ball = v[i++];
+  i += 1;  // contest
+  for (int k = 0; k < SE_CONTEST; k++) m.contestStats[k] = v[i++];
 }
 
 // A Pokemon being changed: the slot's (for what the editor never changes: HP, where it came from) with V and NICK
@@ -360,6 +365,11 @@ JNIEXPORT jintArray JNICALL FN(nKeepRest)(JNIEnv *env, jobject, jlong h, jint bo
   se_mon now{}, want;
   if (!edit(h)->ops->mon(edit(h), box, slot, &now) || !draft(env, edit(h), box, slot, values, nullptr, want)) return nullptr;
   return pk_moves::keepRest(env, edit(h), now, want);
+}
+// CONTEST STATS' READY TO EVOLVE (pk_contest_jni.h); null when the slot is empty.
+JNIEXPORT jintArray JNICALL FN(nContest)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values) {
+  se_mon want;
+  return draft(env, edit(h), box, slot, values, nullptr, want) ? pk_contest::state(env, edit(h), want) : nullptr;
 }
 // SPECIES' base stats (se_mon's order), null when the game's table isn't known.
 JNIEXPORT jintArray JNICALL FN(nBaseStats)(JNIEnv *env, jobject, jlong h, jint species) {

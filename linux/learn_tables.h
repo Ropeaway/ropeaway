@@ -23,6 +23,7 @@ struct LearnTables {
   std::vector<std::vector<se_learn>> machines; // by species: its TMs and HMs
   std::vector<std::vector<se_learn>> tutors;
   std::vector<std::vector<uint16_t>> eggs;
+  std::vector<uint8_t> beauty;                 // the BEAUTY each evolves with at a level up, 0 when it doesn't
   std::vector<bool> forms; // a species with a form that learns its own moves
   unsigned missing = SE_MISS_TM | SE_MISS_TUTOR | SE_MISS_EGG | SE_MISS_EARLIER;
   int species = 0, moves = 0;
@@ -33,8 +34,10 @@ struct LearnTables {
   // The level-up moves: Gen 4's u16 a move (level << 9 | move), else {u16 move, u16 level}; both end 0xFFFF. False,
   // with nothing kept, when they don't read as learnsets.
   bool read_up(const Member &file, bool gen4);
-  // The evolutions, COUNT records of STRIDE bytes ({u16 method, u16 parameter, u16 species}).
-  bool read_evolutions(const Member &file, int count, int stride);
+  // The evolutions, COUNT records of STRIDE bytes ({u16 method, u16 parameter, u16 species}). BEAUTYMETHOD: the number
+  // of the level up by beauty (BEAUTY_GEN4, BEAUTY_GEN5 on: a trade's was put in before it).
+  static constexpr int BEAUTY_GEN4 = 15, BEAUTY_GEN5 = 16;
+  bool read_evolutions(const Member &file, int count, int stride, int beautyMethod);
   // Egg moves: Gen 4's one table of {20000 + species, its moves...} runs found in DATA, or a file a species (Gen 5
   // and 6: u16 count, moves; Gen 7, FORMWORD: a u16 before the count).
   bool read_eggs_run(const Bytes &data);
