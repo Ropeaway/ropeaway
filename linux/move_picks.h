@@ -38,6 +38,18 @@ bool mp_refused(struct save_edit *e, const struct se_mon *now, const struct se_m
 /* KEEP THE REST: each of WANT's moves in P goes back to one NOW knows (its own slot's first), or its slot empties. */
 void mp_keep_rest(const struct se_mon *now, struct se_mon *want, const struct mp_problem *p, int count);
 
+/* A GBA game's gEggMoves ({20000 + species, its egg moves...} runs ending 0xFFFF): its offset in ROM, 0 when it isn't
+ * there. A hack that moved its table leaves the old one behind, so the one the game's code points at is taken; with
+ * none pointed at, the first when FIRST, else none. */
+uint32_t mp_egg_table(const uint8_t *rom, size_t size, int lastMove, bool first);
+/* SPECIES' run in the table at TABLE: how many moves it has (into OUT, up to CAP); RETAIL when it's as retail has it. */
+int mp_egg_run(const uint8_t *rom, size_t size, uint32_t table, int species, uint16_t *out, int cap, bool *retail);
+/* Whether a hack gave a retail Pokemon's slot to another: a name that isn't retail's, and mostly other moves by level
+ * (OWN, against RETAIL's level << 9 | move), so a translated or a rebalanced one is still itself. Egg moves as retail has
+ * them are then the old Pokemon's, never rewritten (Light Platinum's Shinx in Lotad's slot). */
+bool mp_replaced(const char *name, const char *retailName, const uint16_t *own, int count, const uint16_t *retail,
+                 int retailCount);
+
 #ifdef __cplusplus
 }
 #endif

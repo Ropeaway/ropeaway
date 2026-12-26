@@ -417,7 +417,7 @@ struct g3 {
   char nameBuf[64];
   char ability[2][24];
   int tables; /* ST_*: the retail game whose move lists hold (retail_tables), ST_NONE = the ROM's own only */
-  uint32_t eggMoves; /* gEggMoves' offset in the ROM (find_egg_moves), 0 = not found */
+  uint32_t eggMoves; /* gEggMoves' offset in the ROM (mp_egg_table), 0 = not found */
   /* A FireRed hack (HACKS): NULL for the retail games. The editor works on retail's forms (encrypted 80 / 100-byte
    * records, the party in place in sb1, the boxes in BOXES); g3_build turns them back into the hack's own. */
   const struct g3_hack *hack;
@@ -1446,23 +1446,6 @@ static int retail_tables(struct g3 *g) {
   return t;
 }
 
-/* gEggMoves: {20000 + species, its egg moves...} runs ending 0xFFFF, found by its first two (Bulbasaur's, then
- * Charmander's). 0 when it isn't there. */
-static uint32_t find_egg_moves(struct g3 *g, int lastMove) {
-  const uint8_t *r = g->rom;
-  for (size_t at = 2; at + 64 < g->romSize; at += 2) {
-    if (rd16(r + at) != 20001)
-      continue;
-    size_t p = at + 2;
-    int k = 0;
-    while (p + 2 < g->romSize && k < 12 && rd16(r + p) && rd16(r + p) <= lastMove)
-      p += 2, k++;
-    if (k >= 2 && rd16(r + p) == 20004)
-      return (uint32_t)at;
-  }
-  return 0;
-}
-
 static int add_move(uint16_t *out, int count, int cap, int move) {
   if (move <= 0 || count >= cap)
     return count;
@@ -1473,21 +1456,27 @@ static int add_move(uint16_t *out, int count, int cap, int move) {
   return count + 1;
 }
 
+/* Whether SPECIES' slot was given to another Pokemon than retail's (mp_replaced). LM: its COUNT level-up moves. */
+static bool slot_replaced(struct g3 *g, int species, const struct pd_level_move *lm, int count) {
+  if (species >= pd_species_names_count || !pd_species_names[species])
+    return false;
+  char buf[64];
+  uint16_t own[128];
+  const char *name = pd_species_name(&g->game, species, buf, sizeof buf);
+  int n = 0;
+  for (int i = 0; i < count && n < 128; i++)
+    own[n++] = (uint16_t)lm[i].move;
+  return mp_replaced(name ? name : "", pd_species_names[species], own, n, ST_LEVEL_E + ST_LEVEL_START_E[species],
+                     ST_LEVEL_START_E[species + 1] - ST_LEVEL_START_E[species]);
+}
+
 /* gEggMoves' run for SPECIES, each added as an egg move. */
-static int add_eggs(struct g3 *g, int species, struct se_learn *out, int count, int cap, bool *found) {
-  int at = -1;
-  for (size_t p = g->eggMoves; g->eggMoves && p + 2 <= g->romSize && p < g->eggMoves + 16000; p += 2) {
-    unsigned v = rd16(g->rom + p);
-    if (v == 0xFFFF)
-      break;
-    if (v > 20000)
-      at = (int)v - 20000;
-    else if (at == species) {
-      count = mp_add(out, count, cap, (struct se_learn){.move = (uint16_t)v, .how = SE_HOW_EGG});
-      if (found)
-        *found = true;
-    }
-  }
+static int add_eggs(struct g3 *g, int species, struct se_learn *out, int count, int cap) {
+  uint16_t egg[32];
+  bool retail;
+  int n = mp_egg_run(g->rom, g->romSize, g->eggMoves, species, egg, 32, &retail);
+  for (int i = 0; i < n; i++)
+    count = mp_add(out, count, cap, (struct se_learn){.move = egg[i], .how = SE_HOW_EGG});
   return count;
 }
 
@@ -1541,7 +1530,7 @@ static int g3_learn_list(struct save_edit *e, int species, int level, struct se_
     if (!g->eggMoves)
       *missing |= SE_MISS_EGG;
     for (int i = 0; i < stages; i++)
-      count = add_eggs(g, line[i], out, count, cap, NULL);
+      count = add_eggs(g, line[i], out, count, cap);
     for (int k = start[species]; k < start[species + 1]; k++)
       if ((lv[k] >> 9) > level)
         count = mp_add(out, count, cap,
@@ -1554,7 +1543,8 @@ static int g3_learn_list(struct save_edit *e, int species, int level, struct se_
   int a = pd_dex_level_moves(&g->game, species, lm, 128), b = pd_machine_moves(&g->game, species, mm, 400);
   if (a <= 0 && b <= 0)
     return -1;
-  bool eggs = false;
+  uint16_t egg[32];
+  bool retail;
   *missing = SE_MISS_TUTOR | SE_MISS_EARLIER | (b < 0 ? SE_MISS_TM : 0);
   for (int k = 0; k < a; k++)
     if (lm[k].level <= level)
@@ -1565,9 +1555,11 @@ static int g3_learn_list(struct save_edit *e, int species, int level, struct se_
                    (struct se_learn){.move = (uint16_t)mm[k].move,
                                      .how = mm[k].hm ? SE_HOW_HM : SE_HOW_TM,
                                      .number = (uint8_t)mm[k].number});
-  count = add_eggs(g, species, out, count, cap, &eggs);
-  if (!eggs)
+  if (!mp_egg_run(g->rom, g->romSize, g->eggMoves, species, egg, 32, &retail) ||
+      (retail && slot_replaced(g, species, lm, a)))
     *missing |= SE_MISS_EGG;
+  else
+    count = add_eggs(g, species, out, count, cap);
   for (int k = 0; k < a; k++)
     if (lm[k].level > level)
       count = mp_add(out, count, cap,
@@ -2288,7 +2280,7 @@ struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8
   snprintf(g->title, sizeof g->title, "%s", g->game.title ? g->game.title : g->f->label);
   e->ops = &G3_OPS;
   g->tables = g->hack ? ST_NONE : retail_tables(g);
-  g->eggMoves = find_egg_moves(g, g->tables ? LAST_G3_MOVE : g3_move_max(e));
+  g->eggMoves = mp_egg_table(g->rom, g->romSize, g->tables ? LAST_G3_MOVE : g3_move_max(e), g->tables != ST_NONE);
   return e;
 }
 
