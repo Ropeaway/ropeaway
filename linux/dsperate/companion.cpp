@@ -184,7 +184,7 @@ int DsOrigin::formSpecies(int id,int form) const{
   return id;
 }
 int DsOrigin::baseSpecies(int id) const{
-  if(id<=dsOriginLastNational)return id;
+  if(id<=dsOriginLastNational && lastSpecies!=dsBoundlessLastSpecies)return id;  // Boundless Black 2's are below it too
   for(const auto& f:forms)if(f[1]==id)return f[0];
   return id;
 }
@@ -250,9 +250,11 @@ bool decode_mon(const uint8_t* raw,size_t size,DsMon& mon,DsGame game) {
   auto block=[&](char c){return blocks+32*(std::strchr(order,c)-order);};
   const uint8_t *a=block('A'),*b=block('B'),*c=block('C');
   const DsOrigin* origin=origin_for(game);
-  const int unovaLast=ds_unova_sequel(game)&&boundlessData?boundlessData->lastSpecies:649;
+  const DsOrigin* boundless=ds_unova_sequel(game)&&!reduxData?boundlessData:nullptr;
+  const int unovaLast=boundless?boundless->lastSpecies:649;
   int species=u16(a);if(species<1 || species>(unova?unovaLast:origin?origin->lastSpecies:493))return false;
   if(origin)species=origin->formSpecies(species,b[24]>>3);
+  else if(boundless)species=boundless->formSpecies(species,b[24]>>3);
   uint8_t party[100];static_assert(pd_ds_data::monSize-pd_ds_data::boxSize==sizeof party);
   const size_t partySize=record-pd_ds_data::boxSize;
   std::memcpy(party,raw+pd_ds_data::boxSize,partySize);
@@ -620,6 +622,7 @@ const char* ds_species(int id,DsGame game){
   if(const auto* o=tables_for(game))return cart_name(o->species,o->baseSpecies(id));
   return ds_unova(game)?name(pd_ds_data::unovaSpecies,id):name(pd_ds_data::species,id);
 }
+int ds_base_species(int id,DsGame game){const auto* o=tables_for(game);return o?o->baseSpecies(id):id;}
 const char* ds_move(int id,DsGame game){
   if(const auto* o=tables_for(game))return cart_name(o->moves,id);
   return ds_unova(game)?name(pd_ds_data::unovaMoves,id):name(pd_ds_data::moves,id);

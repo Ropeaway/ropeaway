@@ -672,7 +672,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     its own 512 x 168 Town Map (`/a/0/8/4` members 21-24, places in `/a/0/8/5` member 1: `boundless_town_map`,
     `NdsArt.townMapWide`, `boundlessTownMap`), marks from its flag banks past the save's (`Gen5FlagBank`); its GUIDE is
     read as the Redux builds' (`redux_guide`, `gen5Guide`: evolutions to 1085, methods 32-45 as upstream's
-    boundlessEvoReqs).
+    boundlessEvoReqs). A form with a personal record of its own reads as that record's id (651-709 and 1222-1546:
+    `boundless_forms`, `Gen5Hack.Form`): icon, types, level-up moves, in the party, battles, wild slots (the top five
+    bits of the species word) and trainers' teams (+6); the DEX and AREA go by its species. Forms not checked on a cart
+    here yet.
 44. Mystery Dungeon: Explorers of Sky (C2SE) and Time / Darkness (YFTE / YFYE / YFTP / YFYP), rev 0: only the desktop
     host reads them (`pd_pmd.c`'s pd_pmd_read_explorers, upstream's PmdExplorersLayout), with Red Rescue Team's tabs
     (TEAM, DUNGEON, ITEMS, JOBS) on the DS companion. Jobs on Sky only; no faces; none of the in-game features applies.

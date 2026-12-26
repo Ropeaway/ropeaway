@@ -103,9 +103,9 @@ std::vector<DsGuideEncounter> platinum_encounters(const std::vector<uint8_t>& d,
 }
 // Blaze Black 2 / Volt White 2 Redux's, from a Gen 5 wild set (scripts/gen_gen5_guide.py's format): one 0xE8-byte
 // block, or four (spring, summer, autumn, winter). A block: the seven methods' rates, then 4-byte slots { u16 species (bits
-// 0-10), u8 min, u8 max }: 12 grass, 12 dark grass, 12 rustling grass, 5 surfing, 5 rippling water, 5 fishing, 5 rippling
+// 0-10, its form above them), u8 min, u8 max }: 12 grass, 12 dark grass, 12 rustling grass, 5 surfing, 5 rippling water, 5 fishing, 5 rippling
 // fishing, as gen_guide.py turns Android's Gen 5 lines into methods 0-6.
-std::vector<DsGuideEncounter> unova_encounters(const std::vector<uint8_t>& raw,int season){
+std::vector<DsGuideEncounter> unova_encounters(const DsOrigin& o,const std::vector<uint8_t>& raw,int season){
   static constexpr uint8_t land[12]={20,20,10,10,10,10,5,5,4,4,1,1},water[5]={60,30,5,4,1};
   constexpr size_t block=0xE8;
   std::vector<DsGuideEncounter> out;
@@ -119,7 +119,7 @@ std::vector<DsGuideEncounter> unova_encounters(const std::vector<uint8_t>& raw,i
     std::vector<DsGuideEncounter> merged;
     for(int i=0;i<list[method].count;++i){
       const size_t at=list[method].at+4*size_t(i);
-      const unsigned species=u16(at)&0x7FF,low=raw[base+at+2],high=raw[base+at+3];
+      const unsigned species=unsigned(o.formSpecies(int(u16(at)&0x7FF),int(u16(at)>>11))),low=raw[base+at+2],high=raw[base+at+3];
       if(!species)continue;
       auto it=std::find_if(merged.begin(),merged.end(),[&](const DsGuideEncounter& e){return e.species==species;});
       if(it==merged.end())merged.push_back({method,uint16_t(species),uint8_t(low),uint8_t(high),odds[i]});
@@ -159,7 +159,7 @@ const std::vector<DsGuideEncounter>* origin_set(const DsOrigin& o,DsGame game,in
   variant&=3;
   if(!built[set][variant]){
     const auto& d=o.wildSets[set];
-    cache[set][variant]=ds_unova(game)?unova_encounters(d,variant):
+    cache[set][variant]=ds_unova(game)?unova_encounters(o,d,variant):
                         d.size()>=424?platinum_encounters(d,variant):origin_encounters(d,variant);
     built[set][variant]=true;
   }
@@ -253,7 +253,7 @@ std::vector<DsGuideSpot> ds_guide_spots(DsGame game,int species,bool soulSilver)
       const auto* set=origin_set(*o,game,map,time);
       if(!set)break;
       for(const auto& e:*set){
-        if(e.species!=species)continue;
+        if(ds_base_species(e.species,game)!=species)continue;  // the DEX's entry, in any of its forms
         const auto* name=ds_place(map,game);
         const auto match=std::find_if(result.begin(),result.end(),[&](const DsGuideSpot& spot){
           const auto& other=spot.encounter;
@@ -505,7 +505,7 @@ std::vector<BossMon> cart_team(const DsOrigin& o,int trainer){
     const int type=t[0],size=8+(type&2?2:0)+(type&1?8:0);
     for(int i=0;i<std::min<int>(t[3],6) && size_t((i+1)*size)<=p.size();++i){
       size_t at=size_t(i*size)+8;
-      BossMon mon{p[size_t(i*size)+2],u16(i*size+4)&0x7FF,0,{}};
+      BossMon mon{p[size_t(i*size)+2],o.formSpecies(u16(i*size+4)&0x7FF,u16(i*size+6)),0,{}};
       if(type&2){mon.item=u16(at);at+=2;}
       if(type&1)for(int k=0;k<4;++k)mon.moves[k]=u16(at+2*k);
       team.push_back(mon);
@@ -672,9 +672,16 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
       rows.push_back({ds_guide_method(mon.method),{},{},{},false,true});
       previousMethod=mon.method;
     }
-    const bool seen=s.dexValid && mon.species<s.dexSeen.size() && s.dexSeen[mon.species];
-    const bool caught=mon.species<s.dexCaught.size() && s.dexCaught[mon.species];
-    const auto* name=ds_species(mon.species,s.game);
+    const size_t entry=size_t(ds_base_species(mon.species,s.game));
+    const bool seen=s.dexValid && entry<s.dexSeen.size() && s.dexSeen[entry];
+    const bool caught=entry<s.dexCaught.size() && s.dexCaught[entry];
+    std::string name=ds_species(mon.species,s.game);
+    if(size_t(mon.species)!=entry){  // a form, by its types: it has its species' name
+      const int primary=ds_species_type(mon.species,0,s.game),secondary=ds_species_type(mon.species,1,s.game);
+      name+=" ("+std::string(pd_type_name(nullptr,primary));
+      if(primary!=secondary)name+="/"+std::string(pd_type_name(nullptr,secondary));
+      name+=")";
+    }
     char levels[32];
     if(mon.low==mon.high)std::snprintf(levels,sizeof levels,"Lv%d  %d%%",mon.low,mon.chance);
     else std::snprintf(levels,sizeof levels,"Lv%d-%d  %d%%",mon.low,mon.high,mon.chance);

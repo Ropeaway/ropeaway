@@ -364,10 +364,10 @@ internal object HgCartGuide {
  *  - the zones (/a/0/1/2 member 0, 48 bytes each): the wild set in +0x14's bits 0-12 ([WILD_NONE] none), the event file
  *    at +0x16, the place at +0x1A;
  *  - the wild sets (/a/1/2/7): one [BLOCK]-byte block, or four for spring, summer, autumn and winter. A block: 7 rate
- *    bytes, then { u16 species (bits 0-10), u8 min, u8 max } slots: 12 grass, 12 dark grass, 12 rustling grass, 5 surfing,
+ *    bytes, then { u16 species (bits 0-10, its form above them), u8 min, u8 max } slots: 12 grass, 12 dark grass, 12 rustling grass, 5 surfing,
  *    5 rippling water, 5 fishing, 5 rippling fishing;
  *  - the trainers (/a/0/9/1, 20 bytes: +0 bit 0 moves, bit 1 items, +3 the count) and their Pokémon (/a/0/9/2: 8 bytes,
- *    level at +2, species at +4, then a u16 item and four u16 moves as +0 says);
+ *    level at +2, species at +4, form at +6, then a u16 item and four u16 moves as +0 says);
  *  - the item balls: a zone's event file (/a/1/2/6: u8 counts of furniture and people at 4 / 5, 0x14-byte furniture then
  *    0x24-byte people) holds a person running script 7000 + n, its hide flag at +8; script n of /a/0/5/6 member
  *    [ITEM_SCRIPTS] sets 0x800C to the item and 0x800D to the count.
@@ -394,7 +394,7 @@ internal object Gen5CartGuide {
 
     /** [Gen5World]'s wild lines: M|zone|set for each zone with a set ([none]: the bits that hold it, all set for none),
      * then E| for each season of each set used. */
-    fun wildRows(zones: ByteArray, sets: List<ByteArray?>, none: Int = WILD_NONE): List<String> {
+    fun wildRows(zones: ByteArray, sets: List<ByteArray?>, none: Int = WILD_NONE, formSpecies: (Int, Int) -> Int = { s, _ -> s }): List<String> {
         val rows = ArrayList<String>()
         val used = sortedSetOf<Int>()
         for (zone in 0 until zones.size / ZONE_SIZE) {
@@ -404,29 +404,31 @@ internal object Gen5CartGuide {
         for (set in used) {
             val d = sets.getOrNull(set) ?: continue
             if (d.size != BLOCK && d.size != 4 * BLOCK) continue
-            for (season in 0 until d.size / BLOCK) rows += blockRow(set, if (d.size > BLOCK) season else -1, d, season * BLOCK)
+            for (season in 0 until d.size / BLOCK) rows += blockRow(set, if (d.size > BLOCK) season else -1, d, season * BLOCK, formSpecies)
         }
         return rows
     }
 
-    internal fun blockRow(set: Int, season: Int, d: ByteArray, at: Int): String =
+    internal fun blockRow(set: Int, season: Int, d: ByteArray, at: Int, formSpecies: (Int, Int) -> Int = { s, _ -> s }): String =
         "E|$set|$season|" + WAYS.withIndex().joinToString("|") { (way, w) ->
             val (n, off) = w
             "${u8(d, at + way)}|" + (0 until n).joinToString(" ") { k ->
                 val s = at + off + 4 * k
-                "${u8(d, s + 2)}-${u8(d, s + 3)}:${u16(d, s) and 0x7FF}"
+                "${u8(d, s + 2)}-${u8(d, s + 3)}:${formSpecies(u16(d, s) and 0x7FF, u16(d, s) shr 11)}"
             }
         }
 
-    /** [Gen5World]'s boss lines for [bosses] (key to trainer id), each team from its trdata / trpoke members. */
-    fun bossRows(bosses: List<Pair<String, Int>>, trdata: (Int) -> ByteArray?, trpoke: (Int) -> ByteArray?): List<String> =
+    /** [Gen5World]'s boss lines for [bosses] (key to trainer id), each team from its trdata / trpoke members.
+     * [formSpecies]: a species' form as its own species id, where the hack has them (Boundless Black 2's). */
+    fun bossRows(bosses: List<Pair<String, Int>>, trdata: (Int) -> ByteArray?, trpoke: (Int) -> ByteArray?,
+                 formSpecies: (Int, Int) -> Int = { s, _ -> s }): List<String> =
         bosses.mapNotNull { (key, id) ->
             val t = trdata(id) ?: return@mapNotNull null
             val p = trpoke(id) ?: return@mapNotNull null
-            team(t, p).takeIf { it.isNotEmpty() }?.let { "$key|$id|${it.joinToString(";")}" }
+            team(t, p, formSpecies).takeIf { it.isNotEmpty() }?.let { "$key|$id|${it.joinToString(";")}" }
         }
 
-    internal fun team(t: ByteArray, p: ByteArray): List<String> {
+    internal fun team(t: ByteArray, p: ByteArray, formSpecies: (Int, Int) -> Int = { s, _ -> s }): List<String> {
         if (t.size < 4) return emptyList()
         val type = u8(t, 0)
         val size = 8 + (if (type and 2 != 0) 2 else 0) + (if (type and 1 != 0) 8 else 0)
@@ -435,7 +437,7 @@ internal object Gen5CartGuide {
             var at = b + 8
             val item = if (type and 2 != 0) u16(p, at).also { at += 2 } else 0
             val moves = if (type and 1 != 0) (0 until 4).map { u16(p, at + 2 * it) }.filter { it != 0 } else emptyList()
-            "${u8(p, b + 2)} ${u16(p, b + 4) and 0x7FF} $item ${moves.joinToString(",")}"
+            "${u8(p, b + 2)} ${formSpecies(u16(p, b + 4) and 0x7FF, u16(p, b + 6))} $item ${moves.joinToString(",")}"
         }
     }
 

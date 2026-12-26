@@ -564,8 +564,9 @@ void ds_right_wing(pd_canvas* c,const DsCompanion& s,const DsMapArt* map,const s
       int rows=std::min<int>((int(kinds.size())+perRow-1)/perRow,std::max(1,(limit-y)/32));
       for(int i=0;i<int(kinds.size()) && i/perRow<rows;i++){
         const int sp=kinds[i];const int ix=x+(i%perRow)*30-1,iy=y+(i/perRow)*32;
-        const bool seen=s.dexValid && size_t(sp)<s.dexSeen.size() && s.dexSeen[sp];
-        const bool caught=size_t(sp)<s.dexCaught.size() && s.dexCaught[sp];
+        const size_t entry=size_t(ds_base_species(sp,s.game));  // a form counts as its species
+        const bool seen=s.dexValid && entry<s.dexSeen.size() && s.dexSeen[entry];
+        const bool caught=entry<s.dexCaught.size() && s.dexCaught[entry];
         wing_icon(c,art,sp,ix,iy,seen);
         if(caught)pd_fill(c,ix+26,iy+26,4,4,0x58c858);
       }

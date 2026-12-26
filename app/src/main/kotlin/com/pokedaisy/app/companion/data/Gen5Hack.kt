@@ -164,12 +164,56 @@ object Gen5Hack {
         else -> 0
     }
 
-    /** A species id's National Dex number; 0 for the egg and retail's forms (650 .. 709). */
+    /** A species id's National Dex number, a form's its species'; 0 for the egg and an id nothing has. */
     fun boundlessNationalOf(species: Int): Int = when {
+        boundlessIsForm(species) -> data?.formById?.get(species)?.let { boundlessNationalOf(it.species) } ?: 0
         species in 1..649 -> species
         species in BOUNDLESS_FIRST_NEW..BOUNDLESS_LAST_SPECIES -> data?.national?.get(species) ?: 0
         else -> 0
     }
+
+    /**
+     * A Boundless species' form (its regional ones, Rotom's, Deoxys's ...) with a personal record of its own, by Gen 5's
+     * rule: record (the species' +0x1C) + form - 1, the form number the top five bits of the Pokémon's own byte (block B
+     * +0x18). [id], that record's number (retail's 651 .. 709, the added ones 1222 .. 1546), is the app's species id for it:
+     * no species has those, so its types, moves and pictures are read as any species'. [icon] its party icon as
+     * [boundlessIconNumber] counts, in palette [palette]; [front] the first member of its front pictures. From PokeDaisy
+     * 1.7.2's BoundlessBlack2.kt, as the desktop's boundless_forms.
+     */
+    class Form(val id: Int, val species: Int, val form: Int, val icon: Int, val palette: Int, val front: Int)
+
+    /** The added forms' pictures: [BOUNDLESS_FORM_ROWS] rows of 14 bytes in the added code (species, form, front member in
+     * `/a/0/0/4`, icon member in `/a/0/0/7`, the icon's palette, two more), [BOUNDLESS_FORMS_BEFORE] bytes before
+     * [BoundlessBuild.newSpecies]. */
+    const val BOUNDLESS_FORM_ROWS = 307
+    const val BOUNDLESS_FORMS_BEFORE = 0x148A
+    const val BOUNDLESS_FIRST_NEW_FORM = 1222
+    const val BOUNDLESS_LAST_FORM = 1546
+
+    /** Whether [id] is one a form can have ([Form.id]). */
+    fun boundlessIsForm(id: Int): Boolean = id in 651 until BOUNDLESS_FIRST_NEW || id in BOUNDLESS_FIRST_NEW_FORM..BOUNDLESS_LAST_FORM
+
+    /** The table's icon member, palette and front member by species shl 8 or form. Empty where the table isn't as expected
+     * (its forms then show as their species, never with another's picture). */
+    fun boundlessFormPictures(arm9: ByteArray, build: BoundlessBuild): Map<Int, IntArray> {
+        val at = build.newSpecies - BOUNDLESS_FORMS_BEFORE
+        if (at < 0 || at + BOUNDLESS_FORM_ROWS * 14 > arm9.size) return emptyMap()
+        fun w(o: Int) = (arm9[o].toInt() and 0xFF) or ((arm9[o + 1].toInt() and 0xFF) shl 8)
+        val out = HashMap<Int, IntArray>()
+        for (i in 0 until BOUNDLESS_FORM_ROWS) {
+            val o = at + i * 14
+            if (w(o + 4) != 22585 + i * 20 || w(o + 6) != 2262 + i * 2 || w(o + 8) > 2) return emptyMap()
+            out[(w(o) shl 8) or w(o + 2)] = intArrayOf(w(o + 6), w(o + 8), w(o + 4))
+        }
+        return out
+    }
+
+    /** [species]' form [form] as the app's species id ([Form.id]); [species] itself for its first form, one with no record of
+     * its own (Unown's letters) or before the cart is read. */
+    fun boundlessFormSpecies(species: Int, form: Int): Int = data?.formSpecies(species, form) ?: species
+
+    /** A form id's species; any other id itself. */
+    fun boundlessBaseSpecies(id: Int): Int = data?.formById?.get(id)?.species ?: id
 
     const val REDUX_SIG_OFFSET = 0x9EE00L + 167 * 32 + 4
     const val REDUX_SIG_BLACK2 = 0x02199740L
@@ -264,7 +308,13 @@ object Gen5Hack {
         /** Boundless Black 2's Town Map places (`/a/0/8/5` member 1) and each zone's place among them (-1 none). */
         val townMapPlaces: List<Gen5TownMapPlace> = emptyList(),
         val townMapZones: IntArray = IntArray(0),
+        /** Boundless Black 2's species' forms with a record of their own ([Form]). */
+        val forms: List<Form> = emptyList(),
     ) {
+        val formById: Map<Int, Form> by lazy { forms.associateBy { it.id } }
+        private val formIds by lazy { forms.associate { ((it.species shl 8) or it.form) to it.id } }
+        fun formSpecies(species: Int, form: Int): Int = if (form == 0) species else formIds[(species shl 8) or form] ?: species
+
         /** The rates for the device's season, as the retail game's world gives its own. */
         fun wildRateWords(): IntArray = wildRates.getOrNull((java.time.LocalDate.now().monthValue - 1) % 4) ?: IntArray(0)
 

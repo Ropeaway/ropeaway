@@ -91,7 +91,10 @@ object Spoilers {
     fun onSample(snapshot: SnapshotView) {
         if (snapshot.game == null || snapshot.unsupported) return
         val read = buildSet {
-            fun add(m: MonView?) { if (m != null && !m.isEgg && m.species > 0) add(m.species) }
+            // (A form is its species read too.)
+            fun add(m: MonView?) {
+                if (m != null && !m.isEgg && m.species > 0) { add(m.species); add(com.pokedaisy.app.companion.data.baseSpeciesOf(m.species)) }
+            }
             snapshot.party.forEach(::add)
             snapshot.battleOpponent.forEach(::add)
             snapshot.battlePlayer.forEach(::add)

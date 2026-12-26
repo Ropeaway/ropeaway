@@ -542,6 +542,31 @@ int main(int argc,char** argv){
         s.eventFlags.resize(1024);
         const auto bosses=ds_guide_rows(s,GuidePage::NextBoss,false);
         assert(bosses.size()>=2 && bosses[0].title.rfind("NEXT: LEADER CHEREN",0)==0 && bosses[1].answer.rfind("FROAKLET",0)==0);
+        {
+          // The same wild slot and boss in a form with a record of its own: that form's id and types, its species' name,
+          // DEX entry and AREA page. A form with none stays its species.
+          DsOrigin f=d;f.speciesTypes.assign(dsBoundlessLastForm+1,{255,255});
+          f.speciesTypes[712]={11,11};f.speciesTypes[1300]={9,8};
+          f.forms={{712,1300,1}};
+          f.wildSets[0][0x09]=uint8_t(0x02|1<<3);                    // the top five bits of the slot's species word
+          f.trainerParties[156]={0,0,12,0,0xC8,0x02,1,0};
+          ds_set_boundless(&f);
+          assert(f.formSpecies(712,1)==1300 && f.formSpecies(712,2)==712 && f.formSpecies(712,0)==712);
+          assert(ds_base_species(1300,DsGame::Black2)==712 && ds_base_species(712,DsGame::Black2)==712);
+          assert(std::strcmp(ds_species(1300,DsGame::Black2),"FROAKLET")==0 && ds_species_type(1300,0,DsGame::Black2)==9);
+          const auto wild=ds_guide_here(DsGame::Black2,2,12,3);
+          assert(wild.count==1 && wild.entries[0].species==1300);
+          assert(ds_guide_spots(DsGame::Black2,712,false).size()==1);
+          const auto team=ds_guide_rows(s,GuidePage::NextBoss,false);
+          assert(team[1].answer.rfind("FROAKLET",0)==0 && team[1].hint!=bosses[1].hint);
+          auto rows=ds_guide_rows(s,GuidePage::Here,false);
+          const auto named=[&](const GuideRow& row){return row.title.rfind("FROAKLET (",0)==0;};
+          assert(std::none_of(rows.begin(),rows.end(),named));
+          s.dexCaught.assign(1086,false);s.dexSeen.assign(1086,false);s.dexSeen[712]=s.dexCaught[712]=true;
+          rows=ds_guide_rows(s,GuidePage::Here,false);
+          const auto caught=std::find_if(rows.begin(),rows.end(),named);
+          assert(caught!=rows.end() && caught->done);
+        }
         ds_set_boundless(nullptr);
         std::puts("PASS Boundless Black 2: its DEX (the save's and its own block), flag banks, Town Map place and GUIDE");
       }
@@ -573,7 +598,40 @@ int main(int argc,char** argv){
         const auto map=ds_map_art(rom,DsGame::Black2);
         assert(map.width==512 && map.height==168 && map.blocks.size()==6);
         const auto icons=ds_party_icons(rom,DsGame::Black2);
-        assert(icons.size()==1086 && icons[1085].size()==32*32 && icons[25].size()==32*32);
+        assert(icons.size()==size_t(dsBoundlessLastForm)+1 && icons[1085].size()==32*32 && icons[25].size()==32*32);
+        {
+          // Its forms (as PokeDaisy's test has them): each with a picture, growth, types and level-up moves of its own.
+          int added=0,wilds=0,bossForms=0;
+          for(const auto& f:cart.forms){
+            added+=f[1]>=dsBoundlessFirstNewForm;
+            if(icons[f[1]].size()!=32*32 || ds_level_moves(art,DsGame::Black2,f[1]).empty() ||
+               ds_species_type(f[1],0,DsGame::Black2)<0 || art.details[f[1]].growth>5)
+              std::printf("  form %d of %d (%d) is missing something\n",f[2],f[0],f[1]);
+            assert(icons[f[1]].size()==32*32 && !ds_level_moves(art,DsGame::Black2,f[1]).empty());
+          }
+          assert(added==325 && cart.formIcons.size()==cart.forms.size());
+          assert(cart.formSpecies(38,1)==1256 && cart.formSpecies(479,1)==692 && cart.formSpecies(479,5)==696 &&
+                 cart.formSpecies(386,1)==685 && cart.formSpecies(201,5)==201 && cart.formSpecies(38,9)==38);
+          assert(ds_species_type(1256,0,DsGame::Black2)==15 && ds_species_type(1256,1,DsGame::Black2)==9);
+          assert(std::strcmp(ds_species(1256,DsGame::Black2),ds_species(38,DsGame::Black2))==0 && icons[1256]!=icons[38]);
+          for(const auto& set:cart.wildSets)for(size_t at=8;at+4<=0xE8 && at+4<=set.size();at+=4){
+            const int word=set[at]|set[at+1]<<8,form=word>>11;
+            if(!form)continue;
+            ++wilds;
+            if(wilds<=8)std::printf("  wild: %s form %d -> %d\n",ds_species(word&0x7FF,DsGame::Black2),form,cart.formSpecies(word&0x7FF,form));
+          }
+          for(size_t t=0;t<cart.trainers.size();++t){
+            const auto& head=cart.trainers[t];const auto& p=cart.trainerParties[t];
+            const size_t size=8+(head[0]&2?2:0)+(head[0]&1?8:0);
+            for(size_t at=0;at+size<=p.size();at+=size){
+              const int sp=(p[at+4]|p[at+5]<<8)&0x7FF,form=p[at+6]|p[at+7]<<8;
+              if(form && cart.formSpecies(sp,form)!=sp && ++bossForms<=8)
+                std::printf("  trainer %zu: Lv%d %s form %d -> %d\n",t,p[at+2],ds_species(sp,DsGame::Black2),form,cart.formSpecies(sp,form));
+            }
+          }
+          std::printf("  FORMS: %zu with their own record (%d added); %d wild slots and %d trainers' Pokemon in one\n",
+                      cart.forms.size(),added,wilds,bossForms);
+        }
         DsCompanion st{};st.game=DsGame::Black2;st.eventFlags.assign(1024,0);
         const auto bosses=ds_guide_rows(st,GuidePage::NextBoss,false);
         for(size_t i=0;i<std::min<size_t>(bosses.size(),6);++i)
@@ -1119,6 +1177,33 @@ int main(int argc,char** argv){
       DsOrigin b;b.lastSpecies=dsBoundlessLastSpecies;ds_set_boundless(&b);
       ds_read_battle_companion(black2,battle_read32,battleRam.data(),battleRam.size(),save,fight);
       assert(fight.valid && fight.battlers[1].species==700 && fight.battlers[1].type1==9);
+      {
+        // Forms: the foe's and the player's, by BTL_POKEPARAM's form byte; the player's still finds its party slot.
+        const uint32_t mine=word(word(proc+black2->offProcWork)+0xcc)-0x02000000;
+        const int own=battleRam[mine+0x0c]|battleRam[mine+0x0d]<<8,slot=battleRam[mine+0x19]%6;
+        assert(own==save.party[slot].species);
+        b.forms={{700,1301,2},{uint16_t(own),1302,1}};
+        battleRam[foe+0x141]=2;battleRam[mine+0x141]=1;
+        ds_read_battle_companion(black2,battle_read32,battleRam.data(),battleRam.size(),save,fight);
+        assert(fight.valid && fight.battlers[1].species==1301 && fight.battlers[0].species==1302 && fight.party[slot].species==1302);
+        battleRam[foe+0x141]=battleRam[mine+0x141]=0;
+        // The party's own record: block B's form, over a slot the game keeps encrypted.
+        const uint32_t backup=h32(battleRam.data()+h32(battleRam.data()+0x0209a338-0x02000000)+16-0x02000000);
+        uint8_t* rec=battleRam.data()+h32(battleRam.data()+backup+52-0x02000000)+pd_ds_data::unova_partyOff+8-0x02000000;
+        uint8_t blocks[128];std::memcpy(blocks,rec+8,128);
+        const auto sum_of=[&]{uint16_t t=0;for(int i=0;i<128;i+=2)t=uint16_t(t+h16(blocks+i));return t;};
+        const bool crypted=!(h16(rec+4)&2);
+        if(crypted)hcrypt(blocks,128,h16(rec+6));
+        assert(sum_of()==h16(rec+6));
+        const char* order=pd_ds_data::orders[((h32(rec)>>13)&31)%24];
+        blocks[32*(std::strchr(order,'B')-order)+24]|=1<<3;
+        const uint16_t sum=sum_of();rec[6]=uint8_t(sum);rec[7]=uint8_t(sum>>8);
+        if(crypted)hcrypt(blocks,128,sum);
+        std::memcpy(rec+8,blocks,128);
+        b.forms={{uint16_t(save.party[0].species),1303,1}};
+        const auto formed=ds_read_companion(battleRam.data(),battleRam.size(),DsGame::Black2);
+        assert(formed.valid && formed.party[0].species==1303 && formed.party[0].level==save.party[0].level);
+      }
       ds_set_boundless(nullptr);
       std::puts("PASS Boundless Black 2's battles: Black 2's, with its added species and Fairy");
     }

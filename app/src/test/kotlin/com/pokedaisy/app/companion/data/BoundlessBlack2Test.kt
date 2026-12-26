@@ -282,6 +282,86 @@ class BoundlessBlack2Test {
         assertEquals(listOf(EvoLink(1084, 1085, listOf(EvoReq.Level(30), EvoReq.Time(EvoTime.DAY)))), links)
     }
 
+    /** Species 38's form 1 is id 1256 (Ice / Fairy), 712's form 1 id 1300, as its cart would give them. */
+    private fun formData(build: Gen5Hack.BoundlessBuild) = Gen5Hack.Data(
+        Gen5Hack.Kind.BOUNDLESS, mapOf(38 to SpeciesTypes(10, 10), 1256 to SpeciesTypes(15, 9)), emptyMap(), emptyMap(), emptyMap(),
+        emptyList(), build = build, national = mapOf(712 to 660),
+        forms = listOf(Gen5Hack.Form(1256, 38, 1, 1127, 0, 22585), Gen5Hack.Form(1300, 712, 1, 1130, 1, 22645)),
+    )
+
+    @Test
+    fun `its forms - their own ids, their species' number and hunt`() {
+        assertEquals(38, Gen5Hack.boundlessFormSpecies(38, 1))   // no cart read
+        gen5Hack = true
+        activeGame = GameKind.BLACK2
+        Gen5Hack.data = formData(Gen5Hack.BOUNDLESS_V1_1_0)
+        assertEquals(listOf(38, 1256, 38), listOf(0, 1, 9).map { Gen5Hack.boundlessFormSpecies(38, it) })
+        assertEquals(201, Gen5Hack.boundlessFormSpecies(201, 5))   // it only looks different: no record of its own
+        assertEquals(38 to 712, baseSpeciesOf(1256) to baseSpeciesOf(1300))
+        assertEquals(38 to 660, Gen5Hack.boundlessNationalOf(1256) to Gen5Hack.boundlessNationalOf(1300))
+        assertEquals(15 to 9, activeSpeciesTypeData[1256]!!.let { it.type1 to it.type2 })
+        // A hunt for the species takes any form of it, one for a form that form alone.
+        assertTrue(Hunt(0, target = 38).wants(1256))
+        assertFalse(Hunt(0, target = 1256).wants(38))
+        // Another game's ids are its own.
+        activeGame = GameKind.HEARTGOLD
+        assertEquals(1256, baseSpeciesOf(1256))
+    }
+
+    @Test
+    fun `its forms' picture table - read where it should be, nothing when it isn't`() {
+        val build = Gen5Hack.BOUNDLESS_V1_1_0
+        val arm9 = ByteArray(build.newSpecies + 0x400)
+        assertTrue(Gen5Hack.boundlessFormPictures(arm9, build).isEmpty())
+        assertTrue(Gen5Hack.boundlessFormPictures(ByteArray(16), build).isEmpty())
+        for (i in 0 until Gen5Hack.BOUNDLESS_FORM_ROWS) {
+            for ((k, v) in listOf(38 + i, 1, 22585 + i * 20, 2262 + i * 2, i % 3).withIndex()) {
+                val o = build.newSpecies - Gen5Hack.BOUNDLESS_FORMS_BEFORE + i * 14 + k * 2
+                arm9[o] = v.toByte(); arm9[o + 1] = (v shr 8).toByte()
+            }
+        }
+        val rows = Gen5Hack.boundlessFormPictures(arm9, build)
+        assertEquals(Gen5Hack.BOUNDLESS_FORM_ROWS, rows.size)
+        assertEquals(listOf(2264, 1, 22605), rows[(39 shl 8) or 1]!!.toList())
+    }
+
+    @Test
+    fun `its GUIDE and battles - a form by its own id`() {
+        val build = Gen5Hack.BOUNDLESS_V1_1_0
+        gen5Hack = true
+        activeGame = GameKind.BLACK2
+        Gen5Hack.data = formData(build)
+        val forms = Gen5Hack::boundlessFormSpecies
+        // A wild slot's form is the top five bits of its species word, a trainer's Pokémon's the word after its species.
+        val word = 712 or (1 shl 11)
+        val zones = ByteArray(Gen5CartGuide.ZONE_SIZE)
+        val set = ByteArray(Gen5CartGuide.BLOCK)
+        set[0] = 20
+        set[0x08] = word.toByte(); set[0x09] = (word shr 8).toByte(); set[0x0A] = 5; set[0x0B] = 7
+        assertTrue(Gen5CartGuide.wildRows(zones, listOf(set), formSpecies = forms)[1].startsWith("E|0|-1|20|5-7:1300 "))
+        assertTrue(Gen5CartGuide.wildRows(zones, listOf(set))[1].startsWith("E|0|-1|20|5-7:712 "))   // the other hacks'
+        val trdata = byteArrayOf(0, 0, 0, 1)
+        val trpoke = byteArrayOf(0, 0, 36, 0, 38, 0, 1, 0)
+        assertEquals(listOf("CHEREN|156|36 1256 0 "), Gen5CartGuide.bossRows(listOf("CHEREN" to 156), { trdata }, { trpoke }, forms))
+        // The battle's own record: its form byte.
+        val cfg = gen5BoundlessConfig(build)
+        val b = cfg.battle!!
+        val ram = ram(cfg, build)
+        val gs = 0x02110000L; val ps = 0x02111000L; val proc = 0x02112000L; val param = 0x02113000L; val main = 0x02114000L
+        ram.put32(b.gameSystemPtr, gs); ram.put32(gs + b.offProcSys, ps); ram.put32(ps + b.offCurrentProc, proc)
+        ram.put32(proc + b.offProcOverlay, b.battleOverlay.toLong())
+        ram.put32(proc + b.offProcParam, param); ram.put32(proc + b.offProcWork, main)
+        val foe = 0x02116000L
+        ram.put32(main + b.offParties + b.partyStride, foe)
+        ram.put32(foe + 0x0C, 38L); ram.put32(foe + 0x0E, 100L or (90L shl 16)); ram.put(foe + 0x18, byteArrayOf(36, 12))
+        ram.put(foe + 0xF8, byteArrayOf(14, 17))
+        ram.put(foe + 0x141, byteArrayOf(1))
+        val mon = readGen5Telemetry(ram, cfg).battleMons[1]
+        assertEquals(1256 to 36, mon.species to mon.level)
+        ram.put(foe + 0x141, byteArrayOf(0))
+        assertEquals(38, readGen5Telemetry(ram, cfg).battleMons[1].species)
+    }
+
     @Test
     fun `an added item's icon by its own rule`() {
         val gaps = intArrayOf(640, 700)
@@ -311,7 +391,9 @@ class BoundlessBlack2Test {
         fun be(o: Int) = (0 until 4).fold(0) { v, i -> (v shl 8) or (png[o + i].toInt() and 0xFF) }
         assertEquals(512 to 168, be(16) to be(20))
         val lines = File(out, NdsArt.BOUNDLESS_DEX).readLines()
-        assertEquals(649 + 376, lines.size)
+        assertEquals(649 + 376, lines.count { Gen5Hack.boundlessIsForm(it.substringBefore('\t').toInt()).not() })
+        assertTrue(File(out, "${NdsArt.BOUNDLESS_ICONS}/1256.png").length() > 100)
+        assertTrue(File(out, "${NdsArt.BOUNDLESS_FRONT}/1256.png").length() > 100)
         assertTrue(File(out, "${NdsArt.BOUNDLESS_FRONT}/1085.png").length() > 100)
         val saved = NdsArt.dir
         try {

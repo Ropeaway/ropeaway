@@ -71,6 +71,9 @@ data class Gen5Config(
     val extraDex: Gen5ExtraDex? = null,
     /** A hack's flags past the save's [numFlags], kept in RAM of its own ([Gen5FlagBank]). */
     val flagBanks: List<Gen5FlagBank> = emptyList(),
+    /** A form's own species id from a species and form number, for a hack whose forms have records of their own
+     * ([Gen5Hack.boundlessFormSpecies]); null = a form reads as its species. */
+    val formSpecies: ((species: Int, form: Int) -> Int)? = null,
 )
 
 /** Flags [first] .. [last] of a hack's, a bit each from [addr] (flag [first]'s byte, its bit [first] and 7 on, as the
@@ -316,14 +319,14 @@ fun readGen5PokedexState(r: MemoryReader, cfg: Gen5Config, img: Long): PokedexSt
 }
 
 /** One BTL_POKEPARAM (0x224 bytes): what the battle screens show, with its stats and stages, in the app's order. */
-private fun decodeGen5BattleMon(b: ByteArray, o: Int, maxSpecies: Int): BattleMon {
+private fun decodeGen5BattleMon(b: ByteArray, o: Int, maxSpecies: Int, formSpecies: ((Int, Int) -> Int)? = null): BattleMon {
     val species = u16(b, o + 0x0C)
     if (species !in 1..maxSpecies) return EMPTY_BATTLE_MON
     fun stat(i: Int) = u16(b, o + 0xEE + i * 2)
     // Stats: attack, defense, sp. atk, sp. def, speed; stages the same order then accuracy, evasion (6 = unchanged).
     val stage = IntArray(7) { u8(b, o + 0xFC + it) }
     return BattleMon(
-        species = species,
+        species = formSpecies?.invoke(species, u8(b, o + GEN5_POKE_FORM)) ?: species,
         level = u8(b, o + 0x18),
         type1 = gen5Type(u8(b, o + 0xF8)),
         type2 = gen5Type(u8(b, o + 0xF9)),
@@ -341,14 +344,20 @@ private fun decodeGen5BattleMon(b: ByteArray, o: Int, maxSpecies: Int): BattleMo
     )
 }
 
-private class Gen5BattleRead(val mons: List<BattleMon>, val foes: List<Mon>, val foeActive: Int, val trainer: Boolean, val doubles: Boolean)
+/** [own]: the party slot of the player's Pokémon that's out (-1 unread). */
+private class Gen5BattleRead(
+    val mons: List<BattleMon>, val foes: List<Mon>, val foeActive: Int, val trainer: Boolean, val doubles: Boolean, val own: Int,
+)
 
 /** BTL_POKEPARAM's id: its place in the party it came from, plus 6 for each step to its side (the player's 0-5, the foe's
  * 12-17 in the captures). The battle's own array reorders on a switch; this doesn't. */
 private const val GEN5_POKE_ID = 0x19
 
+/** BTL_POKEPARAM's form as it is now, so one that changed in the battle too (PokeDaisy 1.7.2). */
+private const val GEN5_POKE_FORM = 0x141
+
 /** Null outside a battle (the field, a menu, the moments before the battle's proc runs). */
-private fun readGen5Battle(r: MemoryReader, b: Gen5Battle, maxSpecies: Int): Gen5BattleRead? {
+private fun readGen5Battle(r: MemoryReader, b: Gen5Battle, maxSpecies: Int, formSpecies: ((Int, Int) -> Int)? = null): Gen5BattleRead? {
     fun p(a: Long) = u32(r.readCoreMemory(a, 4), 0)
     val gs = p(b.gameSystemPtr)
     if (!inMain(gs)) return null
@@ -364,8 +373,9 @@ private fun readGen5Battle(r: MemoryReader, b: Gen5Battle, maxSpecies: Int): Gen
     val rule = u32(head, b.offRule).toInt()
     val parties = r.readCoreMemory(main + b.offParties, b.partyStride * 2)
     fun member(client: Int, i: Int) = u32(parties, client * b.partyStride + i * 4).takeIf { inMain(it) }
-    fun mon(addr: Long?) = addr?.let { decodeGen5BattleMon(r.readCoreMemory(it, 0x140), 0, maxSpecies) } ?: EMPTY_BATTLE_MON
+    fun mon(addr: Long?) = addr?.let { decodeGen5BattleMon(r.readCoreMemory(it, 0x144), 0, maxSpecies, formSpecies) } ?: EMPTY_BATTLE_MON
     val foeOut = member(1, 0)?.let { u8(r.readCoreMemory(it + GEN5_POKE_ID, 1), 0) % 6 } ?: -1
+    val own = member(0, 0)?.let { u8(r.readCoreMemory(it + GEN5_POKE_ID, 1), 0) } ?: -1
     val doubles = rule == 1
     val mons = listOf(mon(member(0, 0)), mon(member(1, 0)), if (doubles) mon(member(0, 1)) else EMPTY_BATTLE_MON,
         if (doubles) mon(member(1, 1)) else EMPTY_BATTLE_MON)
@@ -373,9 +383,14 @@ private fun readGen5Battle(r: MemoryReader, b: Gen5Battle, maxSpecies: Int): Gen
     val foes = if (inMain(foeParty)) {
         val count = u32(r.readCoreMemory(foeParty + 4, 4), 0).toInt().coerceIn(0, PARTY_SIZE)
         val raw = r.readCoreMemory(foeParty + 8, PARTY_SIZE * GEN5_MON_SIZE)
-        (0 until count).mapNotNull { decodeGen4PartyMon(raw, it * GEN5_MON_SIZE, maxSpecies, GEN5_MON_SIZE) }
+        (0 until count).mapNotNull { decodeGen4PartyMon(raw, it * GEN5_MON_SIZE, maxSpecies, GEN5_MON_SIZE, formSpecies) }
+            // The foe out in another form than its record's (it changed in the battle) is still that one.
+            .mapIndexed { i, foe ->
+                val now = mons[1].species
+                if (i == foeOut && foe.species != now && baseSpeciesOf(foe.species) == baseSpeciesOf(now)) foe.copy(species = now) else foe
+            }
     } else emptyList()
-    return Gen5BattleRead(mons, foes, foeOut.takeIf { it in foes.indices } ?: -1, competitor != 0, doubles)
+    return Gen5BattleRead(mons, foes, foeOut.takeIf { it in foes.indices } ?: -1, competitor != 0, doubles, own)
 }
 
 fun readGen5Telemetry(r: MemoryReader, cfg: Gen5Config): Telemetry {
@@ -386,11 +401,11 @@ fun readGen5Telemetry(r: MemoryReader, cfg: Gen5Config): Telemetry {
     // Read twice, a slot counting only when both agree (the game decrypts a Pokémon in place while it looks at it).
     val partyRaw = r.readCoreMemory(img + cfg.partyOff + 8, PARTY_SIZE * GEN5_MON_SIZE)
     val again = r.readCoreMemory(img + cfg.partyOff + 8, PARTY_SIZE * GEN5_MON_SIZE)
-    val party = (0 until count).mapNotNull { slot ->
+    val saveParty = (0 until count).mapNotNull { slot ->
         val off = slot * GEN5_MON_SIZE
         val personality = u32(partyRaw, off)
         val steady = (off until off + GEN5_MON_SIZE).all { partyRaw[it] == again[it] }
-        (if (steady) decodeGen4PartyMon(partyRaw, off, cfg.maxSpecies, GEN5_MON_SIZE) else null)?.also { lastGoodParty[slot] = it }
+        (if (steady) decodeGen4PartyMon(partyRaw, off, cfg.maxSpecies, GEN5_MON_SIZE, cfg.formSpecies) else null)?.also { lastGoodParty[slot] = it }
             ?: lastGoodParty[slot]?.takeIf { it.personality == personality }
     }
     val items = readGen5Bag(r, cfg, img)
@@ -401,7 +416,14 @@ fun readGen5Telemetry(r: MemoryReader, cfg: Gen5Config): Telemetry {
         ?.let { u32(r.readCoreMemory(it + cfg.offGameData, 4), 0) }?.takeIf { inMain(it) } else null
     val live = gd?.let { r.readCoreMemory(it + cfg.offZone, 0x10) }
     val zone = live?.let { u16(it, 0) } ?: u16(saved, 4)
-    val battle = cfg.battle?.let { readGen5Battle(r, it, cfg.maxSpecies) }
+    val battle = cfg.battle?.let { readGen5Battle(r, it, cfg.maxSpecies, cfg.formSpecies) }
+    // The one out in the form it has now: the save's party keeps the one it came with until the battle ends.
+    val party = saveParty.mapIndexed { slot, mon ->
+        val now = battle?.mons?.first()?.species ?: 0
+        if (cfg.formSpecies != null && slot == battle?.own && mon.species != now && baseSpeciesOf(mon.species) == baseSpeciesOf(now)) {
+            mon.copy(species = now)
+        } else mon
+    }
     val dex = readGen5PokedexState(r, cfg, img)
     val progress = readGen5Progress(r, cfg, img, national = dex?.national == true)
     // The Town Map: the zone's place on it (a house or a cave's floor: its parent zone's), and which of its towns the
@@ -573,6 +595,7 @@ private fun gen5Boundless(build: Gen5Hack.BoundlessBuild) = GEN5_BLACK2.copy(
         Gen5Hack.BOUNDLESS_FIRST_NEW..Gen5Hack.BOUNDLESS_LAST_SPECIES, Gen5Hack::boundlessNationalOf,
     ),
     flagBanks = build.flagBanks,
+    formSpecies = Gen5Hack::boundlessFormSpecies,
 )
 
 /** Its configs by the shift of their buffers (1.0's 0; 1.0.8, 1.0.9 and its editions 0x74; 1.0.10 0x620; 1.1.0 and its

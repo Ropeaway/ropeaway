@@ -173,6 +173,10 @@ private inline val reduxChart: Map<Int, Int>? get() = unovaHack?.typeChart
 private inline val boundless get() = gen5Hack && activeGame == GameKind.BLACK2 &&
     (Gen5Hack.running != null || Gen5Hack.data?.kind == Gen5Hack.Kind.BOUNDLESS)
 
+/** The species a form's id stands for in the running game (Boundless Black 2's: [Gen5Hack.boundlessBaseSpecies]); any
+ * other id itself. */
+fun baseSpeciesOf(id: Int): Int = if (boundless) Gen5Hack.boundlessBaseSpecies(id) else id
+
 private inline val drayanoHgss get() = sacredGold && (activeGame == GameKind.HEARTGOLD || activeGame == GameKind.SOULSILVER)
 
 /** SoulGold v1.2 runs on v1.1.4's tables (byte for byte the same) but for one TM: its
