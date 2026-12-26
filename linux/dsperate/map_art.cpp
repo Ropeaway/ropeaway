@@ -2,6 +2,7 @@
 #include "map_art.h"
 #include "data_gen.h"
 #include "pd_tables.h"
+#include "../blz.h"
 #include <algorithm>
 #include <stdexcept>
 #include <string>
@@ -491,7 +492,6 @@ DsOrigin ds_read_origin(const std::vector<uint8_t>& rom){
 namespace {
 // An ARM9 overlay as the game loads it: the overlay table (header 0x50) entry's file, BLZ-unpacked when flagged
 // (Gen5Lz.blz: the backward LZ the NDS SDK packs overlays with).
-Bytes blz(const Bytes& d);
 Bytes nds_overlay(const Bytes& rom,unsigned id){
   if(u32(rom,0x54)<(id+1)*32)throw std::runtime_error("no such overlay");
   const size_t entry=u32(rom,0x50)+id*32;
@@ -500,7 +500,7 @@ Bytes nds_overlay(const Bytes& rom,unsigned id){
   const size_t start=u32(rom,u32(rom,0x48)+file*8),end=u32(rom,u32(rom,0x48)+file*8+4);
   if(end<=start || end>rom.size() || end-start>(4u<<20))throw std::runtime_error("bad overlay");
   Bytes d=slice(rom,start,end-start);
-  return packed?blz(d):d;
+  return packed?blz_unpack(d):d;
 }
 // The ARM9 as it runs (Gen5Lz.arm9): its packed part, which the module parameters (0x1C before the nitro code's magic)
 // say ends at +0x14 in RAM, BLZ-unpacked; the rest as stored.
@@ -512,33 +512,11 @@ Bytes nds_arm9(const Bytes& rom,size_t off,size_t size,uint32_t ram){
     if(!end)return raw;
     if(end<ram+8 || end-ram>raw.size())throw std::runtime_error("bad ARM9");
     const size_t packedEnd=end-ram;
-    Bytes out=blz(Bytes(raw.begin(),raw.begin()+packedEnd));
+    Bytes out=blz_unpack(Bytes(raw.begin(),raw.begin()+packedEnd));
     out.insert(out.end(),raw.begin()+packedEnd,raw.end());
     return out;
   }
   return raw;
-}
-Bytes blz(const Bytes& d){
-  if(d.size()<8)throw std::runtime_error("bad overlay");
-  const uint32_t lenHdr=u32(d,d.size()-8),inc=u32(d,d.size()-4);
-  const size_t hdrLen=lenHdr>>24,encLen=lenHdr&0xFFFFFF;
-  if(encLen>d.size() || hdrLen>encLen || inc>(4u<<20))throw std::runtime_error("bad overlay");
-  Bytes out(d.size()+inc);std::copy(d.begin(),d.end(),out.begin());
-  size_t src=d.size()-hdrLen,dst=out.size();const size_t end2=d.size()-encLen;
-  while(src>end2){
-    unsigned flags=d.at(--src);
-    for(int bit=0;bit<8 && src>end2;++bit,flags<<=1){
-      if(flags&0x80){
-        if(src<end2+2)throw std::runtime_error("bad overlay");
-        src-=2;const unsigned v=d.at(src)|d.at(src+1)<<8,n=(v>>12)+3,disp=(v&0xFFF)+3;
-        for(unsigned i=0;i<n;++i){if(!dst || dst-1+disp>=out.size())throw std::runtime_error("bad overlay");--dst;out[dst]=out[dst+disp];}
-      }else{
-        if(!dst)throw std::runtime_error("bad overlay");
-        out.at(--dst)=d.at(--src);
-      }
-    }
-  }
-  return out;
 }
 }
 std::vector<uint8_t> ds_overlay(const std::vector<uint8_t>& rom,unsigned id){return nds_overlay(rom,id);}

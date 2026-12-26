@@ -17,6 +17,7 @@ extern "C" {
 #include "http.h"  // no C++ guard of its own
 }
 #include "legality.h"
+#include "pk_moves_jni.h"
 #include "presets.h"
 #include "save_edit.h"
 #include "stat_tools.h"
@@ -299,7 +300,7 @@ JNIEXPORT jstring JNICALL FN(nSetMon)(JNIEnv *env, jobject, jlong h, jint box, j
     snprintf(m.nick, sizeof m.nick, "%s", n);
     env->ReleaseStringUTFChars(nick, n);
   }
-  char why[256] = "";
+  char why[320] = "";
   return result(env, e->ops->set_mon(e, box, slot, &m, why, sizeof why), why);
 }
 JNIEXPORT jint JNICALL FN(nHeal)(JNIEnv *, jobject, jlong h) { return edit(h)->ops->heal(edit(h)); }
@@ -342,6 +343,23 @@ JNIEXPORT jintArray JNICALL FN(nLearnable)(JNIEnv *env, jobject, jlong h, jint s
   if (n < 0) return nullptr;
   moves[n] = complete ? 1 : 0;
   return shorts(env, moves, n + 1);
+}
+// The MOVES page's lists, facts and refusals (pk_moves_jni.h).
+JNIEXPORT jintArray JNICALL FN(nLearnList)(JNIEnv *env, jobject, jlong h, jint species, jint level) {
+  return pk_moves::learnList(env, edit(h), species, level);
+}
+JNIEXPORT jstring JNICALL FN(nMoveInfo)(JNIEnv *env, jobject, jlong h, jint move) {
+  return pk_moves::moveInfo(env, edit(h), move);
+}
+JNIEXPORT jobjectArray JNICALL FN(nMoveProblems)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values) {
+  se_mon now{}, want;
+  if (!edit(h)->ops->mon(edit(h), box, slot, &now) || !draft(env, edit(h), box, slot, values, nullptr, want)) return nullptr;
+  return pk_moves::problems(env, edit(h), now, want);
+}
+JNIEXPORT jintArray JNICALL FN(nKeepRest)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values) {
+  se_mon now{}, want;
+  if (!edit(h)->ops->mon(edit(h), box, slot, &now) || !draft(env, edit(h), box, slot, values, nullptr, want)) return nullptr;
+  return pk_moves::keepRest(env, edit(h), now, want);
 }
 // SPECIES' base stats (se_mon's order), null when the game's table isn't known.
 JNIEXPORT jintArray JNICALL FN(nBaseStats)(JNIEnv *env, jobject, jlong h, jint species) {
@@ -663,7 +681,8 @@ JNIEXPORT jint JNICALL FN(nPresetsPaste)(JNIEnv *env, jobject, jstring text, jin
   return gPaste.count;
 }
 // Set WHICH (-1: the pasted one) filled into the Pokemon being changed, keeping its PARTS (presets.h's PART_), as
-// the desktop's editor_fill: {int[] values, String nick, String[] what this game can't do, int[] {how many filled}}.
+// the desktop's editor_fill: {int[] values, String nick, String[] what this game can't do, int[] {how many filled, the
+// set's moves}, String[] a line each: "why|level|name" of a move left out (move_picks.h's MP_*), empty for another}.
 JNIEXPORT jobjectArray JNICALL FN(nPresetApply)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values,
                                                jstring nick, jint which, jint parts) {
   save_edit *e = edit(h);
@@ -680,11 +699,19 @@ JNIEXPORT jobjectArray JNICALL FN(nPresetApply)(JNIEnv *env, jobject, jlong h, j
   preset_notes_keep(&notes, parts);
   const char *lines[PRESET_NOTES];
   for (int i = 0; i < notes.count; i++) lines[i] = notes.line[i];
-  jobjectArray mon = monOut(env, m), out = objects(env, 4);
+  char left[PRESET_NOTES][64];
+  const char *bad[PRESET_NOTES];
+  for (int i = 0; i < notes.count; i++) {
+    snprintf(left[i], sizeof left[i], "%d|%d|%s", notes.why[i], notes.level[i], notes.move[i]);
+    bad[i] = notes.why[i] ? left[i] : nullptr;
+  }
+  int counts[2] = {filled, notes.moves};
+  jobjectArray mon = monOut(env, m), out = objects(env, 5);
   env->SetObjectArrayElement(out, 0, env->GetObjectArrayElement(mon, 0));
   env->SetObjectArrayElement(out, 1, env->GetObjectArrayElement(mon, 1));
   env->SetObjectArrayElement(out, 2, strings(env, lines, notes.count));
-  env->SetObjectArrayElement(out, 3, ints(env, &filled, 1));
+  env->SetObjectArrayElement(out, 3, ints(env, counts, 2));
+  env->SetObjectArrayElement(out, 4, strings(env, bad, notes.count));
   return out;
 }
 // COPY AS SHOWDOWN: the Pokemon being changed as Showdown writes a set (PASTE SET reads it back).

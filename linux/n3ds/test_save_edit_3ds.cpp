@@ -223,7 +223,66 @@ Bytes read_file(const char* path) {
 }
 }  // namespace
 
+// A cart's own learnsets, X's layout: level up, eggs, evolutions, and TM01 (bit 0) from the program's table. Species 1
+// learns moves 10 to 14 at levels 1, 11, 21, 31, 41 and evolves into 2, then 3.
+void learnsets() {
+  Gen6Tables names;
+  Gen6SaveTables t;
+  made_tables(names, t);
+  names.moveMeta.assign(730, {12, 90, 2});
+  const size_t files = t.personal.size();
+  t.levelUp.assign(files, Bytes()), t.eggs.assign(files, Bytes(2, 0)), t.evolutions.assign(files, Bytes(48, 0));
+  for (size_t s = 1; s < files; s++) {
+    Bytes& f = t.levelUp[s];
+    f.assign(24, 0xFF);
+    for (uint32_t k = 0; k < 5; k++) put16(f, 4 * k, uint32_t(s % 100) * 5 + 5 + k), put16(f, 4 * k + 2, 1 + 10 * k);
+    t.eggs[s] = Bytes(4, 0);
+    put16(t.eggs[s], 0, 1), put16(t.eggs[s], 2, 600);
+  }
+  for (uint32_t s = 1; s < 3; s++) put16(t.evolutions[s], 0, 4), put16(t.evolutions[s], 2, 16), put16(t.evolutions[s], 4, s + 1);
+  t.personal[1][0x28] = 1, t.personal[1][0x38] = 2;  // TM01 and the second type tutor
+  t.code.assign(16, 0);
+  for (uint32_t v : {0xD4u, 0x2AEu, 0x2AFu, 0x2B0u}) t.code.push_back(uint8_t(v)), t.code.push_back(uint8_t(v >> 8));
+  for (uint32_t i = 0; i < 105; i++) {
+    const uint32_t mv = i == 92 ? 15 : i == 93 ? 19 : i == 94 ? 57 : 610 + i % 100;
+    t.code.push_back(uint8_t(mv)), t.code.push_back(uint8_t(mv >> 8));
+  }
+  const Bytes save = made_save();
+  char err[200] = "";
+  save_edit* e = se_open_gen6_tables(save.data(), save.size(), n3ds::POKEMON_X_USA, &names, &t, err, sizeof err);
+  assert(e);
+  se_learn l[1024];
+  unsigned missing = 99;
+  const int n = e->ops->learn_list(e, 1, 5, l, 1024, &missing);
+  assert(!missing && n == 8);
+  assert(l[0].move == 10 && l[0].how == SE_HOW_LEVEL && l[0].level == 1);
+  assert(l[1].move == 610 && l[1].how == SE_HOW_TM && l[1].number == 1);
+  assert(l[2].move == 519 && l[2].how == SE_HOW_TUTOR && l[3].move == 600 && l[3].how == SE_HOW_EGG);
+  assert(l[4].move == 11 && l[4].level == 11 && l[7].level == 41);
+  const char* type;
+  int power, pp;
+  assert(e->ops->move_info(e, 10, &type, &power, &pp) && !std::strcmp(type, "ELECTRIC") && power == 90 && pp == 10);
+  // The bad moves all at once; what it can learn, and what it knew, go in.
+  se_mon m;
+  assert(e->ops->mon(e, SE_PARTY, 0, &m) && m.moves[0] == 1);
+  se_mon want = m;
+  want.moves[1] = 12, want.moves[2] = 729, want.moves[3] = 700;
+  assert(!e->ops->set_mon(e, SE_PARTY, 0, &want, err, sizeof err));
+  assert(!std::strcmp(err, "Can't learn yet: Move12 (level 21). Can't learn in this game: Move729, Move700"));
+  want.moves[1] = 610, want.moves[2] = 600, want.moves[3] = 10;
+  assert(e->ops->set_mon(e, SE_PARTY, 0, &want, err, sizeof err));
+  e->ops->free(e);
+  // Without the program's code the TMs aren't known: nothing is refused for it.
+  t.code.clear();
+  e = se_open_gen6_tables(save.data(), save.size(), n3ds::POKEMON_X_USA, &names, &t, err, sizeof err);
+  assert(e && e->ops->learn_list(e, 1, 5, l, 1024, &missing) == 7 && missing == SE_MISS_TM);
+  want.moves[1] = 700;
+  assert(e->ops->set_mon(e, SE_PARTY, 0, &want, err, sizeof err));
+  e->ops->free(e);
+}
+
 int main() {
+  learnsets();
   // pk6_encrypt is pk6_decrypt's inverse, party or box.
   {
     const Bytes p = plain(0x89ABCDEFu, 25, 9000, 21);

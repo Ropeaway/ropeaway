@@ -112,6 +112,7 @@ enum pd_new_feature {
     PD_NEW_HOME_TABS,     // HOME's PLAY ORDER (phase shelves) and ORIGINALS (its looks) tabs on the desktop (linux/main.c)
     PD_NEW_BUTTON_LOOK,   // SETTINGS > 3DS > BATTLE BUTTON LOOK: Sun .. Ultra Moon's battle buttons (n3ds_usum_look.h)
     PD_NEW_LIBRARY_SYSTEMS, // SETTINGS > LIBRARY > SYSTEMS ON HOME: which systems' games the list shows (linux/main.c)
+    PD_NEW_EDIT_MOVES,    // EDIT SAVE's MOVES page: the four moves beside what it can learn now and later (linux/moves_view.h)
     PD_NEW_COUNT
 };
 

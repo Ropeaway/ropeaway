@@ -33,6 +33,10 @@ import com.pokedaisy.app.companion.ui.OptionRows
 import com.pokedaisy.app.companion.ui.OptionSelector
 import com.pokedaisy.app.companion.ui.OptionTextField
 import com.pokedaisy.app.companion.ui.OptionTitleWindow
+import com.pokedaisy.app.saveedit.MoveProblems
+import com.pokedaisy.app.saveedit.MovesPage
+import com.pokedaisy.app.saveedit.MovesState
+import com.pokedaisy.app.saveedit.withMove
 
 /**
  * The 3DS games' SAVE EDITOR page ([Save3dsEditor]): money, the bag's counts, and the party's and boxes' Pokemon. Each
@@ -54,6 +58,9 @@ class Save3dsState(val editor: Save3dsEditor) {
     var changed by mutableStateOf(false)
     var confirmSave by mutableStateOf(false)
     var confirmDiscard by mutableStateOf(false)
+    /** A Pokemon's MOVES page is open, and where it stands. */
+    var onMoves by mutableStateOf(false)
+    val moves = MovesState()
     var pickBox by mutableStateOf(false)
     /** An open pop-up on the current page (an amount, a pick-list), drawn by its page. */
     var popup by mutableStateOf<(@Composable () -> Unit)?>(null)
@@ -70,6 +77,7 @@ class Save3dsState(val editor: Save3dsEditor) {
     fun back(): Boolean {
         when {
             popup != null -> popup = null
+            onMoves -> onMoves = false
             pickBox -> pickBox = false
             confirmSave -> confirmSave = false
             confirmDiscard -> confirmDiscard = false
@@ -100,7 +108,7 @@ fun Save3dsScreen(
                 Save3dsState.Page.Bag -> tk("BAG")
                 is Save3dsState.Page.Pocket -> e.pockets[p.pocket].name
                 is Save3dsState.Page.Slots -> boxName(p.box)
-                is Save3dsState.Page.Mon -> p.draft.nick.ifEmpty { e.speciesNames.getOrNull(p.draft.species) ?: "?" }
+                is Save3dsState.Page.Mon -> p.draft.nick.ifEmpty { e.speciesNames.getOrNull(p.draft.species) ?: "?" } + if (s.onMoves) ": " + tk("MOVES") else ""
             }
             OptionTitleWindow(title, m, trailing = gameName, onBack = { if (!s.back()) onLeave() })
             Spacer(Modifier.height(m.u * 4))
@@ -193,6 +201,13 @@ private fun MonPage(s: Save3dsState, p: Save3dsState.Page.Mon, m: GbaTextMetrics
     val d = p.draft
     val close = { s.popup = null }
     fun set(next: Save3dsEditor.Mon) { s.page = Save3dsState.Page.Mon(p.box, p.slot, next); close() }
+    if (s.onMoves) {
+        MovesPage(s.moves, e, d.species, d.level, d.moves, m, onBoosts = null, search = { then ->
+            val all = e.moveNames.withIndex().filter { it.index > 0 && it.value != null }.map { it.index to it.value!! }
+            s.popup = { SearchPicker(tk("WHICH MOVE?"), all, m, close) { close(); then(it) } }
+        }, say = onRefused) { slot, id -> set(d.copy(moves = withMove(d.moves, List(4) { 0 }, slot, id).first)) }
+        return
+    }
     val (a1, a2) = e.abilities(d.species)
     val rows = mutableListOf<Triple<String, String?, () -> Unit>>()
     rows += Triple(tk("SPECIES"), e.speciesNames.getOrNull(d.species) ?: "?", {
@@ -214,10 +229,8 @@ private fun MonPage(s: Save3dsState, p: Save3dsState.Page.Mon, m: GbaTextMetrics
         val ids = (listOf(d.held) + inBag).filter { it != 0 }.distinct()
         s.popup = { SearchPicker(tk("HELD ITEM"), listOf(0 to tk("NONE")) + ids.map { it to (e.itemNames.getOrNull(it) ?: "#$it") }, m, close) { set(d.copy(held = it)) } }
     })
-    for (k in 0 until 4) rows += Triple(tk("MOVE") + " " + (k + 1), if (d.moves[k] == 0) "-" else e.moveNames.getOrNull(d.moves[k]) ?: "?", {
-        val moves = listOf(0 to "-") + e.moveNames.withIndex().filter { it.index > 0 && it.value != null }.map { it.index to it.value!! }
-        s.popup = { SearchPicker(tk("MOVE") + " " + (k + 1), moves, m, close) { mv -> set(d.copy(moves = d.moves.toMutableList().also { it[k] = mv })) } }
-    })
+    val known = d.moves.filter { it != 0 }.joinToString(", ") { e.moveNames.getOrNull(it) ?: "?" }
+    rows += Triple(tk("MOVES"), known.ifEmpty { "-" }, { s.moves.slot = 0; s.moves.later = false; s.onMoves = true })
     for (i in 0 until 6) rows += Triple(tk("IV") + " " + Save3dsEditor.STATS[i], d.ivs[i].toString(), {
         s.popup = { AmountPicker(tk("IV") + " " + Save3dsEditor.STATS[i], d.ivs[i].toLong(), 0, 31, m, close) { v -> set(d.copy(ivs = d.ivs.toMutableList().also { it[i] = v.toInt() })) } }
     })
@@ -227,7 +240,15 @@ private fun MonPage(s: Save3dsState, p: Save3dsState.Page.Mon, m: GbaTextMetrics
     })
     rows += Triple(tk("SHINY"), if (d.shiny) tk("YES") else tk("NO"), { set(d.copy(shiny = !d.shiny)) })
     rows += Triple(tk("KEEP"), null, {
-        if (s.done(e.setMon(p.box, p.slot, d), onRefused)) s.page = Save3dsState.Page.Slots(p.box)
+        val bad = e.moveProblems(p.box, p.slot, d)
+        if (bad.isNotEmpty()) s.popup = {
+            MoveProblems(
+                bad, d.moves.count { it != 0 }, emptyList(), e.speciesNames.getOrNull(d.species) ?: "?", d.level, m,
+                onDismiss = close, onKeepRest = { set(e.keepRest(p.box, p.slot, d)) },
+                onPick = { close(); s.moves.slot = bad.first().slot; s.moves.later = false; s.onMoves = true },
+            )
+        }
+        else if (s.done(e.setMon(p.box, p.slot, d), onRefused)) s.page = Save3dsState.Page.Slots(p.box)
     })
     OptionRows(rows, m)
 }

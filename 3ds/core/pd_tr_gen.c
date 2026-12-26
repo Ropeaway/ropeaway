@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1052] = {
+const struct pd_tr_entry pd_tr_table[1054] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL", NULL, NULL } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)", NULL, NULL } },
@@ -256,6 +256,7 @@ const struct pd_tr_entry pd_tr_table[1052] = {
     { "EVERYTHING IN ONE PRESS", { "EVERYTHING IN ONE PRESS", "TOUT EN UNE PRESSION", "ALLES MIT EINEM DRUCK", "TUTTO CON UN TASTO", "TODO CON UN BOTÓN", "TUDO NUM BOTÃO", "TUDO NUM BOTÃO", "ボタン ひとつで なんでも", "버튼 하나로 모두" } },
     { "EVO.", { "EVO.", "ÉVO.", "ENTW.", NULL, NULL, NULL, NULL, "しんか", "진화" } },
     { "EVOLVE", { "EVOLVE", "ÉVOL.", "ENTW.", "EVOL.", "EVOL.", "EVOL.", "EVOL.", "しんか", "진화" } },
+    { "EVOLVING", { "EVOLVING", "ÉVOLUTION", "ENTWICKLUNG", "EVOLUZIONE", "EVOLUCIÓN", "EVOLUÇÃO", "EVOLUÇÃO", "しんかで", "진화 시" } },
     { "EVOLVING!", { "EVOLVING!", "ÉVOLUTION !", "ENTWICKLUNG!", "EVOLUZIONE!", "¡EVOLUCIÓN!", "EVOLUINDO!", "A EVOLUIR!", "しんか!", "진화한다!" } },
     { "EXP", { "EXP", NULL, "EP", "ESP", NULL, "EXP.", "EXP.", "けいけん", "경험치" } },
     { "EXPAND", { "EXPAND", "ÉTENDRE", "ERWEITERN", "ESPANDI", "AMPLIAR", "EXPANDIR", "EXPANDIR", "ひろげる", "확장" } },
@@ -905,6 +906,7 @@ const struct pd_tr_entry pd_tr_table[1052] = {
     { "TIPS", { "TIPS", "ASTUCES", "TIPPS", "CONSIGLI", "CONSEJOS", "DICAS", "DICAS", "コツ", "팁" } },
     { "TIRED OF WILD BATTLES?", { "TIRED OF WILD BATTLES?", "MARRE DES COMBATS SAUVAGES ?", "GENUG VON WILDEN KÄMPFEN?", "STANCO DEI SELVATICI?", "¿HARTO DE LOS SALVAJES?", "CANSADO DE BATALHAS SELVAGENS?", "FARTO DE BATALHAS SELVAGENS?", "やせいの バトルに つかれた?", "야생 배틀이 지겹나요?" } },
     { "TM / HM", { "TM / HM", "CT / CS", "TM / VM", "MT / MN", "MT / MO", "MT / MO", "MT / MO", "わざマシン / ひでん", "기술머신 / 비전머신" } },
+    { "TM / TUTOR", { "TM / TUTOR", "CT / DONNEUR", "TM / LEHRER", "MT / INSEGNANTE", "MT / TUTOR", "MT / TUTOR", "MT / TUTOR", "わざマシン / おしえ", "기술머신 / 가르침" } },
     { "TMs", { "TMs", "CT", NULL, "MT", "MT", "MTs", "MT", NULL, NULL } },
     { "TMs & HMs", { "TMs & HMs", "CT & CS", "TM & VM", "MT & MN", "MT y MO", "MTs e MOs", "MTs e MOs", "わざマシン", "기술/비전머신" } },
     { "TO DO", { "TO DO", "À FAIRE", "ZU TUN", "DA FARE", "PENDIENTE", "A FAZER", "A FAZER", "やること", "할 일" } },
@@ -1056,4 +1058,4 @@ const struct pd_tr_entry pd_tr_table[1052] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀", "♀のみ", "♀만" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂", "♂のみ", "♂만" } },
 };
-const int pd_tr_table_count = 1052;
+const int pd_tr_table_count = 1054;

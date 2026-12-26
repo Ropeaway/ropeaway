@@ -9,6 +9,7 @@
 #include <cstring>
 #include <string>
 
+#include "pk_moves_jni.h"
 #include "save_edit.h"
 
 // The desktop sets these in save_edit.c, which isn't built here; save_edit_3ds.cpp fills them in.
@@ -37,6 +38,20 @@ jobjectArray names(JNIEnv *env, save_edit *e, int count, const char *(*name)(sav
     }
   }
   return out;
+}
+
+// VALUES (nMon's ints) into M; false when there aren't that many.
+bool take(JNIEnv *env, jintArray values, se_mon &m) {
+  if (env->GetArrayLength(values) != kMonInts) return false;
+  jint v[kMonInts];
+  env->GetIntArrayRegion(values, 0, kMonInts, v);
+  int i = 0;
+  m.species = v[i++], m.level = v[i++], m.nature = v[i++], m.held = v[i++], m.ability = v[i++];
+  for (int k = 0; k < 4; k++) m.moves[k] = v[i++];
+  for (int k = 0; k < 6; k++) m.ivs[k] = v[i++];
+  for (int k = 0; k < 6; k++) m.evs[k] = v[i++];
+  m.shiny = v[i++] != 0, m.egg = v[i++] != 0;
+  return true;
 }
 
 }  // namespace
@@ -135,21 +150,32 @@ JNIEXPORT jstring JNICALL FN(nMonName)(JNIEnv *env, jobject, jlong h, jint box, 
   if (!edit(h)->ops->mon(edit(h), box, slot, &m)) return nullptr;
   return env->NewStringUTF(m.nick);
 }
+// The MOVES page's lists, facts and refusals (pk_moves_jni.h).
+JNIEXPORT jintArray JNICALL FN(nLearnList)(JNIEnv *env, jobject, jlong h, jint species, jint level) {
+  return pk_moves::learnList(env, edit(h), species, level);
+}
+JNIEXPORT jstring JNICALL FN(nMoveInfo)(JNIEnv *env, jobject, jlong h, jint move) {
+  return pk_moves::moveInfo(env, edit(h), move);
+}
+JNIEXPORT jobjectArray JNICALL FN(nMoveProblems)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values) {
+  se_mon now{}, want{};
+  if (!edit(h)->ops->mon(edit(h), box, slot, &now)) return nullptr;
+  want = now;
+  return take(env, values, want) ? pk_moves::problems(env, edit(h), now, want) : nullptr;
+}
+JNIEXPORT jintArray JNICALL FN(nKeepRest)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values) {
+  se_mon now{}, want{};
+  if (!edit(h)->ops->mon(edit(h), box, slot, &now)) return nullptr;
+  want = now;
+  return take(env, values, want) ? pk_moves::keepRest(env, edit(h), now, want) : nullptr;
+}
 // The slot's Pokemon changed to V (nMon's ints). The fields nMon doesn't carry stay as they are.
 JNIEXPORT jstring JNICALL FN(nSetMon)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values) {
   save_edit *e = edit(h);
   se_mon m{};
   if (!e->ops->mon(e, box, slot, &m)) return env->NewStringUTF("That slot is empty");
-  if (env->GetArrayLength(values) != kMonInts) return env->NewStringUTF("refused");
-  jint v[kMonInts];
-  env->GetIntArrayRegion(values, 0, kMonInts, v);
-  int i = 0;
-  m.species = v[i++], m.level = v[i++], m.nature = v[i++], m.held = v[i++], m.ability = v[i++];
-  for (int k = 0; k < 4; k++) m.moves[k] = v[i++];
-  for (int k = 0; k < 6; k++) m.ivs[k] = v[i++];
-  for (int k = 0; k < 6; k++) m.evs[k] = v[i++];
-  m.shiny = v[i++] != 0, m.egg = v[i++] != 0;
-  char why[256] = "";
+  if (!take(env, values, m)) return env->NewStringUTF("refused");
+  char why[320] = "";
   return result(env, e->ops->set_mon(e, box, slot, &m, why, sizeof why), why);
 }
 JNIEXPORT jint JNICALL FN(nHeal)(JNIEnv *, jobject, jlong h) { return edit(h)->ops->heal(edit(h)); }

@@ -47,4 +47,24 @@ class SaveEditMonTest {
         val egg = SaveEditor.Egg(species = 258, nature = 13, ivs = List(6) { 31 }, moves = listOf(33, 45, 0, 0), shiny = true)
         assertEquals(listOf(258, 13, 31, 31, 31, 31, 31, 31, 33, 45, 0, 0, 1), egg.ints().toList())
     }
+
+    @Test fun aNewMoveStartsWithNoBoostsAndGapsClose() {
+        val moves = listOf(52, 10, 98, 0)
+        val ups = listOf(3, 0, 1, 0)
+        assertEquals(listOf(52, 45, 98, 0) to listOf(3, 0, 1, 0), withMove(moves, ups, 1, 45))
+        assertEquals(listOf(10, 98, 0, 0) to listOf(0, 1, 0, 0), withMove(moves, ups, 0, 0))
+        assertEquals(moves to ups, withMove(moves, ups, 0, 52))
+        assertEquals(listOf(52, 10, 98, 45) to listOf(3, 0, 1, 0), withMove(moves, ups, 3, 45))
+    }
+
+    @Test fun theBridgesMoveListsAndProblemsRead() {
+        val list = MoveList.of(intArrayOf(6, 33, MoveList.LEVEL, 5, 0, 15, MoveList.HM, 0, 1))!!
+        assertEquals(6, list.missing)
+        assertEquals(listOf(MoveList.Learn(33, MoveList.LEVEL, 5, 0), MoveList.Learn(15, MoveList.HM, 0, 1)), list.moves)
+        assertEquals(null, MoveList.of(null))
+        assertEquals(MoveInfo("NORMAL", 40, 35), MoveInfo.of("40|35|NORMAL"))
+        assertEquals(MoveProblem("A|B", MoveProblem.LATER, 33, 2), MoveProblem.of("2|2|33|A|B"))
+        assertEquals(MoveProblem("GUST", MoveProblem.NOT_HERE, 0), MoveProblem.ofSet("1|0|GUST"))
+        assertEquals(null, MoveProblem.ofSet(""))
+    }
 }

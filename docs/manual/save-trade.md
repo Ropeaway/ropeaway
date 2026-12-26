@@ -20,7 +20,7 @@ Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game'
   - `BASICS`: change the species (any Pokémon the game has, so a starter can become its last form), name, shiny, ability and held item.
   - `LEVEL`: level, EXP and friendship.
   - `BATTLE STATS`: nature (the ones that suit it first), IVs and EVs on sliders, and `STATS` with each stat's base, now, least and most.
-  - `MOVES`: the moves it can learn first, then any move, and its PP boosts.
+  - `MOVES`: its four moves beside what it can learn. `NOW` has the moves it can have at its level and how it learns each one, `LATER` the ones that come at a higher level. If moves can't be used in this game, one message names them all, with `KEEP THE REST` and `PICK ANOTHER`. `PP BOOSTS` is under the four.
   - `ORIGIN AND LEGALITY`: who caught it and where, the `BALL` it was caught in, and `LEGALITY`, with `FIX` and `FIX ALL` for what can be put right.
   - Then `KEEP THESE CHANGES`, `MOVE IT`, `COPY IT`, and for a starter `MAKE THE OTHER STARTERS`.
 - An empty slot offers `MAKE AN EGG` (pick the Pokémon, its nature, IVs, shiny and egg moves) or `COPY A POKEMON HERE`.

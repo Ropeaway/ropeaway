@@ -1,5 +1,7 @@
 // GPL-3.0. See gen6.h.
 #include "gen6.h"
+
+#include "../blz.h"
 #include "gen6_icons.h"
 
 #include <algorithm>
@@ -68,6 +70,7 @@ bool RomFs::open(const std::filesystem::path& cart) {
   if (!readAt(0, h, sizeof h) || std::memcmp(h + 0x100, "NCSD", 4)) return false;
   const uint64_t part0 = uint64_t(le32(h + 0x120)) * 0x200;
   if (!readAt(part0, n, sizeof n) || std::memcmp(n + 0x100, "NCCH", 4) || !(n[0x18F] & 0x04)) return false;
+  ncch_ = part0;
   const uint64_t romfs = part0 + uint64_t(le32(n + 0x1B0)) * 0x200;
   if (!le32(n + 0x1B0) || !readAt(romfs, iv, sizeof iv) || std::memcmp(iv, "IVFC", 4)) return false;
   const uint64_t master = le32(iv + 8), shift = le32(iv + 0x4C);
@@ -127,6 +130,27 @@ bool RomFs::read(const std::string& path, std::vector<uint8_t>& out) {
   if (!find(path, at, size) || size > (256ull << 20)) return false;
   out.resize(size_t(size));
   return readAt(at, out.data(), out.size());
+}
+
+bool RomFs::code(std::vector<uint8_t>& out) const {
+  uint8_t n[0x200], h[0x200], packed;
+  if (!readAt(ncch_, n, sizeof n) || !le32(n + 0x1A0)) return false;
+  const uint64_t exefs = ncch_ + uint64_t(le32(n + 0x1A0)) * 0x200;
+  if (!readAt(exefs, h, sizeof h) || !readAt(ncch_ + 0x20D, &packed, 1)) return false;  // the extended header's flags
+  for (int i = 0; i < 10; i++) {
+    if (std::memcmp(h + 16 * i, ".code\0\0\0", 8)) continue;
+    const uint32_t at = le32(h + 16 * i + 8), size = le32(h + 16 * i + 12);
+    if (!size || size > (64u << 20)) return false;
+    out.resize(size);
+    if (!readAt(exefs + 0x200 + at, out.data(), size)) return false;
+    try {
+      if (packed & 1) out = blz_unpack(out);
+    } catch (const std::runtime_error&) {
+      return false;
+    }
+    return true;
+  }
+  return false;
 }
 
 // ---- GARC, packed files, text ----
@@ -501,6 +525,15 @@ bool load_save_tables(const std::filesystem::path& cart, const Gen6Layout& layou
   if (!fs.read(layout.textArchive(language), blob)) return false;
   const auto text = garc_files(blob);
   if (size_t(abilityFile) < text.size()) out.abilities = text_lines(text[size_t(abilityFile)]);
+  // What the moves come from (Universal Pokemon Randomizer ZX's paths): level up, egg moves, evolutions.
+  const std::array<const char*, 3> learn =
+      layout.family == Gen6Layout::XY     ? std::array<const char*, 3>{"a/2/1/4", "a/2/1/3", "a/2/1/5"}
+      : layout.family == Gen6Layout::ORAS ? std::array<const char*, 3>{"a/1/9/1", "a/1/9/0", "a/1/9/2"}
+                                          : std::array<const char*, 3>{"a/0/1/3", "a/0/1/2", "a/0/1/4"};
+  if (fs.read(learn[0], blob)) out.levelUp = garc_files(blob);
+  if (fs.read(learn[1], blob)) out.eggs = garc_files(blob);
+  if (fs.read(learn[2], blob)) out.evolutions = garc_files(blob);
+  if (!fs.code(out.code)) out.code.clear();
   return !out.personal.empty() && !out.movePp.empty() && !out.abilities.empty();
 }
 

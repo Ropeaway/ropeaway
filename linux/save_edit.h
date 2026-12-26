@@ -51,6 +51,17 @@ struct se_mon {
   int ball;
 };
 
+/* A move a Pokemon can learn, and how: by level up (LEVEL the level, 0 on evolving), from TM / HM NUMBER, from a move
+ * tutor, as an egg move, or by Sketch. */
+enum { SE_HOW_LEVEL, SE_HOW_TM, SE_HOW_HM, SE_HOW_TUTOR, SE_HOW_EGG, SE_HOW_SKETCH };
+struct se_learn {
+  uint16_t move;
+  uint8_t how, level, number;
+};
+/* What a game's lists couldn't tell (learn_list's MISSING): its TMs, tutors, egg moves, what the Pokemon evolved from,
+ * or that the species has forms with moves of their own. 0 = the list is whole. */
+enum { SE_MISS_TM = 1, SE_MISS_TUTOR = 2, SE_MISS_EGG = 4, SE_MISS_EARLIER = 8, SE_MISS_FORMS = 16 };
+
 struct save_edit;
 
 /* One game's way of reading and changing its save (save_edit.c's Gen 3, save_edit_ds.cpp's Gen 4). */
@@ -100,6 +111,12 @@ struct se_ops {
   /* The balls a Pokemon in this game can be in (se_mon.ball's numbers), the order to offer them in: how many. NULL =
    * the ball isn't changed here (a hack that keeps it its own way). */
   int (*balls)(struct save_edit *, int *out, int cap);
+  /* Every move SPECIES can learn, each once: first those it can have by LEVEL (what it evolved from counts), then the
+   * ones it learns at a later level (how LEVEL, level over LEVEL). How many, or -1 when the game's level-up moves
+   * aren't known; MISSING takes the SE_MISS_* the lists couldn't tell. NULL = not offered. */
+  int (*learn_list)(struct save_edit *, int species, int level, struct se_learn *out, int cap, unsigned *missing);
+  /* A move's type's name, its power (0 = no set damage) and its PP (-1 = not known). NULL = not offered. */
+  bool (*move_info)(struct save_edit *, int move, const char **type, int *power, int *pp);
 };
 
 struct save_edit {

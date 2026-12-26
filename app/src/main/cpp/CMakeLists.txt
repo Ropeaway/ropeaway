@@ -152,7 +152,8 @@ target_link_libraries(pk_native3ds ${CMAKE_DL_LIBS} log)
 # emulator, only the cart file the save belongs to.
 # ---------------------------------------------------------------------------
 add_library(pk_save3ds SHARED pk_save3ds_jni.cpp "${PD_LINUX_DIR}/n3ds/save_edit_3ds.cpp" "${PD_LINUX_DIR}/n3ds/gen6.cpp"
-    "${PD_LINUX_DIR}/n3ds/memecrypto.cpp" "${PD_LINUX_DIR}/n3ds/n3ds_cart.cpp")
+    "${PD_LINUX_DIR}/n3ds/memecrypto.cpp" "${PD_LINUX_DIR}/n3ds/n3ds_cart.cpp"
+    "${PD_LINUX_DIR}/move_picks.c" "${PD_LINUX_DIR}/learn_tables.cpp")
 set_target_properties(pk_save3ds PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 target_include_directories(pk_save3ds PRIVATE "${PD_LINUX_DIR}" "${PD_LINUX_DIR}/n3ds")
 target_compile_options(pk_save3ds PRIVATE -Wall -Wextra -Werror)
@@ -164,7 +165,8 @@ target_link_libraries(pk_save3ds log)
 # Android app and the desktop edit a save the same way. It needs no emulator, only the game file the save belongs to.
 # ---------------------------------------------------------------------------
 file(GLOB PK_SAVEEDIT_CORE CONFIGURE_DEPENDS "${PD_CORE_DIR}/*.c")
-add_library(pk_saveedit SHARED pk_saveedit_jni.cpp "${PD_LINUX_DIR}/save_edit.c" "${PD_LINUX_DIR}/pocket_os.c"
+add_library(pk_saveedit SHARED pk_saveedit_jni.cpp "${PD_LINUX_DIR}/save_edit.c"
+    "${PD_LINUX_DIR}/move_picks.c" "${PD_LINUX_DIR}/learn_tables.cpp" "${PD_LINUX_DIR}/pocket_os.c"
     "${PD_LINUX_DIR}/legality.c" "${PD_LINUX_DIR}/stat_tools.c" "${PD_LINUX_DIR}/presets.c"
     "${PD_LINUX_DIR}/dsperate/save_edit_ds.cpp" "${PD_LINUX_DIR}/dsperate/companion.cpp"
     "${PD_LINUX_DIR}/dsperate/map_art.cpp" nds/pk_nds_field.cpp ${PK_SAVEEDIT_CORE})

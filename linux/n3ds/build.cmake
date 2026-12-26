@@ -120,7 +120,7 @@ if(BUILD_TESTING)
   add_test(NAME n3ds-gen6 COMMAND linux-n3ds-gen6-test)
   # SAVE EDITOR's X / Y and Omega Ruby / Alpha Sapphire part (POCKET_SAVE_EDIT_3DS_SAVE / _CART name a real save to try).
   add_executable(linux-n3ds-save-edit-test n3ds/test_save_edit_3ds.cpp n3ds/save_edit_3ds.cpp n3ds/memecrypto.cpp n3ds/gen6.cpp
-                                           n3ds/n3ds_cart.cpp)
+                                           n3ds/n3ds_cart.cpp learn_tables.cpp move_picks.c)
   set_target_properties(linux-n3ds-save-edit-test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
   target_compile_options(linux-n3ds-save-edit-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
   if(WIN32)

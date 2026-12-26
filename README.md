@@ -1793,6 +1793,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **EDIT SAVE's Pokemon screen in sections**: `SETS`, `BASICS`, `LEVEL`, `BATTLE STATS`, `MOVES` and `ORIGIN AND
   LEGALITY`, each row showing what's in it (species, ability and item; `ADAMANT, IVS 31x6, EVS 510`; the four moves;
   `LEGAL`), then `KEEP THESE CHANGES` and `MOVE IT`, in place of one list of 26 rows.
+- **EDIT SAVE's MOVES** (GBA, DS and 3DS games, both apps): one page with the four moves beside what the Pokemon can
+  learn, read from the player's own game: `NOW` (by level up, TM or HM, tutor and egg, each with its type, power and
+  PP) and `LATER` with the level each needs. A game whose lists can't tell everything says what's missing. One message
+  names every move that can't be used (not in this game, or learned later and when), with `KEEP THE REST` and
+  `PICK ANOTHER`, in place of a refusal that named none. A GBA hack with more moves than retail no longer has its own
+  moves refused, and a pasted set that ends without a line break keeps its last move.
 - **EDIT SAVE's BALL** (GBA and DS games): `ORIGIN AND LEGALITY` has a `BALL` row that changes the ball a Pokemon
   was caught in, from the balls that game has (HeartGold and SoulSilver's own balls kept where those games keep them).
   Fan games that number their balls their own way don't show it.

@@ -13,6 +13,8 @@
 #include "settings_view.h"
 #include "keyboard_view.h"
 #include "layout_view.h"
+#include "move_picks.h"
+#include "moves_view.h"
 #include "game_info.h"
 #include "play_order.h"
 #include "game_support.h"
@@ -1920,6 +1922,8 @@ static struct keyboard_view *kitKeyboard; // text_entry's keys in the new looks,
 static const struct pd_menu *kitHitsFor; // the menu kitView's hits are from
 static struct settings_view kitView;
 static struct layout_view *kitLayout; // LAYOUT's picker on the kit: its tiles inside kitView's bare card
+static struct moves_view *kitMoves;   // EDIT SAVE's MOVES page, drawn the same way
+static struct moves_problems *kitProblems; // and its message naming the moves that can't be used
 static const char *kitFoot; // the kit page's foot in place of its usual buttons (HOTKEYS' card)
 static struct uk_look kitLook;
 static SDL_Texture *kitLogo;
@@ -3181,13 +3185,17 @@ static void kit_menu_present(void) {
     kitView.foot = kitFoot;
     kitView.cols[0] = "Controller";
     kitView.cols[1] = "Keyboard";
-    kitView.bare = kitLayout != NULL || kitKeyboard != NULL;
+    kitView.bare = kitLayout || kitKeyboard || kitMoves || kitProblems;
     settings_view_draw(homeKit, &kitLook, ow, oh, &kitView);
     if (kitLayout)
       layout_view_draw(homeKit, &kitLook, ow, oh, kitView.body, kitLayout);
     if (kitKeyboard)
       keyboard_view_draw(homeKit, &kitLook, ow, oh, kitView.body, kitKeyboard);
-    kitHitsFor = kitLayout || kitKeyboard ? NULL : kitMenu;
+    if (kitMoves)
+      moves_view_draw(homeKit, &kitLook, ow, oh, kitView.body, kitMoves);
+    if (kitProblems)
+      moves_problems_draw(homeKit, &kitLook, ow, oh, kitView.body, kitProblems);
+    kitHitsFor = kitView.bare ? NULL : kitMenu;
     if (SDL_GetTicks() < messageUntil) { // a notice: a card along the bottom
       float em = uk_em(ow, oh), px = 0.9f * em;
       float tw = uk_text_width(homeKit, kitLook.face, true, px, message), w = tw + 2.4f * em, h = 2.2f * em;
@@ -20104,43 +20112,366 @@ static int editor_search(struct save_edit *e, const char *title, const char *(*n
   return pick >= 0 ? ids[pick] : -1;
 }
 
-/* A move for M: the ones it can learn first, by name; a search for any other (refused on apply where the game is retail
- * and it can't learn it). */
-static int editor_pick_move(struct save_edit *e, const struct se_mon *m, bool none) {
-  const char *title = "WHICH MOVE?";
-  enum { CAP = 512 };
-  static uint16_t moves[CAP];
-  static const char *rows[CAP + 2];
-  static int ids[CAP + 2];
-  static char names[CAP][24]; /* copied: a name can come back in one shared buffer */
-  bool complete = false;
-  int count = e->ops->learnable ? e->ops->learnable(e, m->species, m->level, moves, CAP, &complete) : -1;
-  if (count <= 0)
-    return editor_search(e, title, e->ops->move_name, e->ops->move_max(e), none);
-  int n = 0, fixed;
-  rows[n] = "SEARCH ALL MOVES", ids[n++] = -1;
-  if (none)
-    rows[n] = "(NONE)", ids[n++] = 0;
-  fixed = n;
-  for (int i = 0; i < count; i++) {
-    const char *got = e->ops->move_name(e, moves[i]);
-    if (!got)
-      continue;
-    snprintf(names[i], sizeof names[i], "%s", got);
-    const char *s = names[i];
-    int at = n++;
-    while (at > fixed && strcmp(rows[at - 1], s) > 0)
-      rows[at] = rows[at - 1], ids[at] = ids[at - 1], at--;
-    rows[at] = s, ids[at] = moves[i];
+/* "Electric, power 95, PP 15" for a move, "" when the game's table isn't known. */
+static void editor_move_info(struct save_edit *e, int move, char *out, size_t n) {
+  const char *type = NULL;
+  int power = 0, pp = 0;
+  *out = 0;
+  if (!move || !e->ops->move_info || !e->ops->move_info(e, move, &type, &power, &pp))
+    return;
+  char name[24], hits[24] = "no set damage", uses[16] = "";
+  snprintf(name, sizeof name, "%s", type ? type : "?");
+  settings_view_case(name, false);
+  if (power > 1)
+    snprintf(hits, sizeof hits, "power %d", power);
+  if (pp > 0)
+    snprintf(uses, sizeof uses, ", PP %d", pp);
+  snprintf(out, n, "%s, %s%s", name, hits, uses);
+}
+/* The MOVES page's rows for one tab, each group under its title. */
+enum { EM_SEARCH = 1, EM_EMPTY };
+enum { EM_ROWS = 1200 };
+static struct mv_row editorRows[EM_ROWS];
+static int editorRowCount;
+static struct mv_row *editor_row(int kind, int id, const char *name) {
+  struct mv_row *r = &editorRows[editorRowCount < EM_ROWS - 1 ? editorRowCount++ : EM_ROWS - 1];
+  memset(r, 0, sizeof *r);
+  r->kind = kind, r->id = id;
+  snprintf(r->name, sizeof r->name, "%s", name ? name : "?");
+  return r;
+}
+static int editor_learn_order(const void *a, const void *b) {
+  const struct se_learn *x = a, *y = b;
+  if (x->how != y->how) // the TMs, then the HMs
+    return x->how - y->how;
+  return x->level != y->level ? x->level - y->level : x->number != y->number ? x->number - y->number : x->move - y->move;
+}
+static void editor_move_rows(struct save_edit *e, const struct se_mon *m, struct moves_view *v) {
+  static struct se_learn list[MP_CAP];
+  static const struct {
+    int how, also;
+    const char *title;
+  } GROUP[] = {{SE_HOW_LEVEL, -1, "BY LEVEL UP"},
+               {SE_HOW_TM, SE_HOW_HM, "FROM A TM OR HM"},
+               {SE_HOW_TUTOR, -1, "FROM A MOVE TUTOR"},
+               {SE_HOW_EGG, -1, "EGG MOVES"},
+               {SE_HOW_SKETCH, -1, "WITH SKETCH"}};
+  unsigned missing = 0;
+  int count = mp_list(e, m->species, m->level, list, MP_CAP, &missing), filled = 0;
+  editorRowCount = 0;
+  v->note[0] = 0;
+  v->nowCount = v->laterCount = 0;
+  for (int i = 0; i < 4; i++)
+    filled += m->moves[i] != 0;
+  if (count > 0)
+    qsort(list, (size_t)count, sizeof *list, editor_learn_order);
+  for (int i = 0; i < count; i++)
+    if (e->ops->move_name(e, list[i].move))
+      *(list[i].level > m->level ? &v->laterCount : &v->nowCount) += 1;
+  if (count <= 0) { // no list: the game's own moves, all of them, and it says so
+    v->tab = -1;
+    snprintf(v->head, sizeof v->head, "MOVE %d: ALL MOVES", v->slotAt % 4 + 1);
+    snprintf(v->note, sizeof v->note, "No list for this game: what this Pokemon learns can't be read here, so these are "
+                                      "all the moves the game has.");
+  } else {
+    v->tab = v->tab < 0 ? 0 : v->tab;
+    snprintf(v->head, sizeof v->head, "MOVE %d: %s", v->slotAt % 4 + 1, v->tab ? "NOT YET" : "CAN LEARN NOW");
+    if (missing && !v->tab) {
+      static const char *const WHAT[] = {"TM", "move tutor", "egg", "earlier stage's", "other form's"};
+      char what[96] = "";
+      for (int i = 0; i < 5; i++)
+        if (missing >> i & 1)
+          snprintf(what + strlen(what), sizeof what - strlen(what), "%s%s", *what ? ", " : "", WHAT[i]);
+      snprintf(v->note, sizeof v->note, "It may learn others too. This game's list can't tell: %s moves.", what);
+    }
   }
-  pickLetters = true;
-  int pick = menu_pick_hint(title,
-                            complete ? "The moves it can learn by now. One it knows from an egg stays."
-                                     : "From the game's own lists; it may learn others too.",
-                            rows, n, fixed < n ? fixed : 0);
-  if (pick < 0)
-    return -1;
-  return ids[pick] >= 0 ? ids[pick] : editor_search(e, title, e->ops->move_name, e->ops->move_max(e), none);
+  if (v->tab <= 0 && (count <= 0 || missing))
+    editor_row(MV_DO, EM_SEARCH, "SEARCH ALL MOVES");
+  if (v->tab <= 0 && filled > 1 && m->moves[v->slotAt % 4])
+    editor_row(MV_DO, EM_EMPTY, "EMPTY THIS SLOT");
+  if (count <= 0) {
+    for (int id = 1; id <= e->ops->move_max(e); id++) {
+      const char *name = e->ops->move_name(e, id);
+      if (name)
+        editor_row(MV_PICK, id, name);
+    }
+  }
+  for (size_t g = 0; g < sizeof GROUP / sizeof *GROUP; g++) {
+    bool titled = false;
+    for (int i = 0; i < count; i++) {
+      const struct se_learn *l = &list[i];
+      const char *name = e->ops->move_name(e, l->move);
+      if (!name || (l->how != GROUP[g].how && l->how != GROUP[g].also) || (l->level > m->level) != (v->tab == 1))
+        continue;
+      char copy[48], how[24];
+      snprintf(copy, sizeof copy, "%s", name); // the names share a buffer
+      if (!titled && v->tab != 1)
+        editor_row(MV_HEAD, 0, GROUP[g].title);
+      titled = true;
+      struct mv_row *r = editor_row(v->tab == 1 ? MV_LOCKED : MV_PICK, l->move, copy);
+      snprintf(r->how, sizeof r->how, "%s%s", v->tab == 1 ? "NEEDS " : "", mp_how(l, how, sizeof how));
+    }
+  }
+  for (int i = 0; i < editorRowCount; i++) {
+    struct mv_row *r = &editorRows[i];
+    if (r->kind == MV_HEAD || r->kind == MV_DO)
+      continue;
+    editor_move_info(e, r->id, r->info, sizeof r->info);
+    for (int k = 0; k < 4; k++)
+      if (m->moves[k] == r->id && r->kind == MV_PICK)
+        r->kind = MV_KNOWN, snprintf(r->how, sizeof r->how, "KNOWS IT");
+  }
+  if (v->tab == 1 && !v->laterCount)
+    snprintf(v->note, sizeof v->note, "It learns nothing more by leveling up.");
+  v->rows = editorRows, v->count = editorRowCount;
+  for (int i = 0; i < 4; i++) {
+    const char *name = m->moves[i] ? e->ops->move_name(e, m->moves[i]) : "";
+    snprintf(v->slot[i].name, sizeof v->slot[i].name, "%s", name ? name : "?");
+    editor_move_info(e, m->moves[i], v->slot[i].info, sizeof v->slot[i].info);
+  }
+}
+static void editor_boosts(struct save_edit *e, struct se_mon *m);
+/* The kit's page for EDIT SAVE's own screens, whatever the look (the older ones get STICKER's). */
+static void editor_kit(struct pd_menu *page, const char *title) {
+  if (!kit_menu_on())
+    uk_look_for(APP_THEME_STICKER, pd_dark, &kitLook);
+  kitHitsFor = NULL;
+  pd_menu_init(page, title, NULL, 0);
+}
+/* MOVES: the four slots beside what the Pokemon can learn, now and later. Changes M as moves are picked. */
+static void editor_moves(struct save_edit *e, struct se_mon *m, int slot) {
+  struct pd_menu page;
+  char title[64];
+  snprintf(title, sizeof title, "%s: MOVES\n", m->nick);
+  title[strcspn(title, "\n")] = 0;
+  struct moves_view v = {.slotAt = slot, .boosts = m->extras, .pressed = -1, .cased = settings_view_case};
+  bool fresh = true;
+  bug_note("Opened MOVES");
+  while (running) {
+    if (fresh) { // the rows read again: after a pick, another slot or the other tab
+      editor_move_rows(e, m, &v);
+      if (v.selected >= v.count || v.selected < 0)
+        v.selected = 0;
+      if (v.count && v.rows[v.selected].kind == MV_HEAD)
+        v.selected = moves_view_step(&v, v.selected, 1);
+      fresh = false;
+    }
+    int tab = v.tab, slotWas = v.slotAt, pick = -1;
+    bool boosts = false;
+    events();
+    repeat_directions();
+    menu_script();
+    int slots = v.boosts ? 5 : 4;
+    if (down(MENU) || (down(B) && v.focus == MV_SLOTS))
+      break;
+    if (down(B))
+      v.focus = MV_SLOTS;
+    else if ((down(L) || down(R)) && v.tab >= 0)
+      v.tab = down(R) ? 1 : 0;
+    else if (v.focus == MV_SLOTS) {
+      if (v.stacked) { // two by two, PP BOOSTS under them, then the list
+        if (down(LEFT) && v.slotAt < 4 && v.slotAt % 2)
+          v.slotAt--;
+        if (down(RIGHT) && v.slotAt < 4 && !(v.slotAt % 2))
+          v.slotAt++;
+        if (down(UP) && v.slotAt >= 2)
+          v.slotAt -= 2;
+        if (down(DOWN)) {
+          if (v.slotAt < 2)
+            v.slotAt += 2;
+          else if (v.slotAt < 4 && slots == 5)
+            v.slotAt = 4;
+          else if (v.count)
+            v.focus = MV_LIST;
+        }
+      } else {
+        if (down(UP) && v.slotAt > 0)
+          v.slotAt--;
+        if (down(DOWN) && v.slotAt < slots - 1)
+          v.slotAt++;
+      }
+      if (down(A) && v.slotAt == 4)
+        boosts = true;
+      else if ((down(A) || (down(RIGHT) && !v.stacked)) && v.count)
+        v.focus = MV_LIST;
+    } else {
+      if (down(UP)) {
+        int to = moves_view_step(&v, v.selected, -1);
+        if (to == v.selected && v.stacked)
+          v.focus = MV_SLOTS;
+        v.selected = to;
+      }
+      if (down(DOWN))
+        v.selected = moves_view_step(&v, v.selected, 1);
+      if (down(LEFT))
+        v.focus = MV_SLOTS;
+      if (down(A) && v.count)
+        pick = v.selected;
+    }
+    for (int i = 0; i < tapCount; i++) {
+      static int downOn = -1;
+      int hit = moves_view_hit(&v, (float)taps[i].x, (float)taps[i].y);
+      if (taps[i].down) {
+        downOn = v.pressed = hit;
+        continue;
+      }
+      v.pressed = -1;
+      if (hit < 0 || hit != downOn)
+        continue;
+      if (hit == 4)
+        boosts = true;
+      else if (hit < 4)
+        v.slotAt = hit, v.focus = MV_SLOTS;
+      else if (hit < 100)
+        v.tab = hit - 10;
+      else
+        v.selected = pick = hit - 100, v.focus = MV_LIST;
+    }
+    tapCount = 0;
+    if (boosts) {
+      editor_boosts(e, m);
+      v.slotAt = 4;
+      continue;
+    }
+    if (v.slotAt == 4 && v.focus == MV_LIST) // the list is a move's, not the button's
+      v.slotAt = 3;
+    if (pick >= 0 && v.slotAt < 4) {
+      const struct mv_row row = v.rows[pick];
+      int id = row.kind == MV_PICK ? row.id : -1, at = v.slotAt;
+      if (row.kind == MV_DO && row.id == EM_SEARCH) {
+        id = editor_search(e, "WHICH MOVE?", e->ops->move_name, e->ops->move_max(e), false);
+        for (int k = 0; k < 4 && id > 0; k++)
+          if (m->moves[k] == id)
+            notice("It knows that move already"), id = -1;
+      } else if (row.kind == MV_DO) { // the moves after it close up, as the game keeps them
+        for (int k = at; k < 3; k++)
+          m->moves[k] = m->moves[k + 1], m->ppUps[k] = m->ppUps[k + 1];
+        m->moves[3] = m->ppUps[3] = 0;
+      } else if (row.kind == MV_LOCKED)
+        notice("It can't learn that move yet");
+      if (id > 0) {
+        while (at > 0 && !m->moves[at - 1]) // no gap before it
+          at--;
+        m->moves[at] = id;
+        m->ppUps[at] = 0; // a new move starts with none
+        v.slotAt = at;
+        bug_note("MOVES: picked %s", row.name);
+      }
+      fresh = true;
+    }
+    if (v.tab != tab)
+      v.selected = v.scroll = 0;
+    fresh |= v.tab != tab || v.slotAt != slotWas;
+    if (fresh)
+      continue;
+    editor_kit(&page, title);
+    static char foot[96];
+    snprintf(foot, sizeof foot, "A Choose · B %s%s%s", v.focus == MV_LIST ? "Slots" : "Back", v.tab >= 0 ? " · " : "",
+             v.tab < 0 ? "" : buttonLayout == PD_LAYOUT_XBOX ? "LB / RB Now, later" : "L / R Now, later");
+    struct pd_menu *wasMenu = kitMenu;
+    const char *wasFoot = kitFoot;
+    kitMenu = &page, kitMoves = &v, kitFoot = foot;
+    bool quit = menu_frame();
+    kitMenu = wasMenu, kitMoves = NULL, kitFoot = wasFoot;
+    if (quit)
+      break;
+  }
+}
+/* A message of LINES with two answers: the one picked, -1 for B. */
+static int editor_problems(const char *title, const struct mv_line *lines, int count, const char *first,
+                           const char *second) {
+  struct moves_problems v = {.lines = lines, .count = count, .answer = {first, second}, .pressed = -1,
+                             .cased = settings_view_case};
+  struct pd_menu page;
+  bug_note("Opened %s", title);
+  while (running) {
+    events();
+    repeat_directions();
+    menu_script();
+    if (down(B) || down(MENU))
+      return -1;
+    if (down(LEFT) || down(UP))
+      v.selected = 0;
+    if (down(RIGHT) || down(DOWN))
+      v.selected = 1;
+    if (down(A))
+      return v.selected;
+    for (int i = 0; i < tapCount; i++) {
+      static int downOn = -1;
+      int hit = moves_problems_hit(&v, (float)taps[i].x, (float)taps[i].y);
+      if (taps[i].down)
+        downOn = v.pressed = hit;
+      else if (v.pressed = -1, hit >= 0 && hit == downOn) {
+        tapCount = 0;
+        return hit;
+      }
+    }
+    tapCount = 0;
+    editor_kit(&page, title);
+    struct pd_menu *wasMenu = kitMenu;
+    kitMenu = &page, kitProblems = &v;
+    bool quit = menu_frame();
+    kitMenu = wasMenu, kitProblems = NULL;
+    if (quit)
+      break;
+  }
+  return -1;
+}
+/* LINES from bad moves (their WHY, names and levels), those the game doesn't have first; the new count. */
+static int editor_problem_lines(struct save_edit *e, const struct se_mon *m, int count, const int *why,
+                                const int *level, const char *(*name)(const void *, int), const void *from,
+                                struct mv_line *lines) {
+  static const int ORDER[] = {MP_NOT_HERE, MP_LATER, MP_NEVER, MP_NO_PP};
+  char who[40];
+  const char *species = e->ops->species_name(e, m->species);
+  snprintf(who, sizeof who, "%s", species ? species : "THIS POKEMON");
+  int n = 0;
+  for (int g = 0; g < 4; g++) {
+    bool titled = false;
+    for (int i = 0; i < count; i++) {
+      if (why[i] != ORDER[g])
+        continue;
+      if (!titled) {
+        struct mv_line *h = &lines[n++];
+        *h = (struct mv_line){.head = true};
+        snprintf(h->text, sizeof h->text, ORDER[g] == MP_NOT_HERE ? "NOT IN THIS GAME"
+                                          : ORDER[g] == MP_NO_PP  ? "THIS GAME'S PP FOR IT CAN'T BE READ"
+                                                                  : "%s CAN'T LEARN IT%s",
+                 who, ORDER[g] == MP_LATER ? " YET" : " IN THIS GAME");
+        titled = true;
+      }
+      struct mv_line *l = &lines[n++];
+      *l = (struct mv_line){0};
+      snprintf(l->text, sizeof l->text, "%s", name(from, i));
+      if (why[i] == MP_LATER)
+        snprintf(l->detail, sizeof l->detail, "learns it at level %d, now %d", level[i], m->level);
+    }
+  }
+  return n;
+}
+static const char *editor_note_name(const void *notes, int i) { return ((const struct preset_notes *)notes)->move[i]; }
+static const char *editor_problem_name(const void *p, int i) { return ((const struct mp_problem *)p)[i].name; }
+
+/* PP BOOSTS: each move's. */
+static void editor_boosts(struct save_edit *e, struct se_mon *m) {
+  int k = 0;
+  while (running) {
+    char lines[4][96];
+    const char *rows[4];
+    int at[4], count = 0;
+    for (int i = 0; i < 4; i++) {
+      if (!m->moves[i])
+        continue;
+      const char *mv = e->ops->move_name(e, m->moves[i]);
+      snprintf(lines[count], sizeof lines[count], "%s\t%d BOOSTS", mv ? mv : "?", m->ppUps[i]);
+      rows[count] = lines[count];
+      at[count++] = i;
+    }
+    k = menu_pick_hint("PP BOOSTS", "A adds one, up to 3, then back to none.", rows, count, k);
+    if (k < 0)
+      break;
+    m->ppUps[at[k]] = (m->ppUps[at[k]] + 1) % 4;
+  }
 }
 
 /* PRESETS: the sets imported into <data>/presets (EDIT SAVE > PRESETS > IMPORT SETS), read once. */
@@ -20224,6 +20555,27 @@ static void editor_fill(struct save_edit *e, const struct preset *p, struct se_m
   preset_notes_keep(&notes, parts); // a part left as it was (KEEP MINE) has nothing to warn about
   if (!notes.count) {
     notice("Filled in: KEEP THESE CHANGES keeps it");
+    return;
+  }
+  int bad = 0;
+  for (int i = 0; i < notes.count; i++)
+    bad += notes.why[i] != 0;
+  if (bad) { // every move left out by name, then whatever else was
+    struct mv_line lines[PRESET_NOTES * 2 + 2];
+    int n = editor_problem_lines(e, m, notes.count, notes.why, notes.level, editor_note_name, &notes, lines);
+    if (bad < notes.count) {
+      lines[n] = (struct mv_line){.head = true};
+      snprintf(lines[n++].text, sizeof lines[0].text, "ALSO LEFT OUT");
+      for (int i = 0; i < notes.count; i++)
+        if (!notes.why[i]) {
+          lines[n] = (struct mv_line){0};
+          snprintf(lines[n++].text, sizeof lines[0].text, "%s", notes.line[i]);
+        }
+    }
+    char title[64];
+    snprintf(title, sizeof title, "%d OF %d MOVES CAN'T BE USED", bad, notes.moves);
+    if (editor_problems(title, lines, n, "KEEP THE REST", "PICK ANOTHER") == 1)
+      editor_moves(e, m, 0);
     return;
   }
   const char *rows[PRESET_NOTES];
@@ -21113,8 +21465,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
   int selected = 0, section = -1, inner[8] = {0}; // the top row picked last, the section open, each one's last row
   while (running) {
     /* every row the screen can show; the sections below put them in order */
-    enum { R_PRESET, R_PASTE, R_SPECIES, R_NICK, R_LEVEL, R_EXP, R_NATURE, R_ABILITY, R_HELD, R_FRIEND, R_MOVE,
-           R_PPUPS = R_MOVE + 4, R_IVS, R_EVS, R_STATS, R_ROLES, R_QUICK, R_SHINY, R_OT, R_FROM, R_BALL, R_MAX_IVS, R_LEGAL,
+    enum { R_PRESET, R_PASTE, R_SPECIES, R_NICK, R_LEVEL, R_EXP, R_NATURE, R_ABILITY, R_HELD, R_FRIEND, R_IVS, R_EVS, R_STATS, R_ROLES, R_QUICK, R_SHINY, R_OT, R_FROM, R_BALL, R_MAX_IVS, R_LEGAL,
            R_APPLY, R_MOVE_IT, R_COPY, R_STARTERS, R_COUNT };
     static char text[R_COUNT][96];
     const char *rows[R_COUNT];
@@ -21130,7 +21481,6 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     snprintf(text[R_LEVEL], 96, "LEVEL: %d", m.level);
     snprintf(text[R_EXP], 96, "EXP: %ld", m.exp);
     snprintf(text[R_FRIEND], 96, "FRIENDSHIP: %d", m.friendship);
-    snprintf(text[R_PPUPS], 96, "PP BOOSTS: %d/%d/%d/%d", m.ppUps[0], m.ppUps[1], m.ppUps[2], m.ppUps[3]);
     {
       char fx[32];
       snprintf(text[R_NATURE], 96, "NATURE: %s\t%s", se_nature_name(m.nature), st_nature_effect(m.nature, fx, sizeof fx));
@@ -21140,10 +21490,6 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     snprintf(text[R_QUICK], 96, "QUICK SET\tLEVEL, PERFECT, HIDDEN POWER, SHOWDOWN");
     snprintf(text[R_ABILITY], 96, "ABILITY: %s", m.ability ? (a2 ? a2 : "?") : (a1 ? a1 : "?"));
     snprintf(text[R_HELD], 96, "HOLDS: %s", held ? held : "?");
-    for (int i = 0; i < 4; i++) {
-      const char *mv = m.moves[i] ? e->ops->move_name(e, m.moves[i]) : "-";
-      snprintf(text[R_MOVE + i], 96, "MOVE %d: %s", i + 1, mv ? mv : "?");
-    }
     snprintf(text[R_IVS], 96, "IVs: %d/%d/%d/%d/%d/%d", m.ivs[0], m.ivs[1], m.ivs[2], m.ivs[3], m.ivs[4], m.ivs[5]);
     snprintf(text[R_EVS], 96, "EVs: %d/%d/%d/%d/%d/%d", m.evs[0], m.evs[1], m.evs[2], m.evs[3], m.evs[4], m.evs[5]);
     snprintf(text[R_SHINY], 96, "SHINY: %s", m.shiny ? "YES" : "NO");
@@ -21176,7 +21522,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     int starters[2];
     bool show[R_COUNT];
     for (int i = 0; i < R_COUNT; i++)
-      show[i] = (m.extras || (i != R_EXP && i != R_FRIEND && i != R_PPUPS)) &&
+      show[i] = (m.extras || (i != R_EXP && i != R_FRIEND)) &&
                 (m.origin || (i != R_OT && i != R_FROM)) && (i != R_MOVE_IT || se_move_ready(e)) &&
                 (i != R_BALL || m.ball > 0) &&
                 ((i != R_STATS && i != R_ROLES) || e->ops->base_stats) && (i != R_COPY || se_move_ready(e)) &&
@@ -21192,7 +21538,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
         {R_SPECIES, R_NICK, R_SHINY, R_ABILITY, R_HELD, -1},
         {R_LEVEL, R_EXP, R_FRIEND, -1},
         {R_NATURE, R_IVS, R_MAX_IVS, R_EVS, R_STATS, -1},
-        {R_MOVE, R_MOVE + 1, R_MOVE + 2, R_MOVE + 3, R_PPUPS, -1},
+        {-1}, // MOVES: editor_moves
         {R_OT, R_FROM, R_BALL, R_LEGAL, -1},
     };
     static const signed char ACTIONS[] = {R_APPLY, R_MOVE_IT, R_COPY, R_STARTERS, -1};
@@ -21220,7 +21566,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
       snprintf(summary[S_BATTLE], 128, "BATTLE STATS\t%s, IVS %s, EVS %d", se_nature_name(m.nature), ivs, evs);
     }
     {
-      size_t at = (size_t)snprintf(summary[S_MOVES], 128, "MOVES\t");
+      size_t at = (size_t)snprintf(summary[S_MOVES], 128, "%sMOVES\t", menu_new(PD_NEW_EDIT_MOVES) ? PD_MENU_NEW : "");
       int known = 0;
       for (int i = 0; i < 4 && at < 128; i++) {
         if (!m.moves[i])
@@ -21245,6 +21591,10 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
       selected = row;
       if (ids[row] >= R_COUNT) {
         section = ids[row] - R_COUNT;
+        if (section == S_MOVES) { // a page of its own: the four slots beside the list
+          editor_moves(e, &m, 0);
+          section = -1;
+        }
         continue;
       }
     } else {
@@ -21289,27 +21639,6 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
       if (editor_number("FRIENDSHIP", m.friendship, 0, 255, &v))
         m.friendship = (int)v;
       break;
-    case R_PPUPS: {
-      int k = 0;
-      while (running) {
-        char lines[4][96];
-        const char *r4[4];
-        int at[4], count = 0;
-        for (int i = 0; i < 4; i++) {
-          if (!m.moves[i])
-            continue;
-          const char *mv = e->ops->move_name(e, m.moves[i]);
-          snprintf(lines[count], sizeof lines[count], "%s\t%d BOOSTS", mv ? mv : "?", m.ppUps[i]);
-          r4[count] = lines[count];
-          at[count++] = i;
-        }
-        k = menu_pick_hint("PP BOOSTS", "A adds one, up to 3, then back to none.", r4, count, k);
-        if (k < 0)
-          break;
-        m.ppUps[at[k]] = (m.ppUps[at[k]] + 1) % 4;
-      }
-      break;
-    }
     case R_NATURE:
       editor_natures(e, &m);
       break;
@@ -21387,7 +21716,26 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
       break;
     }
     case R_APPLY: {
-      char err[160] = "";
+      char err[320] = "";
+      struct mp_problem bad[4];
+      int n = mp_problems(e, &was, &m, bad);
+      if (n) { // every one of them by name, and a way on
+        int why[4], level[4], wanted = 0;
+        struct mv_line lines[8];
+        for (int i = 0; i < n; i++)
+          why[i] = bad[i].why, level[i] = bad[i].level;
+        for (int i = 0; i < 4; i++)
+          wanted += m.moves[i] != 0;
+        int count = editor_problem_lines(e, &m, n, why, level, editor_problem_name, bad, lines);
+        char title[64];
+        snprintf(title, sizeof title, "%d OF %d MOVES CAN'T BE USED", n, wanted);
+        int answer = editor_problems(title, lines, count, "KEEP THE REST", "PICK ANOTHER");
+        if (answer == 1)
+          editor_moves(e, &m, bad[0].slot);
+        else if (!answer)
+          mp_keep_rest(&was, &m, bad, n);
+        break; // back on the Pokemon, to look at before KEEP THESE CHANGES
+      }
       if (e->ops->set_mon(e, box, slot, &m, err, sizeof err)) {
         notice("Changed: SAVE CHANGES writes it");
         return;
@@ -21429,12 +21777,6 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
       break;
     }
     default:
-      if (pick >= R_MOVE && pick < R_MOVE + 4 &&
-          (id = editor_pick_move(e, &m, pick != R_MOVE)) >= 0) {
-        if (id != m.moves[pick - R_MOVE])
-          m.ppUps[pick - R_MOVE] = 0; // a new move starts with none
-        m.moves[pick - R_MOVE] = id;
-      }
       break;
     }
   }
@@ -25356,7 +25698,7 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     bool nds = pathLen > 4 && !strcasecmp(gamePath + pathLen - 4, ".nds");
     bool editNew = (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1)) || ((tags >> PD_NEW_EDITOR_SECTIONS) & 1) ||
                    (trade_is_gba(gamePath) && (menu_new(PD_NEW_NEW_POKEMON) || menu_new(PD_NEW_LAST_FORM_SETS))) ||
-                   ((trade_is_gba(gamePath) || nds) && menu_new(PD_NEW_BALL_EDIT)) ||
+                   ((trade_is_gba(gamePath) || nds) && menu_new(PD_NEW_BALL_EDIT)) || menu_new(PD_NEW_EDIT_MOVES) ||
                    (rom_list_n3ds_file(gamePath) && (menu_new(PD_NEW_3DS_SAVES) || menu_new(PD_NEW_GEN7_SAVES)));
     OPT(OPT_EDIT, editNew ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;

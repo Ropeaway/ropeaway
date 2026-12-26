@@ -1,0 +1,218 @@
+// GPL-3.0. EDIT SAVE's moves (move_picks.h, learn_tables.h) on made-up tables: what a Pokemon learns now and later, each
+// game's layouts, tables that don't read left out and said to be missing, and every bad move named at once.
+#include "blz.h"
+#include "learn_tables.h"
+
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+using Bytes = std::vector<uint8_t>;
+namespace {
+void put16(Bytes &b, unsigned v) { b.push_back(uint8_t(v)), b.push_back(uint8_t(v >> 8)); }
+constexpr int SPECIES = 20, MOVES = 600;
+
+LearnTables *shown;
+char nameBuf[32]; // one buffer for every name, as some games' ops have
+const char *species_name(save_edit *, int id) { return id >= 1 && id <= SPECIES ? "Someone" : nullptr; }
+int species_max(save_edit *) { return SPECIES; }
+const char *move_name(save_edit *, int id) {
+  if (id < 1 || id > MOVES)
+    return nullptr;
+  std::snprintf(nameBuf, sizeof nameBuf, "M%d", id);
+  return nameBuf;
+}
+int move_max(save_edit *) { return MOVES; }
+int learn_list(save_edit *, int species, int level, se_learn *out, int cap, unsigned *missing) {
+  return shown->list(species, level, [](int) { return true; }, out, cap, missing);
+}
+bool move_info(save_edit *, int move, const char **type, int *power, int *pp) {
+  *type = "NORMAL", *power = 40, *pp = move == 599 ? -1 : 20;
+  return true;
+}
+const se_learn *find(const std::vector<se_learn> &v, int move) {
+  for (const auto &l : v)
+    if (l.move == move)
+      return &l;
+  return nullptr;
+}
+std::vector<se_learn> list(const LearnTables &t, int species, int level, unsigned *missing) {
+  std::vector<se_learn> v(MP_CAP);
+  const int n = t.list(species, level, [](int) { return true; }, v.data(), MP_CAP, missing);
+  v.resize(n < 0 ? 0 : size_t(n));
+  return v;
+}
+// Species 1 to 3 are one line. Each learns 10 S + k at level 1 + 10 k (k 0 to 4).
+Bytes up_file(unsigned s, bool gen4) {
+  Bytes b;
+  if (s >= 1 && s <= SPECIES)
+    for (unsigned k = 0; k < 5; k++) {
+      const unsigned move = 10 * s + k, level = 1 + 10 * k;
+      if (gen4)
+        put16(b, level << 9 | move);
+      else
+        put16(b, move), put16(b, level);
+    }
+  put16(b, 0xFFFF);
+  if (!gen4)
+    put16(b, 0xFFFF);
+  return b;
+}
+Bytes evo_file(unsigned s) {
+  Bytes b(6 * 7, 0);
+  if (s == 1 || s == 2)
+    b[0] = 4, b[2] = 16, b[4] = uint8_t(s + 1);
+  return b;
+}
+
+void tables() {
+  for (bool gen4 : {true, false}) {
+    LearnTables t(SPECIES, MOVES);
+    unsigned missing;
+    assert(t.list(1, 5, [](int) { return true; }, nullptr, 0, &missing) == -1); // nothing read
+    assert(t.read_up([&](unsigned s) { return up_file(s, gen4); }, gen4));
+    assert(t.read_evolutions(evo_file, 7, 6));
+    // Species 2 at level 15: its own first two and its first form's; its later three wait for their levels.
+    auto v = list(t, 2, 15, &missing);
+    assert(missing == (SE_MISS_TM | SE_MISS_TUTOR | SE_MISS_EGG));
+    assert(find(v, 20) && find(v, 21) && find(v, 10) && find(v, 11) && !find(v, 12) && v.size() == 7);
+    assert(find(v, 22)->level == 21 && find(v, 24)->level == 41 && find(v, 24)->how == SE_HOW_LEVEL);
+
+    // Machines: bit 0 TM01 (move 300), bit 9 HM02 (move 19); a move learnt by level keeps its level.
+    std::vector<se_learn> machines;
+    for (int i = 0; i < 10; i++) {
+      se_learn l{};
+      l.move = uint16_t(i == 1 ? 21 : 300 + i), l.how = i < 8 ? SE_HOW_TM : SE_HOW_HM, l.number = uint8_t(i < 8 ? i + 1 : i - 7);
+      machines.push_back(l);
+    }
+    auto personal = [](unsigned s) {
+      Bytes r(0x40, 0);
+      if (s == 2)
+        r[0x1C] = 3, r[0x1D] = 2, r[0x38] = 1;
+      return r;
+    };
+    assert(!t.read_machines(personal, 0x1C, {}) && (t.missing & SE_MISS_TM)); // no table found
+    assert(t.read_machines(personal, 0x1C, machines));
+    t.read_tutors(personal, 0x38, {520});
+    t.missing &= ~unsigned(SE_MISS_TUTOR);
+
+    // Eggs, both ways.
+    if (gen4) {
+      Bytes run(6, 9); // something else first
+      for (unsigned x : {20001u, 400u, 401u, 20004u, 402u, 0xFFFFu, 403u})
+        put16(run, x);
+      assert(t.read_eggs_run(run));
+      assert(!LearnTables(SPECIES, MOVES).read_eggs_run(Bytes(100, 0)));
+    } else {
+      auto eggs = [](unsigned s) {
+        Bytes b;
+        put16(b, s < 5 ? 2 : 0);
+        if (s < 5)
+          put16(b, s == 1 ? 400 : 404), put16(b, s == 1 ? 401 : 405);
+        return b;
+      };
+      assert(t.read_eggs_files(eggs, false));
+      assert(!LearnTables(SPECIES, MOVES).read_eggs_files([](unsigned) { return Bytes(40, 0xFF); }, false));
+    }
+    v = list(t, 2, 15, &missing);
+    assert(!missing);
+    assert(find(v, 300)->how == SE_HOW_TM && find(v, 300)->number == 1);
+    assert(find(v, 309)->how == SE_HOW_HM && find(v, 309)->number == 2);
+    assert(find(v, 21)->how == SE_HOW_LEVEL && find(v, 520)->how == SE_HOW_TUTOR);
+    assert(find(v, 400)->how == SE_HOW_EGG && find(v, 401) && !find(v, 402)); // its first form's
+
+    // A form with moves of its own: the species' list says it may be missing some.
+    t.read_forms([](unsigned) { return up_file(7, false); }, [](int s) { return std::vector<unsigned>(s == 5 ? 1 : 0, 99); });
+    list(t, 5, 5, &missing);
+    assert(missing == SE_MISS_FORMS);
+  }
+  // Tables that aren't learnsets are refused whole.
+  LearnTables bad(SPECIES, MOVES);
+  assert(!bad.read_up([](unsigned) { return Bytes(64, 0x7F); }, false) && !bad.read_up([](unsigned) { return Bytes(); }, true));
+  assert(!bad.read_evolutions([](unsigned) { return Bytes(42, 1); }, 7, 6) && (bad.missing & SE_MISS_EARLIER));
+}
+
+void finds() {
+  // The TM table: a look-alike of its prefix first, then the real one with Cut, Fly and Surf where the HMs are.
+  Bytes code = {1, 2, 0x87, 3, 0x88, 3, 0, 0, 9, 9, 9, 9, 9, 9, 9, 9, 0x87, 3, 0x88, 3};
+  for (unsigned v : {264u, 337u, 15u, 19u, 57u})
+    put16(code, v);
+  const auto t = machine_table(code, {0x87, 3, 0x88, 3}, 5, 2, MOVES);
+  assert(t.size() == 5 && t[0] == 264 && t[4] == 57);
+  assert(machine_table(code, {0x87, 3, 0x88, 4}, 5, 2, MOVES).empty() && machine_table(code, {0x87, 3, 0x88, 3}, 5, 1, MOVES).empty());
+  // The tutors': four of six the same, one move every 4 bytes.
+  const std::vector<uint16_t> known = {291, 189, 210, 196, 205, 9};
+  Bytes d(10, 0);
+  for (unsigned v : {291u, 189u, 500u, 501u, 205u, 9u})
+    put16(d, v), put16(d, 0);
+  assert(tutor_table(d, known, 4) == 10 && tutor_table(Bytes(200, 0), known, 4) == SIZE_MAX);
+  // What isn't BLZ says so (dsperate/test.cpp unpacks a real stream).
+  try {
+    blz_unpack({1, 2, 3});
+    assert(false);
+  } catch (const std::runtime_error &) {
+  }
+}
+
+void problems() {
+  LearnTables t(SPECIES, MOVES);
+  t.read_up([](unsigned s) { return up_file(s, false); }, false);
+  t.missing = 0;
+  shown = &t;
+  se_ops ops{};
+  ops.species_name = species_name, ops.species_max = species_max, ops.move_name = move_name, ops.move_max = move_max;
+  ops.learn_list = learn_list, ops.move_info = move_info, ops.learnable = mp_learnable;
+  save_edit e{};
+  e.ops = &ops;
+  se_mon now{}, want{};
+  now.species = want.species = 2, now.level = want.level = 15;
+  now.moves[0] = 20, now.moves[1] = 900, now.moves[2] = 555; // one the game hasn't, one it never learns: kept
+  want = now;
+  char err[200];
+  mp_problem p[4];
+  assert(!mp_problems(&e, &now, &want, p) && !mp_refused(&e, &now, &want, err, sizeof err));
+  // Four bad ones, all named, those not in the game first.
+  want.moves[0] = 23, want.moves[1] = 700, want.moves[2] = 77, want.moves[3] = 701;
+  assert(mp_problems(&e, &now, &want, p) == 4 && p[0].why == MP_LATER && p[0].level == 31 && p[2].why == MP_NEVER);
+  assert(mp_refused(&e, &now, &want, err, sizeof err));
+  assert(!std::strcmp(err, "Not in this game: Move 700, Move 701. Can't learn yet: M23 (level 31). Can't learn in this game: M77"));
+  char small[20];
+  assert(mp_refused(&e, &now, &want, small, sizeof small) && std::strlen(small) == 19);
+  // KEEP THE REST: a good new move stays, the bad ones go back to what it knew.
+  want.moves[0] = 21, want.moves[1] = 700, want.moves[2] = 77, want.moves[3] = 0;
+  want.ppUps[1] = 2;
+  int n = mp_problems(&e, &now, &want, p);
+  mp_keep_rest(&now, &want, p, n);
+  assert(n == 2 && want.moves[0] == 21 && want.moves[1] == 900 && want.moves[2] == 555 && !want.moves[3] && !want.ppUps[1]);
+  // One that can't go back anywhere leaves no gap.
+  want.moves[0] = 700, want.moves[1] = 20, want.moves[2] = 900, want.moves[3] = 555;
+  n = mp_problems(&e, &now, &want, p);
+  mp_keep_rest(&now, &want, p, n);
+  assert(want.moves[0] == 20 && want.moves[1] == 900 && want.moves[2] == 555 && !want.moves[3]);
+  // PP that can't be read, and a list that's missing some: only what's certain is refused.
+  want = now, want.moves[3] = 599;
+  assert(mp_problems(&e, &now, &want, p) == 1 && p[0].why == MP_NO_PP);
+  t.missing = SE_MISS_EGG;
+  want.moves[3] = 77;
+  assert(!mp_problems(&e, &now, &want, p));
+  want.moves[3] = 700;
+  assert(mp_problems(&e, &now, &want, p) == 1 && p[0].why == MP_NOT_HERE);
+  uint16_t can[64];
+  bool complete;
+  assert(ops.learnable(&e, 2, 15, can, 64, &complete) == 2 && !complete);
+  char how[16];
+  se_learn l{};
+  l.how = SE_HOW_TM, l.number = 5;
+  assert(!std::strcmp(mp_how(&l, how, sizeof how), "TM05"));
+  l.how = SE_HOW_LEVEL, l.level = 13;
+  assert(!std::strcmp(mp_how(&l, how, sizeof how), "LV 13"));
+}
+} // namespace
+
+int main() {
+  tables();
+  finds();
+  problems();
+  std::puts("PASS moves: learnt now and later, each layout, all the bad ones named");
+}

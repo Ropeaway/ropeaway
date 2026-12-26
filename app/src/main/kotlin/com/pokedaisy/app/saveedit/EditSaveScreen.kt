@@ -100,6 +100,8 @@ class EditSaveState(editor: SaveEditor, val presetsDir: File, val host: Host) {
     val recent = mutableStateListOf<Int>()
     /** MAKE AN EGG's egg being made. */
     var egg by mutableStateOf(SaveEditor.Egg(0, 0, List(6) { 31 }, List(4) { 0 }, false))
+    /** The MOVES page's slot and tab. */
+    val moves = MovesState()
     /** COPY WHAT? remembers its parts for the next set. */
     var parts = Presets.PART_ALL
 
@@ -728,11 +730,13 @@ private fun MonPage(s: EditSaveState, p: EditSaveState.Page.Mon, m: GbaTextMetri
             Opt(tk("BASICS"), "$species, $ability, $item" + if (d.shiny) ", " + tr("SHINY") else "") { s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_BASICS) },
             Opt(tk("LEVEL"), if (d.extras) tr("{0}, FRIENDSHIP {1}", d.level, d.friendship) else d.level.toString()) { s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_LEVEL) },
             Opt(tk("BATTLE STATS"), tr("{0}, IVS {1}, EVS {2}", SaveEdit.natureNames.getOrElse(d.nature) { "?" }, ivs, d.evs.sum())) { s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_BATTLE) },
-            Opt(tk("MOVES"), moves) { s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_MOVES) },
+            Opt(tk("MOVES"), moves, new = NewFeatures.isNew(NewFeatures.SAVE_EDITOR_MOVES)) { s.moves.slot = 0; s.moves.later = false; s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_MOVES) },
             Opt(sectionName(S_ORIGIN, d.origin), legal) { s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_ORIGIN) },
         ).toMutableList()
         rows += Opt(tk("KEEP THESE CHANGES")) {
-            if (s.done(e.setMon(p.box, p.slot, d))) {
+            val bad = e.moveProblems(p.box, p.slot, d)
+            if (bad.isNotEmpty()) moveProblems(s, p, bad, d.moves.count { it != 0 }, emptyList(), m) { set(e.keepRest(p.box, p.slot, d)) }
+            else if (s.done(e.setMon(p.box, p.slot, d))) {
                 s.up()
                 s.say(tk("KEEP THESE CHANGES"), tr("Changed: SAVE CHANGES writes it"))
             }
@@ -747,6 +751,14 @@ private fun MonPage(s: EditSaveState, p: EditSaveState.Page.Mon, m: GbaTextMetri
             unchanged(tk("MAKE THE OTHER STARTERS"), false) { makeStarters(s, p.box, p.slot, m) }
         }
         Rows(rows, m, labelWeight = 0.4f)
+        return
+    }
+    if (p.section == S_MOVES) {
+        MovesPage(
+            s.moves, e, d.species, d.level, d.moves, m,
+            onBoosts = if (d.extras) ({ ppBoosts(s, 0, m) }) else null, search = { then -> searchMoves(s, m, then) },
+            say = { s.say(tk("MOVES"), it) },
+        ) { slot, id -> withMove(d.moves, d.ppUps, slot, id).let { (moves, ppUps) -> set(d.copy(moves = moves, ppUps = ppUps)) } }
         return
     }
     val close = s::close
@@ -796,15 +808,6 @@ private fun MonPage(s: EditSaveState, p: EditSaveState.Page.Mon, m: GbaTextMetri
             rows += Opt(tk("EVs"), d.evs.joinToString("/")) { s.popup = { Sliders(s, false, m) } }
             if (hasStats) rows += Opt(tk("STATS"), tk("BASE, NOW, LEAST, MOST")) { s.popup = { StatsSheet(s, m) } }
         }
-        S_MOVES -> {
-            for (k in 0 until 4) rows += Opt(tr("MOVE {0}", k + 1), if (d.moves[k] == 0) "-" else e.moveNames.getOrNull(d.moves[k]) ?: "?") {
-                pickMove(s, k != 0, m) { id ->
-                    val ppUps = if (id != d.moves[k]) d.ppUps.toMutableList().also { it[k] = 0 } else d.ppUps
-                    set(d.copy(moves = d.moves.toMutableList().also { it[k] = id }, ppUps = ppUps))
-                }
-            }
-            if (d.extras) rows += Opt(tk("PP BOOSTS"), d.ppUps.joinToString("/")) { ppBoosts(s, 0, m) }
-        }
         S_ORIGIN -> {
             if (d.origin) {
                 rows += Opt(tk("OT"), "${d.ot}  " + "%05d".format(d.tid), enabled = false) {}
@@ -822,24 +825,25 @@ private fun MonPage(s: EditSaveState, p: EditSaveState.Page.Mon, m: GbaTextMetri
     Rows(rows, m)
 }
 
-/** A move for the Pokemon being changed: the ones it can learn first, by name; SEARCH ALL MOVES for any other. */
-private fun pickMove(s: EditSaveState, none: Boolean, m: GbaTextMetrics, then: (Int) -> Unit) {
-    val e = s.editor
+/** SEARCH ALL MOVES: any move the game has, by name. */
+private fun searchMoves(s: EditSaveState, m: GbaTextMetrics, then: (Int) -> Unit) {
+    val all = s.editor.moveNames.withIndex().filter { it.index > 0 && it.value != null }.map { it.index to it.value!! }
+    s.popup = { SearchPicker(tk("WHICH MOVE?"), all, m, s::close) { id -> s.close(); then(id) } }
+}
+
+/** The message naming every move that can't be used; PICK ANOTHER opens the MOVES page on the first of them. */
+private fun moveProblems(
+    s: EditSaveState, p: EditSaveState.Page.Mon, problems: List<MoveProblem>, total: Int, others: List<String>, m: GbaTextMetrics, onKeepRest: () -> Unit,
+) {
     val d = s.draft ?: return
-    val names = e.moveNames
-    val all = (if (none) listOf(0 to tr("(NONE)")) else emptyList()) + names.withIndex().filter { it.index > 0 && it.value != null }.map { it.index to it.value!! }
-    val learn = e.learnable(d.species, d.level)
-    fun search() { s.popup = { SearchPicker(tk("WHICH MOVE?"), all, m, s::close) { id -> s.close(); then(id) } } }
-    if (learn == null || learn.moves.isEmpty()) { search(); return }
-    val listed = learn.moves.filter { names.getOrNull(it) != null }.distinct().sortedBy { names[it] }
-    val options = listOf(-1) + (if (none) listOf(0) else emptyList()) + listed
+    val species = s.editor.speciesNames.getOrNull(d.species) ?: "?"
     s.popup = {
-        OptionSelector(
-            tk("WHICH MOVE?"), options, -2, { when (it) { -1 -> tk("SEARCH ALL MOVES"); 0 -> tk("(NONE)"); else -> names[it]!! } }, m,
-            note = if (learn.complete) tk("The moves it can learn by now. One it knows from an egg stays.") else tk("From the game's own lists; it may learn others too."),
-            onPick = { if (it < 0) search() else { s.close(); then(it) } },
-            onDismiss = s::close,
-        )
+        MoveProblems(problems, total, others, species, d.level, m, onDismiss = s::close, onKeepRest = { s.close(); onKeepRest() }, onPick = {
+            s.close()
+            s.moves.slot = problems.first().slot
+            s.moves.later = false
+            s.pages[s.pages.lastIndex] = EditSaveState.Page.Mon(p.box, p.slot, S_MOVES)
+        })
     }
 }
 
@@ -1080,7 +1084,8 @@ private fun fill(s: EditSaveState, p: EditSaveState.Page.Mon, which: Int, m: Gba
     val d = s.draft ?: return@copyWhat
     val f = s.editor.fillSet(p.box, p.slot, d, which, parts) ?: return@copyWhat
     if (f.filled > 0) { s.draft = f.mon; s.version++ }
-    if (f.notes.isEmpty()) s.say(tk("PRESETS"), tr("Filled in: KEEP THESE CHANGES keeps it"))
+    if (f.bad.isNotEmpty()) moveProblems(s, p, f.bad, f.moves, f.notes, m) {}
+    else if (f.notes.isEmpty()) s.say(tk("PRESETS"), tr("Filled in: KEEP THESE CHANGES keeps it"))
     else s.popup = {
         OptionSelector(
             if (f.filled > 0) tk("WHAT THIS GAME CAN'T DO") else tk("NOTHING FILLED IN"), f.notes.indices.toList(), -1, { f.notes[it] }, m,

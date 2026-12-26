@@ -19,6 +19,9 @@
 #include <string>
 #include <vector>
 
+#include "../blz.h"
+#include "../learn_tables.h"
+
 extern "C" {
 #include "pd_dex.h"
 }
@@ -159,6 +162,190 @@ unsigned narc_count(const Bytes &narc) {
     return 0;
   size_t fat = rd16(narc.data() + 12);
   return fat + 10 <= narc.size() ? rd16(narc.data() + fat + 8) : 0;
+}
+
+// An ARM9 overlay as the game loads it, and the ARM9 program itself, unpacked (map_art.cpp's ds_overlay / ds_arm9, without
+// a copy of the whole cart).
+Bytes rom_overlay(const uint8_t *rom, size_t size, unsigned id) {
+  auto r32 = [&](size_t p) { return p + 4 <= size ? rd32(rom + p) : throw std::runtime_error("rom"); };
+  if (r32(0x54) < (id + 1) * 32)
+    throw std::runtime_error("no such overlay");
+  const size_t entry = r32(0x50) + id * 32, fat = r32(0x48) + size_t(r32(entry + 0x18)) * 8;
+  const size_t start = r32(fat), end = r32(fat + 4);
+  if (end <= start || end > size || end - start > (4u << 20))
+    throw std::runtime_error("bad overlay");
+  const Bytes d(rom + start, rom + end);
+  return r32(entry + 0x1C) >> 24 & 1 ? blz_unpack(d) : d;
+}
+Bytes rom_arm9(const uint8_t *rom, size_t size) {
+  const size_t off = rd32(rom + 0x20), len = rd32(rom + 0x2C);
+  const uint32_t ram = rd32(rom + 0x28);
+  if (off > size || len > size - off)
+    throw std::runtime_error("bad ARM9");
+  Bytes raw(rom + off, rom + off + len);
+  for (size_t i = 0x1C; i + 8 <= raw.size(); i += 4) {
+    if (rd32(&raw[i]) != 0xDEC00621u || rd32(&raw[i + 4]) != 0x2106C0DEu)
+      continue;
+    const uint32_t end = rd32(&raw[i - 0x1C + 0x14]);
+    if (!end)
+      return raw;
+    if (end < ram + 8 || end - ram > raw.size())
+      throw std::runtime_error("bad ARM9");
+    Bytes out = blz_unpack(Bytes(raw.begin(), raw.begin() + long(end - ram)));
+    out.insert(out.end(), raw.begin() + long(end - ram), raw.end());
+    return out;
+  }
+  return raw;
+}
+
+// ---- What the Pokemon learn (learn_tables.h) ----
+// An archive's files by number, empty where there's none.
+LearnTables::Member members(Bytes narc) {
+  return [narc = std::move(narc)](unsigned id) { return id < narc_count(narc) ? narc_member(narc, id) : Bytes(); };
+}
+// One table's reading: a cart without it, or with it somewhere else, keeps the rest (LearnTables says what's missing).
+template <class F> void try_read(F read) {
+  try {
+    read();
+  } catch (const std::exception &) {
+  }
+}
+// TM01 on from table entries [0, TMS), then the HMs.
+std::vector<se_learn> machines_of(const std::vector<uint16_t> &t, size_t tms) {
+  std::vector<se_learn> out;
+  for (size_t i = 0; i < t.size(); i++) {
+    se_learn l{};
+    l.move = t[i], l.how = i < tms ? SE_HOW_TM : SE_HOW_HM, l.number = uint8_t(i < tms ? i + 1 : i - tms + 1);
+    out.push_back(l);
+  }
+  return out;
+}
+constexpr int VOLT_TACKLE = 344, PICHU = 172;
+
+// Platinum's 38 tutor moves in its field overlay's order; HeartGold / SoulSilver have them and 14 more.
+const std::vector<uint16_t> G4_TUTORS = {
+    291, 189, 210, 196, 205, 9,   7,   276, 8,   442, 401, 466, 380, 173, 180, 314, 270, 283, 200, 246, 235, 324, 428, 410, 414, 441,
+    239, 402, 334, 393, 387, 340, 271, 257, 282, 389, 129, 253, 162, 220, 81,  366, 356, 388, 277, 272, 215, 67,  143, 335, 450, 29};
+LearnTables learn4(const uint8_t *rom, size_t size, bool johto) {
+  LearnTables t(SPECIES_MAX, MOVE_MAX);
+  bool up = false;
+  try_read([&] {
+    up = t.read_up(members(rom_file(rom, size, johto ? "/a/0/3/3" : "/poketool/personal/wotbl.narc")), true);
+  });
+  if (!up)
+    return t;
+  const auto personal = members(rom_file(rom, size, johto ? "/a/0/0/2" : "/poketool/personal/pl_personal.narc"));
+  try_read([&] {
+    t.read_evolutions(members(rom_file(rom, size, johto ? "/a/0/3/4" : "/poketool/personal/evo.narc")), 7, 6);
+  });
+  try_read([&] {
+    const Bytes prefix = johto ? Bytes{0x1E, 0, 0x32, 0} : Bytes{0xD1, 0, 0xD2, 0, 0xD3, 0, 0xD4, 0};
+    t.read_machines(personal, 0x1C, machines_of(machine_table(rom_arm9(rom, size), prefix, 100, 92, MOVE_MAX), 92));
+  });
+  try_read([&] {
+    if (t.read_eggs_run(johto ? narc_member(rom_file(rom, size, "/a/2/2/9"), 0) : rom_overlay(rom, size, 5)))
+      t.add_egg(PICHU, VOLT_TACKLE); // the Light Ball's
+  });
+  try_read([&] {
+    const std::vector<uint16_t> known(G4_TUTORS.begin(), johto ? G4_TUTORS.end() : G4_TUTORS.begin() + 38);
+    const size_t stride = johto ? 4 : 12, bytes = johto ? 8 : 5;
+    const Bytes field = rom_overlay(rom, size, johto ? 1 : 5);
+    const size_t at = tutor_table(field, known, stride);
+    if (at == SIZE_MAX)
+      return;
+    std::vector<uint16_t> moves;
+    for (size_t i = 0; i < known.size(); i++)
+      moves.push_back(rd16(&field[at + i * stride]));
+    // Who can learn them: Platinum's bits right after the moves, HeartGold / SoulSilver's in a file of their own.
+    const Bytes fits = johto ? rom_file(rom, size, "/fielddata/wazaoshie/waza_oshie.bin")
+                             : Bytes(field.begin() + long(at + known.size() * stride), field.end());
+    if (fits.size() < SPECIES_MAX * bytes)
+      return;
+    t.read_tutors(
+        [&](unsigned s) { return Bytes(fits.begin() + long((s - 1) * bytes), fits.begin() + long(s * bytes)); }, 0, moves);
+    // The tutors with one move each: the starters' last forms' and the Dragons'.
+    static const int LAST[3][5] = {{338, 3, 154, 254, 389}, {307, 6, 157, 257, 392}, {308, 9, 160, 260, 395}};
+    for (const auto &l : LAST)
+      for (int k = 1; k < 5; k++)
+        t.add_tutor(l[k], l[0]);
+    for (int s = 1; s <= SPECIES_MAX; s++) {
+      const Bytes r = personal(unsigned(s));
+      if (r.size() > 7 && (r[6] == 16 || r[7] == 16))
+        t.add_tutor(s, 434);
+    }
+    t.missing &= ~unsigned(SE_MISS_TUTOR);
+  });
+  for (int s : {386, 413, 479, 487, 492}) // the species whose forms the editor doesn't tell apart
+    t.forms[size_t(s)] = true;
+  return t;
+}
+
+const std::vector<uint16_t> TYPE_TUTORS = {520, 519, 518, 338, 307, 308, 434};
+// Black 2 / White 2's four tutors, each its own bits in the personal record (0x3C, 0x40, 0x44, 0x48).
+const std::vector<uint16_t> G5_TUTORS[4] = {
+    {450, 343, 162, 530, 324, 442, 402, 529, 340, 67, 441, 253, 9, 7, 8},
+    {277, 335, 414, 492, 356, 393, 334, 387, 276, 527, 196, 401, 399, 428, 406, 304, 231},
+    {20, 173, 282, 235, 257, 272, 215, 366, 143, 220, 202, 409, 355},
+    {380, 388, 180, 495, 270, 271, 478, 472, 283, 200, 278, 289, 446, 214, 285}};
+LearnTables learn5(const uint8_t *rom, size_t size, bool sequel, int species, int moves) {
+  LearnTables t(species, moves);
+  bool up = false;
+  LearnTables::Member learnsets;
+  try_read([&] {
+    learnsets = members(rom_file(rom, size, "/a/0/1/8"));
+    up = t.read_up(learnsets, false);
+  });
+  if (!up)
+    return t;
+  const auto personal = members(rom_file(rom, size, "/a/0/1/6"));
+  try_read([&] { t.read_evolutions(members(rom_file(rom, size, "/a/0/1/9")), 7, 6); });
+  try_read([&] {
+    // The program keeps TM01 to TM92, the six HMs, then TM93 to TM95; the bits go TMs, then HMs.
+    std::vector<uint16_t> a = machine_table(rom_arm9(rom, size), {0x87, 0x03, 0x88, 0x03}, 101, 92, moves);
+    if (a.empty())
+      return;
+    std::rotate(a.begin() + 92, a.begin() + 98, a.end());
+    t.read_machines(personal, 0x28, machines_of(a, 95));
+  });
+  try_read([&] {
+    if (t.read_eggs_files(members(rom_file(rom, size, sequel ? "/a/1/2/4" : "/a/1/2/3")), false))
+      t.add_egg(PICHU, VOLT_TACKLE);
+  });
+  t.read_tutors(personal, 0x38, TYPE_TUTORS);
+  for (const auto &own : {std::pair<int, int>{647, 548}, {648, 547}}) // the two taught by their own events
+    t.add_tutor(own.first, own.second);
+  if (!sequel) {
+    t.missing &= ~unsigned(SE_MISS_TUTOR);
+  } else {
+    try_read([&] {
+      // The cart's own list, in its groups' order (a hack swaps some), where it can be found.
+      const int order[4] = {2, 0, 3, 1};
+      std::vector<uint16_t> known;
+      for (int g : order)
+        known.insert(known.end(), G5_TUTORS[g].begin(), G5_TUTORS[g].end());
+      const Bytes shop = rom_overlay(rom, size, 36);
+      const size_t at = tutor_table(shop, known, 12);
+      if (at == SIZE_MAX)
+        return;
+      size_t i = 0;
+      for (int g : order) {
+        std::vector<uint16_t> own;
+        for (size_t k = 0; k < G5_TUTORS[g].size(); k++)
+          own.push_back(rd16(&shop[at + 12 * i++]));
+        t.read_tutors(personal, 0x3C + 4 * size_t(g), own);
+      }
+      t.missing &= ~unsigned(SE_MISS_TUTOR);
+    });
+  }
+  t.read_forms(learnsets, [&](int s) {
+    std::vector<unsigned> files;
+    const Bytes r = personal(unsigned(s));
+    if (r.size() > 0x20 && rd16(&r[0x1C]))
+      for (unsigned k = 1; k < r[0x20]; k++)
+        files.push_back(rd16(&r[0x1C]) + k - 1);
+    return files;
+  });
+  return t;
 }
 
 std::string char_text(uint16_t code) {
@@ -338,6 +525,7 @@ struct G4 {
   std::vector<uint8_t> movePp; // 0 = no such move
   std::vector<std::string> abilityNames;
   std::string title;
+  LearnTables learn;
 };
 G4 *G(save_edit *e) { return static_cast<G4 *>(e->impl); }
 
@@ -507,8 +695,6 @@ bool set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, siz
     int m = want->moves[i];
     if (!m)
       continue;
-    if (!move_name(e, m))
-      return say(err, n, "That isn't a move this game has"), false;
     for (int k = 0; k < i; k++)
       if (want->moves[k] == m)
         return say(err, n, "A Pokemon can't know one move twice"), false;
@@ -516,6 +702,8 @@ bool set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, siz
   }
   if (!moveCount)
     return say(err, n, "A Pokemon needs at least one move"), false;
+  if (mp_refused(e, &now, want, err, n))
+    return false;
   if (want->held && !holdable(e, want->held))
     return say(err, n, "That isn't an item a Pokemon can hold"), false;
   const char *a1 = nullptr, *a2 = nullptr;
@@ -805,12 +993,25 @@ bool base_six(save_edit *e, int species, int out[6]) {
 // Diamond, Pearl and Platinum: retail's twelve and Gen 4's four (DUSK to CHERISH); HeartGold / SoulSilver add theirs.
 int balls(save_edit *e, int *out, int cap) { return ball_list(G(e)->lay->game == DsGame::Johto ? 24 : 16, out, cap); }
 
+int learn_list(save_edit *e, int species, int level, se_learn *out, int cap, unsigned *missing) {
+  return G(e)->learn.list(species, level, [e](int mv) { return move_name(e, mv) != nullptr; }, out, cap, missing);
+}
+bool move_info(save_edit *e, int move, const char **type, int *power, int *pp) {
+  if (!move_name(e, move))
+    return false;
+  const DsGame game = G(e)->lay->game;
+  *type = pd_type_name(nullptr, ds_move_type(move, game));
+  *power = ds_move_power(move, game);
+  *pp = G(e)->movePp[size_t(move)];
+  return true;
+}
+
 const se_ops G4_OPS = {
     title,         money,      money_max,    set_money,    coins,     set_coins,  pockets,
     pocket_name,   pocket_slots, pocket_item, pocket_locked, set_item, item_max_count, boxes,
     box_slots,     get_mon,    set_mon,      heal,         species_name, species_max, move_name,
     move_max,      item_name,  item_max,     abilities,    build,     verify,     free_edit, item_pocket,
-    nullptr /* learnable */, base_six, balls,
+    mp_learnable,  base_six,   balls,        learn_list,   move_info,
 };
 
 // ---- Black / White and Black 2 / White 2 ----
@@ -854,6 +1055,7 @@ struct G5 {
   std::vector<std::string> abilityNames;
   std::string title;
   int speciesMax = 649, moveMax = 559;
+  LearnTables learn;
 };
 G5 *G5_(save_edit *e) { return static_cast<G5 *>(e->impl); }
 
@@ -1108,8 +1310,6 @@ bool g5_set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, 
     int mv = want->moves[i];
     if (!mv)
       continue;
-    if (!g5_move_name(e, mv))
-      return say(err, n, "That isn't a move this game has"), false;
     for (int k = 0; k < i; k++)
       if (want->moves[k] == mv)
         return say(err, n, "A Pokemon can't know one move twice"), false;
@@ -1117,6 +1317,8 @@ bool g5_set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, 
   }
   if (!moveCount)
     return say(err, n, "A Pokemon needs at least one move"), false;
+  if (mp_refused(e, &now, want, err, n))
+    return false;
   if (want->held && want->held != now.held && !g5_holdable(e, want->held))
     return say(err, n, "That isn't an item a Pokemon can hold"), false;
   const char *a1 = nullptr, *a2 = nullptr;
@@ -1399,13 +1601,26 @@ bool g5_base_six(save_edit *e, int species, int out[6]) {
 // Black / White on: every ball to the DREAM BALL.
 int g5_balls(save_edit *, int *out, int cap) { return ball_list(25, out, cap); }
 
+int g5_learn_list(save_edit *e, int species, int level, se_learn *out, int cap, unsigned *missing) {
+  return G5_(e)->learn.list(species, level, [e](int mv) { return g5_move_name(e, mv) != nullptr; }, out, cap, missing);
+}
+bool g5_move_info(save_edit *e, int move, const char **type, int *power, int *pp) {
+  if (!g5_move_name(e, move))
+    return false;
+  const DsGame game = G5_(e)->game;
+  *type = pd_type_name(nullptr, ds_move_type(move, game));
+  *power = ds_move_power(move, game);
+  *pp = G5_(e)->movePp[size_t(move)];
+  return true;
+}
+
 const se_ops G5_OPS = {
     g5_title,         g5_money,          g5_money_max,     g5_set_money,       coins,          set_coins,
     g5_pockets,       g5_pocket_name,    g5_pocket_slots,  g5_pocket_item,     g5_pocket_locked, g5_set_item,
     g5_item_max_count, g5_boxes,         box_slots,        g5_mon,             g5_set_mon,     g5_heal,
     g5_species_name,  g5_species_max,    g5_move_name,     g5_move_max,        g5_item_name,   g5_item_max,
     g5_abilities,     g5_build,          g5_verify,        g5_free,            nullptr /* item_pocket */,
-    nullptr /* learnable */, g5_base_six,    g5_balls,
+    mp_learnable,     g5_base_six,       g5_balls,         g5_learn_list,      g5_move_info,
 };
 
 save_edit *open_gen5(const uint8_t *save, size_t saveSize, const uint8_t *rom, size_t romSize, const char *code,
@@ -1448,6 +1663,7 @@ save_edit *open_gen5(const uint8_t *save, size_t saveSize, const uint8_t *rom, s
   if (g->speciesMax < 493 || !g5_base(g.get(), 1) || g->abilityNames.size() < 124 ||
       g->abilityNames[65] != "Overgrow" || !g->movePp[1])
     return say(err, errSize, "This cart's tables aren't the ones the editor knows"), nullptr;
+  g->learn = learn5(rom, romSize, sequel, g->speciesMax, g->moveMax);
   g->title = g->game == DsGame::Black    ? "POKéMON BLACK"
              : g->game == DsGame::White  ? "POKéMON WHITE"
              : g->game == DsGame::Black2 ? "POKéMON BLACK 2"
@@ -1516,6 +1732,7 @@ extern "C" struct save_edit *se_open_gen4(const uint8_t *save, size_t saveSize, 
   if (g->personal[1][0] != 45 || g->personal[1][22] != 65 || g->abilityNames.size() < 124 ||
       g->abilityNames[65] != "Overgrow" || g->movePp[33] != 35)
     return say(err, errSize, "This cart's tables aren't the ones the editor knows"), nullptr;
+  g->learn = learn4(rom, romSize, johto);
   g->title = platinum ? "POKéMON PLATINUM" : code[2] == 'K' ? "POKéMON HEARTGOLD" : "POKéMON SOULSILVER";
   auto *e = new save_edit{};
   e->ops = &G4_OPS;

@@ -1,5 +1,6 @@
 /* EDIT SAVE's PRESETS (presets.h). GPL-3.0, see ../NOTICE. */
 #include "presets.h"
+#include "move_picks.h"
 
 #include <ctype.h>
 #include <stdint.h>
@@ -172,7 +173,7 @@ static int parse_text(const char *text, size_t len, int gen, struct preset_list 
     while (ll && isspace((unsigned char)*line))
       line++, ll--;
     bool header = ll > 6 && !strncmp(line, "===", 3);
-    if (!ll || header || s > end) {
+    if (!ll || header) {
       if (open && push(out, &p))
         added++;
       open = named = false;
@@ -245,6 +246,8 @@ static int parse_text(const char *text, size_t len, int gen, struct preset_list 
       named = true;
     }
   }
+  if (open && push(out, &p)) /* the text ends without a line break, as a copied set does */
+    added++;
   return added;
 }
 
@@ -934,8 +937,25 @@ int presets_fetch(const char *dir, void (*progress)(int gen, void *ctx), void *c
 static void note(struct preset_notes *nt, int part, const char *fmt, const char *a, const char *b) {
   if (nt->count < PRESET_NOTES) {
     nt->part[nt->count] = part;
+    nt->why[nt->count] = 0;
     snprintf(nt->line[nt->count++], sizeof nt->line[0], fmt, a, b);
   }
+}
+
+/* A move of the set left out: MP_* WHY, learnt at LEVEL. */
+static void note_move(struct preset_notes *nt, const char *who, const char *move, int why, int level) {
+  int at = nt->count;
+  char what[72];
+  if (at >= PRESET_NOTES)
+    return;
+  if (why == MP_LATER) {
+    snprintf(what, sizeof what, "%.40s learns %%s at level %d", who, level);
+    note(nt, PART_MOVES, what, move, NULL);
+  } else
+    note(nt, PART_MOVES, why == MP_NOT_HERE ? "%s isn't a move in this game" : "It can't learn %s here", move, NULL);
+  nt->why[at] = why;
+  nt->level[at] = level;
+  snprintf(nt->move[at], sizeof nt->move[at], "%s", move);
 }
 
 void preset_notes_keep(struct preset_notes *nt, int parts) {
@@ -945,7 +965,10 @@ void preset_notes_keep(struct preset_notes *nt, int parts) {
       continue;
     if (kept != i) {
       memcpy(nt->line[kept], nt->line[i], sizeof nt->line[0]);
+      memcpy(nt->move[kept], nt->move[i], sizeof nt->move[0]);
       nt->part[kept] = nt->part[i];
+      nt->why[kept] = nt->why[i];
+      nt->level[kept] = nt->level[i];
     }
     kept++;
   }
@@ -1044,13 +1067,11 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
     note(nt, PART_ALL, "Tera Type %s isn't in this game", p->tera, NULL);
 
   /* Moves: the ones it can learn, in the set's order; the old ones fill what's left. */
-  static uint16_t ok[512];
-  bool complete = false;
-  int okCount = e->ops->learnable ? e->ops->learnable(e, m->species, m->level, ok, 512, &complete) : -1;
   int moves[4] = {0}, count = 0, hpType = -1;
   for (int i = 0; i < 4; i++) {
     if (!p->moves[i][0])
       continue;
+    nt->moves++;
     char want[48];
     norm(p->moves[i], want, sizeof want);
     int id = -1;
@@ -1061,19 +1082,13 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
           hpType = t;
     } else
       id = find(e, e->ops->move_name, e->ops->move_max(e), p->moves[i]);
-    if (id < 0) {
-      note(nt, PART_MOVES, "%s isn't a move in this game", p->moves[i], NULL);
-      continue;
-    }
-    bool can = !complete;
-    for (int k = 0; k < 4 && !can; k++)
-      can = m->moves[k] == id;
-    for (int k = 0; k < okCount && !can; k++)
-      can = ok[k] == id;
-    if (!can) {
-      char who[32];
-      snprintf(who, sizeof who, "%s", e->ops->species_name(e, m->species) ? e->ops->species_name(e, m->species) : "It");
-      note(nt, PART_MOVES, "%s can't learn %s here", who, p->moves[i]);
+    bool knows = false;
+    for (int k = 0; k < 4 && id > 0; k++)
+      knows |= m->moves[k] == id;
+    int level = 0, why = id < 0 ? MP_NOT_HERE : knows ? MP_OK : mp_check(e, m->species, m->level, id, &level);
+    if (why != MP_OK) {
+      const char *who = e->ops->species_name(e, m->species);
+      note_move(nt, who ? who : "It", p->moves[i], why, level);
       continue;
     }
     bool dup = false;
