@@ -38,9 +38,10 @@ import java.io.File
  * The in-app update, for one activity: check GitHub ([AppUpdater]), offer the
  * newer release, download its APK into the cache and hand it to Android's
  * installer - asking first for "install unknown apps" if it isn't allowed yet,
- * and carrying on in [onResume] once the player comes back from that page.
+ * and carrying on in [onResume] once the player comes back from that page. With
+ * [UpdateTarget.SWITCH_ADD_ON] it is the Switch add-on's first install instead ([offer]).
  */
-class AppUpdateFlow(private val activity: ComponentActivity) {
+class AppUpdateFlow(private val activity: ComponentActivity, val target: UpdateTarget = UpdateTarget.APP) {
     companion object {
         /** How often the library looks again while the app stays open (GitHub allows 60 unsigned calls an hour). */
         const val CHECK_EVERY_MS = 30 * 60 * 1000L
@@ -55,9 +56,12 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
     var error by mutableStateOf<String?>(null)
     var checking by mutableStateOf(false)
         private set
+    /** Android's installer was opened for the release on offer (NOT NOW leaves it false). */
+    var handedOver = false
+        private set
     private var pendingApk: File? = null
 
-    private val updatesDir get() = File(activity.cacheDir, "updates")
+    private val updatesDir get() = File(activity.cacheDir, if (target == UpdateTarget.APP) "updates" else "updates/${target.name.lowercase()}")
 
     /**
      * The library's check: at most once every [CHECK_EVERY_MS], so an app left open (or brought back from the
@@ -89,6 +93,21 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
                 }
             }
         }, "pokedaisy-update-check").apply { isDaemon = true; start() }
+    }
+
+    /** Offers [target]'s newest release to install; [onNone] when there is none to get (or offline). */
+    fun offer(onNone: () -> Unit) {
+        if (checking || release != null) return
+        checking = true
+        handedOver = false
+        Thread({
+            val found = AppUpdater.check("0", target)
+            activity.runOnUiThread {
+                checking = false
+                error = null
+                if (found != null) release = found else onNone()
+            }
+        }, "pokedaisy-add-on-check").apply { isDaemon = true; start() }
     }
 
     fun dismiss() {
@@ -136,7 +155,7 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
     }
 
     /**
-     * Only an APK of this app, signed with this app's own key, newer than this build, goes to the
+     * Only an APK of this app (or its add-on), signed with this app's own key, newer than what's installed, goes to the
      * installer. Android would refuse a differently-signed update of this app anyway, but an APK
      * with another package name would install as a new app - so a release asset swapped on GitHub
      * (or anything in between) can't pass itself off as an update.
@@ -164,9 +183,11 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
         val theirs = withSignatures(pm.getPackageArchiveInfo(apk.path, flags)) { f -> pm.getPackageArchiveInfo(apk.path, f) } ?: return false
         val ours = withSignatures(pm.getPackageInfo(activity.packageName, flags)) { f -> pm.getPackageInfo(activity.packageName, f) }!!
-        theirs.packageName == activity.packageName &&
+        val wanted = if (target == UpdateTarget.APP) activity.packageName else SwitchGames.ADD_ON
+        val installed = if (target == UpdateTarget.APP) ours else runCatching { pm.getPackageInfo(wanted, 0) }.getOrNull()
+        theirs.packageName == wanted &&
             certs(ours).isNotEmpty() && certs(theirs) == certs(ours) &&
-            version(theirs) > version(ours)
+            version(theirs) > (installed?.let { version(it) } ?: 0L)
     }.getOrDefault(false)
 
     private fun canInstall() =
@@ -191,7 +212,7 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
         launchInstaller(apk)
     }
 
-    private fun apkName(r: AppUpdater.Release) = "Ropeaway-${r.version}.apk"
+    private fun apkName(r: AppUpdater.Release) = "${target.fileName}-${r.version}.apk"
 
     private fun launchInstaller(apk: File) {
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.updates", apk)
@@ -216,29 +237,32 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
             ?: candidates.firstOrNull())
             ?.let { intent.setClassName(it.activityInfo.packageName, it.activityInfo.name) }
         runCatching { activity.startActivity(intent) }
-            .onSuccess { release = null }
+            .onSuccess { release = null; handedOver = true }
             .onFailure { error = tr("ANDROID'S INSTALLER DIDN'T OPEN - GET THE APK FROM THE RELEASE PAGE") }
     }
 }
 
-/** [flow]'s offer: what's new, then LATER / RELEASE PAGE / UPDATE (a bar while it downloads). */
+/** [flow]'s offer: what's new, then LATER / RELEASE PAGE / UPDATE (a bar while it downloads). The Switch add-on's says
+ * what it is instead, then NOT NOW / INSTALL. */
 @Composable
 fun UpdateDialog(flow: AppUpdateFlow, m: GbaTextMetrics, small: GbaTextMetrics) {
     val r = flow.release ?: return
+    val addOn = flow.target == UpdateTarget.SWITCH_ADD_ON
     val downloading = flow.progress
     OptionOverlay(onDismiss = { flow.dismiss() }, modifier = Modifier.widthIn(max = 720.dp)) {
         Column {
-            OptionTitleWindow(tr("UPDATE AVAILABLE"), m)
+            OptionTitleWindow(if (addOn) tr("SWITCH ADD-ON") else tr("UPDATE AVAILABLE"), m)
             Spacer(Modifier.height(m.u * 4))
             OptionListWindow(m, Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(horizontal = m.u * 6, vertical = m.u * 2)) {
                     // On a small screen everything above the buttons scrolls, so the buttons stay on screen.
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         GbaText(
-                            tr("Ropeaway {0} is out - you have {1}.", r.version, BuildConfig.VERSION_NAME),
+                            if (addOn) tr("Ropeaway plays Switch games with a free add-on ({0} MB). Android asks once to install it. It adds no icon: your games stay here.", (r.apkSize + 500_000) / 1_000_000)
+                            else tr("Ropeaway {0} is out - you have {1}.", r.version, BuildConfig.VERSION_NAME),
                             OptionColors.label, OptionColors.labelShadow, m, maxLines = Int.MAX_VALUE,
                         )
-                        if (r.notes.isNotEmpty()) {
+                        if (r.notes.isNotEmpty() && !addOn) {
                             Spacer(Modifier.height(m.u * 4))
                             // GitHub's markdown, flattened: headings in the label colour, the rest muted.
                             for (line in AppUpdater.noteLines(r.notes)) {
@@ -262,10 +286,10 @@ fun UpdateDialog(flow: AppUpdateFlow, m: GbaTextMetrics, small: GbaTextMetrics) 
                         Modifier.fillMaxWidth().padding(top = m.u * 6, bottom = m.u * 2),
                         horizontalArrangement = Arrangement.spacedBy(m.u * 4),
                     ) {
-                        OptionButton(tr("LATER"), m, enabled = downloading == null, modifier = Modifier.weight(1f), onClick = { flow.dismiss() })
-                        OptionButton(tr("RELEASE PAGE"), m, modifier = Modifier.weight(1f), onClick = { flow.openReleasePage() })
+                        OptionButton(if (addOn) tr("NOT NOW") else tr("LATER"), m, enabled = downloading == null, modifier = Modifier.weight(1f), onClick = { flow.dismiss() })
+                        if (!addOn) OptionButton(tr("RELEASE PAGE"), m, modifier = Modifier.weight(1f), onClick = { flow.openReleasePage() })
                         OptionButton(
-                            tr("UPDATE"), m, emphasis = true, enabled = downloading == null,
+                            if (addOn) tr("INSTALL") else tr("UPDATE"), m, emphasis = true, enabled = downloading == null,
                             modifier = Modifier.weight(1f), onClick = { flow.update() },
                         )
                     }

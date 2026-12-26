@@ -222,6 +222,9 @@ object NewFeatures {
     /** Switch games on Home, played in the player's own Peanuts Native app (SwitchGames). */
     const val SWITCH_GAMES = "switch_games"
 
+    /** A Switch game's menu: GET SWITCH ADD-ON, Ropeaway's own player for them (SwitchGames.ADD_ON). */
+    const val SWITCH_ADD_ON = "switch_add_on"
+
     /** Home > TOOLS > ADD PC GAMES: games on the player's PC as Home tiles, streamed with Artemis (LinkedGames). */
     const val PC_GAMES = "pc_games"
 
@@ -521,6 +524,7 @@ object NewFeatures {
         SETUP_DOCTOR,
         FULLDEX_PLAYER,
         SWITCH_GAMES,
+        SWITCH_ADD_ON,
         ESDE_EXPORT,
         ANDROID_GAMES,
         PC_GAMES,

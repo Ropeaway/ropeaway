@@ -3415,6 +3415,13 @@ fun main(args: Array<String>) {
         Shot("library-update-downloading", tw, th, td, activity {
             LibraryActivity().apply { updates.release = fakeRelease(); updates.progress = 0.45f }
         }),
+        // PLAY on a Switch game with nothing to play it in: the add-on's install, and while it downloads.
+        Shot("library-switch-add-on", tw, th, td, activity {
+            LibraryActivity().apply { switchInstall.release = com.pokedaisy.app.AppUpdater.Release("0.2.3", "", "", 48_510_566, "") }
+        }),
+        Shot("library-switch-add-on-downloading", 1080, 2400, 2.625f, activity {
+            LibraryActivity().apply { switchInstall.release = com.pokedaisy.app.AppUpdater.Release("0.2.3", "", "", 48_510_566, ""); switchInstall.progress = 0.45f }
+        }),
         // Importing a ROM the second screen can't read asks first.
         Shot("library-unsupported", tw, th, td, activity {
             LibraryActivity().apply {

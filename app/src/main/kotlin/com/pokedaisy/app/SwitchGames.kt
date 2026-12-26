@@ -19,8 +19,10 @@ import java.io.File
 object SwitchGames {
     const val PACKAGE = "dev.nxnative.android.peanuts"
 
-    /** The Switch add-on: Ropeaway's own light fork of Peanuts Native (the same launcher entry, no icon of its own).
-     * Its test build has an id and a key of its own. */
+    /** The Switch add-on: Ropeaway's own light fork of Peanuts Native (the same launcher entry, no icon of its own),
+     * signed with Ropeaway's key. */
+    const val ADD_ON = "com.ropeaway.switchplayer"
+    /** Its test build has an id and a key of its own. */
     const val ADD_ON_TEST = "com.ropeaway.switchplayer.dev"
     /** The test build's signing certificate (SHA-256): another app under its id is never handed a game. */
     private const val ADD_ON_TEST_CERT = "513db540195353e543b883e6062e2e47200803698342de107a15c2db2d3c6584"
@@ -55,7 +57,7 @@ object SwitchGames {
     private val BY_ID = KNOWN.associateBy { it.titleId }
     private val TITLE_ID = Regex("(?i)(?<![0-9a-f])(01[0-9a-f]{14})(?![0-9a-f])")
     /** Words that mark an update's or a DLC's own file: Peanuts Native finds those beside the game itself. */
-    private val ADD_ON = Regex("(?i)(\\bupdate\\b|\\bupd\\b|\\bdlc\\b|\\[v[1-9][0-9]{4,}\\])")
+    private val EXTRA_FILE = Regex("(?i)(\\bupdate\\b|\\bupd\\b|\\bdlc\\b|\\[v[1-9][0-9]{4,}\\])")
 
     fun isSwitchName(f: File): Boolean = f.extension.lowercase() in EXTENSIONS
 
@@ -74,7 +76,7 @@ object SwitchGames {
             // An update (base + 0x800) or a DLC (its own ids) of a listed game: not a game of its own.
             if (BY_ID.containsKey(id.dropLast(3) + "000") || id.takeLast(3) != "000") return null
         }
-        if (ADD_ON.containsMatchIn(stem)) return null
+        if (EXTRA_FILE.containsMatchIn(stem)) return null
         val s = squash(stem)
         if ("pokemon" !in s && "pokmon" !in s) return null
         return KNOWN.firstOrNull { k -> k.words.any { it in s } }
@@ -83,8 +85,9 @@ object SwitchGames {
     fun identify(f: File): Known? = if (isSwitchName(f)) identify(f.name) else null
 
     /** The app that plays Switch games here: the add-on when it's installed, else the player's own Peanuts Native, null
-     * with neither (the activity's [PackageManager]: both packages are in the manifest's queries). */
-    fun player(pm: PackageManager): String? = when {
+     * with neither (the activity's [PackageManager]: the packages are in the manifest's queries). [own] is this app. */
+    fun player(pm: PackageManager, own: String): String? = when {
+        runCatching { pm.checkSignatures(own, ADD_ON) }.getOrNull() == PackageManager.SIGNATURE_MATCH -> ADD_ON
         Build.VERSION.SDK_INT >= 28 && runCatching {
             pm.hasSigningCertificate(ADD_ON_TEST, certBytes(ADD_ON_TEST_CERT), PackageManager.CERT_INPUT_SHA256)
         }.getOrDefault(false) -> ADD_ON_TEST
@@ -92,12 +95,15 @@ object SwitchGames {
         else -> null
     }
 
+    /** [player] is the add-on, a release or a test build. */
+    fun isAddOn(player: String?): Boolean = player == ADD_ON || player == ADD_ON_TEST
+
     internal fun certBytes(hex: String): ByteArray = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
     /** [player]'s launcher entry for [game]: it starts a built game at once. By path it reads only `.nup` files, so an
      * ordinary dump goes by its title ID; the add-on takes both, and opens a game without a build on its own page. */
     fun intent(player: String, game: File): Intent = Intent().setClassName(player, "$player.Launch").apply {
-        val (path, titleId) = extras(player == ADD_ON_TEST, game.name)
+        val (path, titleId) = extras(isAddOn(player), game.name)
         if (path) putExtra("game", game.absolutePath)
         titleId?.let { putExtra("title_id", it) }
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

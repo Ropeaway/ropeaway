@@ -380,20 +380,24 @@ While Ropeaway is your home screen, a game shortcut that another app makes lands
 
 To reach your other apps, open `TOOLS` > `ALL APPS`. Its first row, `ANDROID SETTINGS`, is always there, so you can switch back to another home screen from Android's settings at any time. Turning `HOME SCREEN MODE` off does it too.
 
-## Switch games in Peanuts Native
+## Switch games
 
-On Android, the Switch games Peanuts Native plays show on Home like your other games, with a `Peanuts Native` tag and a `SWITCH` tab. [Peanuts Native](https://github.com/igawa6/peanuts-native) is a separate free app that turns your own Switch dump into a game that runs natively on your device. Ropeaway never includes it, and never reads your keys, firmware or the game itself.
+On Android, Switch games show on Home like your other games, with a `SWITCH` tab. Ropeaway plays them with a free add-on that turns your own Switch dump into a game that runs natively on your device. The add-on is a light version of [Peanuts Native](https://github.com/igawa6/peanuts-native). It never includes or downloads keys, firmware or games.
 
 What you need:
 
 - An Android 13 device with a Snapdragon GPU. 12 GB of memory is best.
-- Peanuts Native installed, with your own `prod.keys` and firmware added in it once.
-- The game in one of your linked folders, as `.nsp`, `.xci`, `.nsz`, `.xcz` or `.nup`. Ropeaway knows it by the title id in its file name, or else by its name. Updates and DLC files are left off Home: Peanuts Native finds them beside the game.
-- The exact update Peanuts Native asks for. The game's card says which one.
+- Your own `prod.keys` and firmware, added in the add-on once.
+- The game in one of your linked folders, as `.nsp`, `.xci`, `.nsz`, `.xcz` or `.nup`. Ropeaway knows it by the title id in its file name, or else by its name. Updates and DLC files are left off Home: the add-on finds them beside the game.
+- The exact update the game's card asks for.
 
-To play, tap the game. If Peanuts Native has already built it, the game starts at once, and when you stop it you're back in Ropeaway. If it hasn't, Peanuts Native says the game isn't there yet: open it, build the game once (5 to 40 minutes), then start it again from Ropeaway. If Peanuts Native isn't installed, its download page opens, and the game's menu has `GET PEANUTS NATIVE`.
+The first time you tap a Switch game, Ropeaway offers the add-on. Pick `INSTALL`, and Android asks once to install it. It adds no icon. The add-on then asks for access to your files, your keys and your firmware. It already knows the folder the game is in.
 
-Your saves, mods and cheats for these games stay in Peanuts Native. Time spent there counts toward the game's `PLAY STATUS` when you come back.
+After that, tap the game. A game that isn't built yet opens on its own page, where you build it once (5 to 40 minutes). A built game starts at once, and when you stop it you're back in Ropeaway.
+
+If you already have Peanuts Native, your games keep opening there until you install the add-on: `GET SWITCH ADD-ON` in a Switch game's menu. Without the add-on, a game you haven't built yet has to be built in Peanuts Native first.
+
+Your saves, mods and cheats for these games stay in the app that plays them. Time spent there counts toward the game's `PLAY STATUS` when you come back.
 
 ## Playing in FullDex
 

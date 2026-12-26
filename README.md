@@ -513,7 +513,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | PC games on Android | Home > `TOOLS` > `ADD PC GAMES` takes the PC's name and its games, one a line, and makes a tile for each with a `MY PC` tab; `PLAY` hands the game to Artemis by name (its shortcut screen wakes the PC and starts it on Apollo, Vibepollo or Sunshine), and the time counts toward `PLAY STATUS`. |
 | Home screen mode | Settings > `LIBRARY` > `HOME SCREEN MODE` (Android) makes Ropeaway the home screen: game shortcuts other apps pin (GeForce NOW shortcut makers, Artemis) become Home tiles with a `CLOUD`, `MY PC` or `ANDROID` tab, games open in their own task, and `TOOLS` > `ALL APPS` lists every app with Android's settings first. |
 | Systems on Home | Settings > `LIBRARY` > `SYSTEMS ON HOME` (both apps) picks which systems' games the library lists, a switch each: GB, GBC, GBA, DS, 3DS and PC fan games, and on Android Switch, Android games, games on your PC and GeForce NOW. A system turned off leaves every tab and search; no file is touched. |
-| Switch games on Android | Home lists the Switch games Peanuts Native plays and hands each one to your own Peanuts Native app, which builds it once and plays it natively, then returns to Ropeaway. Its minutes count toward `PLAY STATUS`. |
+| Switch games on Android | Home lists your Switch games and plays them natively with Ropeaway's own free add-on, which it installs for you, or in your own Peanuts Native app. Each game is built once on your device. Its minutes count toward `PLAY STATUS`. |
 | Play status | Every game has a status, `NEW`, `UP NEXT`, `PLAYING`, `ON HOLD`, `DONE` or `DROPPED`, picked from its menu (`STATUS`) on Windows, Linux and Android and shown as a tag on Home's cards. An hour of real play (idle time on a menu doesn't count) with 3 caught moves `NEW`, `UP NEXT` or `ON HOLD` to `PLAYING`; entering the Hall of Fame moves it to `DONE`. It's kept in `ropeaway-status.txt` beside the games, so a synced games folder carries it to every device (newest change wins, sync conflict copies merged). |
 | What works in each game | A game's menu on Windows and Linux has a `WORKS` row under `COMPANION`, and Android's `INFO` a `WORKS` line: the game features found in the ROM itself (`EXPAND`, `AUTO-RUN`, `INSTANT TEXT`, `REUSABLE TMS`, `DAY AND NIGHT`). Inside a game, every setting that shows `N/A` says why on the line under it, on both apps. |
 | Game info | Every supported game, hacks and PC fan games included, has a built-in entry (`gamedata/info/games.toml`, our own words): region, creator, version, starters, a few sentences, how hard, which creatures and tags. Home's card shows it on both apps, and the build fails when a supported game has none. A data pack can add or fix entries without a release (`info` entries, 0.4.12 on). |
@@ -751,10 +751,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   left out), to the clipboard as Showdown text, with only what the game can be read for (`3ds/core/pd_showdown.c`,
   the same writer as `EDIT SAVE`'s `COPY AS SHOWDOWN`). The app's is a port of it, rule for rule
   (`companion/data/ShowdownExport.kt`), with the same words, teal buttons and a `COPIED` notice; DS games come later.
-- **Switch games in Peanuts Native** (Android): the Switch games
-  [Peanuts Native](https://github.com/igawa6/peanuts-native) plays join Home from the linked folders (`.nsp`, `.xci`,
-  `.nsz`, `.xcz`, `.nup`, known by the title id in the name or by the name) with a `SWITCH` tab; a tap hands the game to
-  your own Peanuts Native, which plays it natively and comes back when you stop. Nothing of it is bundled.
+- **Switch games** (Android): your Switch dumps join Home from the linked folders (`.nsp`, `.xci`, `.nsz`, `.xcz`, `.nup`,
+  known by the title id in the name or by the name) with a `SWITCH` tab. A tap plays them natively in Ropeaway's Switch
+  add-on, a light fork of [Peanuts Native](https://github.com/igawa6/peanuts-native) without an icon of its own that
+  Ropeaway downloads, checks and installs the first time (`GET SWITCH ADD-ON`), or in your own Peanuts Native.
 - **`PLAY IN FULLDEX`** (Android): a DS game's menu opens it in your own FullDex app instead; with
   `FULLDEX SAVES FOLDER` set, the save goes over and comes back, backed up both ways. A 3DS game's menu opens
   FullDex on its own list, and that game's saves stay in FullDex.

@@ -51,6 +51,11 @@ class SwitchGamesTest {
         assertEquals(true to null, SwitchGames.extras(false, "Another game.xci"))
     }
 
+    @Test fun addOnReleaseOrTest() {
+        assertTrue(SwitchGames.isAddOn(SwitchGames.ADD_ON) && SwitchGames.isAddOn(SwitchGames.ADD_ON_TEST))
+        assertTrue(!SwitchGames.isAddOn(SwitchGames.PACKAGE) && !SwitchGames.isAddOn(null))
+    }
+
     @Test fun certificateHex() {
         assertEquals(listOf<Byte>(0x51, -1, 0), SwitchGames.certBytes("51ff00").toList())
     }

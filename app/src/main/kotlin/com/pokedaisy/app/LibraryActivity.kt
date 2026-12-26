@@ -268,6 +268,9 @@ open class LibraryActivity : ComponentActivity() {
 
     /** The GitHub update check / offer (internal for the ui-preview harness). */
     internal val updates by lazy { AppUpdateFlow(this) }
+    /** The Switch add-on's first install, and the game that asked for it: played once the add-on is there. */
+    internal val switchInstall by lazy { AppUpdateFlow(this, UpdateTarget.SWITCH_ADD_ON) }
+    private var switchWaiting: File? = null
 
     /** INFO's modal while non-null (internal for the ui-preview harness). */
     internal var gameInfo by mutableStateOf<GameInfo?>(null)
@@ -699,6 +702,8 @@ open class LibraryActivity : ComponentActivity() {
         rescanRomsFolder()
         identifyGames()
         updates.onResume()
+        switchInstall.onResume()
+        switchWaiting?.takeIf { switchInstall.handedOver && switchAddOn() }?.let { switchWaiting = null; launchInPeanuts(it) }
         updates.checkIfDue()   // a release that came out while the app was open or in the background
         // The manual (Settings > HELP), fetched in the background so it's there offline later.
         if (com.pokedaisy.app.companion.ui.DocsSources.override == null) DocsStore.prefetch(this)
@@ -1930,6 +1935,7 @@ open class LibraryActivity : ComponentActivity() {
             )
 
             UpdateDialog(updates, m, small)
+            UpdateDialog(switchInstall, m, small)
 
             // After any update offer, before the other one-time windows: this update's news.
             whatsNew?.takeIf { whatsNewShown }?.let { notes ->
@@ -2558,25 +2564,39 @@ open class LibraryActivity : ComponentActivity() {
      * Peanuts Native. */
     private fun switchMenuItems(rom: File, onRename: () -> Unit): List<RomMenuItem> = buildList {
         addAll(foundMenuItems(rom, onRename, cover = true).dropLast(1))
-        if (SwitchGames.player(packageManager) == null) {
-            add(RomMenuItem(tr("GET {0}", "PEANUTS NATIVE"), Icons.Filled.FileOpen, opens = true,
-                isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SWITCH_GAMES)) { openPeanutsPage() })
+        if (!switchAddOn()) {
+            add(RomMenuItem(tr("GET {0}", tr("SWITCH ADD-ON")), Icons.Filled.FileOpen, opens = true,
+                isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SWITCH_ADD_ON)) { getSwitchAddOn(rom) })
         }
         add(RomMenuItem(tr("HIDE"), Icons.Filled.VisibilityOff) { hideRom(rom) })
     }
 
     /** The Switch add-on plays them here, not the player's own Peanuts Native. */
-    private fun switchAddOn(): Boolean = SwitchGames.player(packageManager) == SwitchGames.ADD_ON_TEST
+    private fun switchAddOn(): Boolean = SwitchGames.isAddOn(SwitchGames.player(packageManager, packageName))
 
     /** What a Switch game's card says under its name: where it plays, and the update its build needs. */
     private fun switchSentence(rom: File): String {
         val k = SwitchGames.identify(rom)
         val update = k?.update?.takeIf { it != "base" }?.let { tr("It needs update {0}.", it) }.orEmpty()
-        return when (SwitchGames.player(packageManager)) {
-            SwitchGames.ADD_ON_TEST -> tr("A Switch game: PLAY builds it once on this device, then plays it.") + (if (update.isEmpty()) "" else " $update")
+        return when (SwitchGames.player(packageManager, packageName)) {
+            SwitchGames.ADD_ON, SwitchGames.ADD_ON_TEST -> tr("A Switch game: PLAY builds it once on this device, then plays it.") + (if (update.isEmpty()) "" else " $update")
             SwitchGames.PACKAGE ->
                 tr("A Switch game: PLAY opens it in Peanuts Native, which builds it once on this device.") + (if (update.isEmpty()) "" else " $update")
-            else -> tr("A Switch game: install Peanuts Native to play it. Ropeaway hands it over and comes back when you stop.")
+            else -> tr("A Switch game: PLAY gets the free Switch add-on first, then builds the game once on this device.") + (if (update.isEmpty()) "" else " $update")
+        }
+    }
+
+    /** Offers the add-on to install; [rom] starts in it once it's there. With none to get, Peanuts Native's own page. */
+    private fun getSwitchAddOn(rom: File) {
+        switchWaiting = rom
+        switchInstall.offer {
+            switchWaiting = null
+            if (SwitchGames.player(packageManager, packageName) != null) {
+                Toast.makeText(this, tr("The Switch add-on can't be reached: check the connection"), Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(this, tr("Install Peanuts Native first: its page is opening"), Toast.LENGTH_LONG).show()
+                openPeanutsPage()
+            }
         }
     }
 
@@ -2587,10 +2607,9 @@ open class LibraryActivity : ComponentActivity() {
     /** [rom] in the Switch add-on, or the player's own Peanuts Native: it plays a game it has built at once, and opens one it hasn't on its
      * own Home to build. Its saves stay there. */
     private fun launchInPeanuts(rom: File) {
-        val player = SwitchGames.player(packageManager)
+        val player = SwitchGames.player(packageManager, packageName)
         if (player == null) {
-            Toast.makeText(this, tr("Install Peanuts Native first: its page is opening"), Toast.LENGTH_LONG).show()
-            openPeanutsPage()
+            getSwitchAddOn(rom)
             return
         }
         prefs.lastRomPath = rom.absolutePath
@@ -3874,7 +3893,7 @@ open class LibraryActivity : ComponentActivity() {
     /** Every window over the main screen (pass keys to them, not the launcher). */
     private val libraryDialogOpen
         get() = searching || pickingSort || addMenu || renaming != null || deleting != null || gameInfo != null || coverPickerFor != null ||
-            pendingImport != null || patcher.step != null || saveLoad != null || backupPick != null || updates.release != null || crashAsk ||
+            pendingImport != null || patcher.step != null || saveLoad != null || backupPick != null || updates.release != null || switchInstall.release != null || crashAsk ||
             (expandIntro && !crashAsk) || battleStyleIntroShown || ssIntroShown || whatsNewShown || supportShown || seasonalShown ||
             ropeMenuFor != null || ropeToolsOpen || esDeAsk || esDeDone != null || pcGamesOpen || allAppsOpen
 

@@ -5,6 +5,13 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** What an [AppUpdateFlow] downloads and installs: Ropeaway itself, or its Switch add-on ([SwitchGames.ADD_ON]). Both
+ * are signed with this app's own key, which is what the flow checks before Android's installer sees the file. */
+enum class UpdateTarget(val repo: String, val tagPrefix: String, val fileName: String) {
+    APP(AppUpdater.REPO, AppUpdater.TAG_PREFIX, "Ropeaway"),
+    SWITCH_ADD_ON("Ropeaway/ropeaway-switch", "v", "Ropeaway-Switch"),
+}
+
 /**
  * Updates from the app's GitHub releases: the newest published release (not a
  * draft or a pre-release - those are for testing) that carries an `.apk` and
@@ -26,29 +33,29 @@ object AppUpdater {
         val pageUrl: String,
     )
 
-    /** The newest release that is newer than [current], or null (none, or offline). Blocking. */
-    fun check(current: String): Release? = runCatching {
-        val conn = (URL("https://api.github.com/repos/$REPO/releases?per_page=20").openConnection() as HttpURLConnection).apply {
+    /** The newest release of [target] that is newer than [current], or null (none, or offline). Blocking. */
+    fun check(current: String, target: UpdateTarget = UpdateTarget.APP): Release? = runCatching {
+        val conn = (URL("https://api.github.com/repos/${target.repo}/releases?per_page=20").openConnection() as HttpURLConnection).apply {
             connectTimeout = 8000
             readTimeout = 8000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "Ropeaway/$current")
+            setRequestProperty("User-Agent", "Ropeaway/${BuildConfig.VERSION_NAME}")
         }
         val body = conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-        newest(JSONArray(body))
+        newest(JSONArray(body), target.tagPrefix)
     }.getOrNull()?.takeIf { isNewer(it.version, current) }
 
     /** The highest-versioned published, non-pre-release release with an APK in [releases] (GitHub's JSON). */
-    fun newest(releases: JSONArray): Release? {
+    fun newest(releases: JSONArray, tagPrefix: String = TAG_PREFIX): Release? {
         val found = (0 until releases.length()).mapNotNull { i ->
             val r = releases.getJSONObject(i)
             if (r.optBoolean("draft") || r.optBoolean("prerelease")) return@mapNotNull null
-            if (!r.optString("tag_name").startsWith(TAG_PREFIX)) return@mapNotNull null
+            if (!r.optString("tag_name").startsWith(tagPrefix)) return@mapNotNull null
             val assets = r.optJSONArray("assets") ?: return@mapNotNull null
             val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) } ?: return@mapNotNull null
             Release(
-                version = r.optString("tag_name").removePrefix(TAG_PREFIX),
+                version = r.optString("tag_name").removePrefix(tagPrefix),
                 notes = r.optString("body").trim(),
                 apkUrl = apk.optString("browser_download_url"),
                 apkSize = apk.optLong("size"),
