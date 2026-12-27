@@ -211,7 +211,7 @@ internal fun AmountPicker(
                         for (s in steps.reversed()) OptionButton("-$s", m, onClick = { step(-s) }, modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(u * 4)) {
-                        for (s in steps) OptionButton("+$s", m, onClick = { step(s) }, modifier = Modifier.weight(1f))
+                        for (s in steps) OptionButton("+$s", m, onClick = { step(s) }, modifier = Modifier.weight(1f), focusStart = s == steps.first())
                         OptionButton(tk("MAX"), m, onClick = { text = max.toString() }, modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(u * 4)) {

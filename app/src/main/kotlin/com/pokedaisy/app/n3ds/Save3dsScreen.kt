@@ -121,7 +121,7 @@ fun Save3dsScreen(
                     Save3dsState.Page.Main -> MainPage(s, m, saving, onRefused)
                     Save3dsState.Page.Bag -> OptionRows(e.pockets.mapIndexed { i, pk ->
                         Triple(pk.name, pk.locked?.let { tk("LOCKED") }, { s.page = Save3dsState.Page.Pocket(i) })
-                    }, m)
+                    }, m, startAt = 0)
                     is Save3dsState.Page.Pocket -> PocketPage(s, p.pocket, m, onRefused)
                     is Save3dsState.Page.Slots -> SlotsPage(s, p.box, m, onRefused)
                     is Save3dsState.Page.Mon -> MonPage(s, p, m, onRefused)
@@ -196,7 +196,7 @@ private fun SlotsPage(s: Save3dsState, box: Int, m: GbaTextMetrics, onRefused: (
                 s.page = Save3dsState.Page.Mon(box, slot, mon)
             })
         }
-    }, m, enabled = { mons[it]?.egg == false })
+    }, m, enabled = { mons[it]?.egg == false }, startAt = mons.indexOfFirst { it?.egg == false })
 }
 
 @Composable
@@ -260,7 +260,7 @@ private fun MonPage(s: Save3dsState, p: Save3dsState.Page.Mon, m: GbaTextMetrics
         }
         else if (s.done(e.setMon(p.box, p.slot, d), onRefused)) s.page = Save3dsState.Page.Slots(p.box)
     })
-    OptionRows(rows, m)
+    OptionRows(rows, m, startAt = 0)
 }
 
 /** A long pick-list (species, moves, items) with a search box over it. */

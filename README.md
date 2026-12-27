@@ -1831,6 +1831,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `COPY IT`, `MAKE THE OTHER STARTERS`, `PRESETS`' `GET SETS` / `IMPORT SETS`, `UNDO ALL` and the `CHANGES` list
   before `SAVE THESE CHANGES`. Each row is a touch target and a D-pad stop, a choice opens a sheet over the page, and
   `B` closes the sheet, then goes up a page. A Gen 3 save the engine doesn't read still opens in the older PC BOXES.
+- **The Android save editor with a controller**: the D-pad goes into a sheet as it opens and back to the row that
+  opened it, starts on a page's first row, and leaves a search box with `UP` / `DOWN` (it used to stay on the page
+  behind the sheet). `IVs` and `EVs` show each stat's name and value in full, in every language, and on a narrow screen
+  put them above the buttons.
 - **EDIT SAVE for 3DS games** on the desktop host and in the Android app: X / Y, Omega Ruby / Alpha Sapphire, Sun / Moon and Ultra Sun /
   Ultra Moon saves (and the hacks that keep their save): money, the bag's counts, party and all the PC boxes' Pokemon,
   with names read from the player's own cart in the save's language. Each changed block's CRC is written in the save's

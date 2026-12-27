@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -36,6 +38,7 @@ import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.ui.GbaText
 import com.pokedaisy.app.companion.ui.GbaTextMetrics
+import com.pokedaisy.app.companion.ui.LocalOverlayStack
 import com.pokedaisy.app.companion.ui.OptionButton
 import com.pokedaisy.app.companion.ui.OptionColors
 import com.pokedaisy.app.companion.ui.OptionListWindow
@@ -44,6 +47,7 @@ import com.pokedaisy.app.companion.ui.OptionTitleWindow
 import com.pokedaisy.app.companion.ui.drawLayeredBox
 import com.pokedaisy.app.companion.ui.inPx
 import com.pokedaisy.app.companion.ui.soundClickable
+import com.pokedaisy.app.companion.ui.focusStart
 import com.pokedaisy.app.companion.ui.subtitleMetrics
 
 /** Where the MOVES page stands: the slot being changed and the tab open (NOW, LATER). */
@@ -194,14 +198,18 @@ private fun info(e: MoveSource, move: Int): String? {
 private fun SlotCard(name: String, info: String, picked: Boolean, lines: Int, m: GbaTextMetrics, modifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val popups = LocalOverlayStack.current
+    val self = remember { FocusRequester() }
     val u = m.u
     Column(
         modifier
+            .focusStart(picked)
             .drawBehind {
                 val frame = if (picked || focused) listOf(OptionColors.value to 2, OptionColors.titleFill to 1) else OptionColors.titleLayers
                 drawLayeredBox(frame.inPx(u.toPx()), if (picked) OptionColors.rowSelected else OptionColors.titleFill, radius = 3 * u.toPx(), twoTone = !picked && !focused)
             }
-            .soundClickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .focusRequester(self)
+            .soundClickable(interactionSource = interaction, indication = null, onClick = { popups?.clicked(self, inPopup = false); onClick() })
             .padding(horizontal = u * 7),
         verticalArrangement = Arrangement.Center,
     ) {
@@ -216,10 +224,13 @@ private fun SlotCard(name: String, info: String, picked: Boolean, lines: Int, m:
 private fun PickRow(name: String, info: String?, how: String, quiet: Boolean, m: GbaTextMetrics, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val popups = LocalOverlayStack.current
+    val self = remember { FocusRequester() }
     Row(
         Modifier.fillMaxWidth().heightIn(min = m.rowHeight * if (info != null) 1.5f else 1.2f)
             .background(if (focused) OptionColors.rowSelected else Color.Transparent)
-            .soundClickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .focusRequester(self)
+            .soundClickable(interactionSource = interaction, indication = null, onClick = { popups?.clicked(self, inPopup = false); onClick() })
             .padding(horizontal = m.u * 4, vertical = m.u),
         verticalAlignment = Alignment.CenterVertically,
     ) {

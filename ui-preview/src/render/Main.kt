@@ -32,9 +32,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import com.pokedaisy.app.companion.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1163,6 +1165,35 @@ fun saveMoves(whole: Boolean = true): () -> (@Composable () -> Unit) = {
         )
     }
     content
+}
+
+/** [saveMoves] steered by the D-pad as SaveEditorActivity has it: [padStep] is a press. */
+fun saveMovesPad(): () -> (@Composable () -> Unit) = {
+    val inner = saveMoves()()
+    val pad = com.pokedaisy.app.companion.ui.PadFocus()
+    val content: @Composable () -> Unit = {
+        val manager = androidx.compose.ui.platform.LocalFocusManager.current
+        padStep = { way -> if (!pad.take()) manager.moveFocus(way) }
+        pad.Host(inner)
+    }
+    content
+}
+var padStep: (androidx.compose.ui.focus.FocusDirection) -> Unit = {}
+
+/** A D-pad press on [saveMovesPad], and the focus must then be on [on]'s row or button. */
+fun SkikoComposeUiTest.padTo(way: androidx.compose.ui.focus.FocusDirection, on: String) {
+    repeat(10) { mainClock.advanceTimeByFrame() } // a page or pop-up just opened
+    runOnUiThread { padStep(way) }
+    padIsOn(on)
+}
+
+fun SkikoComposeUiTest.padIsOn(on: String) {
+    repeat(10) { mainClock.advanceTimeByFrame() }
+    val at = onAllNodes(androidx.compose.ui.test.isFocused()).fetchSemanticsNodes().map { n ->
+        n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString(" ") { it.text }.orEmpty()
+    }
+    println("pad: on $at, wanted $on")
+    check(at.size == 1 && at[0].startsWith(on)) { "the D-pad is on $at, not $on" }
 }
 
 /** The Library just after an update, its WHAT'S NEW up with 1.3.2's notes. */
@@ -3052,6 +3083,30 @@ fun main(args: Array<String>) {
         Shot("save-moves-phone", 1080, 2160, 2.75f, saveMoves()) { onNodeWithText("MOVES").performClick() },
         Shot("save-moves-phone-problems", 1080, 2160, 2.75f, saveMoves()) { onNodeWithText("KEEP THESE CHANGES").performClick() },
         Shot("save-moves-1610", 1920, 1200, 2f, saveMoves()) { onNodeWithText("MOVES").performClick() },
+        // IVs and EVs: every name, value and button in full, whatever the screen and language.
+        Shot("save-evs", 2560, 1600, 2.125f, saveMoves()) { onNodeWithText(tr("BATTLE STATS")).performClick(); onNodeWithText(tr("EVs")).performClick() },
+        Shot("save-ivs", 1920, 1200, 2f, saveMoves()) { onNodeWithText(tr("BATTLE STATS")).performClick(); onNodeWithText(tr("IVs")).performClick() },
+        Shot("save-evs-1080", 1920, 1080, 2.5f, saveMoves()) { onNodeWithText(tr("BATTLE STATS")).performClick(); onNodeWithText(tr("EVs")).performClick() },
+        Shot("save-evs-phone", 1080, 2160, 2.75f, saveMoves()) { onNodeWithText(tr("BATTLE STATS")).performClick(); onNodeWithText(tr("EVs")).performClick() },
+        Shot("save-evs-phone-side", 2160, 1080, 2.75f, saveMoves()) { onNodeWithText(tr("BATTLE STATS")).performClick(); onNodeWithText(tr("EVs")).performClick() },
+        // The D-pad: a page's first row, into a pop-up opened by A or by a touch, and back to its row.
+        Shot("save-pad", 960, 600, 1f, saveMovesPad()) {
+            val up = androidx.compose.ui.focus.FocusDirection.Up
+            val down = androidx.compose.ui.focus.FocusDirection.Down
+            padTo(down, "SETS"); padTo(down, "BASICS")
+            onNodeWithText("BATTLE STATS").performClick()
+            padTo(down, "NATURE"); padTo(down, "IVs"); padTo(down, "ALL IVs TO 31"); padTo(down, "EVs")
+            onNodeWithText("EVs").performClick(); padIsOn("+1"); padTo(down, "+1")
+            onNodeWithText("DONE").performClick(); padIsOn("EVs"); padTo(up, "ALL IVs TO 31")
+        },
+        // A pop-up opened from a pop-up: closing it goes back to the page's row.
+        Shot("save-pad-nested", 960, 600, 1f, saveMovesPad()) {
+            val down = androidx.compose.ui.focus.FocusDirection.Down
+            onNodeWithText("COPY IT").performSemanticsAction(SemanticsActions.OnClick)
+            padIsOn("PARTY"); padTo(down, "BOX 1"); padTo(down, "BOX 2")
+            onNodeWithText("BOX 2").performClick(); padIsOn("1  (EMPTY)"); padTo(down, "2  (EMPTY)"); padTo(down, "3  (EMPTY)")
+            onNodeWithText("CANCEL").performSemanticsAction(SemanticsActions.OnClick); padIsOn("COPY IT")
+        },
         // EDIT SAVE's CONTEST STATS: its row, the page, and READY TO EVOLVE pressed.
         Shot("save-contest-row", 1920, 1080, 2f, saveMoves()),
         Shot("save-contest", 1920, 1080, 2f, saveMoves()) { onNodeWithText("CONTEST STATS").performClick() },
