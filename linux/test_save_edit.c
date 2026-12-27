@@ -6,6 +6,7 @@
 #include "legality.h"
 #include "presets.h"
 #include "stat_tools.h"
+#include "save_tables_gen.h"
 #include "pocket_os.h"
 
 #include <stdio.h>
@@ -816,6 +817,67 @@ static void contest_round(const char *code, uint32_t evolutions, int sb1Size, in
   se_close(e);
   printf("PASS contest stats in a %s save\n", code);
 }
+static const struct se_learn *t_learns(const struct se_learn *l, int n, int move) {
+  for (int i = 0; i < n; i++)
+    if (l[i].move == move)
+      return &l[i];
+  return NULL;
+}
+/* MOVES in a made-up hack of Ruby with its own TMs and level-up moves: its TM list is read though it isn't retail's, and
+ * a grown Pokemon has the egg moves and the machines of the one it evolved from. */
+static void hack_moves_round(void) {
+  enum { ROM = 0x1000000, FISH = 328, GROWN = 329, EGGS = 0x7A0000 };
+  unsigned char *rom = calloc(1, ROM);
+  CHECK(rom);
+  memcpy(rom + 0xA0, "POKEMON TEST", 12), memcpy(rom + 0xAC, "AXVE", 4);
+  rom[0xB2] = 0x96;
+  static const unsigned char bulba[8] = {45, 49, 49, 45, 65, 65, 12, 3}, ivy[8] = {60, 62, 63, 60, 80, 80, 12, 3};
+  static const unsigned char pound[5] = {0, 40, 0, 100, 35};
+  memcpy(rom + 0x700000 + 28, bulba, 8), memcpy(rom + 0x700000 + 56, ivy, 8);
+  memcpy(rom + 0x780000 + 12, pound, 5), memcpy(rom + 0x780000 + 120, pound, 5);
+  unsigned char *evo = rom + 0x203B68 + FISH * 40;
+  evo[0] = 4, evo[2] = 20, evo[4] = GROWN & 0xFF, evo[5] = GROWN >> 8;
+  for (int s = 0; s < 412; s++) { /* every species: move 33 at level 1, FISH also 150 at 15, GROWN 56 at 30 */
+    unsigned char *list = rom + 0x790000 + s * 8;
+    unsigned second = s == FISH ? 15u << 9 | 150 : s == GROWN ? 30u << 9 | 56 : 0xFFFF;
+    t_wr32(rom + 0x207BC8 + s * 4, 0x08790000u + (unsigned)s * 8);
+    t_wr32(list, (1u << 9 | 33) | second << 16), t_wr32(list + 4, 0xFFFF);
+    for (int i = 0; i < 8; i++)
+      rom[0x1FD0F0 + s * 8 + i] = (unsigned char)(ST_TMHM_RS[s] >> 8 * i);
+  }
+  memset(rom + 0x1FD0F0 + FISH * 8, 0, 16);
+  rom[0x1FD0F0 + FISH * 8] = 1, rom[0x1FD0F0 + GROWN * 8] = 2; /* TM01 the first's, TM02 the grown one's */
+  for (int i = 0; i < 58; i++)
+    rom[0x376504 + 2 * i] = (unsigned char)ST_TMHM_MOVES[i], rom[0x376505 + 2 * i] = (unsigned char)(ST_TMHM_MOVES[i] >> 8);
+  rom[0x376504] = 85, rom[0x376505] = 0; /* TM01 teaches another move than retail's */
+  static const uint16_t eggs[] = {20001, 113, 130, 20004, 187, 20000 + FISH, 109, 114, 0xFFFF};
+  for (int i = 0; i < 9; i++)
+    rom[EGGS + 2 * i] = (unsigned char)eggs[i], rom[EGGS + 1 + 2 * i] = (unsigned char)(eggs[i] >> 8);
+  static const uint32_t used[] = {0x203B68, 0x1FD0F0, 0x376504, EGGS}; /* the tables the game's code names */
+  for (int i = 0; i < 4; i++)
+    t_wr32(rom + 0x400 + 4 * i, 0x08000000u + used[i]);
+
+  static unsigned char sav[0x20000], sb1[0x4000], sb2[0x1000], storage[9 * 0xF80];
+  memset(sav, 0, sizeof sav);
+  t_sectors(sav, sb2, 0x890, sb1, 0x3AC0, storage);
+  char err[200] = "";
+  struct save_edit *e = se_open_gen3(sav, sizeof sav, rom, ROM, err, sizeof err); /* takes ROM */
+  CHECK(e || (fprintf(stderr, "%s\n", err), 0));
+  static struct se_learn l[512];
+  unsigned missing = 0;
+  int n = e->ops->learn_list(e, GROWN, 25, l, 512, &missing);
+  const struct se_learn *m;
+  CHECK(n > 0 && missing == SE_MISS_TUTOR);
+  CHECK((m = t_learns(l, n, 85)) && m->how == SE_HOW_TM && m->number == 1);
+  CHECK((m = t_learns(l, n, ST_TMHM_MOVES[1])) && m->how == SE_HOW_TM && m->number == 2);
+  CHECK((m = t_learns(l, n, 109)) && m->how == SE_HOW_EGG && t_learns(l, n, 114));
+  CHECK((m = t_learns(l, n, 150)) && m->how == SE_HOW_LEVEL && m->level == 15);
+  CHECK((m = t_learns(l, n, 56)) && m->level == 30 && !t_learns(l, n, 113));
+  n = e->ops->learn_list(e, FISH, 25, l, 512, &missing);
+  CHECK(t_learns(l, n, 85) && t_learns(l, n, 109) && !t_learns(l, n, ST_TMHM_MOVES[1]) && !t_learns(l, n, 56));
+  se_close(e);
+  puts("PASS a hack's own TMs, and the egg moves of what a Pokemon evolved from");
+}
 static void new_pokemon_round(const char *romPath, int sb1Size, int sb2Size, int partyOff, bool kanto,
                               const char *label) {
   FILE *f = fopen(romPath, "rb");
@@ -1017,6 +1079,7 @@ int main(void) {
   puts("PASS the balls' names by the games' numbers");
   check_round();
   pockets_numbering();
+  hack_moves_round();
   contest_round("AXVE", 0x08203B68, 0x3AC0, 0x890, 0x238);
   contest_round("BPGE", 0x08259734, 0x3D68, 0xF24, 0x38);
   {

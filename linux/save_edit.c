@@ -3,6 +3,7 @@
  * the companion's (3ds/core), read for the ROM the save belongs to. */
 #include "save_edit.h"
 #include "contest.h"
+#include "gba_learn.h"
 #include "move_picks.h"
 #include "save_dex.h"
 #include <ctype.h>
@@ -14,6 +15,7 @@
 
 #include "pd_boxes.h"
 #include "pd_dex.h"
+#include "pd_dex_details.h"
 #include "pd_experience.h"
 #include "pd_game.h"
 #include "pd_snapshot.h"
@@ -419,6 +421,8 @@ struct g3 {
   char nameBuf[64];
   char ability[2][24];
   int tables; /* ST_*: the retail game whose move lists hold (retail_tables), ST_NONE = the ROM's own only */
+  struct gba_machines machines; /* a hack's TM / HM lists, found when first asked for (learnRead) */
+  bool learnRead, evosHold;     /* evosHold: the evolutions the config names are the ones the game reads */
   uint32_t eggMoves; /* gEggMoves' offset in the ROM (mp_egg_table), 0 = not found */
   /* A FireRed hack (HACKS): NULL for the retail games. The editor works on retail's forms (encrypted 80 / 100-byte
    * records, the party in place in sb1, the boxes in BOXES); g3_build turns them back into the hack's own. */
@@ -1489,6 +1493,116 @@ static int add_eggs(struct g3 *g, int species, struct se_learn *out, int count, 
   return count;
 }
 
+/* An expansion game keeps each species' egg moves by a pointer of its own, between its teachable moves and its
+ * evolutions: how many, -1 when this one doesn't. */
+static int expansion_eggs(struct g3 *g, int species, int lastMove, uint16_t *out, int cap) {
+  const struct pd_config *c = g->game.cfg;
+  const struct pd_dex_x *x = c->expansion;
+  if (!x || x->teachableOff < 0 || x->evolutionsOff != x->teachableOff + 8)
+    return -1;
+  const uint8_t *p = pd_rom_at(&g->game, c->speciesInfo + (uint32_t)(species * x->stride + x->teachableOff + 4), 4);
+  if (!p)
+    return -1;
+  uint32_t at = rd32(p);
+  int n = 0;
+  while (at) {
+    const uint8_t *m = pd_rom_at(&g->game, at + 2u * (uint32_t)n, 2);
+    if (!m || (rd16(m) != 0xFFFF && (!rd16(m) || rd16(m) > lastMove || n >= cap)))
+      return -1; /* not a list of moves */
+    if (rd16(m) == 0xFFFF)
+      break;
+    out[n++] = rd16(m);
+  }
+  return n;
+}
+
+/* What SPECIES can be taught by TM or HM in a hack: by the config's lists, else by those found in
+ * the ROM. -1 = not known. */
+static int hack_machines(struct g3 *g, int species, struct pd_machine_move *out, int cap) {
+  int n = pd_machine_moves(&g->game, species, out, cap);
+  const struct gba_machines *t = &g->machines;
+  if (n >= 0 || !t->count)
+    return n;
+  n = 0;
+  for (int i = 0; i < t->count && n < cap; i++)
+    if (gba_machine_fits(g->rom, g->romSize, t, species, i))
+      out[n++] = (struct pd_machine_move){gba_machine_move(g->rom, t, i), i < t->tms ? i + 1 : i - t->tms + 1, i >= t->tms};
+  return n;
+}
+
+/* A hack: the ROM's own lists, its own and those of the Pokemon it evolved from, as a guide (nothing is refused). */
+static int hack_learn_list(struct save_edit *e, int species, int level, struct se_learn *out, int cap,
+                           unsigned *missing) {
+  struct g3 *g = G(e);
+  const struct pd_config *c = g->game.cfg;
+  const int lastMove = g3_move_max(e);
+  if (!g->learnRead) {
+    g->learnRead = true;
+    gba_find_machines(g->rom, g->romSize, lastMove, &g->machines);
+    g->evosHold = pd_dex_has_details(&g->game) &&
+                  (!c->dexEvolutions || gba_pointed_at(g->rom, g->romSize, c->dexEvolutions - 0x08000000u));
+  }
+  int line[4] = {species}, stages = 1, count = 0;
+  *missing = SE_MISS_TUTOR | (g->evosHold ? 0 : SE_MISS_EARLIER);
+  if (g->evosHold) {
+    struct pd_evo evo[PD_EVO_MAX];
+    int n = pd_dex_family(&g->game, species, evo, PD_EVO_MAX);
+    for (int i = 0; i < n && stages < 4; i++)
+      if (evo[i].to == line[stages - 1]) {
+        bool there = false;
+        for (int k = 0; k < stages; k++)
+          there |= line[k] == evo[i].from;
+        if (!there)
+          line[stages++] = evo[i].from, i = -1;
+      }
+  }
+  struct pd_level_move lm[4][128];
+  struct pd_machine_move mm[400];
+  int a[4] = {0}, known = 0;
+  for (int s = 0; s < stages; s++) {
+    a[s] = pd_dex_level_moves(&g->game, line[s], lm[s], 128);
+    for (int k = 0; k < a[s]; k++)
+      if (lm[s][k].level <= level)
+        count = mp_add(out, count, cap,
+                       (struct se_learn){.move = (uint16_t)lm[s][k].move, .how = SE_HOW_LEVEL, .level = (uint8_t)lm[s][k].level});
+  }
+  known = a[0] > 0;
+  for (int s = 0; s < stages; s++) {
+    int b = hack_machines(g, line[s], mm, 400);
+    if (b < 0)
+      *missing |= SE_MISS_TM;
+    known |= b > 0;
+    for (int k = 0; k < b; k++)
+      count = mp_add(out, count, cap,
+                     (struct se_learn){.move = (uint16_t)mm[k].move,
+                                       .how = mm[k].hm ? SE_HOW_HM : SE_HOW_TM,
+                                       .number = (uint8_t)mm[k].number});
+  }
+  if (!known)
+    return -1;
+  /* Egg moves: the first stage's, as it hatches with them. */
+  bool eggs = false;
+  for (int s = 0; s < stages; s++) {
+    uint16_t egg[64];
+    bool retail = false;
+    int n = expansion_eggs(g, line[s], lastMove, egg, 64);
+    if (n < 0)
+      n = mp_egg_run(g->rom, g->romSize, g->eggMoves, line[s], egg, 64, &retail);
+    if (n <= 0 || (retail && slot_replaced(g, line[s], lm[s], a[s])))
+      continue;
+    eggs = true;
+    for (int k = 0; k < n; k++)
+      count = mp_add(out, count, cap, (struct se_learn){.move = egg[k], .how = SE_HOW_EGG});
+  }
+  if (!eggs)
+    *missing |= SE_MISS_EGG;
+  for (int k = 0; k < a[0]; k++)
+    if (lm[0][k].level > level)
+      count = mp_add(out, count, cap,
+                     (struct se_learn){.move = (uint16_t)lm[0][k].move, .how = SE_HOW_LEVEL, .level = (uint8_t)lm[0][k].level});
+  return count;
+}
+
 static int g3_learn_list(struct save_edit *e, int species, int level, struct se_learn *out, int cap,
                          unsigned *missing) {
   struct g3 *g = G(e);
@@ -1546,34 +1660,7 @@ static int g3_learn_list(struct save_edit *e, int species, int level, struct se_
                        (struct se_learn){.move = lv[k] & 0x1FF, .how = SE_HOW_LEVEL, .level = (uint8_t)(lv[k] >> 9)});
     return count;
   }
-  /* A hack: the ROM's own lists, the species' alone, as a guide (nothing is refused). */
-  struct pd_level_move lm[128];
-  struct pd_machine_move mm[400];
-  int a = pd_dex_level_moves(&g->game, species, lm, 128), b = pd_machine_moves(&g->game, species, mm, 400);
-  if (a <= 0 && b <= 0)
-    return -1;
-  uint16_t egg[32];
-  bool retail;
-  *missing = SE_MISS_TUTOR | SE_MISS_EARLIER | (b < 0 ? SE_MISS_TM : 0);
-  for (int k = 0; k < a; k++)
-    if (lm[k].level <= level)
-      count = mp_add(out, count, cap,
-                     (struct se_learn){.move = (uint16_t)lm[k].move, .how = SE_HOW_LEVEL, .level = (uint8_t)lm[k].level});
-  for (int k = 0; k < b; k++)
-    count = mp_add(out, count, cap,
-                   (struct se_learn){.move = (uint16_t)mm[k].move,
-                                     .how = mm[k].hm ? SE_HOW_HM : SE_HOW_TM,
-                                     .number = (uint8_t)mm[k].number});
-  if (!mp_egg_run(g->rom, g->romSize, g->eggMoves, species, egg, 32, &retail) ||
-      (retail && slot_replaced(g, species, lm, a)))
-    *missing |= SE_MISS_EGG;
-  else
-    count = add_eggs(g, species, out, count, cap);
-  for (int k = 0; k < a; k++)
-    if (lm[k].level > level)
-      count = mp_add(out, count, cap,
-                     (struct se_learn){.move = (uint16_t)lm[k].move, .how = SE_HOW_LEVEL, .level = (uint8_t)lm[k].level});
-  return count;
+  return hack_learn_list(e, species, level, out, cap, missing);
 }
 static bool g3_move_info(struct save_edit *e, int move, const char **type, int *power, int *pp) {
   struct g3 *g = G(e);

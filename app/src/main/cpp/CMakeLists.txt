@@ -166,7 +166,8 @@ target_link_libraries(pk_save3ds log)
 # ---------------------------------------------------------------------------
 file(GLOB PK_SAVEEDIT_CORE CONFIGURE_DEPENDS "${PD_CORE_DIR}/*.c")
 add_library(pk_saveedit SHARED pk_saveedit_jni.cpp "${PD_LINUX_DIR}/save_edit.c"
-    "${PD_LINUX_DIR}/contest.c" "${PD_LINUX_DIR}/move_picks.c" "${PD_LINUX_DIR}/learn_tables.cpp" "${PD_LINUX_DIR}/pocket_os.c"
+    "${PD_LINUX_DIR}/contest.c" "${PD_LINUX_DIR}/move_picks.c" "${PD_LINUX_DIR}/learn_tables.cpp" "${PD_LINUX_DIR}/gba_learn.c"
+    "${PD_LINUX_DIR}/pocket_os.c"
     "${PD_LINUX_DIR}/legality.c" "${PD_LINUX_DIR}/stat_tools.c" "${PD_LINUX_DIR}/presets.c"
     "${PD_LINUX_DIR}/dsperate/save_edit_ds.cpp" "${PD_LINUX_DIR}/dsperate/companion.cpp"
     "${PD_LINUX_DIR}/dsperate/map_art.cpp" nds/pk_nds_field.cpp ${PK_SAVEEDIT_CORE})
