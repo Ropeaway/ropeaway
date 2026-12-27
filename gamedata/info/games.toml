@@ -252,7 +252,7 @@ android = "Full"
 tags = ["Anime story", "New story", "QoL", "Multi-region", "Long"]
 synopsis = "The animated series is retold episode by episode across its first five seasons, from the first day in Pallet to the Johto league. Title cards and speaker portraits frame each episode, and modern comforts such as faster battles and a team-wide share of experience come built in. The next region is still being made."
 sources = ["https://tekcafe.vn/noi-bat/pokemon-anime-version/"]
-checked = "2026-12-14"
+checked = "2026-12-26"
 
 [[game]]
 id = "liquid_crystal"
@@ -794,7 +794,7 @@ android = "Full"
 tags = ["Vanilla+", "QoL"]
 synopsis = "Emerald's story is kept, with new art inspired by the Game Boy Color. Diving has new encounters, while pinball, a wishing well and optional difficulty rules give you more to do around Hoenn."
 sources = ["https://ko-fi.com/s/4a1535f351", "https://www.romhackhub.com/hacks/pokemon-emerald-seaglass/", "https://www.pokeharbor.com/wp-content/uploads/2024/08/Pokemon-Emerald-Seaglass-Documentation-v2.0.pdf"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "rowe"
@@ -815,7 +815,7 @@ android = "Partly"
 tags = ["Open world", "QoL", "Big dex"]
 synopsis = "Emerald's story gives way to a free-order gym challenge. Leaders scale with your badges, and you can explore two areas with a following partner and optional rules for team building."
 sources = ["https://www.reddit.com/r/PokemonROMhacks/comments/uvq1g6/", "https://www.pokeharbor.com/2022/01/pokemon-r-o-w-e/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "soulgold_gba"
@@ -899,7 +899,7 @@ android = "Partly"
 tags = ["Open world", "QoL", "Vanilla+"]
 synopsis = "FireRed's story is kept, with redrawn maps, menus and battle scenes. Gyms can be tackled out of order, and revised trainers and reusable teaching tools change the badge journey."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-aesthetic-red-a-visual-and-musical-overhaul-of-fire-red.539365/", "https://veturian.github.io/pokemon/aesthetic-red/", "https://www.pokeharbor.com/2025/12/pokemon-aesthetic-red/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "lets_go_gba"
@@ -1131,7 +1131,7 @@ android = "Full"
 tags = ["New story"]
 synopsis = "The FireRed story gives way to an adaptation of the original comic. Scripted episodes and side stories cover Kanto and the Orange Archipelago, with expanded encounters and battles."
 sources = ["https://www.gamebrew.org/Pokemon_Adventure_-_Red_Chapter_GBA"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "ruby_destiny"
@@ -1279,7 +1279,7 @@ android = "Full"
 tags = ["New region", "New story", "Gen-up mechanics", "Nuzlocke-friendly"]
 synopsis = "A new story follows a masked faction hunting a wish-granting legend. The three-act campaign adds corrupted creatures you can rescue, new mega forms and a postgame chapter."
 sources = ["https://github.com/jmaloney95/Wishes-Game/releases", "https://github.com/jmaloney95/Wishes-Game"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "odyssey"
@@ -1300,7 +1300,7 @@ android = "Full"
 tags = ["Genre twist", "New story"]
 synopsis = "A new story follows an explorer down into the labyrinth beneath Talrega. Double battles, roaming enemies and gathering take the place of the gym circuit as you work toward one of several endings."
 sources = ["https://www.pokecommunity.com/threads/pokemon-odyssey-complete-v4-1-1.488536/", "https://www.reddit.com/r/Talrega/comments/1ioie50/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "lazarus"
@@ -1321,7 +1321,7 @@ android = "Full"
 tags = ["New region", "New story", "Big dex", "Gen-up mechanics", "QoL", "Long"]
 synopsis = "A new story takes place in an island region inspired by Greece. Side quests and minigames break up the gym journey, with a large roster and two difficulty settings to build around."
 sources = ["https://ko-fi.com/s/4baddcdbdc", "https://poketeca.com.br/en/hack/pokemon-lazarus/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "monomyth"
@@ -1342,7 +1342,7 @@ android = "Full"
 tags = ["New region", "New story", "Gen-up mechanics", "Long"]
 synopsis = "A new story follows a journey through the wilds of Athanto, where getting to shelter before sunset can matter. Contests, quests and alternate coat patterns give you reasons to explore off the main routes."
 sources = ["https://monomyth.jp/", "https://pokemonmonomyth.org/", "https://www.youtube.com/watch?v=gOJTs-UBnRc", "https://pokemonmonomyth.org/starters/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "ceruleum"
@@ -1905,7 +1905,7 @@ system = "Switch"
 base = "Brilliant Diamond"
 region = "Sinnoh"
 author = "Team Luminescent"
-version = "2.1F"
+version = "2.2F"
 status = "Complete"
 difficulty = "Harder"
 creatures = "Realmon"
@@ -1926,7 +1926,7 @@ system = "PC"
 base = ""
 region = "Johto"
 author = "ClaraDragon, Horo, Angeleiro, KidFates, SrGio and StevenMix"
-version = "1.2.1"
+version = "2.0.5"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -1936,7 +1936,7 @@ android = "Beta"
 tags = ["Remake", "Open world"]
 synopsis = "Crystal's Johto story is reworked for an open route through the region. You can choose the order of gyms while using a modern battle system."
 sources = ["https://pokemonperseida.blogspot.com/p/gs-vitro-descarga.html", "https://nisu.io/guides/pokemon-gs-vitro/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 # Unconfirmed starter choices.
 [[game]]
@@ -1948,7 +1948,7 @@ system = "PC"
 base = ""
 region = "Río Mag"
 author = "KidFates"
-version = "1.0"
+version = "2.0"
 status = "Complete"
 difficulty = "Harder"
 creatures = "Realmon"
@@ -1958,7 +1958,7 @@ android = "Beta"
 tags = ["New region", "New story", "Genre twist"]
 synopsis = "A new story follows an apprentice whose spellbook reacts to ancient idols. Decisions branch into different routes, while character classes change the abilities you can use in battle."
 sources = ["https://kidfates.github.io/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "phoenix_rising"
@@ -1979,7 +1979,7 @@ android = "No"
 tags = ["New region", "New story"]
 synopsis = "A new story follows a student caught up in Hawthorne's struggle over its rulers. Quests, branching choices and new forms distinguish the first playable episode."
 sources = ["https://www.pokecommunity.com/threads/phoenix-rising.425404/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "eon_guardians"
@@ -1990,7 +1990,7 @@ system = "PC"
 base = ""
 region = "Terre"
 author = "NikDie_"
-version = "2.0.18"
+version = "2.0.26"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -2000,7 +2000,7 @@ android = "Partly"
 tags = ["New region", "New story"]
 synopsis = "A new story follows a trainer taking on eight gyms and investigating a secretive team in Terre. Crafting, difficulty choices and a postgame give you more to do beyond the badge journey."
 sources = ["https://eeveeexpo.com/threads/5445/", "https://gohantips.wixsite.com/pokemon/post/pok%C3%A9mon-eon-guardians", "https://sites.google.com/view/pokemon-eon-guardians/gameplay-data/early-game", "https://www.youtube.com/watch?v=JSULLczorws"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "bushido"
@@ -2021,7 +2021,7 @@ android = "Beta"
 tags = ["New region", "New story", "Long"]
 synopsis = "A new story follows a young samurai who uncovers experiments on corrupted creatures. Sword techniques open paths between battles, and the campaign pairs an older visual style with a newer roster."
 sources = ["https://eeveeexpo.com/bushido/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 # Unconfirmed starter choices.
 [[game]]
@@ -2043,7 +2043,7 @@ android = "Partly"
 tags = ["New region", "New story"]
 synopsis = "A new story follows a young trainer and two friends as they uncover corruption in Rialtra. The EX release takes the campaign through twelve gyms and the League, with reworked battles and sprites."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-floral-tempus-ex-1-9-4-released-12-gym-badges-elite-4-champion.409175/", "https://pokemundo.com/en/pokemon-floral-tempus/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "realidea"
@@ -2064,7 +2064,7 @@ android = "Beta"
 tags = ["New region", "New story", "QoL"]
 synopsis = "A new story begins after a League victory and follows the trail of a company altering the bonds between trainers and their teams. New starters and regional forms accompany speed controls and dialogue skipping."
 sources = ["https://www.pokeharbor.com/2024/12/pokemon-realidea-system/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 # Unconfirmed setting, starter choices.
 [[game]]
@@ -2076,7 +2076,7 @@ system = "PC"
 base = ""
 region = ""
 author = "Elena (Phion Games)"
-version = "1.8"
+version = "1.9"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Mixed"
@@ -2086,7 +2086,7 @@ android = "Partly"
 tags = ["New story", "Roguelite"]
 synopsis = "A new story about memory and loss follows Realidea System. Its short roguelike runs change the encounters and team options from one attempt to the next."
 sources = ["https://phiongames.blogspot.com/2024/01/changelog-v18-reminiscencia.html", "https://eeveeexpo.com/threads/7437/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 # Unconfirmed starter choices.
 [[game]]
@@ -2098,7 +2098,7 @@ system = "PC"
 base = ""
 region = "Kanto and Johto"
 author = "DaleFails"
-version = "2.0.9"
+version = "2.13"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -2108,7 +2108,7 @@ android = "Partly"
 tags = ["Villain side", "New story", "Multi-region"]
 synopsis = "A new prequel follows a childhood friend of the future gang boss. You travel with him through Kanto and Johto as events years before the original games shape his choices."
 sources = ["https://eeveeexpo.com/threads/6220/", "https://www.pokeharbor.com/2023/06/pokemon-giovanni-origins/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "indigo"
@@ -2171,7 +2171,7 @@ android = "Partly"
 tags = ["New region", "New story", "Gen-up mechanics"]
 synopsis = "A new story starts when a cruise goes wrong and two friends are stranded in Asteria. Modern battle transformations, refreshed encounters and optional challenges support the badge journey."
 sources = ["https://www.pokecommunity.com/threads/pokemon-itinerant.528218/", "https://eeveeexpo.com/threads/5480/", "https://pokemonitinerant.wiki.gg/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "africanvs"
@@ -2213,7 +2213,7 @@ android = "Partly"
 tags = ["Anime story", "Multi-region", "Long"]
 synopsis = "The animated series replaces the original games' stories. You retrace its gym and tournament adventures across multiple regions, with modern battle forms and a world tournament."
 sources = ["https://eeveeexpo.com/threads/9489/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "insurgence"
@@ -2255,7 +2255,7 @@ android = "Beta"
 tags = ["New region", "Field effects"]
 synopsis = "A new story follows a trainer across Telius. Battlefield terrain changes how attacks and abilities work, and new evolutions give some familiar creatures different roles."
 sources = ["https://pokemonempire.carrd.co/", "https://pokemon-fangames.atlassian.net/wiki/spaces/PE/pages/118456321/Starters%2BDetailed%2BGuide"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "desolation"
@@ -2297,7 +2297,7 @@ android = "Partly"
 tags = ["New region", "New story", "Nuzlocke-friendly"]
 synopsis = "A new story takes you through a mountainous region with branching routes and long quest chains. Rebalanced moves and abilities, new forms and flexible training reward experimenting with teams."
 sources = ["https://tectonic-game.com/downloads", "https://tectonic-game.com/", "https://pokuniverse.com/rom-hacks/pokemon-tectonic-guide/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "reborn"
@@ -2339,7 +2339,7 @@ android = "Partly"
 tags = ["New region", "New story", "Field effects", "Long"]
 synopsis = "A new story follows a trainer caught between rival groups and events that reach across time. Field effects and regional forms shape battles throughout a long, episodic campaign."
 sources = ["https://rejuvenationgame.com/download"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "keishou"
@@ -2360,7 +2360,7 @@ android = "Partly"
 tags = ["New region", "New story"]
 synopsis = "A new story follows contenders competing to become the next ruler. An open island, regional forms and optional randomization give you different routes through the challenge."
 sources = ["https://eeveeexpo.com/threads/7477/", "https://pokemon-keishou.fandom.com/wiki/Pok%C3%A9dex"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "red_blue"
@@ -2728,7 +2728,7 @@ android = "Partly"
 tags = ["Remake", "QoL", "Nuzlocke-friendly"]
 synopsis = "The Hoenn remake's story returns on the GBA, including its episode after the League. Modern forms, an encounter tracker and selectable challenge settings expand the three-generation roster."
 sources = ["https://www.reddit.com/r/PokemonROMhacks/comments/1xyampz/", "https://pokeepsilon.net/CHANGELOG.html", "https://pokeepsilon.net/FAQ.html"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "royal_sapphire"
@@ -2897,7 +2897,7 @@ android = "Full"
 tags = ["New region", "New story", "Mature"]
 synopsis = "A new story follows a trainer through a region built around crude internet humor. An entirely original roster, difficult trainers and an island postgame make the badge journey a new challenge."
 sources = ["https://poclo.net/download", "https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/PokemonClover"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 # Unconfirmed creator credit, starter choices.
 [[game]]
@@ -3110,7 +3110,7 @@ android = "Partly"
 tags = ["Multi-region", "Big dex", "New story", "Nuzlocke-friendly"]
 synopsis = "Black 2's story is kept and continues into a new Johto campaign. Redesigned trainers, level caps and eight more badges give the expanded roster a longer journey."
 sources = ["https://magickappy.github.io/boundless-black-2/", "https://www.reddit.com/r/PkmnBoundlessBlack2/comments/1yjmihd/"]
-checked = "2026-12-13"
+checked = "2026-12-26"
 
 [[game]]
 id = "md_explorers"
@@ -3789,7 +3789,7 @@ system = "GBA"
 base = "Emerald"
 region = "Hoenn, Kanto, Johto and Sinnoh"
 author = "the Shiny Gen team"
-version = "0.54.9"
+version = "0.54.10"
 status = "Beta"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -3799,7 +3799,7 @@ android = "Play only"
 tags = ["Multi-region", "Big dex", "QoL", "Gen-up mechanics"]
 synopsis = "Four regions in one cart, built by you from your own copies of the originals: travel Hoenn, Kanto with its islands, Johto and Sinnoh in any order, with every creature of the first four generations to catch. Levels scale to your progress and newer battle rules apply."
 sources = ["https://platinumemerald.com/", "https://platinumemerald.com/updates/"]
-checked = "2026-12-19"
+checked = "2026-12-26"
 
 # Unconfirmed: its author and its starter choices. Not yet checked in a real game: Platinum's companion reads it,
 # but its few original creatures may show under the wrong names.
