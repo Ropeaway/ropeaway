@@ -1806,6 +1806,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `PICK ANOTHER`, in place of a refusal that named none. A GBA hack with more moves than retail no longer has its own
   moves refused, and a pasted set that ends without a line break keeps its last move.
   Where a hack gave a Pokemon's slot to another and left the old egg moves there, they're not listed as the new one's.
+  A GBA hack's TMs and HMs are found in its own ROM, changed or moved ones and the 128 of the CFRU games included, and
+  a grown Pokemon also has the moves and egg moves of what it evolved from. They used to show in few hacks.
 - **EDIT SAVE's CONTEST STATS** (GBA, DS and 3DS games, both apps): the six contest stats on sliders, and
   `READY TO EVOLVE` for a Pokemon that evolves by Beauty: one press sets it to what the game's own evolution table asks
   for, so it evolves in the game at its next level up. It says what would stop that (its held item, level 100, no

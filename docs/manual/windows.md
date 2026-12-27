@@ -1193,6 +1193,8 @@ the screen in the theme's own font, in place of the usual `A Choose` and `B Back
   leveling up and at what level; LB and RB switch between them. Moves for later
   can't be picked until its level is high enough. `EMPTY THIS SLOT` takes a move
   out, and `PP BOOSTS` (GBA games) is under the four.
+  In most GBA ROM hacks too, TMs, HMs and egg moves are read from the hack itself,
+  and a Pokemon also has the moves of the ones it evolved from.
   When a game's list can't tell everything, such as a ROM hack's tutors, the page
   says which kinds are missing and `SEARCH ALL MOVES` finds any other. With no
   list at all, it shows every move the game has and says so.

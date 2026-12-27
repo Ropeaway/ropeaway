@@ -4,6 +4,12 @@
 #include "contest.h"
 #include "learn_tables.h"
 
+extern "C" {
+#include "gba_learn.h"
+#include "pd_machines.h"
+}
+#include "save_tables_gen.h"
+
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
@@ -288,9 +294,59 @@ void gba_eggs() {
   assert(!mp_replaced("NENUPIOT", "Lotad", same, 4, lotad, 4)); // itself, in French
   assert(mp_replaced("Lotadx", "Lotad", shinx, 4, lotad, 4));
 }
+
+/* A GBA hack's TM / HM lists found by what they hold: retail's with other TMs, moved further on, and the CFRU games' 128. */
+void gba_machines_found() {
+  Bytes rom(0x40000, 0);
+  auto word = [&](size_t at, uint32_t to) {
+    for (int i = 0; i < 4; i++)
+      rom[at + i] = uint8_t((0x08000000u + to) >> 8 * i);
+  };
+  auto place = [&](size_t moves, size_t sets, const uint16_t *m) {
+    for (int i = 0; i < 58; i++)
+      rom[moves + 2 * i] = uint8_t(m[i]), rom[moves + 2 * i + 1] = uint8_t(m[i] >> 8);
+    for (int s = 0; s < 412; s++)
+      for (int i = 0; i < 8; i++)
+        rom[sets + 8 * s + i] = uint8_t(ST_TMHM_RS[s] >> 8 * i);
+  };
+  gba_machines t;
+  uint16_t own[58];
+  std::copy(ST_TMHM_MOVES, ST_TMHM_MOVES + 58, own);
+  place(0x1000, 0x2000, own);
+  assert(!gba_find_machines(rom.data(), rom.size(), 354, &t)); // nothing points at them
+  word(0x100, 0x1000);
+  assert(!gba_find_machines(rom.data(), rom.size(), 354, &t)); // the moves alone don't tell
+  word(0x104, 0x2000);
+  assert(gba_find_machines(rom.data(), rom.size(), 354, &t) && t.moves == 0x1000 && t.learnsets == 0x2000);
+  assert(t.count == 58 && t.tms == 50);
+  for (int s = 1; s < 412; s++)
+    for (int i = 0; i < 58; i++)
+      assert(gba_machine_fits(rom.data(), rom.size(), &t, s, i) == bool(ST_TMHM_RS[s] >> i & 1));
+  assert(gba_machine_move(rom.data(), &t, 50) == 15 && !gba_machine_fits(rom.data(), rom.size(), &t, 0, 1));
+  own[0] = 400, own[1] = 401, own[2] = 402; // a hack's own TMs, its Bulbasaur learning others
+  place(0x8000, 0x9000, own);
+  rom[0x9000 + 8] ^= 1;
+  word(0x100, 0x8000), word(0x104, 0x9000);
+  assert(gba_find_machines(rom.data(), rom.size(), 420, &t) && t.moves == 0x8000 && t.learnsets == 0x9000);
+  assert(gba_machine_move(rom.data(), &t, 0) == 400 && gba_machine_fits(rom.data(), rom.size(), &t, 1, 0));
+  assert(!gba_find_machines(rom.data(), rom.size(), 354, &t)); // moves the game doesn't have
+
+  auto cfru = [&](const uint16_t *m, const uint8_t *sets, int size, int last) {
+    std::fill(rom.begin(), rom.end(), 0);
+    for (int i = 0; i < 128; i++)
+      rom[0x1000 + 2 * i] = uint8_t(m[i]), rom[0x1001 + 2 * i] = uint8_t(m[i] >> 8);
+    std::copy(sets, sets + size, rom.begin() + 0x2000);
+    word(0x100, 0x1000), word(0x104, 0x2000);
+    assert(gba_find_machines(rom.data(), rom.size(), last, &t) && t.moves == 0x1000 && t.learnsets == 0x2000);
+    assert(t.count == 128 && t.tms == 120 && gba_machine_move(rom.data(), &t, 120) == 15);
+  };
+  cfru(pd_unbound_machine_moves, pd_unbound_machine_learnsets, pd_unbound_machine_learnsets_count, 1000);
+  cfru(pd_radical_red_machine_moves, pd_radical_red_machine_learnsets, pd_radical_red_machine_learnsets_count, 1000);
+}
 } // namespace
 
 int main() {
+  gba_machines_found();
   gba_eggs();
   tables();
   finds();
