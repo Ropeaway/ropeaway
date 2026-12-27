@@ -32,7 +32,7 @@ fun saveMovesDemo(whole: Boolean = true): EditSaveState {
         if (whole) 0 else 6,
     )
     val mon = SaveEditor.Mon(
-        species = 1, level = 20, nature = 0, held = 0, ability = 0, moves = listOf(1, 2, 3, 4), ivs = List(6) { 20 }, evs = List(6) { 0 },
+        species = 1, level = 20, nature = 0, held = 0, ability = 0, moves = listOf(1, 2, 3, 4), ivs = List(6) { 20 }, evs = listOf(106, 0, 20, 100, 2, 51),
         shiny = false, egg = false, hp = 50, maxHp = 50, extras = true, friendship = 70, origin = true, metGame = 4, metLevel = 5, nick = "SPARKIT", ot = "ASH",
         contest = listOf(10, 20, 0, 5, 0, 30),
     )
@@ -44,6 +44,8 @@ fun saveMovesDemo(whole: Boolean = true): EditSaveState {
             "learnList" -> list
             "moveInfo" -> info.getOrNull(args[0] as Int)
             "mon" -> mon
+            "getBoxes" -> 2
+            "getBoxSlots" -> 30
             "abilities" -> "Static fur" to null
             "legality", "starterOthers", "balls", "getPockets", "getEggSpecies", "finalEvolutions" -> emptyList<Any>()
             "getGeneration" -> 3

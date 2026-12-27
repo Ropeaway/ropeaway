@@ -3,6 +3,7 @@ package com.pokedaisy.app
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
+import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
@@ -37,6 +38,7 @@ import com.pokedaisy.app.companion.ui.MonIconLoader
 import com.pokedaisy.app.companion.ui.OptionListWindow
 import com.pokedaisy.app.companion.ui.OptionSelector
 import com.pokedaisy.app.companion.ui.OptionTitleWindow
+import com.pokedaisy.app.companion.ui.PadFocus
 import com.pokedaisy.app.companion.ui.PcBoxesScreen
 import com.pokedaisy.app.companion.ui.PcBoxesState
 import com.pokedaisy.app.companion.ui.TradeScreen
@@ -131,13 +133,31 @@ class SaveEditorActivity : ComponentActivity() {
         val pick = path == null && intent?.getBooleanExtra(EXTRA_PICK, false) == true
         val coll = path == null && intent?.getBooleanExtra(EXTRA_COLLECTION, false) == true
         if (path == null && !tradeOnly && !pick && !coll) { finish(); return }
-        setContent { AppTheme { com.pokedaisy.app.companion.ui.CompactTextOnSmallWindows { Root() } } }
+        setContent { AppTheme { com.pokedaisy.app.companion.ui.CompactTextOnSmallWindows { pad.Host { Root() } } } }
         when {
             path != null -> openGame(File(path))
             tradeOnly -> pickFirst()
             coll -> gatherCollection()
             else -> pickToEdit()
         }
+    }
+
+    /** The D-pad: into a pop-up as it opens, onto a page's first row when nothing has the focus. */
+    private val pad = PadFocus()
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // A isn't here: Android sends it again as DPAD_CENTER when nothing takes it.
+        val steers = when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> true
+            else -> false
+        }
+        if (steers && event.action == KeyEvent.ACTION_DOWN) {
+            // "Reading the save…" is up, with nothing on it to press: the page behind it stays out of reach.
+            if ((page as? Page.ReadyEdit)?.state?.busy != null) return true
+            if (pad.take()) return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     /** SAVE EDITOR from TOOLS: which game's save to open. */

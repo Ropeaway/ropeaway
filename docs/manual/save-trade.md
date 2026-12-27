@@ -10,7 +10,7 @@ Ropeaway can open a game's save file while the game is closed: you can tidy its 
 
 ## Save editor
 
-Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game's menu in the library (long-press it) and pick `SAVE EDITOR` there. It is the desktop's `EDIT SAVE`, page for page, made for touch and a controller: every row is a big target, a choice opens a sheet over the page, and `B` or `BACK` closes the sheet, then goes up a page.
+Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game's menu in the library (long-press it) and pick `SAVE EDITOR` there. It is the desktop's `EDIT SAVE`, page for page, made for touch and a controller: every row is a big target, a choice opens a sheet over the page, and `B` or `BACK` closes the sheet, then goes up a page. With a controller, `UP` and `DOWN` move through a page or the sheet that's open, `A` picks, and closing a sheet puts you back on the row you opened it from.
 
 - `MONEY` and `COINS` change with a number picker.
 - `TRAINER` changes the play time, each of the eight badges, and fills the regional or national Pokédex.
@@ -19,7 +19,7 @@ Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game'
   - `SETS`: `PRESETS` fills in a battle set for it (or for what it finally evolves into), `PASTE SET` takes a set you copied from a team builder, `QUICK SET` gives level 50 or 100, `PERFECT`, a `HIDDEN POWER` type or `COPY AS SHOWDOWN`, and `QUICK EVS` picks EVs by role. Before a set is filled in, `COPY WHAT?` asks which parts to take.
   - `BASICS`: change the species (any Pokémon the game has, so a starter can become its last form), name, shiny, ability and held item.
   - `LEVEL`: level, EXP and friendship.
-  - `BATTLE STATS`: nature (the ones that suit it first), IVs and EVs on sliders, and `STATS` with each stat's base, now, least and most.
+  - `BATTLE STATS`: nature (the ones that suit it first), IVs and EVs (each stat's name and value beside its buttons), and `STATS` with each stat's base, now, least and most.
   - `CONTEST STATS`: `COOL`, `BEAUTY`, `CUTE`, `SMART`, `TOUGH` and `SHEEN` on sliders, 0 to 255. A Pokémon that evolves once its Beauty is high enough also has `READY TO EVOLVE`: one press sets `BEAUTY` to what it needs, and it evolves in the game at its next level up. The line above says so if something would stop it, such as an item it holds, level 100, or a game that needs the National Pokédex first. A hack whose saves don't keep these stats doesn't show the section.
   - `MOVES`: its four moves beside what it can learn. `NOW` has the moves it can have at its level and how it learns each one, `LATER` the ones that come at a higher level. If moves can't be used in this game, one message names them all, with `KEEP THE REST` and `PICK ANOTHER`. `PP BOOSTS` is under the four.
   - `ORIGIN AND LEGALITY`: who caught it and where, the `BALL` it was caught in, and `LEGALITY`, with `FIX` and `FIX ALL` for what can be put right.

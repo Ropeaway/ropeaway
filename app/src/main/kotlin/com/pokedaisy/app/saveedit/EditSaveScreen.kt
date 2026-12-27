@@ -26,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.NewFeatures
 import com.pokedaisy.app.companion.i18n.tk
@@ -46,6 +48,7 @@ import com.pokedaisy.app.companion.ui.OptionTextField
 import com.pokedaisy.app.companion.ui.OptionTitleWindow
 import com.pokedaisy.app.saveedit.SaveEditor.Companion.PARTY
 import java.io.File
+import kotlin.math.roundToInt
 
 /**
  * A GBA or DS game's SAVE EDITOR, the desktop's EDIT SAVE (linux/main.c's save_editor_at and editor_*) row for row,
@@ -167,6 +170,7 @@ private fun Rows(rows: List<Opt>, m: GbaTextMetrics, labelWeight: Float = 0.58f)
     OptionRows(
         rows.map { Triple(it.label, it.value, it.onClick) }, m, labelWeight = labelWeight,
         enabled = { rows[it].enabled }, labelBadge = { if (rows[it].new) NewFeatures.NEW_TAG else null },
+        startAt = rows.indexOfFirst { it.enabled },
     )
 }
 
@@ -1178,7 +1182,7 @@ private fun Sliders(values: List<Int>, ivs: Boolean, m: GbaTextMetrics, onDismis
         if (next > most && next > values[stat]) next = maxOf(most, values[stat])
         onSet(values.toMutableList().also { it[stat] = next })
     }
-    OptionOverlay(onDismiss, Modifier.widthIn(max = 560.dp)) {
+    OptionOverlay(onDismiss, Modifier.widthIn(max = 720.dp)) {
         Column {
             OptionTitleWindow(if (ivs) tk("IVs") else tk("EVs"), m, onBack = onDismiss)
             Spacer(Modifier.height(m.u * 4))
@@ -1189,19 +1193,70 @@ private fun Sliders(values: List<Int>, ivs: Boolean, m: GbaTextMetrics, onDismis
                         if (ivs) tr("Each IV runs from 0 to 31.") else tr("TOTAL {0} / 510 ({1} left).", total, (510 - total).coerceAtLeast(0)),
                         OptionColors.muted, OptionColors.mutedShadow, m,
                     )
-                    for (i in 0 until 6) Row(horizontalArrangement = Arrangement.spacedBy(m.u * 3)) {
-                        GbaText(tr(STAT_NAMES[i]) + "  " + values[i], OptionColors.label, OptionColors.labelShadow, m, modifier = Modifier.weight(1.6f).padding(top = m.u * 2))
-                        OptionButton("0", m, onClick = { put(i, 0) }, modifier = Modifier.weight(1f))
-                        OptionButton("-10", m, onClick = { put(i, values[i] - 10) }, modifier = Modifier.weight(1f))
-                        OptionButton("-1", m, onClick = { put(i, values[i] - 1) }, modifier = Modifier.weight(1f))
-                        OptionButton("+1", m, onClick = { put(i, values[i] + 1) }, modifier = Modifier.weight(1f))
-                        OptionButton("+10", m, onClick = { put(i, values[i] + 10) }, modifier = Modifier.weight(1f))
-                        OptionButton(if (ivs) "31" else tk("MOST"), m, onClick = { put(i, if (ivs) 31 else 252) }, modifier = Modifier.weight(1.2f))
+                    SliderRows(m) {
+                        for (i in 0 until 6) {
+                            GbaText(tr(STAT_NAMES[i]), OptionColors.label, OptionColors.labelShadow, m)
+                            GbaText("${values[i]}", OptionColors.value, OptionColors.valueShadow, m)
+                            OptionButton("0", m, onClick = { put(i, 0) }, sidePadding = 5)
+                            OptionButton("-10", m, onClick = { put(i, values[i] - 10) }, sidePadding = 5)
+                            OptionButton("-1", m, onClick = { put(i, values[i] - 1) }, sidePadding = 5)
+                            OptionButton("+1", m, onClick = { put(i, values[i] + 1) }, sidePadding = 5, focusStart = i == 0)
+                            OptionButton("+10", m, onClick = { put(i, values[i] + 10) }, sidePadding = 5)
+                            OptionButton(if (ivs) "31" else tk("MOST"), m, onClick = { put(i, if (ivs) 31 else 252) }, sidePadding = 5)
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(m.u * 3)) {
                         OptionButton(if (ivs) tk("ALL TO 31") else tk("ALL TO 0"), m, onClick = { onSet(List(6) { if (ivs) 31 else 0 }) }, modifier = Modifier.weight(1f))
                         OptionButton(tk("DONE"), m, onClick = onDismiss, emphasis = true, modifier = Modifier.weight(1f))
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * [Sliders]' rows: each stat's name, its value and its six buttons, eight children a row. The columns are as wide as their
+ * widest words, so a name or a value is never cut. Where a row doesn't fit (a phone held upright, a long language) the
+ * name and value go above its buttons, and the buttons in two lines of three where six are too wide.
+ */
+@Composable
+private fun SliderRows(m: GbaTextMetrics, content: @Composable () -> Unit) {
+    Layout(content) { cells, limits ->
+        val gap = (m.u * 3).roundToPx()
+        val rows = cells.chunked(8)
+        val want = List(8) { c -> rows.maxOf { it[c].maxIntrinsicWidth(Constraints.Infinity) } }
+        // A value's column keeps room for three digits, so the buttons don't move under the finger at 9 to 10 to 100.
+        val value = maxOf(want[1], (m.fontPixel * 24).roundToInt())
+        val words = want[0] + gap + value
+        val buttons = want.drop(2)
+        val width = if (limits.hasBoundedWidth) limits.maxWidth else words + buttons.sum() + gap * 8
+        val beside = words + gap * 2 + buttons.sum() + gap * 5 <= width
+        val left = if (beside) words + gap * 2 else 0
+        val across = if (beside || buttons.sum() + gap * 5 <= width) 6 else 3
+        // The room left over is shared out, so the buttons end at the window's edge.
+        val columns = List(across) { c -> buttons.filterIndexed { i, _ -> i % across == c }.max() }
+        val spare = width - left - gap * (across - 1) - columns.sum()
+        val sizes = columns.map { (it + spare / across).coerceAtLeast(1) }
+        val placed = rows.map { row ->
+            val name = row[0].measure(Constraints(maxWidth = (width - gap - value).coerceAtLeast(1)))
+            val number = row[1].measure(Constraints(maxWidth = value))
+            Triple(name, number, row.drop(2).mapIndexed { i, b -> b.measure(Constraints.fixedWidth(sizes[i % across])) })
+        }
+        val buttonHeight = placed.maxOf { r -> r.third.maxOf { it.height } }
+        val wordHeight = placed.maxOf { maxOf(it.first.height, it.second.height) }
+        val lines = 6 / across
+        val rowHeight = (if (beside) 0 else wordHeight + gap / 2) + buttonHeight * lines + gap * (lines - 1)
+        layout(width, rowHeight * rows.size + gap * (rows.size - 1)) {
+            placed.forEachIndexed { r, (name, number, six) ->
+                val y = r * (rowHeight + gap)
+                val wordY = if (beside) y + (buttonHeight - wordHeight) / 2 else y
+                name.placeRelative(0, wordY)
+                number.placeRelative((if (beside) words else name.width + gap * 2 + number.width) - number.width, wordY)
+                val top = if (beside) y else y + wordHeight + gap / 2
+                six.forEachIndexed { i, b ->
+                    val c = i % across
+                    b.placeRelative(left + sizes.take(c).sum() + gap * c, top + (i / across) * (buttonHeight + gap))
                 }
             }
         }
@@ -1221,7 +1276,7 @@ private fun StatsSheet(s: EditSaveState, m: GbaTextMetrics) {
     val before = StatTools.stats(base, was.ivs, was.evs, was.level, was.nature)
     val up = StatTools.natureUp(d.nature)
     val down = StatTools.natureDown(d.nature)
-    OptionOverlay(s::close, Modifier.widthIn(max = 560.dp)) {
+    OptionOverlay(s::close, Modifier.widthIn(max = 720.dp)) {
         Column {
             OptionTitleWindow(tk("STATS: NOW, THEN LEAST TO MOST"), m, onBack = s::close)
             Spacer(Modifier.height(m.u * 4))

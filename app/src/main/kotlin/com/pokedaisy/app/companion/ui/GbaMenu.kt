@@ -42,7 +42,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -476,7 +481,9 @@ fun OptionLine(
     // A pop-up this row opens gives the focus back to it ([OverlayStack]); in a pop-up, the current choice starts focused.
     val stack = LocalOverlayStack.current
     val self = remember { FocusRequester() }
-    if (enabled) LocalOverlayStart.current?.register(self, current = selected)
+    val popupStart = LocalOverlayStart.current
+    val inPopup = popupStart != null
+    if (enabled) popupStart?.register(self, current = selected)
     val chevronCell = with(androidx.compose.ui.platform.LocalDensity.current) { m.fontPixel.toDp() }
     val chevronRoom = if (chevron) chevronCell * (PixelIcons.chevronRight.maxOf { it.length } + 1) + m.u * 4 else 0.dp
     Box(
@@ -487,7 +494,7 @@ fun OptionLine(
             .height(height)
             .background(if (selected || focused) OptionColors.rowSelected else Color.Transparent)
             .then(if (divider) Modifier.drawBehind { drawRowDivider(OptionColors.divider, m.u.toPx(), 4 * m.u.toPx()) } else Modifier)
-            .then(if (enabled) Modifier.soundClickable(interactionSource = interaction, indication = null, onClick = { stack?.lastClicked = self; onClick() }) else Modifier)
+            .then(if (enabled) Modifier.soundClickable(interactionSource = interaction, indication = null, onClick = { stack?.clicked(self, inPopup); onClick() }) else Modifier)
             .then(if (enabled && slider != null) Modifier.onPreviewKeyEvent { slider.onKey(it) } else Modifier)
             .padding(start = m.u * 8, end = m.u * 8, bottom = bottomPadding),
     ) {
@@ -626,6 +633,8 @@ fun OptionRows(
     labelBadge: (Int) -> String? = { null },
     /** Row i took the D-pad's focus (the cursor follows it). */
     onFocused: ((Int) -> Unit)? = null,
+    /** The row the D-pad starts on when nothing has its focus ([focusStart]). */
+    startAt: Int = selected,
 ) {
     BoxWithConstraints(modifier) {
         val rowHeight = if (rows.isEmpty() || maxHeight == Dp.Infinity) minRow
@@ -633,7 +642,7 @@ fun OptionRows(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             rows.forEachIndexed { i, (label, value, onClick) ->
                 OptionLine(
-                    label, value, selected = i == selected, m, modifier = Modifier.focusStart(i == selected),
+                    label, value, selected = i == selected, m, modifier = Modifier.focusStart(i == startAt),
                     height = rowHeight, labelWeight = labelWeight,
                     divider = dividers && i < rows.lastIndex, valueBadge = valueBadge(i), enabled = enabled(i), labelBadge = labelBadge(i),
                     onFocus = onFocused?.let { f -> { f(i) } }, onClick = onClick,
@@ -682,7 +691,9 @@ fun OptionButton(
     val focused by interaction.collectIsFocusedAsState()
     val stack = LocalOverlayStack.current
     val self = remember { FocusRequester() }
-    if (enabled) LocalOverlayStart.current?.register(self, current = focusStart)
+    val popupStart = LocalOverlayStart.current
+    val inPopup = popupStart != null
+    if (enabled) popupStart?.register(self, current = focusStart)
     // RAINBOW: each button in a colour of its own, the next one along from the button drawn before it; a button with
     // colours of its own (a field move's blue), greyed out or asked to stay plain keeps the usual look.
     val rainbowSlot = remember { OptionColors.nextRainbowSlot() }
@@ -721,7 +732,7 @@ fun OptionButton(
                     twoTone = true,
                 )
             }
-            .soundClickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = { stack?.lastClicked = self; onClick() })
+            .soundClickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = { stack?.clicked(self, inPopup); onClick() })
             // A pixel icon alone says what it is (TalkBack; the previews find it by it).
             .then(
                 if (label == null && pixelIcon != null && contentDescription != null) {
@@ -802,14 +813,16 @@ fun OptionOverlay(onDismiss: () -> Unit, modifier: Modifier = Modifier, content:
             onDispose { starts.entries -= entry }
         }
     }
+    var opened: OverlayStack.Entry? = null
     if (stack != null) {
         val dismiss by androidx.compose.runtime.rememberUpdatedState(onDismiss)
         val e = remember { OverlayStack.Entry({ dismiss() }, stack.lastClicked) }
+        opened = e
         androidx.compose.runtime.DisposableEffect(e) {
             stack.entries += e
             onDispose {
                 stack.entries -= e
-                e.returnTo?.let { runCatching { it.requestFocus() } }
+                stack.giveBack(e)
             }
         }
         androidx.compose.runtime.LaunchedEffect(e) {
@@ -837,7 +850,7 @@ fun OptionOverlay(onDismiss: () -> Unit, modifier: Modifier = Modifier, content:
             ) {
                 com.pokedaisy.app.companion.ui.look.LookCard(
                     t,
-                    modifier.focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
+                    modifier.onFocusChanged { opened?.focused = it.hasFocus }.focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
                         .clickable(interactionSource = noRipple, indication = null, onClick = {}),
                     fill = t.c.panel ?: t.c.card,
                 ) {
@@ -861,6 +874,7 @@ fun OptionOverlay(onDismiss: () -> Unit, modifier: Modifier = Modifier, content:
     ) {
         Box(
             modifier
+                .onFocusChanged { opened?.focused = it.hasFocus }
                 .focusProperties { exit = { FocusRequester.Cancel } }
                 .focusGroup()
                 .focusProperties { canFocus = false }
@@ -890,9 +904,26 @@ internal val LocalOverlayStart = androidx.compose.runtime.staticCompositionLocal
  * [OptionLine] / [OptionButton] pressed when it opened. Provided as [LocalOverlayStack]; the companion has CompanionBack.
  */
 class OverlayStack {
-    internal class Entry(val dismiss: () -> Unit, val returnTo: FocusRequester?)
+    internal class Entry(val dismiss: () -> Unit, val returnTo: FocusRequester?) {
+        /** The focus is in this pop-up. */
+        var focused = false
+    }
     internal val entries = mutableListOf<Entry>()
     internal var lastClicked: FocusRequester? = null
+        private set
+    /** The last one pressed that isn't in a pop-up. */
+    private var lastOnPage: FocusRequester? = null
+
+    internal fun clicked(requester: FocusRequester, inPopup: Boolean) {
+        lastClicked = requester
+        if (!inPopup) lastOnPage = requester
+    }
+
+    /** [e] closed: the focus goes to what opened it, or to the page's row when that was in a pop-up closed since. */
+    internal fun giveBack(e: Entry) {
+        val back = e.returnTo ?: return
+        if (runCatching { back.requestFocus() }.isFailure) lastOnPage?.let { runCatching { it.requestFocus() } }
+    }
 
     /** Whether any pop-up is open. */
     val isOpen: Boolean get() = entries.isNotEmpty()
@@ -1157,6 +1188,7 @@ fun OptionTextField(
     // D-pad focus (the library's and Settings' search box) shows like every other control's: the focus ring.
     var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
     val hidden = password && !shown
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -1174,6 +1206,15 @@ fun OptionTextField(
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
+            // One line has nothing above or below to move the cursor to: UP / DOWN leave the box (a search's list).
+            .onPreviewKeyEvent {
+                val way = when (it.key) {
+                    Key.DirectionUp -> FocusDirection.Up
+                    Key.DirectionDown -> FocusDirection.Down
+                    else -> null
+                }
+                minLines == 1 && way != null && it.type == KeyEventType.KeyDown && focusManager.moveFocus(way)
+            }
             .gbaFocusRing(focused, PixelRoundedShape(u * 2))
             .drawBehind { drawLayeredBox(OptionColors.titleLayers.inPx(u.toPx()), OptionColors.titleFill, radius = 2 * u.toPx()) }
             .padding(horizontal = u * 6, vertical = u * 5),
