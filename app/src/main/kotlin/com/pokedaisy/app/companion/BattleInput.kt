@@ -19,6 +19,9 @@ interface BattleInput {
     /** The game's cursor in the open battle menu (the same numbers as [selectAction] / [selectMove]); -1 unknown. */
     val menuCursor: Int get() = -1
 
+    /** The foe and its HP box are fully on screen, read each frame ([com.pokedaisy.app.companion.data.FoeWatch]). */
+    val foeShown: Boolean get() = true
+
     /** actionIndex: 0=FIGHT, 1=BAG, 2=POKEMON, 3=RUN. */
     fun selectAction(actionIndex: Int)
 

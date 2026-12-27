@@ -7,6 +7,7 @@ import com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_PARTY_OPEN
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_TARGET_SELECT
+import com.pokedaisy.app.companion.data.FoeWatch
 import com.pokedaisy.app.companion.data.GbPartySwitch
 import com.pokedaisy.app.companion.data.Gfx
 import com.pokedaisy.app.companion.data.InProcessReader
@@ -197,6 +198,31 @@ class BattleInputController(
         } ?: -1
     }
 
+    /** Whether the foe's tag may show ([FoeWatch]), read each frame while [watchFoe] asks for it. */
+    @Volatile
+    var foeShown = false
+        private set
+
+    private val foeWatch = FoeWatch()
+    @Volatile private var foeWatchOn = false
+    @Volatile private var foeWatchGb = false
+
+    /** BATTLE BOXES are up ([on]): keep [foeShown] true to the screen. [gb]: a Game Boy game. Any thread. */
+    fun watchFoe(on: Boolean, gb: Boolean) {
+        foeWatchGb = gb
+        foeWatchOn = on
+    }
+
+    private fun stepFoeWatch() {
+        if (!foeWatchOn) {
+            foeWatch.reset()
+            foeShown = false
+            return
+        }
+        val menu = lastKnownState == BATTLE_INPUT_ACTION_SELECT || lastKnownState == BATTLE_INPUT_MOVE_SELECT
+        foeShown = foeWatch.step(reader, if (foeWatchGb) switchAddrs?.gb?.tileMap ?: 0L else null, menu)
+    }
+
     /** Set once the running game is known to support [switchTo]; null = it doesn't. */
     @Volatile
     var switchAddrs: SwitchAddrs? = null
@@ -318,6 +344,7 @@ class BattleInputController(
     fun tick() {
         val (bitsToSend, exclusive) = synchronized(lock) {
             readMenuCursorLocked()
+            stepFoeWatch()
             if (gbPickCell >= 0) gbPickFrames++
             // The closed-loop steps (party cursor, RUN's B) queue their next
             // presses only once the last ones have played out.

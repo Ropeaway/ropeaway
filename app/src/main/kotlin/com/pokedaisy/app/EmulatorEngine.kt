@@ -368,6 +368,10 @@ class EmulatorEngine(
     /** The game's cursor in the open battle menu ([BattleInputController.menuCursor]). */
     val battleMenuCursor: Int get() = if (nds) -1 else battleInput.menuCursor
 
+    /** The foe is on screen in a GBA or Game Boy battle ([BattleInputController.foeShown]), kept while [battleWatchFoe] asks. */
+    val battleFoeShown: Boolean get() = !nds && battleInput.foeShown
+    fun battleWatchFoe(on: Boolean, gb: Boolean) = battleInput.watchFoe(on && !nds, gb)
+
     /** Keep showing the last frame: an automated switch is in the game's party menu (see [BattleInputController.holdFrame]). */
     val holdFrame: Boolean get() = battleInput.holdFrame || dsHeld
 

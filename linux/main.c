@@ -27,6 +27,7 @@
 #include "pd_layout_pick.h"
 #include "battle_cards.h"
 #include "battle_box.h"
+#include "foe_watch.h"
 #include "../3ds/core/pd_battle_calc.h"
 #include "view_layout.h"
 #include "auto_layout.h"
@@ -5440,6 +5441,15 @@ static void present_cards_game(const struct pd_game *g, const struct pd_snapshot
       boxAtOn = false;
       if (!cardsOff) { // HIDE CARDS: a clean screen
         battle_box_fill(g, s, &info, &boxInfoAt);
+        // The foe's tag only while the foe is on screen, read from the sprites (or tiles) the game draws it with.
+        static struct foe_watch foeWatch;
+        static uint32_t foeWatchAt;
+        if (SDL_GetTicks() - foeWatchAt > 500) // another battle, or the cards were away
+          foeWatch = (struct foe_watch){0};
+        foeWatchAt = SDL_GetTicks();
+        struct mCore *core = battleIn.ctx;
+        uint32_t tiles = core->platform(core) == mPLATFORM_GBA ? FOE_WATCH_GBA : battleIn.gb ? battleIn.gb->tileMap : 0;
+        boxInfoAt.foeAway = !foe_watch_step(&foeWatch, read_memory, core, tiles, boxInfoAt.menu != BATTLE_BOX_NONE);
         struct view_rect pic = {lastGameRect.x, lastGameRect.y, lastGameRect.w, lastGameRect.h};
         battle_box_place(boxInfoAt.gb ? battle_box_core_gb(pic) : battle_box_core(pic), &boxInfoAt, &boxAt);
         boxAtOn = boxAt.panel && commands;

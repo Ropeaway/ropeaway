@@ -179,6 +179,25 @@ int main(void) {
         SDL_FreeSurface(s);
       }
     }
+  // A fainted foe's tag goes with its box, in a GBA game and a Game Boy one; HP not read yet (0 of 0) keeps it.
+  for (int gb = 0; gb < 2; gb++) {
+    struct view_rect core = {0, 0, 1920, 1200};
+    struct battle_box_place p;
+    struct battle_box_info down = in;
+    down.gb = gb;
+    down.menu = BATTLE_BOX_NONE;
+    battle_box_place(core, &down, &p);
+    assert(p.tag);
+    down.card.hp = 0;
+    battle_box_place(core, &down, &p);
+    assert(!p.tag);
+    down.card.maxHp = 0;
+    battle_box_place(core, &down, &p);
+    assert(p.tag);
+    down.foeAway = true; // not on screen (yet, or any more)
+    battle_box_place(core, &down, &p);
+    assert(!p.tag);
+  }
   in.gb = false;
   // A DS game's band (ONE SCREEN's strip along the game's foot, the window's width): the panel fills what the foe's
   // card leaves, every button inside it, a touch game's every move with its range.

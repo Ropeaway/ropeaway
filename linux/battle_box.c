@@ -104,8 +104,10 @@ void battle_box_place(struct view_rect core, const struct battle_box_info *in, s
   out->w = (float)core.w - 2 * inset;
   out->h = h - 2 * inset;
   out->em = out->h / 6.4f;
-  // The foe's tag: under the game's foe box, at the picture's left.
-  if (in->card.foe[0] && (in->card.kind[0][0] || in->card.hint[0])) {
+  // The foe's tag: under the game's foe box, at the picture's left. Only while the foe is on screen:
+  // a fainted one's box is gone, so its tag goes too.
+  bool fainted = in->card.maxHp > 0 && in->card.hp <= 0;
+  if (in->card.foe[0] && !fainted && !in->foeAway && (in->card.kind[0][0] || in->card.hint[0])) {
     out->tag = true;
     out->tem = (float)core.h / 26.f;
     out->tx = (float)core.x + (float)core.w * 0.06f;
