@@ -2,7 +2,7 @@
  * game's own bottom text box, where its own menu is: "What will X do?" and FIGHT / BAG / POKéMON / RUN as four big
  * buttons, then your moves as four boxes tinted by kind, each with what it does to the foe in the newer games' words
  * (Super effective, Not very effective, No effect), its PP, and the damage range on the one the game's cursor is on.
- * A tag under the game's foe box carries the foe's kinds and a wild one's catch chance. Nothing covers the fight; the
+ * A tag under the game's foe box carries the foe's kinds and a wild one's catch chance, while the foe is on screen (foe_watch.h). Nothing covers the fight; the
  * panel goes away while the game talks. Taps press the game's menu (pd_binput); a controller moves the game's own
  * cursor and the panel follows it where the game's cursor address is known. GPL-3.0, see ../NOTICE. */
 #ifndef POCKET_BATTLE_BOX_H
@@ -36,6 +36,7 @@ struct battle_box_info {
   struct battle_box_move mv[BATTLE_CARD_MOVES];
   enum battle_box_menu menu; // what the game waits on
   int cursor;                // the action (enum pd_battle_action) or move the game's cursor is on, -1 unknown
+  bool foeAway;              // the foe isn't on screen just now (foe_watch.h): no tag
   bool gb;                   // a Game Boy game: its text box is the bottom 48 of 144 lines, its foe box higher
 };
 

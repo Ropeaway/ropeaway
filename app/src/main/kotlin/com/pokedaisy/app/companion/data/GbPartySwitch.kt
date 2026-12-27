@@ -33,6 +33,9 @@ interface GbPartySwitch {
     /** The list ends in a CANCEL row ([GB_PARTY_CANCEL]), which UP / DOWN wrap through (Crystal); else the slots alone wrap (Yellow). */
     val hasCancel: Boolean
 
+    /** The game's wTileMap (the screen's tiles, 20 a row): where [FoeWatch] sees the foe and its HP bar. */
+    val tileMap: Long
+
     /** The battle menu waiting for a press and its cursor, as the battle-input poll reads it ([readGen1BattleInput] /
      * [readGen2BattleInput]): the controls' FIGHT / BAG / RUN / move picks steer on it, read fresh every frame. */
     fun battleMenu(r: MemoryReader): Pair<Int, Int>
@@ -81,6 +84,7 @@ private const val GEN2_SUBMENU_TOP = 0x0C      // BattleMonMenu: from (12, 12)
 private const val POLISHED_SUBMENU_LEFT = 0x0B  // Polished Crystal's SWITCH / SUMMARY / CANCEL: from (11, 12)
 
 class Gen1PartySwitch(private val cfg: Gen1Config) : GbPartySwitch {
+    override val tileMap get() = cfg.tileMap
     override val hasCancel = false
 
     override fun menu(r: MemoryReader): GbPartyMenu? = readGen1PartyMenu(r, cfg)
@@ -97,6 +101,7 @@ class Gen1PartySwitch(private val cfg: Gen1Config) : GbPartySwitch {
 }
 
 class Gen2PartySwitch(private val cfg: Gen2Config) : GbPartySwitch {
+    override val tileMap get() = cfg.tileMap
     override val hasCancel = true
 
     override fun menu(r: MemoryReader): GbPartyMenu? = readGen2PartyMenu(r, cfg)

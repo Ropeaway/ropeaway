@@ -902,6 +902,7 @@ class PokeDaisyActivity : Activity() {
      * so the player sees it play out; FIGHT keeps it open, for the move list in it. */
     private val battleInput = object : com.pokedaisy.app.companion.BattleInput {
         override val menuCursor get() = if (::engine.isInitialized) engine.battleMenuCursor else -1
+        override val foeShown get() = ::engine.isInitialized && engine.battleFoeShown
         override val busy get() = if (::engine.isInitialized) engine.battleInputBusy else false
         override val gameSilent get() = ::engine.isInitialized && engine.gameAudioPaused
         override fun selectAction(actionIndex: Int) {
@@ -5850,6 +5851,7 @@ class PokeDaisyActivity : Activity() {
                 androidx.compose.runtime.SideEffect {
                     dsFoeCard.value = if (romIsNds) cardInfo else null
                     battleSlotsUp.value = slotsUp && cardLook != null
+                    engine?.battleWatchFoe(slotsUp && cardLook != null, romIsGameBoy)
                 }
                 // A GBA or Game Boy game: BATTLE BOXES in the game's own text box instead of the four cards (the
                 // desktop's battle_box.c).

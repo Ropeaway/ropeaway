@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,7 +54,8 @@ import com.pokedaisy.app.companion.data.SnapshotView
  * will X do?" and FIGHT / BAG / POKéMON / RUN as four two-tone buttons, then Back and your moves as boxes tinted by
  * their kind, each with the newer games' word for what it does to the foe, its PP, and the damage range on the box the
  * game's cursor is on (a white ring there, so a controller steers the game as usual and the panel follows). A tag
- * under the game's foe box carries the foe's kinds and a wild one's catch chance. The panel hides while the game talks.
+ * under the game's foe box carries the foe's kinds and a wild one's catch chance, only while the
+ * foe is on screen. The panel hides while the game talks.
  */
 enum class BoxMenu { NONE, ACTIONS, MOVES }
 
@@ -85,6 +87,11 @@ fun battleBoxInfo(snap: SnapshotView): BattleBoxInfo? {
     }
     return BattleBoxInfo(card, menu, moves)
 }
+
+/** Whether the foe's tag shows: it has something to say and the foe is still up (a fainted foe's box is gone, so its tag
+ * goes too; HP not read yet, 0 of 0, keeps it). The desktop's battle_box_place. */
+fun foeTagShown(card: BattleCardInfo): Boolean =
+    (card.kinds.isNotEmpty() || card.hint.isNotEmpty()) && !(card.maxHp > 0 && card.hp <= 0)
 
 /** A kind's colour by its name (the desktop's battle_box_kind_rgb), null for one it doesn't know (drawn as Normal). */
 fun battleBoxKindColor(kind: String): Color? = KINDS[kind.lowercase()]?.let { Color(0xFF000000 or it) }
@@ -143,6 +150,19 @@ private fun rememberGameCursor(battleInput: BattleInput?): Int {
     return now
 }
 
+/** The foe is on screen just now, every frame (no game behind the panel: it is). */
+@Composable
+private fun rememberFoeShown(battleInput: BattleInput?): Boolean {
+    var now by remember(battleInput) { mutableStateOf(battleInput == null) }
+    LaunchedEffect(battleInput) {
+        while (battleInput != null) {
+            androidx.compose.runtime.withFrameMillis { }
+            now = battleInput.foeShown
+        }
+    }
+    return now
+}
+
 @Composable
 fun LookBattleBox(
     look: RopeLook, info: BattleBoxInfo, core: Rect?, battleInput: BattleInput?,
@@ -158,6 +178,7 @@ fun LookBattleBox(
     val font = remember(look) { lookFont(ctx, look) }
     val busy = com.pokedaisy.app.companion.ui.rememberBattleInputBusy(battleInput)
     val cursor = rememberGameCursor(battleInput)
+    val foeShown = rememberFoeShown(battleInput)
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val boxW = with(density) { maxWidth.toPx() }
@@ -166,7 +187,7 @@ fun LookBattleBox(
         fun dp(px: Float): Dp = with(density) { px.toDp() }
         // The foe's tag: under the game's foe box, at the picture's left.
         val card = info.card
-        if (card.kinds.isNotEmpty() || card.hint.isNotEmpty()) {
+        if (foeShown && foeTagShown(card)) {
             val tem = dp(c.height / 26f)
             Row(
                 Modifier.offset(dp(c.left + c.width * 0.06f), dp(c.top + c.height * (if (gb) 0.25f else 0.305f))).clip(RoundedCornerShape(tem * 0.5f))
