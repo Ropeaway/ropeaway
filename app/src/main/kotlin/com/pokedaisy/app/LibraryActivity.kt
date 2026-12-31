@@ -3209,6 +3209,13 @@ open class LibraryActivity : ComponentActivity() {
             // The 3DS player didn't start here last time: say so once, and the next PLAY tries again (it may crash again).
             if (n3dsProblem() != null) {
                 com.pokedaisy.app.n3ds.N3dsHealth.clear(filesDir)
+                // It was AZAHAR RF that didn't start: back to the core that runs everywhere.
+                if (prefs.n3dsCore.runs() == com.pokedaisy.app.companion.N3dsCore.AZAHAR_RF) {
+                    prefs.n3dsCore = com.pokedaisy.app.companion.N3dsCore.AZAHAR
+                    Toast.makeText(this, tr("AZAHAR RF couldn't start on this device, so 3DS CORE is back on AZAHAR. Tap PLAY again."), Toast.LENGTH_LONG).show()
+                    n3dsHealth = null
+                    return
+                }
                 Toast.makeText(this, tr("The 3DS player couldn't start on this device. Tap PLAY again to try once more."), Toast.LENGTH_LONG).show()
                 n3dsHealth = null
                 return

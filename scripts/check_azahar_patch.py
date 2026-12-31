@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""The Azahar submodule holds nothing but our patch, and our build never takes its key blob.
+"""The Azahar submodules hold nothing but our patches, and our builds never take their key blob.
+
+Two trees: Azahar (third_party/azahar) and Azahar RF, Android's second 3DS core (third_party/azahar-rf, n3dsrf/,
+azahar-rf-pokedaisy.patch). Each is checked the same way.
 
 Like check_melonds_patch.py: the build applies third_party/patches/azahar-pokedaisy.patch to the submodule's working tree
 (apply_azahar_patch.cmake), .gitmodules sets `ignore = dirty`, and this check (part of `make check`) passes only a
@@ -22,7 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AZAHAR = ROOT / "third_party" / "azahar"
 PATCH = ROOT / "third_party" / "patches" / "azahar-pokedaisy.patch"
-BUILDS = (ROOT / "linux" / "n3ds" / "build.cmake", ROOT / "n3ds" / "src" / "main" / "cpp" / "CMakeLists.txt")
+BUILDS = (ROOT / "linux" / "n3ds" / "build.cmake", ROOT / "n3ds" / "src" / "main" / "cpp" / "CMakeLists.txt",
+          ROOT / "n3dsrf" / "src" / "main" / "cpp" / "CMakeLists.txt")
 FIX = "git -C third_party/azahar diff > third_party/patches/azahar-pokedaisy.patch"
 KEYBLOB_LINES = (
     'set(ENABLE_BUILTIN_KEYBLOB OFF CACHE BOOL "" FORCE)',
@@ -60,7 +64,7 @@ def keyblob_off() -> int:
 
 def patch_only() -> int:
     if not (AZAHAR / ".git").exists():
-        print("Azahar patch: no third_party/azahar checkout, skipped (make submodules)")
+        print(f"Azahar patch: no {AZAHAR.relative_to(ROOT)} checkout, skipped (make submodules)")
         return 0
     # The patch's own new files are untracked once it's applied: known to git from here on, so the diff below has them.
     added = re.findall(rb"^diff --git a/(\S+) b/\S+\nnew file mode", PATCH.read_bytes(), re.M)
@@ -70,10 +74,10 @@ def patch_only() -> int:
     untracked = [line[3:] for line in git("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=all")
                  .decode().splitlines() if line.startswith("??")]
     if untracked:
-        print("Azahar patch: files in third_party/azahar the patch doesn't have:")
+        print(f"Azahar patch: files in {AZAHAR.relative_to(ROOT)} the patch doesn't have:")
         for name in untracked:
             print(f"  {name}")
-        print(f"Delete them, or add them to the patch: git -C third_party/azahar add -N <file>, then {FIX}")
+        print(f"Delete them, or add them to the patch: git -C {AZAHAR.relative_to(ROOT)} add -N <file>, then {FIX}")
         return 1
     diff = git("diff", "--no-color", "--no-ext-diff", "--ignore-submodules=all", "HEAD")
     if not diff:
@@ -82,12 +86,16 @@ def patch_only() -> int:
     if patch_id(diff) == patch_id(PATCH.read_bytes()):
         print("Azahar patch: submodule holds exactly the patch")
         return 0
-    print("Azahar patch: third_party/azahar has changes that aren't the patch:")
+    print(f"Azahar patch: {AZAHAR.relative_to(ROOT)} has changes that aren't the patch:")
     print(git("diff", "--stat", "--ignore-submodules=all", "HEAD").decode().rstrip())
     print(f"To keep them: {FIX}")
-    print("To drop them: git -C third_party/azahar checkout . (the next build applies the patch again)")
+    print(f"To drop them: git -C {AZAHAR.relative_to(ROOT)} checkout . (the next build applies the patch again)")
     return 1
 
 
 if __name__ == "__main__":
-    sys.exit(keyblob_off() | patch_only())
+    failed = keyblob_off() | patch_only()
+    AZAHAR = ROOT / "third_party" / "azahar-rf"
+    PATCH = ROOT / "third_party" / "patches" / "azahar-rf-pokedaisy.patch"
+    FIX = "git -C third_party/azahar-rf diff > third_party/patches/azahar-rf-pokedaisy.patch"
+    sys.exit(failed | patch_only())

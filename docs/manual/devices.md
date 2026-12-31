@@ -140,7 +140,7 @@ Rather not see the small button at the bottom of the screen's right edge? Turn o
 Settings has a `BY CONSOLE` group with a page for each kind of game: `ALL GAMES`, `GAME BOY ADVANCE`, `GAME BOY AND COLOR`, `DS` and `3DS` (the Windows program adds `PC FAN GAMES`). Each page holds the companion's layout for those games (`COMPANION OPENS AS`, `OVERWORLD`, `BATTLE` and their details), and the DS and 3DS pages also hold the rows only those games have:
 
 - `DS`: `SWAP BY ITSELF` (two screens), `DS RESOLUTION`, `DS CPU BOOST`, `DS LAYOUT` (and `ON TV`), `TOUCH GROWS`. On Windows also `DS WING SIDE`, `TOUCH WINDOW` and `GAME TOUCH`.
-- `3DS`: `3DS RESOLUTION` (`ORIGINAL` to `6x` on Android, to `10X` on Windows), `SWAP BY ITSELF` (two screens), `3DS LAYOUT` (and `ON TV`), `BATTLE BUTTON LOOK`, `TOUCH GROWS`.
+- `3DS`: `3DS RESOLUTION` (`ORIGINAL` to `6x` on Android, to `10X` on Windows), `3DS CORE` (Android devices with a Snapdragon), `SWAP BY ITSELF` (two screens), `3DS LAYOUT` (and `ON TV`), `BATTLE BUTTON LOOK`, `TOUCH GROWS`.
 
 What you pick on `ALL GAMES` is for every game. What you pick on a console's page is for that console's games only, and wins over `ALL GAMES`. A game can have its own too: that one is in the companion's `SETTINGS` (`LAYOUT FOR`, `THIS GAME`) while the game runs. The most specific one wins: the game's, then its console's, then `ALL GAMES`.
 

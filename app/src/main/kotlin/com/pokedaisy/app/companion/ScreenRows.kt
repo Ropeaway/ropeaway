@@ -20,6 +20,7 @@ object ScreenRows {
         // The 3DS player on Azahar; the native one has its own fixed layout.
         N3DS_LAYOUT("n3ds_layout", setOf(Kind.N3DS)),
         N3DS_RESOLUTION("n3ds_resolution", setOf(Kind.N3DS)),
+        N3DS_CORE("n3ds_core", setOf(Kind.N3DS)),
         TOUCH_GROWS("touch_grows", setOf(Kind.NDS, Kind.N3DS)),
         AUTO_ZOOM("auto_zoom", setOf(Kind.GBA, Kind.GB, Kind.NDS)),
         LOOK_AROUND("look_around", setOf(Kind.GBA, Kind.GB, Kind.NDS)),
