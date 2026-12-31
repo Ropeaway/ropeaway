@@ -2568,14 +2568,16 @@ open class LibraryActivity : ComponentActivity() {
     /** The Switch add-on plays them here, not the player's own Peanuts Native. */
     private fun switchAddOn(): Boolean = SwitchGames.player(packageManager) == SwitchGames.ADD_ON_TEST
 
-    /** What a Switch game's card says under its name: where it plays, and the update its build needs. */
+    /** What a Switch game's card says under its name: where it plays, the update its build needs and, on a
+     * device with two screens, whether a companion fills the other one. */
     private fun switchSentence(rom: File): String {
         val k = SwitchGames.identify(rom)
         val update = k?.update?.takeIf { it != "base" }?.let { tr("It needs update {0}.", it) }.orEmpty()
+        val second = SwitchGames.companionLine(k, twoScreens = Screens.forGame(this, prefs) != null)?.let { " " + tr(it) }.orEmpty()
         return when (SwitchGames.player(packageManager)) {
-            SwitchGames.ADD_ON_TEST -> tr("A Switch game: PLAY builds it once on this device, then plays it.") + (if (update.isEmpty()) "" else " $update")
+            SwitchGames.ADD_ON_TEST -> tr("A Switch game: PLAY builds it once on this device, then plays it.") + (if (update.isEmpty()) "" else " $update") + second
             SwitchGames.PACKAGE ->
-                tr("A Switch game: PLAY opens it in Peanuts Native, which builds it once on this device.") + (if (update.isEmpty()) "" else " $update")
+                tr("A Switch game: PLAY opens it in Peanuts Native, which builds it once on this device.") + (if (update.isEmpty()) "" else " $update") + second
             else -> tr("A Switch game: install Peanuts Native to play it. Ropeaway hands it over and comes back when you stop.")
         }
     }
