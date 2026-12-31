@@ -2092,7 +2092,7 @@ object WhatsNew {
                 FIXES,
                 listOf(
                     "3DS games: no more blank battle names, and long sessions no longer close the app. GAME VOLUME works as in other games.",
-                    "GBA games no longer race on a 120 Hz screen.",
+                    "GBA games: they no longer race on a 120 Hz screen.",
                 ),
             ),
         ),
