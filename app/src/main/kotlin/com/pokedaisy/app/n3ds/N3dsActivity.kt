@@ -1115,6 +1115,7 @@ class N3dsActivity : ComponentActivity() {
         val s = N3dsSession(this, rom, input, root, N3dsNative.LAYOUT_STACKED, wantsTouchSurface = { true }, onEnded = ::ended,
             healthDir = filesDir, version = version)
         session = s
+        s.resolution = Prefs(this).n3dsResolution
         if (second != null) {
             presentation = DualScreenPresentation(this, second) { ctx ->
                 FrameLayout(ctx).apply {
