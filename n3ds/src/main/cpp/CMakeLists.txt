@@ -46,3 +46,6 @@ target_include_directories(pk_n3ds PRIVATE "${AZAHAR_DIR}/src")
 target_link_libraries(pk_n3ds PRIVATE citra_core citra_common audio_core video_core input_common android log mediandk)
 # Azahar sets its renderer switches for its own directories only (src/CMakeLists.txt); its headers read them.
 target_compile_definitions(pk_n3ds PRIVATE ENABLE_OPENGL ENABLE_VULKAN)
+# One exported name (exports.map): the JNI functions are registered by it (N3dsNative.use), never found by name.
+target_link_options(pk_n3ds PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map" "-Wl,-Bsymbolic")
+set_property(TARGET pk_n3ds APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")

@@ -255,7 +255,7 @@ class N3dsSession(
     @Volatile var resolution: Int = com.pokedaisy.app.N3DS_RESOLUTION_DEFAULT
 
     private fun applyVolume() {
-        runCatching { N3dsNative.setVolume((GameVolume.gain * 1000).toInt()) }
+        runCatching { N3dsNative.setVolume(n3dsVolume(GameVolume.gain)) }
     }
     private val volumeListener: () -> Unit = { if (running) applyVolume() }
 
