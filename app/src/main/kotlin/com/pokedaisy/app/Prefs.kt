@@ -900,6 +900,17 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getBoolean("ds_bottom_companion", false)
         set(v) = p.edit().putBoolean("ds_bottom_companion", v).apply()
 
+    /** The same for a 3DS game (n3ds.N3dsActivity), where nothing swaps by itself. */
+    var n3dsBottomCompanion: Boolean
+        get() = p.getBoolean("n3ds_bottom_companion", false)
+        set(v) = p.edit().putBoolean("n3ds_bottom_companion", v).apply()
+
+    /** SWAP BY ITSELF ([com.pokedaisy.app.companion.BottomSwap]): a DS or 3DS game's bottom screen shows the companion
+     * while the player walks and the touch screen when the game needs it. */
+    var bottomSwapAuto: Boolean
+        get() = p.getBoolean("bottom_swap_auto", true)
+        set(v) = p.edit().putBoolean("bottom_swap_auto", v).apply()
+
     /** Single-screen devices: the companion's side panel is locked beside the game (see [SidePanel]). */
     var sidePanelDocked: Boolean
         get() = p.getBoolean("side_panel_docked", false)

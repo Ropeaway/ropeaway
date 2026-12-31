@@ -57,6 +57,8 @@ import com.pokedaisy.app.companion.AutoLayout
 import com.pokedaisy.app.companion.AutoSupport
 import com.pokedaisy.app.companion.LayoutScopes
 import com.pokedaisy.app.companion.N3dsCompanion
+import com.pokedaisy.app.BottomFlipTab
+import com.pokedaisy.app.companion.BottomSwap
 import com.pokedaisy.app.companion.NewFeatures
 import com.pokedaisy.app.companion.OpensAs
 import com.pokedaisy.app.companion.TouchButton
@@ -764,7 +766,7 @@ class N3dsActivity : ComponentActivity() {
     /** The reads run while a wing layout, the status bar or the companion panel ([panelUp]) is up on a game [N3dsGen6]
      * knows, and stop with them. */
     private fun syncWingReads() {
-        wingsOn = (placement.used.winged || statusOn || panelUp) && !leaving && N3dsGen6.configFor(titleId) != null
+        wingsOn = (placement.used.winged || statusOn || panelUp || bottomUp) && !leaving && N3dsGen6.configFor(titleId) != null
         if (!wingsOn || reader?.isAlive == true) return
         val config = N3dsGen6.configFor(titleId) ?: return
         val cart = N3dsGen6.layoutFor(titleId) ?: return
@@ -1123,6 +1125,8 @@ class N3dsActivity : ComponentActivity() {
                     (s.touchView.parent as? ViewGroup)?.removeView(s.touchView)
                     addView(s.touchView, FrameLayout.LayoutParams(-1, -1).apply { gravity = android.view.Gravity.CENTER })
                     addView(N3dsLookView(ctx).also { secondLook = it }, FrameLayout.LayoutParams(-1, -1))
+                    addView(bottomCompanionView(ctx), FrameLayout.LayoutParams(-1, -1))
+                    addView(BottomFlipTab(ctx, ::flipBottom).also { it.layoutParams = it.place() })
                     addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
                         if (r - l != oldR - oldL || b - t != oldB - oldT) post { syncLook() }
                     }
@@ -1130,8 +1134,75 @@ class N3dsActivity : ComponentActivity() {
             }.also { p -> runCatching { p.show() }.onFailure { presentation = null } }
         }
         // On one screen the game starts once 3DS LAYOUT has placed its surfaces ([applyLayout]).
-        if (presentation != null) s.start()
+        if (presentation != null) {
+            syncBottom()
+            startSceneReader()
+            s.start()
+        }
         return s
+    }
+
+    // ---- the second screen: the touch screen, or the companion over it (companion.BottomSwap) ----------------------
+
+    private lateinit var bottomSwap: BottomSwap
+    private val bottomBack = CompanionBack()
+    /** The companion over the touch screen, whose surface stays under it at its size: Azahar keeps drawing there. */
+    private var bottomCompanion: View? = null
+    @Volatile private var bottomUp = false
+
+    private fun bottomCompanionView(ctx: android.content.Context): View {
+        bottomSwap = BottomSwap(prefs.bottomSwapAuto, prefs.n3dsBottomCompanion)
+        return FrameLayout(ctx).apply {
+            // A touch the companion has no use for isn't the game's.
+            isClickable = true
+            visibility = View.GONE
+            addView(ComposeView(ctx).apply { setContent { N3dsCompanionScreen(companionView, back = bottomBack) } }, FrameLayout.LayoutParams(-1, -1))
+            bottomCompanion = this
+        }
+    }
+
+    /** TOUCH SCREEN (L2) or the edge tab. */
+    private fun flipBottom() {
+        if (bottomSwap.show(!bottomSwap.companion)) prefs.n3dsBottomCompanion = bottomSwap.kept
+        syncBottom()
+    }
+
+    private fun syncBottom() {
+        val v = bottomCompanion ?: return
+        val on = bottomSwap.companion
+        if (on == bottomUp) return
+        bottomUp = on
+        v.visibility = if (on) View.VISIBLE else View.GONE
+        if (on) session?.releaseTouch()
+        syncWingReads()
+    }
+
+    /** What the game's screens show, read about ten times a second while SWAP BY ITSELF is on ([N3dsScene]). */
+    private fun startSceneReader() {
+        val c = N3dsScene.configFor(titleId) ?: return
+        Thread({
+            val watch = N3dsScene.Watch(c)
+            val read = { r: IntArray -> runCatching { N3dsNative.readMemory(r) }.getOrNull() }
+            var module = 0
+            var tries = 0
+            while (!leaving && !isDestroyed) {
+                try { Thread.sleep(if (module == 0) MODULE_WAIT_MS else N3dsScene.READ_MS) } catch (_: InterruptedException) { break }
+                val s = session ?: continue
+                if (!s.showing || menu || !bottomSwap.auto) continue
+                if (module == 0) {
+                    // An update's code moved it: looked for until found, then given up (the bottom screen flips by hand).
+                    module = N3dsScene.findModule(c, read) ?: 0
+                    if (module == 0 && ++tries >= MODULE_TRIES) break
+                    continue
+                }
+                val names = runCatching { N3dsNative.modules(module) }.getOrNull() ?: continue
+                val field = names.split('\n').contains(c.fieldModule)
+                val scene = N3dsScene.sceneOf(c, names, if (field) N3dsScene.menuBytes(c, read) else null)
+                if (!watch.feed(scene, android.os.SystemClock.uptimeMillis() - s.xPressedAt)) continue
+                val touch = watch.scene != N3dsScene.Scene.FIELD
+                runOnUiThread { if (!leaving && !isDestroyed) { bottomSwap.want(touch); syncBottom() } }
+            }
+        }, "pokedaisy-n3ds-scene").apply { isDaemon = true }.start()
     }
 
     @Composable
@@ -1332,6 +1403,8 @@ class N3dsActivity : ComponentActivity() {
         // SETTINGS > COMPANION OPENS AS or PANEL LOOK changed in the library meanwhile.
         sidePanel?.refreshOpens()
         syncLook()
+        // SWAP BY ITSELF changed in the library meanwhile.
+        if (presentation != null) { bottomSwap.auto = prefs.bottomSwapAuto; syncBottom() }
         if (!menu && !leaving && (presentation != null || placedOnce)) session?.start()
     }
 
@@ -1416,7 +1489,8 @@ class N3dsActivity : ComponentActivity() {
             }
             Hotkeys.Action.TOUCH_SCREEN -> {
                 taken = true
-                if (presentation != null) continue
+                // Two screens: the bottom one flips between the touch screen and the companion.
+                if (presentation != null) { if (e.pressed) flipBottom(); continue }
                 val now = android.os.SystemClock.uptimeMillis()
                 val next = if (e.pressed) peek.press(now, touchIn) else peek.release(now, touchIn)
                 if (next != touchIn) setTouchIn(next)
@@ -1460,6 +1534,9 @@ class N3dsActivity : ComponentActivity() {
         private const val PAUSE_SETTLE_MS = 300L
         /** The strip's reads of the touch screen, and how long its press lasts (about six frames). */
         private const val STRIP_READ_MS = 80L
+        /** The static module's looked for this often, this many times ([startSceneReader]). */
+        private const val MODULE_WAIT_MS = 1000L
+        private const val MODULE_TRIES = 60
         private const val STRIP_TAP_MS = 100L
         /** X / Y's page beside the game goes this long after the last read that showed it (its pages slide). */
         private const val PAGE_GONE_MS = 400L

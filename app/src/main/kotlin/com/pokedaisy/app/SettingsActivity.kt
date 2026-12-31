@@ -1985,6 +1985,11 @@ class SettingsActivity : ComponentActivity() {
     private fun consoleRows(): List<SettingRow> {
         fun onOff(on: Boolean) = if (on) tk("ON") else tk("OFF")
         val companion = consoleOpen != Console.N3DS
+        // SWAP BY ITSELF, on the DS and 3DS pages alike: one setting for both (companion.BottomSwap).
+        val bottomSwap = SettingRow(
+                tk("SWAP BY ITSELF"), onOff(prefs.bottomSwapAuto), labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BOTTOM_SWAP),
+                subtitle = "Bottom screen: the companion while you walk, the touch screen when the game needs it",
+        ) { prefs.bottomSwapAuto = !prefs.bottomSwapAuto; revision++ }.takeIf { usesSecondScreen }
         return listOfNotNull(
             groupTitle(tk("COMPANION")).takeIf { companion && !usesSecondScreen },
             // BATTLE (the desktop's row): what shows in a battle, at LAYOUT FOR's level; a tap steps BATTLE WINGS, FULL
@@ -2060,6 +2065,7 @@ class SettingsActivity : ComponentActivity() {
         ).filter { companion } + listOfNotNull(
             groupTitle(tk("SCREENS")).takeIf { consoleOpen == Console.NDS || consoleOpen == Console.N3DS },
         ) + (if (consoleOpen == Console.NDS) listOfNotNull(
+            bottomSwap,
             // DS games: the 3D at 2x to 8x the DS's own, drawn on the GPU (nds/pk_nds_gl.h); ORIGINAL keeps the CPU's,
             // pixel for pixel. N/A without OpenGL ES 3.2.
             dsGpu.let { gpu ->
@@ -2120,6 +2126,7 @@ class SettingsActivity : ComponentActivity() {
                     prefs.n3dsResolution = labels.indexOf(it) + 1
                 }
             }.takeIf { FeatureFlags.n3dsInApk() && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_RESOLUTION) },
+            bottomSwap,
             // A 3DS game on one screen: where its two screens go (n3ds.N3dsScreenLayout), the desktop's eight.
             SettingRow(
                 tk("3DS LAYOUT"), autoLayoutName(prefs.n3dsLayoutId, n3dsNow(false).label), subtitle = "Where a 3DS game's two screens go",

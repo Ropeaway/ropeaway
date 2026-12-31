@@ -94,6 +94,9 @@ object N3dsNative {
     /** The game's memory: [ranges] as (address, length) pairs, copied one after another between two frames; null without
      * a game. Blocks for up to a frame: never on the UI thread. */
     @JvmStatic external fun readMemory(ranges: IntArray): ByteArray?
+    /** The names of the code modules loaded after the static module at [staticModule], one a line; null without a game.
+     * Blocks for up to a frame: never on the UI thread. */
+    @JvmStatic external fun modules(staticModule: Int): String?
     /** Percent of real time; 0 = flat out. */
     @JvmStatic external fun setSpeed(percent: Int)
     /** The sound's gain in thousandths: GAME VOLUME, 0 while muted. */

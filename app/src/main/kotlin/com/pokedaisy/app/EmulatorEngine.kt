@@ -581,6 +581,11 @@ class EmulatorEngine(
     /** A DS game's touch screen is one colour (a fade, an evolution): the floating window hides meanwhile. Emu thread. */
     val dsTouchBlank = kotlinx.coroutines.flow.MutableStateFlow(false)
 
+    /** Two screens: a DS game needs its touch screen on the bottom one, or the companion can have it (false); null when it
+     * can't be told ([com.pokedaisy.app.companion.DsTouchNeed]). */
+    val dsBottomNeed = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
+    private val touchNeed = com.pokedaisy.app.companion.DsTouchNeed()
+
     /** One screen's DS LAYOUT is up (the activity's): a menu's way in and out goes by under [dsHold]. */
     @Volatile var dsQuickLoads = false
 
@@ -1455,6 +1460,7 @@ class EmulatorEngine(
                     nds && fieldState and MgbaCore.FIELD_MENU != 0   // a DS menu screen: the field's child process
                 battleWaiting = nds && fieldState and MgbaCore.FIELD_BATTLE_INPUT != 0
                 if (nds) {
+                    touchNeed.feed(fieldState).let { if (dsBottomNeed.value != it) dsBottomNeed.value = it }
                     // Both screens black (between two scenes): every choice below holds - what comes after the black
                     // decides, at once, on its first frame (no gap to bridge then, so no off delay either).
                     val dark = fieldState and MgbaCore.FIELD_DARK_TOP != 0 && fieldState and MgbaCore.FIELD_DARK_BOTTOM != 0

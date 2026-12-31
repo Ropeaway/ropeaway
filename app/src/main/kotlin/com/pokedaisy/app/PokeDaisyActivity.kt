@@ -2303,6 +2303,11 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).setPowerValues(profile, v)
             applyPower()
         }
+        override val bottomSwap get() = if (romIsNds && dsBottom != null) Prefs(this@PokeDaisyActivity).bottomSwapAuto else null
+        override fun setBottomSwap(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).bottomSwapAuto = on
+            dsBottom?.setAuto(on)
+        }
         override val dsCpuBoost get() = if (romIsNds) Prefs(this@PokeDaisyActivity).dsCpuBoost else null
         override fun setDsCpuBoost(on: Boolean) {
             Prefs(this@PokeDaisyActivity).dsCpuBoost = on
@@ -3125,7 +3130,7 @@ class PokeDaisyActivity : Activity() {
         // L2 / R2 are TOUCH SCREEN / DS LAYOUT's in a DS game on one screen, SPEED CYCLE / FF HOLD's elsewhere.
         Hotkeys.dsActive = { a ->
             when (a) {
-                Hotkeys.Action.TOUCH_SCREEN -> dsFloats.value
+                Hotkeys.Action.TOUCH_SCREEN -> dsFloats.value || dsBottomUp()
                 Hotkeys.Action.DS_LAYOUT -> dsStageOn
                 else -> false
             }
@@ -3386,6 +3391,7 @@ class PokeDaisyActivity : Activity() {
 
         engine = EmulatorEngine(input, states!!, ffMusicCache).apply {
             hudEngine.value = this
+            lookGender.launch { dsBottomNeed.collect { dsBottomWants(it) } }
             lateFramesSource = { view.lateFrames }
             // The game screen's fastest mode, which no tick that waits for the refresh can outrun (VsyncCheck, GitHub #350).
             displayMaxHz = { view.display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 0f }
@@ -4477,6 +4483,18 @@ class PokeDaisyActivity : Activity() {
     /** A DS game's bottom display (touch screen or companion), while it's up. */
     private var dsBottom: NdsBottomHost? = null
 
+    private fun newBottomSwap() = com.pokedaisy.app.companion.BottomSwap(Prefs(this).bottomSwapAuto, Prefs(this).dsBottomCompanion).also {
+        if (::engine.isInitialized) it.want(engine.dsBottomNeed.value)
+    }
+
+    /** The game's say on its bottom screen ([EmulatorEngine.dsBottomNeed]). The touch screen coming takes the buttons back to
+     * the game: they were on a companion that's gone. */
+    private fun dsBottomWants(touch: Boolean?) {
+        val b = dsBottom ?: return
+        b.want(touch)
+        if (!b.showingCompanion) setBottomFocus(false)
+    }
+
     /**
      * Closed while swapped: the game has the second screen to itself and the companion opens over it, as on one screen
      * (the side panel's tab, the HUD's COMPANION), its SETTINGS offering OPEN COMPANION. Compose state for that button.
@@ -4569,7 +4587,7 @@ class PokeDaisyActivity : Activity() {
                         initialTab = companionStartTab, initialSettingsRow = companionStartRow, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort,
                         keys = bottomKeys, focus = { bottomFocus.value },
                     )
-                }, Prefs(this).dsBottomCompanion) { on -> Prefs(this).dsBottomCompanion = on }.also { dsBottom = it }
+                }, newBottomSwap()) { on -> Prefs(this).dsBottomCompanion = on }.also { dsBottom = it }
                 else DualScreenPresentation.companionView(
                     ctx, telemetry, stateSlots, companionSettings, battleInput, companionBack, playClick, RetroAchievements,
                     initialTab = companionStartTab, initialSettingsRow = companionStartRow, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort,
@@ -4792,7 +4810,7 @@ class PokeDaisyActivity : Activity() {
             )
         }
         val view = if (ndsTouchInHand) {
-            NdsBottomHost(this, companion, Prefs(this).dsBottomCompanion) { on -> Prefs(this).dsBottomCompanion = on }.also { dsBottom = it }
+            NdsBottomHost(this, companion, newBottomSwap()) { on -> Prefs(this).dsBottomCompanion = on }.also { dsBottom = it }
         } else companion()
         view.apply {
             setViewTreeLifecycleOwner(owner)
@@ -5446,6 +5464,12 @@ class PokeDaisyActivity : Activity() {
 
     /** The TOUCH SCREEN hotkey and the HUD's TOUCH: the floating touch screen opened by hand, or closed again. */
     private fun toggleDsTouch() {
+        // Two screens: the bottom one flips between the touch screen and the companion.
+        if (dsBottomUp()) {
+            dsBottom?.flip()
+            if (dsBottom?.showingCompanion == false) setBottomFocus(false)
+            return
+        }
         if (!dsFloats.value && !dsWing.value) return
         dsWindowManual.value = !dsWindowManual.value
     }
@@ -6358,6 +6382,9 @@ class PokeDaisyActivity : Activity() {
     /** The joystick's D-pad / stick directions while [bottomFocus], so a new one is a press. */
     private var bottomHat = 0
 
+    /** A DS game with a bottom screen of its own to flip ([NdsBottomHost]). */
+    private fun dsBottomUp() = romIsNds && dsBottom != null && !companionClosed
+
     /** A DS game with the companion on the second screen's switch, where the game's buttons can reach it (not SWAP SCREENS'). */
     private fun dsCompanionKeyed() = romIsNds && dsBottom != null && presentation?.isShowing == true && !Prefs(this).swapScreens
 
@@ -6389,7 +6416,8 @@ class PokeDaisyActivity : Activity() {
         if (bottomFocus.value == on) return
         bottomFocus.value = on
         // A DS game's second screen goes back to its touch screen with the buttons; a hidden upright companion comes up.
-        if (!on && romIsNds) dsBottom?.show(false)
+        // (With SWAP BY ITSELF the companion stays on the field.)
+        if (!on && romIsNds) dsBottom?.leave()
         if (on && ::portraitPanel.isInitialized && portraitPanel.enabled) portraitPanel.reveal()
         // The player's held keys let go in the game (which runs on), and the other way round.
         input.releaseAll()
@@ -6666,7 +6694,7 @@ class PokeDaisyActivity : Activity() {
         } else if (dsBottom?.showingCompanion == true && !sidePanel.windowOpen) {
             // A DS game's companion on the bottom display (and none open over the game): BACK is its own, and with
             // nothing left to go back from it goes back to the touch screen.
-            if (!hudBack.back() && !companionBack.back()) dsBottom?.show(false)
+            if (!hudBack.back() && !companionBack.back()) { if (bottomFocus.value) setBottomFocus(false) else dsBottom?.leave() }
         } else if (bottomFocus.value) {
             // The buttons on the other screen's companion (X): BACK is its own, and with nothing left there they go back.
             if (!companionBack.back()) setBottomFocus(false)
@@ -6851,7 +6879,7 @@ class PokeDaisyActivity : Activity() {
                 else if (dsCompanionKeyed()) {
                     // A DS game's second screen: the game's touch screen or the companion, the buttons going with it.
                     val on = dsBottom?.showingCompanion != true || !bottomFocus.value
-                    dsBottom?.show(on)
+                    if (on) dsBottom?.show(true) else dsBottom?.leave()
                     setBottomFocus(on)
                 }
                 else if (::sidePanel.isInitialized && sidePanel.enabled) sidePanel.openPanel()

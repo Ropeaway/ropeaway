@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import android.view.Gravity
+import com.pokedaisy.app.companion.BottomSwap
 import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.ui.OptionButton
 import com.pokedaisy.app.companion.ui.rememberGbaTextMetrics
@@ -113,7 +114,7 @@ object NdsBottomFrame {
 
 /**
  * The bottom display for a DS game on two screens: the DS touch screen, or the companion in its place (the player's
- * pick, Prefs.dsBottomCompanion). One button switches them, in the same place for both: centred in the bar the touch
+ * pick, Prefs.dsBottomCompanion, or [BottomSwap]'s with SWAP BY ITSELF). One button switches them, in the same place for both: centred in the bar the touch
  * screen's 4:3 leaves under it (COMPANION, or GAME SCREEN back), the companion taking the touch screen's area above it.
  * BACK with nothing left to go back from also returns to the touch screen (PokeDaisyActivity.companionBackTap).
  */
@@ -121,22 +122,25 @@ object NdsBottomFrame {
 class NdsBottomHost(
     context: Context,
     companion: () -> View,
-    showCompanion: Boolean,
-    /** The player switched: true = the companion now. */
-    private val onSwitch: (Boolean) -> Unit,
+    /** What shows, and when it swaps by itself. */
+    private val swap: BottomSwap,
+    /** The player's own pick changed ([BottomSwap.kept]): true = the companion. */
+    private val onKept: (Boolean) -> Unit,
 ) : FrameLayout(context) {
     private val touch = NdsBottomFrame.content(context)
     private val companionView = companion()
-    private var label by mutableStateOf(showCompanion)
+    private var label by mutableStateOf(swap.companion)
     private val button = CompanionColors.track(ComposeView(context)).apply {
         setContent {
             val m = rememberGbaTextMetrics()
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                OptionButton(if (label) tr("GAME SCREEN") else tr("COMPANION"), m, onClick = { show(!showingCompanion) })
+                OptionButton(if (label) tr("GAME SCREEN") else tr("COMPANION"), m, onClick = ::flip)
             }
         }
     }
-    var showingCompanion = showCompanion
+    /** The edge tab in the button's place, where the touch screen leaves no bar under it (a 4:3 display). */
+    private val tab = BottomFlipTab(context) { flip() }
+    var showingCompanion = swap.companion
         private set
 
     init {
@@ -144,7 +148,8 @@ class NdsBottomHost(
         addView(touch, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(companionView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, Gravity.TOP))
         addView(button, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
-        apply(showCompanion)
+        addView(tab, tab.place())
+        apply(swap.companion)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -153,19 +158,44 @@ class NdsBottomHost(
         // room under it keeps a bar of a button's height, the companion above it.
         val screenH = minOf(h, (minOf(w.toFloat() / NdsBottomFrame.W, h.toFloat() / NdsBottomFrame.H) * NdsBottomFrame.H).toInt())
         val minBar = (resources.displayMetrics.density * 56).toInt()
-        val bar = maxOf(h - screenH, minBar)
+        val bare = h - screenH < minBar / 2
+        val bar = if (bare) 0 else maxOf(h - screenH, minBar)
         post {
+            tab.visibility = if (bare) VISIBLE else GONE
+            button.visibility = if (bare) GONE else VISIBLE
             companionView.layoutParams = (companionView.layoutParams as LayoutParams).apply { height = h - bar }
             button.layoutParams = (button.layoutParams as LayoutParams).apply { height = bar }
             requestLayout()
         }
     }
 
-    /** Shows the companion ([on]) or the touch screen, and tells [onSwitch] when that's a change. */
+    /** The player's flip: the companion ([on]) or the touch screen. */
     fun show(on: Boolean) {
-        if (on == showingCompanion) return
-        apply(on)
-        onSwitch(on)
+        if (swap.show(on)) onKept(swap.kept)
+        sync()
+    }
+
+    fun flip() = show(!showingCompanion)
+
+    /** BACK, or the buttons leaving the companion: the touch screen again, unless the companion is at home here. */
+    fun leave() {
+        if (!swap.atRest) show(false)
+    }
+
+    /** The game needs its touch screen now, or not; null when it can't be told ([DsTouchNeed]). */
+    fun want(touch: Boolean?) {
+        swap.want(touch)
+        sync()
+    }
+
+    /** SWAP BY ITSELF turned on or off. */
+    fun setAuto(on: Boolean) {
+        swap.auto = on
+        sync()
+    }
+
+    private fun sync() {
+        if (swap.companion != showingCompanion) apply(swap.companion)
     }
 
     private fun apply(on: Boolean) {

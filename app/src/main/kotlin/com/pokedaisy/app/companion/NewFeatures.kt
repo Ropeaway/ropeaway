@@ -503,6 +503,8 @@ object NewFeatures {
     const val BUTTON_LOOK = "buttonlook"
     /** BY CONSOLE > 3DS > 3DS RESOLUTION ([com.pokedaisy.app.Prefs.n3dsResolution]). */
     const val N3DS_RESOLUTION = "n3ds_resolution"
+    /** BY CONSOLE > DS / 3DS > SWAP BY ITSELF: the bottom screen of a two-screen device ([BottomSwap]). */
+    const val BOTTOM_SWAP = "bottomswap"
 
     val ALL = listOf(
         DAMAGE_RANGES, HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, REPEL_ASK, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -606,6 +608,7 @@ object NewFeatures {
         HOME_TABS,
         BUTTON_LOOK,
         N3DS_RESOLUTION,
+        BOTTOM_SWAP,
     )
 
     private const val DAYS = 7
