@@ -26,6 +26,16 @@
 	# the Android CI's wrapper check doesn't know: a recursive checkout skips it. Fetch it with
 	# git submodule update --init --recursive --checkout --depth 1 third_party/azahar
 	update = none
+[submodule "third_party/azahar-rf"]
+	path = third_party/azahar-rf
+	url = https://github.com/rfandango/azahar-rf.git
+	branch = experimental
+	# The second 3DS core on Android (n3dsrf/). The build applies third_party/patches/azahar-rf-pokedaisy.patch here;
+	# scripts/check_azahar_patch.py checks that nothing else changed.
+	ignore = dirty
+	# As third_party/azahar: a recursive checkout skips it. Fetch it with
+	# git submodule update --init --recursive --checkout --depth 1 third_party/azahar-rf
+	update = none
 [submodule "third_party/zakuro"]
 	path = third_party/zakuro
 	url = https://github.com/fearkov/zakuro.git

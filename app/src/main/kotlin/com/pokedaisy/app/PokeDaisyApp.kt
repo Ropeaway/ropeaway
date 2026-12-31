@@ -42,6 +42,8 @@ class PokeDaisyApp : Application() {
         // TOUCH CONTROLS > SKIN: Delta skins' PDF / PNG pictures.
         com.pokedaisy.app.companion.ui.SkinImages.decode = SkinBitmaps::decode
         com.pokedaisy.app.companion.data.onGameIdentified = { kind, how -> CrashReports.gameIdentified(kind, how) }
+        // 3DS CORE's AZAHAR RF: built in, and a Snapdragon (its Adreno GPU), the only GPU the fork is made for.
+        com.pokedaisy.app.companion.N3dsCore.rfRuns = FeatureFlags.n3dsRf() && com.pokedaisy.app.n3ds.N3dsNative.adrenoGpu()
         SaveBackups.settings = SaveBackups.Settings.from(prefs)
         // DATA PACKS: the kept pack is the companion's from now on; a newer one downloads in the background, used from
         // the next start.

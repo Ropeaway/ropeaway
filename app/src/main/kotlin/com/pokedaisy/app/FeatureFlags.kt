@@ -34,6 +34,10 @@ object FeatureFlags {
     /** The 3DS player is in this APK, whatever this device's Android (the library says which of the two a cart lacks). */
     fun n3dsInApk(): Boolean = BuildConfig.FEATURE_N3DS
 
+    /** The second 3DS core, Azahar RF (the n3dsrf module), is in this APK. Offered on an Adreno GPU only
+     * ([com.pokedaisy.app.companion.N3dsCore.rfRuns]). */
+    fun n3dsRf(): Boolean = n3ds() && BuildConfig.FEATURE_N3DS_RF
+
     private fun marker(context: Context, name: String): Boolean =
         runCatching { File(File(context.getExternalFilesDir(null) ?: context.filesDir, "features"), name).isFile }.getOrDefault(false)
 }

@@ -80,6 +80,20 @@ work your device harder: if a game slows down, step back one. A state you saved
 at another resolution can show wrong colours until the game draws a new scene,
 so save in the game before you change it.
 
+## 3DS CORE
+
+`SETTINGS` > `BY CONSOLE` > `3DS` > `3DS CORE` picks which emulator plays your
+3DS games. `AZAHAR` is the one every device uses. `AZAHAR RF` is an
+experimental version of it made only for devices with an Adreno graphics chip
+(the ones with a Snapdragon inside, such as the Retroid Pocket Duo), so the row
+only shows on those. Try it if you want a higher `3DS RESOLUTION` than
+`AZAHAR` runs smoothly, and go back if something looks wrong.
+
+A new pick plays in the next 3DS game you open. Your saves are the same on both.
+Each one keeps its own save state, so a state you made on one isn't there on
+the other. If `AZAHAR RF` can't start on your device, the app goes back to
+`AZAHAR` and says so.
+
 ## 3DS LAYOUT
 
 `SETTINGS` > `SCREEN` > `3DS LAYOUT`, or `3DS LAYOUT` in the game menu, picks

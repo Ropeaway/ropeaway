@@ -3,29 +3,59 @@ package com.pokedaisy.app.n3ds
 import android.util.Log
 import android.view.Surface
 import com.pokedaisy.app.FeatureFlags
+import com.pokedaisy.app.companion.N3dsCore
 
 /**
  * The 3DS core (Azahar) through libpk_n3ds.so (n3ds/src/main/cpp/pk_n3ds_jni.cpp), which the n3ds module builds into
- * the APK when the build has `-Ppokedaisy.n3ds=true` ([FeatureFlags.n3ds]). Every use checks [available] first. From
- * PokeDaisy 1.7 (docs/CREDITS.md), without its downloaded library pack: here the library is in the APK or not at all.
+ * the APK when the build has `-Ppokedaisy.n3ds=true` ([FeatureFlags.n3ds]), or the second core, Azahar RF, through
+ * libpk_n3ds_rf.so (the n3dsrf module: the same front end against the fork; 3DS CORE, [N3dsCore]). Every use checks
+ * [available] first. From PokeDaisy 1.7 (docs/CREDITS.md), without its downloaded library packs: here the libraries are
+ * in the APK or not at all.
+ *
+ * Both libraries can be loaded in one process, each with its own Azahar, but only one runs a game at a time. Neither
+ * exports its JNI functions by name: [use] binds this object's natives to a core's library (its bindAzahar /
+ * bindAzaharRf registers them), and the session calls it on its game thread once the game before has shut down.
  */
 object N3dsNative {
-    @Volatile private var loaded = false
-    private var failed = false
+    private val loaded = mutableSetOf<N3dsCore>()
+    private val failed = mutableSetOf<N3dsCore>()
 
-    /** Whether the library is in this build and loaded (loaded once, on the first ask). */
-    val available: Boolean get() = loaded || load()
+    /** The core this object's natives go to now; null before the first [available]. */
+    @Volatile var bound: N3dsCore? = null
+        private set
 
-    @Synchronized private fun load(): Boolean {
-        if (loaded) return true
-        if (failed || !FeatureFlags.n3ds()) return false
-        // The library exports one function (exports.map), which registers this object's natives to it.
-        loaded = runCatching { System.loadLibrary("pk_n3ds"); check(bindAzahar()) { "natives not registered" } }
-            .onFailure { failed = true; Log.w("pokedaisy/n3ds", "libpk_n3ds didn't load", it) }.isSuccess
-        return loaded
+    /** A Snapdragon, so an Adreno GPU: the only GPU Azahar RF is made for. */
+    fun adrenoGpu(): Boolean {
+        val soc = if (android.os.Build.VERSION.SDK_INT >= 31) android.os.Build.SOC_MANUFACTURER else ""
+        return soc.equals("QTI", ignoreCase = true) || soc.equals("Qualcomm", ignoreCase = true) ||
+            android.os.Build.HARDWARE.equals("qcom", ignoreCase = true)
+    }
+
+    /** Whether [core]'s library is in this build and loaded (loaded once, on the first ask). The first one loaded is bound
+     * at once (no game can be running yet), so no call here ever meets natives nobody registered. */
+    @Synchronized fun available(core: N3dsCore): Boolean = load(core) && (bound != null || use(core))
+
+    private fun load(core: N3dsCore): Boolean {
+        if (core in loaded) return true
+        if (core in failed || !(if (core == N3dsCore.AZAHAR_RF) FeatureFlags.n3dsRf() else FeatureFlags.n3ds())) return false
+        val ok = runCatching { System.loadLibrary(if (core == N3dsCore.AZAHAR_RF) "pk_n3ds_rf" else "pk_n3ds") }
+            .onFailure { Log.w("pokedaisy/n3ds", "${core.label} didn't load", it) }.isSuccess
+        (if (ok) loaded else failed) += core
+        return ok
+    }
+
+    /** Binds the natives to [core]'s library, loading it first; false when it can't. Only with no game running. */
+    @Synchronized fun use(core: N3dsCore): Boolean {
+        if (bound == core) return true
+        if (!load(core)) return false
+        val ok = runCatching { if (core == N3dsCore.AZAHAR_RF) bindAzaharRf() else bindAzahar() }
+            .onFailure { Log.w("pokedaisy/n3ds", "${core.label} didn't bind", it) }.getOrDefault(false)
+        if (ok) bound = core
+        return ok
     }
 
     @JvmStatic private external fun bindAzahar(): Boolean
+    @JvmStatic private external fun bindAzaharRf(): Boolean
 
     /** [run]'s answer when the GPU driver lost the device mid-game (VK_ERROR_DEVICE_LOST): the game ended, the app still
      * running. */

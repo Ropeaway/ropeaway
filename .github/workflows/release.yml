@@ -131,11 +131,14 @@ jobs:
       - name: Azahar (3DS)
         # Every Azahar submodule except SDL: the Android build turns SDL2 off (n3ds/src/main/cpp/CMakeLists.txt), and
         # SDL's sample Android project carries a gradle-wrapper.jar that setup-gradle's wrapper check refuses.
+        # Azahar RF, the second 3DS core (n3dsrf/), the same way.
         run: |
-          git submodule update --init --checkout --depth 1 third_party/azahar
-          cd third_party/azahar
-          git config -f .gitmodules --get-regexp '\.path$' | awk '{print $2}' | grep -vx 'externals/sdl2/SDL' > "$RUNNER_TEMP/azahar-subs"
-          xargs -a "$RUNNER_TEMP/azahar-subs" git submodule update --init --recursive --checkout --depth 1 --
+          for tree in azahar azahar-rf; do
+            git submodule update --init --checkout --depth 1 "third_party/$tree"
+            (cd "third_party/$tree"
+              git config -f .gitmodules --get-regexp '\.path$' | awk '{print $2}' | grep -vx 'externals/sdl2/SDL' > "$RUNNER_TEMP/$tree-subs"
+              xargs -a "$RUNNER_TEMP/$tree-subs" git submodule update --init --recursive --checkout --depth 1 --)
+          done
 
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
@@ -240,7 +243,7 @@ jobs:
           files="$(unzip -Z1 "${apk}")"
           echo "ABIs: $(echo "${files}" | sed -n 's|^lib/\([^/]*\)/.*|\1|p' | sort -u | tr '\n' ' ')"
           for abi in arm64-v8a; do
-            for lib in libpokedaisy.so libpk_n3ds.so; do
+            for lib in libpokedaisy.so libpk_n3ds.so libpk_n3ds_rf.so; do
               grep -qx "lib/${abi}/${lib}" <<< "${files}" || { echo "::error::APK has no lib/${abi}/${lib}"; exit 1; }
             done
           done

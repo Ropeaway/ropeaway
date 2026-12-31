@@ -55,6 +55,10 @@ fun buildSecret(prop: String, env: String): String =
 fun featureFlag(name: String): Boolean =
     (findProperty("pokedaisy.$name") ?: localProps?.getProperty("pokedaisy.$name"))?.toString()?.trim()?.toBoolean() == true
 
+/** The second 3DS core (n3dsrf/) is in this build: settings.gradle.kts includes the module on the same two flags. */
+val n3dsRfBuilt = featureFlag("n3ds") &&
+    (findProperty("pokedaisy.n3dsRf") ?: localProps?.getProperty("pokedaisy.n3dsRf"))?.toString()?.trim()?.toBoolean() != false
+
 // The ABIs every native library is built for: arm64 always, x86_64 too for the emulator
 // (`-Ppokedaisy.x86_64=true`), 32-bit ARM for a device running a 32-bit Android (`-Ppokedaisy.armv7=true`).
 /** VERSION at the repo root: x.y.z, a hotfix's fourth part, or a -suffix for a pre-release (dropped from versionCode). */
@@ -105,6 +109,8 @@ android {
         // 3DS games (Azahar, the n3ds module): only with `-Ppokedaisy.n3ds=true`, which also includes the module
         // (settings.gradle.kts); the release build turns it on (FeatureFlags.n3ds).
         buildConfigField("boolean", "FEATURE_N3DS", featureFlag("n3ds").toString())
+        // The second 3DS core (Azahar RF, the n3dsrf module): with n3ds, unless `-Ppokedaisy.n3dsRf=false`.
+        buildConfigField("boolean", "FEATURE_N3DS_RF", n3dsRfBuilt.toString())
 
         ndk {
             // Thor is arm64; armeabi-v7a (a 32-bit Android) only with the armv7 flag above.
@@ -257,18 +263,24 @@ val licensesAsset by tasks.registering {
                     .filter { it.isFile && it.name.lowercase().let { n -> n.startsWith("license") || n.startsWith("licence") || n.startsWith("copying") } }
                     .take(2).map { "${lib.name} (in Azahar): ${it.name}" to it }
             }
+    // The second 3DS core: Azahar RF and its own dynarmic; its other externals are Azahar's above.
+    val azaharRf = rootProject.file("third_party/azahar-rf")
+    val azaharRfParts = if (!n3dsRfBuilt) emptyList() else listOf(
+        "Azahar RF (the second 3DS core) - GNU GPL 3.0" to azaharRf.resolve("LICENSE.txt"),
+        "dynarmic, Azahar RF's fork - 0BSD" to azaharRf.resolve("externals/dynarmic/LICENSE.txt"),
+    )
     // FAN GAMES: the player's libraries' license texts, from the downloaded player zip (fangame/build.gradle.kts).
     val player = rootProject.file("fangame/build/player-libs")
     val susanoo = rootProject.file("fangame/build/susanoo")
     dependsOn(":fangame:fetchPlayerLibs", ":fangame:fetchSusanoo")
-    inputs.files(parts.map { it.second } + azaharParts.map { it.second })
+    inputs.files((parts + azaharParts + azaharRfParts).map { it.second })
     inputs.dir(player).optional()
     inputs.dir(susanoo).optional()
     val out = layout.buildDirectory.file("generated/licenses/licenses.txt")
     outputs.file(out)
     doLast {
         out.get().asFile.apply { parentFile.mkdirs() }.writeText(
-            (parts + azaharParts).joinToString("\n\n") { (name, f) -> "=== $name\n\n" + f.readText().trim() } +
+            (parts + azaharParts + azaharRfParts).joinToString("\n\n") { (name, f) -> "=== $name\n\n" + f.readText().trim() } +
                 "\n\n=== Pixel Operator - CC0 1.0\n\nJayvee Enaguas dedicated the font to the public domain (CC0 1.0).\n" +
                 player.resolve("licenses").listFiles().orEmpty().filter { it.name.endsWith(".txt") }.sortedBy { it.name }
                     .joinToString("") { "\n=== Fan-game player: ${it.name.removeSuffix(".txt")}\n\n" + it.readText().trim() + "\n" } +
@@ -372,6 +384,7 @@ dependencies {
     implementation(project(":fangame"))
     // 3DS games' native library (libpk_n3ds.so), only with the n3ds flag: see settings.gradle.kts.
     if (featureFlag("n3ds")) implementation(project(":n3ds"))
+    if (n3dsRfBuilt) implementation(project(":n3dsrf"))
     implementation("androidx.core:core-ktx:1.13.1")
     // FOLD LAYOUT: a foldable's hinge and posture (WindowInfoTracker's FoldingFeature), for a plain Activity.
     implementation("androidx.window:window:1.3.0")

@@ -1083,7 +1083,7 @@ class N3dsActivity : ComponentActivity() {
 
     /** Why this file can't play, or null when it can. */
     private fun refusal(): String? {
-        if (!N3dsNative.available) {
+        if (!N3dsNative.available(core)) {
             if (!FeatureFlags.n3ds()) return tr("Ropeaway doesn't play this 3DS game yet.")
             // In this APK, yet it didn't load: the player, not the game. The card says so from now on.
             N3dsHealth.failed(filesDir, version, N3dsHealth.Problem.LOAD)
@@ -1115,7 +1115,7 @@ class N3dsActivity : ComponentActivity() {
         // The touch screen always on a surface of its own (the second display's, or one this screen places by 3DS LAYOUT);
         // Azahar's own one-surface layout only if that surface never came.
         val s = N3dsSession(this, rom, input, root, N3dsNative.LAYOUT_STACKED, wantsTouchSurface = { true }, onEnded = ::ended,
-            healthDir = filesDir, version = version)
+            healthDir = filesDir, version = version, core = core)
         session = s
         s.resolution = Prefs(this).n3dsResolution
         if (second != null) {
@@ -1338,7 +1338,10 @@ class N3dsActivity : ComponentActivity() {
     }
 
     /** One state per game, kept with Azahar's files (a state holds the running game, never the save). */
-    private fun stateFile() = File(root, "states/${rom.nameWithoutExtension}.state")
+    private fun stateFile() = File(root, "states/${core.stateName(rom.nameWithoutExtension)}")
+
+    /** 3DS CORE as this game started. */
+    private val core by lazy { prefs.n3dsCore.runs() }
 
     private fun saveState() {
         session?.saveState(stateFile()) { ok -> toast(if (ok) tr("Saved slot {0}", 1) else tr("Slot {0}: save failed", 1)) }

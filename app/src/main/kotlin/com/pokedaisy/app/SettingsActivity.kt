@@ -2126,6 +2126,17 @@ class SettingsActivity : ComponentActivity() {
                     prefs.n3dsResolution = labels.indexOf(it) + 1
                 }
             }.takeIf { FeatureFlags.n3dsInApk() && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_RESOLUTION) },
+            // Which build of Azahar runs 3DS games (companion.N3dsCore), only where there's a choice: AZAHAR RF needs an
+            // Adreno GPU. From the next game opened.
+            SettingRow(
+                tk("3DS CORE"), prefs.n3dsCore.runs().label, subtitle = "AZAHAR RF is made for Adreno GPUs",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.N3DS_CORE),
+            ) {
+                val cores = com.pokedaisy.app.companion.N3dsCore.values().toList()
+                selector = Selector(tk("3DS CORE"), cores.map { it.label }, prefs.n3dsCore.runs().label) { l ->
+                    prefs.n3dsCore = cores.first { it.label == l }
+                }
+            }.takeIf { com.pokedaisy.app.companion.N3dsCore.rfRuns && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_CORE) },
             bottomSwap,
             // A 3DS game on one screen: where its two screens go (n3ds.N3dsScreenLayout), the desktop's eight.
             SettingRow(
