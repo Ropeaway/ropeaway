@@ -16,6 +16,9 @@ package com.pokedaisy.app.companion.data
  * Checked headless on a randomizer-on new game: the game's own function, called for 15 species (0, 1, 4, 7, 25, 155, 261,
  * 263, 300, 448, 1000, 1025, 1300, 1580, 1581), returned what [species] does for that save's trainer ID.
  *
+ * v1.3.2 keeps the function as it was (0x0824D744: the same flag, constants and tries) with its own egg, 1610: in both builds
+ * the egg is the entry past the species [SpeciesInfoView] holds, so that count tells it.
+ *
  * The GUIDE follows it for the wild Pokémon ([GuideRandomizer]): HERE, the HUD's WILD and the DEX's AREA show what the
  * save meets. Trainers aren't shown (the guide has no NEXT BOSS for this game).
  */
@@ -24,7 +27,6 @@ object WishesRandomizer {
     const val FLAG_STARTERS = 0x4A2
     const val FLAG_WILD = 0x4A3
     const val FLAG_TRAINERS = 0x4A4
-    private const val EGG = 0x62D
     private const val NATIONAL_COUNT = 0x401
 
     /** The save's swap seed for wild Pokémon, null when it meets the ROM's own. */
@@ -39,7 +41,7 @@ object WishesRandomizer {
 
     /** What the game makes of [species] for a save whose trainer ID is [seed], with gSpeciesInfo read through [info]. */
     fun species(species: Int, seed: Long, info: SpeciesInfoView): Int {
-        if (species == 0 || species == EGG) return species
+        if (species == 0 || species == info.count) return species
         val m = 0xFFFFFFFFL
         var x = (seed xor (species.toLong() * 0x9E3779B1L)) and m
         x = x xor (x ushr 13)
@@ -57,6 +59,9 @@ object WishesRandomizer {
 
 /** The bits of a gSpeciesInfo (0x104-byte entries) [WishesRandomizer.species] needs, read once from [rd]. */
 class SpeciesInfoView(private val baseHp: IntArray, private val natDex: IntArray, private val formTableFirst: IntArray) {
+    /** How many species it holds: the id past them is the egg's. */
+    val count: Int get() = baseHp.size
+
     fun baseHp(species: Int) = baseHp.getOrElse(species) { 0 }
 
     /** The game's NationalPokedexNumToSpecies: the first species with that number, then its form table's first. */
@@ -96,7 +101,7 @@ object GuideRandomizer {
     @Volatile private var view: Pair<Long, SpeciesInfoView>? = null
 
     fun update(t: GuideTables?, p: SaveProgress?) {
-        wildSeed = if (t?.guide == GuideId.WISHES) WishesRandomizer.wildSeed(p) else null
+        wildSeed = if (t?.guide == GuideId.WISHES || t?.guide == GuideId.WISHES_V1_3_2) WishesRandomizer.wildSeed(p) else null
     }
 
     /** A new ROM: no swaps until its save says so. */
@@ -117,7 +122,7 @@ object GuideRandomizer {
     }
 
     private fun speciesInfo(): SpeciesInfoView? {
-        val t = POKEDEX_WISHES
+        val t = if (wishesV132) POKEDEX_WISHES_V1_3_2 else POKEDEX_WISHES
         view?.takeIf { it.first == t.speciesInfo }?.let { return it.second }
         return runCatching {
             SpeciesInfoView.read(t.speciesInfo, t.speciesCount, 0x104) { addr, n ->

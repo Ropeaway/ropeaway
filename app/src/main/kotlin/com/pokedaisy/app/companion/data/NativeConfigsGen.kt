@@ -5185,6 +5185,38 @@ val NATIVE_PETALBURG = NATIVE_EMERALD.copy(
     guideTables = GUIDE_TABLES_PETALBURG,
 )
 
+// Pokémon Petalburg Dynasty v1.14.2 (sha1 0870a6d8…): v1.12.2's engine (still expansion 1.16.4) built again, so its RAM and
+// tables moved and nothing else did: the masks, layouts and offsets above hold. Mapped headless the same way, from a new
+// game played in it (Zigzagoon, Charizard, Pikachu, Gengar and Lucario by ScrCmd_createmon 0x0A22DC31 in PETALBURG CITY),
+// each address read live: every party checksum good, ₽3750, Potion x5 and Poké Ball x10 in gBagPockets, the map section 7
+// and the player's coords; a wild and a double wild battle and ROXANNE's (gBattleTypeFlags 4 / 5 / 0x0C; monToSwitchIntoId
+// still +0x14A, the foe's +0x14B went 6 -> 2 before "is about to send out" NOSEPASS); RIGHT walked the action cursor to 1,
+// DOWN the move cursor to 2 and gPartyMenu's slot to 1; the action / move / bag / party / target handlers each live on
+// their own screens. activeGimmick +0x30B: SetActiveGimmick (0x08077EE8) and GetActiveGimmick (0x08077F28) still use it.
+val NATIVE_PETALBURG_V1_14_2 = NATIVE_PETALBURG.copy(
+    itemDescs = ItemDescTable(0x0871E36CL, 0x30, -8),
+    playerParty = 0x02037254L,
+    playerPartyCount = 0x02037248L,
+    enemyParty = 0x020374ACL,
+    gMain = 0x03006A08L,
+    saveBlock1Ptr = 0x0300550CL,
+    saveBlock2Ptr = 0x03005508L,
+    bagPockets = 0x0200BBDCL,
+    battlerControllerFuncs = 0x03002734L,
+    handleInputChooseAction = 0x080599CDL,
+    handleInputChooseMove = 0x0805A7F1L,
+    completeWhenChoseItem = 0x08058D09L,
+    waitForMonSelection = 0x08058D4DL,
+    handleInputChooseTarget = 0x0805B001L,
+    partyMenu = 0x02037150L,
+    monIconTable = 0x08770F1CL, // gSpeciesInfo[0].iconSprite
+    monIconPaletteIndices = 0x08770F3EL, // gSpeciesInfo[0].iconPalIndex
+    monIconPaletteTable = 0x08D1E910L,
+    itemIconTable = 0x0871E37CL, // gItemsInfo[0].iconPic
+    pokedex = POKEDEX_PETALBURG_V1_14_2,
+    guideTables = GUIDE_TABLES_PETALBURG_V1_14_2,
+)
+
 // ---- gamedata/gen3/hacks/petalburg_dynasty.toml ----
 
 // Petalburg Dynasty 1.11.1, BPEE, CRC32 7135BEFD.
@@ -7239,6 +7271,49 @@ val NATIVE_WISHES = NATIVE_EMERALD.copy(
     guideTables = GUIDE_TABLES_WISHES,
 )
 
+// Pokémon Wishes of Tomorrow v1.3.2 (sha1 4a0eb6af…): v1.2.6's engine (still expansion 1.15.3) built again with 29 more
+// species, 32 more items and three more moves. Mapped headless the same way, from a new game played in it (five Pokémon by
+// ScrCmd_createmon 0x0A2052C1 in MUNEN VILLAGE), each address read live: every party checksum good, ₽3000, the bag, the
+// map section 0xD1 and the player's coords; wild, double and trainer battles (GENERAL EDWARDS and another), the cursors and
+// each handler on its own screen, a Mega Evolution as its own species id again. Two things changed besides the addresses:
+// gBattleStruct's monToSwitchIntoId is one byte later (+0xEC: the foe's +0xED went 6 -> 1 before "is about to send out")
+// and the party menu is now two columns (DOWN walked gPartyMenu's slot 0 -> 2). The egg is species 1610.
+val NATIVE_WISHES_V1_3_2 = NATIVE_WISHES.copy(
+    itemDescs = ItemDescTable(0x086E9390L, 0x2C, -8),
+    playerParty = 0x02032148L,
+    playerPartyCount = 0x02031EE9L,
+    enemyParty = 0x02031EF0L,
+    gMain = 0x03006738L,
+    saveBlock1Ptr = 0x0300523CL,
+    saveBlock2Ptr = 0x03005238L,
+    objectEvents = 0x020015E4L,
+    mapHeader = 0x02001AF8L,
+    bagPockets = 0x02006B74L,
+    battleTypeFlags = 0x020000B4L,
+    battlersCount = 0x020000BAL,
+    battlerPartyIndexes = 0x0200014CL,
+    battlerPositions = 0x02000240L,
+    battleMons = 0x02000424L,
+    battleStructPtr = 0x020000BCL,
+    monToSwitchIntoOff = 0xEC,
+    actionCursor = 0x020003B0L,
+    moveCursor = 0x020003B4L,
+    battlerControllerFuncs = 0x03002460L,
+    handleInputChooseAction = 0x0805E12DL,
+    handleInputChooseMove = 0x0805D021L,
+    completeWhenChoseItem = 0x0805C6FDL,
+    waitForMonSelection = 0x0805B561L,
+    handleInputChooseTarget = 0x0805CB2DL,
+    partyMenu = 0x02031E38L,
+    eggSpecies = 1610,
+    monIconTable = 0x0873FB20L, // gSpeciesInfo[0].iconSprite
+    monIconPaletteIndices = 0x0873FB42L, // gSpeciesInfo[0].iconPalIndex
+    monIconPaletteTable = 0x08D1A68CL,
+    itemIconTable = 0x086E93A0L, // gItemsInfo[0].iconPic
+    pokedex = POKEDEX_WISHES_V1_3_2,
+    guideTables = GUIDE_TABLES_WISHES_V1_3_2,
+)
+
 /** DATA PACKS: every config by its gamedata name (a pack entry's `config`). */
 val PACK_CONFIGS: Map<String, () -> NativeConfig> = mapOf(
     "adventure_red" to { NATIVE_ADVENTURE_RED },
@@ -7324,6 +7399,7 @@ val PACK_CONFIGS: Map<String, () -> NativeConfig> = mapOf(
     "orange_islands" to { NATIVE_ORANGE_ISLANDS },
     "petalburg" to { NATIVE_PETALBURG },
     "petalburg_dynasty" to { NATIVE_PETALBURG_DYNASTY },
+    "petalburg_v1_14_2" to { NATIVE_PETALBURG_V1_14_2 },
     "phoenix_red" to { NATIVE_PHOENIX_RED },
     "port_axpd0" to { NATIVE_PORT_AXPD0 },
     "port_axpd1" to { NATIVE_PORT_AXPD1 },
@@ -7412,6 +7488,7 @@ val PACK_CONFIGS: Map<String, () -> NativeConfig> = mapOf(
     "unbound_it" to { NATIVE_UNBOUND_IT },
     "unbound_with_dex" to { NATIVE_UNBOUND_WITH_DEX },
     "wishes" to { NATIVE_WISHES },
+    "wishes_v1_3_2" to { NATIVE_WISHES_V1_3_2 },
 )
 
 /** DATA PACKS: this config with one number field set (a pack entry's `set`), or null when no such field. */

@@ -272,6 +272,28 @@ GAMES = {
                     items={1: "Poké Ball", 2: "Great Ball", 28: "Potion", 918: "Snag Ball"},
                     moves={1: (1, 40), 2: (2, 50), 33: (1, 40), 52: (11, 40), 57: (12, 90), 89: (5, 100), 585: (19, 95)}),
     ),
+    # Pokemon Wishes of Tomorrow v1.3.2: v1.2.6's build (still 1.15.3) with 29 more species (1581 was the egg's, now 1610),
+    # 32 more items and three more moves ahead of the Z / Max ones; every offset above holds. The chart (0x083F4A00) is
+    # v1.2.6's byte for byte. One more section, 0xE5 MEGA DIMENSION, so MAPSEC_NONE is 0xE6.
+    "wishes_v1_3_2": dict(
+        suffix="WishesV132",
+        only={"SpeciesNames", "SpeciesTypes", "GenderRatios", "GrowthRates", "ItemNames", "MoveData", "MapSecData"},
+        label="Pokemon Wishes of Tomorrow v1.3.2",
+        sha1="4a0eb6afb076aad32deadf8531da8dc8d2929cbf",
+        species_name1=0x0873FAB8 + 0x104 + 0x2C, species_stride=0x104, species_max=1610,
+        species_types_off=-0x26, species_gender_off=-0x1A, species_growth_off=-0x17,
+        items_base=0x086E937C + 0x14, items_stride=0x2C, items_desc_off=-8,
+        moves_base=0x0870AAF4, moves_stride=0x44, move_bits_off=0x0A,
+        chart=0x083F4A00, chart_n=21,
+        mapsec_base=0x08D35528, mapsec_name_off=4,
+        region_map=dict(image="wishes", layout=0x08D370F4, w=28, h=15, ox=1, oy=2, none=0xE6, place_min=0xD1),
+        checks=dict(species={1: "Bulbasaur", 6: "Charizard", 25: "Pikachu", 94: "Gengar", 155: "Cyndaquil",
+                             448: "Lucario"},
+                    types={1: (13, 4), 6: (11, 3), 25: (14, 14), 155: (11, 11)},
+                    gender={1: 31, 25: 127}, growth={1: 3, 25: 0, 155: 3, 448: 3},
+                    items={1: "Poké Ball", 2: "Great Ball", 28: "Potion", 918: "Snag Ball"},
+                    moves={1: (1, 40), 2: (2, 50), 33: (1, 40), 52: (11, 40), 57: (12, 90), 89: (5, 100), 585: (19, 95)}),
+    ),
     # Pokemon Dreamstone Mysteries (dsmyst; no version shown anywhere in the game). Its debug menu's EXPANSION VERSION
     # prints "v1.11.2 Development Build" (BufferExpansionVersion, 0x080F9F31), and there is no RHHEXP header block.
     # Found from the ROM + a new game played headless:
@@ -378,6 +400,28 @@ GAMES = {
         chart=0x08434720, chart_n=21,
         mapsec_base=0x08D15008, mapsec_name_off=4,
         region_map=dict(image="hoenn", layout=0x08D15D24, w=28, h=15, ox=1, oy=2, none=0xD1, off_map=(0x58, 0xC0)),
+        checks=dict(species={1: "Bulbasaur", 6: "Charizard", 25: "Pikachu", 94: "Gengar", 263: "Zigzagoon",
+                             448: "Lucario"},
+                    types={1: (13, 4), 6: (11, 3), 25: (14, 14), 263: (1, 1)},
+                    gender={1: 31, 25: 127}, growth={1: 3, 25: 0, 448: 3},
+                    items={1: "Poké Ball", 2: "Great Ball", 28: "Potion", 472: "Leftovers"},
+                    moves={1: (1, 40), 33: (1, 40), 52: (11, 40), 57: (12, 90), 89: (5, 100), 585: (19, 95)}),
+    ),
+    # Pokemon Petalburg Dynasty v1.14.2: v1.12.2's build (still 1.16.4) with two more items (1018, 1019) and one renamed.
+    # Its species, types, gender ratios, growth rates, moves, chart and map sections read exactly v1.12.2's, so only the
+    # items get a table of their own.
+    "petalburg_v1_14_2": dict(
+        suffix="PetalburgV1142",
+        only={"ItemNames"},
+        label="Pokemon Petalburg Dynasty v1.14.2",
+        sha1="0870a6d8a1033d48ad5b78adc58ff691a93374e9",
+        species_name1=0x08770EB4 + 0x108 + 0x2C, species_stride=0x108, species_max=1574,
+        species_types_off=-0x26, species_gender_off=-0x1A, species_growth_off=-0x17,
+        items_base=0x0871E358 + 0x14, items_stride=0x30, items_desc_off=-8,
+        moves_base=0x087501EC, moves_stride=0x44, move_bits_off=0x0A,
+        chart=0x08443180, chart_n=21,
+        mapsec_base=0x08D35BA8, mapsec_name_off=4,
+        region_map=dict(image="hoenn", layout=0x08D368C4, w=28, h=15, ox=1, oy=2, none=0xD1, off_map=(0x58, 0xC0)),
         checks=dict(species={1: "Bulbasaur", 6: "Charizard", 25: "Pikachu", 94: "Gengar", 263: "Zigzagoon",
                              448: "Lucario"},
                     types={1: (13, 4), 6: (11, 3), 25: (14, 14), 263: (1, 1)},

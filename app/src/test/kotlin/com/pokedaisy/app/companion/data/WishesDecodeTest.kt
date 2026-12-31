@@ -220,6 +220,7 @@ class WishesDecodeTest {
     @Test
     fun `detected by hash`() {
         assertTrue(TelemetrySampler.WISHES_OF_TOMORROW_V1_2_6_SHA1 in TelemetrySampler.SUPPORTED_HACK_SHA1S)
+        assertTrue(TelemetrySampler.WISHES_OF_TOMORROW_V1_3_2_SHA1 in TelemetrySampler.SUPPORTED_HACK_SHA1S)
     }
 
     private companion object {

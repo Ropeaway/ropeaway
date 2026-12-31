@@ -316,6 +316,10 @@ val readsRomRegionMap: Boolean get() = when {
 /** Super Mariomon v1.2.1 / v1.2.2 / v1.3 share their tables, v1.5.x has its own (a species and seven
  * moves added, types and the cursor grid changed): set with [activeGame] by the Poller. */
 var mariomonV13 = false
+/** Wishes of Tomorrow v1.3.2 has more species, moves, items and a map section than v1.2.6; Petalburg Dynasty v1.14.2 has two
+ * more items than v1.12.2 and is otherwise the same. Set with [activeGame] by the Poller. */
+var wishesV132 = false
+var petalburgV1142 = false
 private inline val gaia get() = activeGame == GameKind.GAIA
 private inline val radicalRed get() = activeGame == GameKind.RADICAL_RED
 private inline val amethyst get() = activeGame == GameKind.AMETHYST
@@ -401,7 +405,7 @@ val activeSpeciesNames: Map<Int, String> get() = localText?.species ?: when {
     mariomon -> if (mariomonV13) speciesNamesMariomonV13 else speciesNamesMariomon
     eliteRedux -> if (eliteRedux265_3) speciesNamesEliteRedux265_3 else speciesNamesEliteRedux
     teamRocket -> if (teamRocketV3) speciesNamesTeamRocketV3 else speciesNamesTeamRocket
-    wishes -> speciesNamesWishes
+    wishes -> if (wishesV132) speciesNamesWishesV132 else speciesNamesWishes
     petalburg -> speciesNamesPetalburg
     dreamstone -> speciesNamesDreamstone
     monomyth -> speciesNamesMonomyth
@@ -445,7 +449,7 @@ val activeMoveData: Map<Int, MoveInfo> get() = localText?.moveData ?: when {
     gaia -> moveDataGaia   // past FireRed's 354 they read "Move#N" in battle (a website report)
     eliteRedux -> if (eliteRedux265_3) moveDataEliteRedux265_3 else moveDataEliteRedux
     teamRocket -> if (teamRocketV3) moveDataTeamRocketV3 else moveDataTeamRocket
-    wishes -> moveDataWishes
+    wishes -> if (wishesV132) moveDataWishesV132 else moveDataWishes
     petalburg -> moveDataPetalburg
     dreamstone -> moveDataDreamstone
     monomyth -> if (monomythV1_2) moveDataMonomythV1_2 else moveDataMonomyth
@@ -487,8 +491,8 @@ val activeItemNames: Map<Int, String> get() = localText?.items ?: when {
     mariomon -> itemNamesMariomon
     eliteRedux -> if (eliteRedux265_3) itemNamesEliteRedux265_3 else itemNamesEliteRedux
     teamRocket -> if (teamRocketV3) itemNamesTeamRocketV3 else itemNamesTeamRocket
-    wishes -> itemNamesWishes
-    petalburg -> itemNamesPetalburg
+    wishes -> if (wishesV132) itemNamesWishesV132 else itemNamesWishes
+    petalburg -> if (petalburgV1142) itemNamesPetalburgV1142 else itemNamesPetalburg
     dreamstone -> itemNamesDreamstone
     monomyth -> itemNamesMonomyth
     odyssey -> fireRedHackOdyssey.itemsMerged
@@ -528,7 +532,7 @@ val activeSpeciesTypeData: Map<Int, SpeciesTypes> get() = when {
     emeraldLegacy -> speciesTypeDataEmeraldLegacy
     eliteRedux -> if (eliteRedux265_3) speciesTypeDataEliteRedux265_3 else speciesTypeDataEliteRedux
     teamRocket -> if (teamRocketV3) speciesTypeDataTeamRocketV3 else speciesTypeDataTeamRocket
-    wishes -> speciesTypeDataWishes
+    wishes -> if (wishesV132) speciesTypeDataWishesV132 else speciesTypeDataWishes
     petalburg -> speciesTypeDataPetalburg
     dreamstone -> speciesTypeDataDreamstone
     monomyth -> speciesTypeDataMonomyth
@@ -654,7 +658,7 @@ val activeMapSecData: Map<Int, MapSecInfo> get() = localText?.mapSecData ?: when
     // Its own sections' names; no map of its own is drawn yet (it has several), so none is "on the map".
     teamRocket -> if (teamRocketV3) mapSecDataTeamRocketV3 else mapSecDataTeamRocket
     // Its own JOKAIM sections (Munen Village...) on its own region map; Emerald's / Kanto's leftovers off it.
-    wishes -> mapSecDataWishes
+    wishes -> if (wishesV132) mapSecDataWishesV132 else mapSecDataWishes
     // Emerald's sections by name (no region map picture of its own is read yet).
     petalburg -> mapSecDataPetalburg
     // Its own Cormoria sections (and Emerald's leftovers, off the map), on its own region map.
@@ -778,7 +782,7 @@ val activeRegionMapImages: Array<String> get() = when {
     // the 2026 rebuild's seven are drawn from its ROM (RomArt's TR3_*).
     teamRocket -> if (teamRocketV3) regionMapImagesTeamRocketV3 else emptyArray()
     // Wishes of Tomorrow's JOKAIM map, rebuilt from its ROM (RomArt's WSH_REGION_*).
-    wishes -> regionMapImagesWishes
+    wishes -> if (wishesV132) regionMapImagesWishesV132 else regionMapImagesWishes
     // Petalburg Dynasty: Emerald's own map, smol-compressed (RomArt's EM_*_SMOL), with its own section numbering.
     petalburg -> regionMapImagesPetalburg
     // Dreamstone Mysteries' Cormoria map, rebuilt from its ROM (RomArt's DSM_REGION_*).

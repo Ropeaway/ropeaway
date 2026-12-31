@@ -865,6 +865,11 @@ val POKEDEX_WISHES = PokedexTables(
     nationalMagic = 0xDA,
 )
 
+/** Wishes of Tomorrow v1.3.2: the same page at this build's places, with its 29 more species (records/wishes.toml mirrors it). */
+val POKEDEX_WISHES_V1_3_2 = POKEDEX_WISHES.copy(
+    speciesInfo = 0x0873FAB8L, abilityNames = 0x08D15F2CL, speciesCount = 1610, regionalOrder = 0x08D158E0L,
+)
+
 /**
  * Pokémon Petalburg Dynasty v1.12.2 (expansion 1.16.4): the page from gSpeciesInfo 0x087505B4 (0x108-byte entries with
  * Wishes of Tomorrow's field offsets, its text / picture / palette / footprint pointers leading to Wishes' bytes),
@@ -894,6 +899,11 @@ val POKEDEX_PETALBURG = PokedexTables(
     flags = DexFlags(DexFlagBlock.SAVE_BLOCK_1, 0x3598, 0x3619, 129),
     nationalMagicOff = 2,
     nationalMagic = 0xDA,
+)
+
+/** Petalburg Dynasty v1.14.2: the same page at this build's places. */
+val POKEDEX_PETALBURG_V1_14_2 = POKEDEX_PETALBURG.copy(
+    speciesInfo = 0x08770EB4L, abilityNames = 0x08D1C160L, regionalOrder = 0x08D1BB14L,
 )
 
 /**

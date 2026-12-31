@@ -1018,7 +1018,7 @@ private fun Mon.withNativeGender(raw: ByteArray, off: Int, layout: PartyMonLayou
         GameKind.MARIOMON -> if (mariomonV13) genderRatiosMariomonV13 else genderRatiosMariomon
         GameKind.ELITE_REDUX -> genderRatiosEliteRedux
         GameKind.TEAM_ROCKET -> if (teamRocketV3) genderRatiosTeamRocketV3 else genderRatiosTeamRocket
-        GameKind.WISHES -> genderRatiosWishes
+        GameKind.WISHES -> if (wishesV132) genderRatiosWishesV132 else genderRatiosWishes
         GameKind.PETALBURG -> genderRatiosPetalburg
         GameKind.MONOMYTH -> genderRatiosMonomyth
         GameKind.DREAMSTONE -> genderRatiosDreamstone

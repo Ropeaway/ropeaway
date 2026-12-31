@@ -653,10 +653,20 @@ name = 'WISHES'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
 values = { partyMenu = 0x02031BB0 }
 
+[config.wishes_v1_3_2]
+name = 'WISHES_V1_3_2'
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
+values = { partyMenu = 0x02031E38, partyMenuGrid = true }
+
 [config.petalburg]
 name = 'PETALBURG'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
 values = { partyMenu = 0x02036D80 }
+
+[config.petalburg_v1_14_2]
+name = 'PETALBURG_V1_14_2'
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
+values = { partyMenu = 0x02037150 }
 
 [config.mariomon_v1_5_2]
 name = 'MARIOMON_V1_5_2'
@@ -1351,6 +1361,26 @@ typeChart = 'typeEffectivenessWishes'
 speciesTypes = 'speciesTypeDataWishes'
 genderRatios = 'genderRatiosWishes'
 mapsecs = 'mapSecDataWishes'
+
+[text.wishes_v1_3_2]
+species = 'speciesNamesWishesV132'
+items = 'itemNamesWishesV132'
+moves = 'moveDataWishesV132'
+typeNames = 'typeNamesWishes'
+typeChart = 'typeEffectivenessWishes'
+speciesTypes = 'speciesTypeDataWishesV132'
+genderRatios = 'genderRatiosWishesV132'
+mapsecs = 'mapSecDataWishesV132'
+
+[text.petalburg_v1_14_2]
+species = 'speciesNamesPetalburg'
+items = 'itemNamesPetalburgV1142'
+moves = 'moveDataPetalburg'
+typeNames = 'typeNamesPetalburg'
+typeChart = 'typeEffectivenessPetalburg'
+speciesTypes = 'speciesTypeDataPetalburg'
+genderRatios = 'genderRatiosPetalburg'
+mapsecs = 'mapSecDataPetalburg'
 
 [text.petalburg]
 species = 'speciesNamesPetalburg'

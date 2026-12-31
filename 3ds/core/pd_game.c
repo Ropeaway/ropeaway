@@ -800,8 +800,14 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_LAZARUS},
     {"60182b934d2e8eb3eef226a9bbc25e5df6becd4f", &PD_CONFIG_WISHES, PD_GAME_EMERALD, "Pokémon Wishes of Tomorrow",
      PD_GUIDE_WISHES},
+    // v1.3.2: v1.2.6's engine rebuilt with more species, its RAM and tables moved (gamedata/gen3/hacks/wishes.toml).
+    {"4a0eb6afb076aad32deadf8531da8dc8d2929cbf", &PD_CONFIG_WISHES_V1_3_2, PD_GAME_EMERALD, "Pokémon Wishes of Tomorrow",
+     PD_GUIDE_WISHES_V1_3_2},
     {"648c88a4fd099e6bcb4fcca79b06878b7fb28d06", &PD_CONFIG_PETALBURG, PD_GAME_EMERALD, "Pokémon Petalburg Dynasty",
      PD_GUIDE_PETALBURG},
+    // v1.14.2: v1.12.2's engine rebuilt, its RAM and tables moved (gamedata/gen3/hacks/petalburg.toml).
+    {"0870a6d8a1033d48ad5b78adc58ff691a93374e9", &PD_CONFIG_PETALBURG_V1_14_2, PD_GAME_EMERALD, "Pokémon Petalburg Dynasty",
+     PD_GUIDE_PETALBURG_V1_14_2},
     {"06e79d12afa578db97c23c1f7ba771fe2f8fe905", &PD_CONFIG_MARIOMON_V1_5_2, PD_GAME_EMERALD, "Super Mariomon",
      PD_GUIDE_MARIOMON},
     {"831fe0f97301f17b24a9cd4a64ef0520835c4dde", &PD_CONFIG_MARIOMON_V1_5_1, PD_GAME_EMERALD, "Super Mariomon",

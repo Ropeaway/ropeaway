@@ -1,0 +1,60 @@
+# Gen 3 records (Pokémon Wishes of Tomorrow v1.3.2, sha1 4a0eb6af…; pokeemerald-expansion 1.15.3): v1.2.6's tables
+# (records/ported.toml) at their new places, its dex flags at the same ones. gTrainers' record 885 is still GENERAL EDWARDS,
+# whose team the headless battle met; gMapGroups' group 0 map 57 is the header gMapHeader held in MUNEN VILLAGE.
+# `kotlin = false`: the app keeps its own vals (Pokedex.kt, GuideRom.kt). The format and the commands: gamedata/README.md.
+[record.POKEDEX_WISHES_V1_3_2]
+schema = 'gen3_pokedex'
+kotlin = false
+entries = 0
+frontPics = 0
+palettes = 0
+speciesInfo = 0x0873FAB8
+speciesToNational = 0
+abilityNames = 0x08D15F2C
+footprints = 0
+abilityNameLength = 17
+abilityNameStride = 0x1C
+categorySuffix = 'Pokémon'
+speciesCount = 1610
+nationalCount = 1025
+regionalCount = 214
+regionName = 'HOENN'
+regionalOrder = 0x08D158E0
+regionalOrderStride = 4
+evoLayout = { kotlin = 'EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39)' }
+flags = 'POKEDEX_WISHES_FLAGS'
+nationalMagicOff = 2
+nationalMagic = 0xDA
+
+[record.POKEDEX_WISHES_V1_3_2.expansion]
+stride = 0x104
+paletteOff = 0x60
+footprintOff = 0x80
+levelUpOff = 0x94
+teachableOff = 0x98
+evolutionsOff = 0xA0
+
+[record.GUIDE_TABLES_WISHES_V1_3_2]
+schema = 'gen3_guide'
+kotlin = false
+trainers = 0x0844ED8C
+learnsets = 0x0873FB4C  # gSpeciesInfo[0].levelUpLearnset
+learnsetStride = 0x104
+learnsetPairs = true
+wildHeaders = 0x08EDF624
+sb1FlagsOff = 0x1270
+sb1VarsOff = 0x13A0
+flagBytes = 0x130
+probeTrainer = 885
+probeName = 'EDWARDS'
+guide = 'GuideId.WISHES_V1_3_2'
+trainerStride = 0x38
+trainerNameOff = 0x1F
+trainerNameLen = 13
+trainerSizeOff = 0x2D
+trainerPartyOff = 8
+trainerMon = 'GUIDE_TABLES_WISHES_TRAINER_MON'
+wildSets = 4
+wildSet = 0
+mapGroups = 0x09087350
+trainerIdVar = true

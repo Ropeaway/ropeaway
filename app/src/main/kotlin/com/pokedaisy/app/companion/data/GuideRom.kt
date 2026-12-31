@@ -1112,6 +1112,11 @@ val GUIDE_TABLES_WISHES = GuideTables(
     trainerIdVar = true,
 )
 
+/** Wishes of Tomorrow v1.3.2: the same tables at this build's places (records/wishes.toml mirrors it). */
+val GUIDE_TABLES_WISHES_V1_3_2 = GUIDE_TABLES_WISHES.copy(
+    trainers = 0x0844ED8CL, learnsets = 0x0873FB4CL, wildHeaders = 0x08EDF624L, guide = GuideId.WISHES_V1_3_2, mapGroups = 0x09087350L,
+)
+
 /**
  * Pokémon Petalburg Dynasty v1.12.2 (expansion 1.16.4): HERE only. gTrainers[EASY][NORMAL][HARD][856]: EASY is all
  * zeros, so its NORMAL array 0x0847E2D4 (0x34-byte records: party +8, class +0x1C, a 13-byte name +0x20; 265 is
@@ -1162,6 +1167,12 @@ val GUIDE_TABLES_PETALBURG = GuideTables(
     wildSets = 4,
     wildSet = 0,
     mapGroups = 0x08F184B8L,
+)
+
+/** Petalburg Dynasty v1.14.2: the same tables at this build's places. */
+val GUIDE_TABLES_PETALBURG_V1_14_2 = GUIDE_TABLES_PETALBURG.copy(
+    trainers = 0x0848CF3CL, learnsets = 0x08770F48L, wildHeaders = 0x08E68278L, guide = GuideId.PETALBURG_V1_14_2,
+    mapGroups = 0x08F39320L,
 )
 
 /**
