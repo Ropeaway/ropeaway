@@ -89,7 +89,8 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
 - 3DS games on Android through Azahar: the n3ds module's front end (`n3ds/src/main/cpp/pk_n3ds_jni.cpp`, its
   `CMakeLists.txt`), `N3dsAndroidUtils.kt`, the native calls in `N3dsNative.kt`, the game screen and input of
   `N3dsSession.kt` and the Azahar patch's Android and Vulkan fixes (`third_party/patches/azahar-pokedaisy.patch`), from
-  PokeDaisy 1.7.1's n3ds module and `app/.../n3ds/`. Ropeaway's own: `N3dsActivity.kt` (the game's screen and menu),
+  PokeDaisy 1.7.1's n3ds module and `app/.../n3ds/`, brought up to its 1.7.3 (the front end, `exports.map`, the whole
+  Azahar patch, the volume's cube root and `N3dsBindTest.kt`). Ropeaway's own: `N3dsActivity.kt` (the game's screen and menu),
   the save handed to Azahar from beside the game and taken back (`N3dsSaves.kt`) and the library's 3DS games.
 - What a 3DS game's screens show (`N3dsScene.kt`: the module names, addresses and rules), from PokeDaisy 1.7.3's
   `Gen6Reader.kt` and `N3dsSession.kt`. The bottom screen's swap that uses it is Ropeaway's own.

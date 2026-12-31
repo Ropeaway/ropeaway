@@ -19,10 +19,13 @@ object N3dsNative {
     @Synchronized private fun load(): Boolean {
         if (loaded) return true
         if (failed || !FeatureFlags.n3ds()) return false
-        loaded = runCatching { System.loadLibrary("pk_n3ds") }
+        // The library exports one function (exports.map), which registers this object's natives to it.
+        loaded = runCatching { System.loadLibrary("pk_n3ds"); check(bindAzahar()) { "natives not registered" } }
             .onFailure { failed = true; Log.w("pokedaisy/n3ds", "libpk_n3ds didn't load", it) }.isSuccess
         return loaded
     }
+
+    @JvmStatic private external fun bindAzahar(): Boolean
 
     /** [run]'s answer when the GPU driver lost the device mid-game (VK_ERROR_DEVICE_LOST): the game ended, the app still
      * running. */
@@ -71,6 +74,8 @@ object N3dsNative {
     }
 
     @JvmStatic private external fun init(userDir: String, utils: Class<*>): Boolean
+    /** The cart at [path] read without booting it: "status, program id, title" between tabs. */
+    @JvmStatic external fun probe(path: String): String?
     /** The main (0) or second (1) surface; null when it goes away. Two at boot = top screen + touch screen apart. */
     @JvmStatic external fun setSurface(which: Int, surface: Surface?)
     /** Boots the cart and runs it on the calling thread until [stop]; Azahar's Core::System::ResultStatus (0 = stopped).
@@ -94,17 +99,35 @@ object N3dsNative {
     /** The game's memory: [ranges] as (address, length) pairs, copied one after another between two frames; null without
      * a game. Blocks for up to a frame: never on the UI thread. */
     @JvmStatic external fun readMemory(ranges: IntArray): ByteArray?
+    /** [data] into the game's memory at [address] between two frames. */
+    @JvmStatic external fun writeMemory(address: Int, data: ByteArray): Boolean
     /** The names of the code modules loaded after the static module at [staticModule], one a line; null without a game.
      * Blocks for up to a frame: never on the UI thread. */
     @JvmStatic external fun modules(staticModule: Int): String?
     /** Percent of real time; 0 = flat out. */
     @JvmStatic external fun setSpeed(percent: Int)
-    /** The sound's gain in thousandths: GAME VOLUME, 0 while muted. */
+    /** Azahar's own volume slider in thousandths ([n3dsVolume]), 0 while muted. */
     @JvmStatic external fun setVolume(thousandths: Int)
+    /** Cheats that are on, each one's code lines joined by newlines (Azahar's own engine reads them); empty = none. */
+    @JvmStatic external fun setCheats(codes: Array<String>)
+    /** The top screen widened to the main surface's shape while it shows it alone, and the 3D's zoom (1 = the game's
+     * own). Off unless asked for. */
+    @JvmStatic external fun setWide(expand: Boolean, zoom: Float)
+    /** How much wider than 5:3 the top screen is shown now (1 = not widened). */
+    @JvmStatic external fun wideFactor(): Float
+    /** Whether the next boot swaps in the game's texture pack. */
+    @JvmStatic external fun setCustomTextures(on: Boolean)
     /** Frames shown so far on the main surface. */
     @JvmStatic external fun frames(): Long
+    @JvmStatic external fun gameFps(): Double
     /** The top screen ([bottom] false) or the touch screen of the next frame at [w] x [h] (ARGB, top row first); null
      * without a running game, while paused, while another is pending or when no frame came within a second. Blocks:
      * never on the UI thread. */
     @JvmStatic external fun screenshot(w: Int, h: Int, bottom: Boolean): IntArray?
 }
+
+/**
+ * What [N3dsNative.setVolume] takes for the amplitude [gain] (GameVolume's, already an audio taper): Azahar cubes its
+ * slider (DspInterface::OutputCallback), so it gets the cube root. Sent as it was, a GAME VOLUME of 45 played at 0.8%.
+ */
+internal fun n3dsVolume(gain: Float): Int = Math.round(Math.cbrt(gain.coerceIn(0f, 1f).toDouble()) * 1000).toInt()

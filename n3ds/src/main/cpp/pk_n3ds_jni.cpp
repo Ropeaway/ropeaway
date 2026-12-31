@@ -1,16 +1,29 @@
-// GPL-3.0, see ../../../../NOTICE. From PokeDaisy 1.7's n3ds module (gitlab.com/pokedaisy/pokedaisy, docs/CREDITS.md).
+// GPL-3.0, see ../../../../NOTICE. From PokeDaisy's n3ds module, 1.7.3 (gitlab.com/pokedaisy/pokedaisy, docs/CREDITS.md).
 // The app's way into Azahar (3DS games): boot a cart on the caller's thread, draw with Vulkan to one or two Android
 // surfaces, and take buttons, the circle pad and touches. The JNI functions belong to com.pokedaisy.app.n3ds.N3dsNative.
 //
 // Screens: with two surfaces, the main one shows the top screen alone and the second one the touch screen alone (the
 // Thor's two displays, or ONE SCREEN's floating touch window); with one, the main surface shows both in the layout the
 // app asks for. Which it is is decided at boot, from the surfaces there are.
+//
+// Built twice: against Azahar (n3ds/, libpk_n3ds.so) and against Azahar RF (n3dsrf/, libpk_n3ds_rf.so, PK_N3DS_RF). Both
+// can be loaded in one process (3DS CORE switched between games), so neither exports its JNI functions by name: ART binds
+// a native method to the first library that has the symbol, and the second core would never run. Each exports one
+// function, N3dsNative.bindAzahar / bindAzaharRf (the version script, exports.map), which registers every N3dsNative
+// method to its own library; the app calls it before the core's first use and on every switch.
 #include <android/log.h>
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
 #include <media/NdkImageReader.h>
 #include <dlfcn.h>
 #include <jni.h>
+#ifdef PK_N3DS_PROFILE
+#include <sys/system_properties.h>
+
+#include <cstdlib>
+
+#include <fmt/format.h>
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -26,12 +39,19 @@
 
 #include "audio_core/sink_details.h"
 #include "common/android_utils.h"
+// Azahar keeps it in its own folder; Azahar RF moved it up a level.
+#if __has_include("common/dynamic_library/dynamic_library.h")
 #include "common/dynamic_library/dynamic_library.h"
+#else
+#include "common/dynamic_library.h"
+#endif
 #include "common/file_util.h"
 #include "common/logging/backend.h"
 #include "common/logging/filter.h"
 #include "common/logging/log.h"
 #include "common/settings.h"
+#include "core/cheats/cheats.h"
+#include "core/cheats/gateway_cheat.h"
 #include "core/core.h"
 #include "core/frontend/applets/default_applets.h"
 #include "core/frontend/emu_window.h"
@@ -43,14 +63,34 @@
 #include "core/loader/loader.h"
 #include "core/perf_stats.h"
 #include "video_core/gpu.h"
+#ifdef PK_N3DS_RF
+#include "common/diagnostics.h"
+#include "video_core/pk_zoom.h" // BATTLE ZOOM: our Azahar RF patch (EXPAND is Azahar RF's own wide_top_screen)
+#else
+#include "video_core/pk_wide.h" // EXPAND / BATTLE ZOOM: our Azahar patch
+#endif
 #include "video_core/renderer_base.h"
 
+#ifdef PK_N3DS_RF
+// Azahar RF's renderer keeps no device-lost flag (our RF patch has none): the run loop's own, set where it catches a
+// vk::DeviceLostError, so a lost GPU still ends the game with its message.
+#include <atomic>
+namespace Vulkan {
+namespace { std::atomic<bool> pkDeviceLost{false}; }
+bool DeviceLost() noexcept { return pkDeviceLost.load(); }
+void SetDeviceLost(const char* where) noexcept {
+    if (!pkDeviceLost.exchange(true)) __android_log_print(ANDROID_LOG_WARN, "pokedaisy/n3ds", "GPU device lost (%s)", where);
+}
+void ClearDeviceLost() noexcept { pkDeviceLost.store(false); }
+} // namespace Vulkan
+#else
 // From video_core/renderer_vulkan/vk_common.h (our Azahar patch), declared here: this target doesn't see Vulkan's headers.
 namespace Vulkan {
 bool DeviceLost() noexcept;
 void SetDeviceLost(const char* where) noexcept;
 void ClearDeviceLost() noexcept;
 } // namespace Vulkan
+#endif
 
 #define PKLOG(...) __android_log_print(ANDROID_LOG_INFO, "pokedaisy/n3ds", __VA_ARGS__)
 
@@ -81,6 +121,9 @@ public:
     }
 };
 
+// EXPAND (video_core/pk_wide.h): the main surface's shape when it shows the top screen alone. Defined below.
+void applyWide();
+
 // One Android surface. Vulkan presents from the game thread itself, so there's no context to make current.
 class PkWindow final : public Frontend::EmuWindow {
 public:
@@ -96,7 +139,14 @@ public:
         window_info.type = Frontend::WindowSystemType::Android;
         window_info.render_surface = surface;
         UpdateCurrentFramebufferLayout(std::max(w, 1), std::max(h, 1), false);
+        if (!isSecondary()) applyWide();
         return true;
+    }
+    int Width() const {
+        return width;
+    }
+    int Height() const {
+        return height;
     }
     void PollEvents() override {
         ++frames;
@@ -115,14 +165,66 @@ private:
 };
 
 std::mutex surfaceMutex;
+
+// EXPAND and BATTLE ZOOM (setWide): what the app asks; the widening itself comes from the main surface.
+std::atomic_bool wideExpand{false};
+std::atomic<float> wideZoom{1.f};
+std::atomic<float> wideShown{1.f}; // the top screen's widening now (1 = 5:3)
+bool wideTwoSurfaces = false;      // this game's main surface shows the top screen alone (set at boot)
 std::condition_variable surfaceCv;         // a surface came (setSurface)
 ANativeWindow* surfaces[2] = {};           // [0] main, [1] second
 std::unique_ptr<PkWindow> windows[2];     // live while a game runs
+// The game's renderer is there to be told of a new surface: from the end of the boot to the start of the shutdown, both
+// under surfaceMutex. IsPoweredOn() alone isn't enough: the shutdown frees the renderer on the game's thread without that
+// lock, so a stop() that had just asked it met a renderer half gone (Crashlytics 4af09d05, a 3DS game closed as it
+// started).
+bool rendererUp = false;
 // A stand-in surface for a window whose own went away while a game ran (stop()): Azahar's Vulkan presenter waits for a
 // new surface forever once a frame meets a dead one (vk_present_window.cpp's recreate_swapchain), and the game then
 // never shuts down (2026-11-29: the next 3DS game never started). Its frames are read and dropped so it never fills.
 AImageReader* standIns[2] = {};
 std::vector<AImageReader*> oldStandIns;    // replaced by a real surface mid-shutdown: deleted with the rest
+
+// The top screen widened to the main surface's shape (EXPAND: only while that surface shows the top screen alone and is
+// wider than 5:3), the top screen stretched to fill it, and the zoom passed on. Any thread.
+// Azahar RF widens the picture itself (Settings::values.wide_top_screen: it draws for the top screen's shape on the
+// surface, RendererVulkan::UpdateWideFactor, keeping the game's flat draws in their shape) to at most twice 5:3, so
+// EXPAND turns that on with the stretched top screen and asks no more of it; our patch adds the zoom (pk_zoom.h).
+void applyWide() {
+#ifdef PK_N3DS_RF
+    constexpr float maxWiden = 2.f;
+#else
+    constexpr float maxWiden = 2.5f;
+#endif
+    float widen = 1.f;
+    PkWindow* main = windows[0].get();
+    if (wideExpand && wideTwoSurfaces && main && main->Width() > 0 && main->Height() > 0) {
+        const float aspect = static_cast<float>(main->Width()) / main->Height();
+        widen = std::clamp(aspect / (400.f / 240.f), 1.f, maxWiden);
+        if (widen < 1.01f) widen = 1.f; // a hair over 5:3: not worth a stretched picture
+    }
+    const bool stretch = widen > 1.f;
+#ifdef PK_N3DS_RF
+    const bool relayout = Settings::values.screen_top_stretch.GetValue() != stretch ||
+                          Settings::values.wide_top_screen.GetValue() != stretch;
+    Settings::values.wide_top_screen = stretch;
+#else
+    const bool relayout = Settings::values.screen_top_stretch.GetValue() != stretch;
+#endif
+    if (relayout) {
+        Settings::values.screen_top_stretch = stretch;
+        Settings::values.screen_top_leftright_padding = 0;
+        Settings::values.screen_top_topbottom_padding = 0;
+        if (main && main->Width() > 0 && main->Height() > 0)
+            main->UpdateCurrentFramebufferLayout(main->Width(), main->Height(), false);
+    }
+    wideShown = widen;
+#ifdef PK_N3DS_RF
+    VideoCore::PkZoom::Set(wideZoom);
+#else
+    VideoCore::PkWide::Set(widen, wideZoom);
+#endif
+}
 
 void dropStandInImage(void*, AImageReader* reader) {
     AImage* image = nullptr;
@@ -130,6 +232,12 @@ void dropStandInImage(void*, AImageReader* reader) {
         AImage_delete(image);
         image = nullptr;
     }
+}
+
+// With surfaceMutex held: the renderer makes its swapchain again from window [which]'s new surface.
+void tellRenderer(int which) {
+    auto& system = Core::System::GetInstance();
+    if (rendererUp && system.IsPoweredOn()) system.GPU().Renderer().NotifySurfaceChanged(which == 1);
 }
 
 // With surfaceMutex held.
@@ -146,9 +254,16 @@ void giveStandIn(int which) {
     ANativeWindow_acquire(window);
     surfaces[which] = window;
     standIns[which] = reader;
-    if (windows[which] && windows[which]->SetSurface(window)) {
-        auto& system = Core::System::GetInstance();
-        if (system.IsPoweredOn()) system.GPU().Renderer().NotifySurfaceChanged(which == 1);
+    if (windows[which] && windows[which]->SetSurface(window)) tellRenderer(which);
+}
+
+// With surfaceMutex held. A window left without its surface may hold the presenter (and so the shutdown): it gets one to
+// finish on.
+void standInsForShutdown() {
+    for (int i = 0; i < 2; i++) {
+        if (!windows[i] || surfaces[i]) continue;
+        PKLOG("stop: surface %d is gone, a stand-in for the shutdown", i);
+        giveStandIn(i);
     }
 }
 
@@ -220,6 +335,8 @@ bool requestPending = false;
 
 bool initialized = false;
 
+#include "pk_n3ds_profile.h" // nothing but in a profiling build
+
 // Reads of the game's memory, also between two RunLoop calls (the companion's sample: a consistent copy).
 struct ReadJob {
     std::vector<std::pair<u32, u32>> ranges; // address, length
@@ -260,6 +377,32 @@ ReadJob readJob;
 // One read job at a time: callers (the companion's sampler, the scene probe) queue here, not on readJob itself.
 std::mutex readCallers;
 
+// CHEATS: the codes wanted now (each cheat's lines joined by newlines), given to Azahar's own cheat engine on the game's
+// thread, between two frames. Kept across boots: every run() puts them on its game.
+std::mutex cheatMutex;
+std::vector<std::string> cheatCodes;
+std::atomic_bool cheatsChanged{false};
+constexpr const char* OUR_CHEAT = "pokedaisy"; // marks ours beside any the user folder's own file holds
+
+void applyCheats(Core::System& system) {
+    if (!cheatsChanged.exchange(false)) return;
+    std::vector<std::string> codes;
+    {
+        std::scoped_lock lock(cheatMutex);
+        codes = cheatCodes;
+    }
+    auto& engine = system.CheatEngine();
+    for (std::size_t i = engine.GetCheats().size(); i-- > 0;) {
+        if (engine.GetCheats()[i]->GetComments() == OUR_CHEAT) engine.RemoveCheat(i);
+    }
+    for (const auto& code : codes) {
+        auto cheat = std::make_shared<Cheats::GatewayCheat>(OUR_CHEAT, code, OUR_CHEAT);
+        cheat->SetEnabled(true);
+        engine.AddCheat(std::move(cheat));
+    }
+    PKLOG("cheats: %zu on", codes.size());
+}
+
 void runReads(Core::System& system) {
     std::unique_lock lock(requestMutex);
     if (!readJob.pending) return;
@@ -290,19 +433,60 @@ void runReads(Core::System& system) {
 }
 
 // A state can't hold the game's async work (a file read on a worker thread: AsyncWakeUpCallback can't be serialized):
-// Azahar's own loop waits for it, and so do we, for at most this many passes of the run loop (~2 s) while the game runs.
+// Azahar's own loop waits for it, and so do we, for at most this many passes of the run loop (~2 s). A paused game runs
+// those passes too (settlePaused): RESUME GAMES' state is asked for right after the pause (HOME, sleep), and skipped
+// there the last one stayed, still matching the save: the game opened where the player had been long before.
 constexpr int ASYNC_WAITS = 120;
-int asyncWaits = 0;
+int asyncWaits = 0; // the game's thread only; over 0 = a request waits for that work
+
+// A paused game is running those passes: a surface that goes away meanwhile gets a stand-in at once (setSurface), since a
+// frame that meets a dead one never ends (standIns). Under surfaceMutex.
+bool settling = false;
+
+// Before each pass: whether a paused game may run it, both its windows having a surface to draw on.
+bool settlePaused() {
+    std::scoped_lock lock(surfaceMutex);
+    settling = asyncWaits > 0;
+    if (!settling) return false;
+    for (int i = 0; i < 2; i++) {
+        if (!windows[i] || surfaces[i]) continue;
+        giveStandIn(i);
+        if (surfaces[i]) continue;
+        asyncWaits = ASYNC_WAITS; // nothing to draw on: no state this time
+        return settling = false;
+    }
+    return true;
+}
+
+// Loading a state shuts the system down and starts it again (Core::System::serialize), the renderer with it, and that one
+// makes its Vulkan surface from the window there is at that moment. Like the boot, it needs one that can't go away
+// meanwhile: the surface lock is held through it, and a window whose surface is gone (the screen turning, HOME, a lock
+// screen, as a resume state loads) gets a stand-in, until setSurface() brings the real one. Without it Vulkan was handed
+// no window at all and the app closed (Crashlytics 8aa8dc86, 1.7.1 beta 3 to 1.7.2: SIGSEGV in libvulkan.so).
+bool loadStateOnSurfaces(Core::System& system, std::vector<u8> buffer) {
+    struct Booting { // touch() skips meanwhile, as during run()'s boot
+        Booting() { booting = true; }
+        ~Booting() { booting = false; }
+    } skipTouches;
+    std::scoped_lock lock(surfaceMutex);
+    for (int i = 0; i < 2; i++) {
+        if (!windows[i] || surfaces[i]) continue;
+        PKLOG("state load: surface %d is gone, a stand-in until it's back", i);
+        giveStandIn(i);
+        if (!surfaces[i]) return false; // nothing to draw on: the state isn't loaded, the game goes on
+    }
+    return system.LoadStateBuffer(std::move(buffer));
+}
 
 void runRequests(Core::System& system) {
     std::unique_lock lock(requestMutex);
     if (!requestPending) return;
     bool ok = false;
     if (system.KernelRunning() && system.Kernel().AreAsyncOperationsPending()) {
-        // Running: let RunLoop finish it. Paused (nothing finishes it then) or waited out: no state this time - a
-        // state taken now threw boost's archive_exception and aborted the app (Crashlytics, 1.7.0 beta 1: 15 crashes,
-        // 5 players, the resume state on HOME / sleep).
-        if (!paused && ++asyncWaits < ASYNC_WAITS) return;
+        // Let RunLoop finish it, paused or not. Waited out: no state this time - a state taken now threw boost's
+        // archive_exception and aborted the app (Crashlytics, 1.7.0 beta 1: 15 crashes, 5 players, the resume state on
+        // HOME / sleep).
+        if (++asyncWaits < ASYNC_WAITS) return;
         PKLOG("state request skipped: the game's async work is still running");
     } else try {
         if (!saveStateRequest.empty()) {
@@ -321,7 +505,7 @@ void runRequests(Core::System& system) {
                 ok = std::fread(buffer.data(), 1, buffer.size(), f) == buffer.size();
                 std::fclose(f);
             }
-            ok = ok && system.LoadStateBuffer(std::move(buffer));
+            ok = ok && loadStateOnSurfaces(system, std::move(buffer));
         }
     } catch (const std::exception& e) {
         // Anything else a state can't hold: the request fails, the game goes on.
@@ -357,7 +541,11 @@ JNIEXPORT jstring JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_probe(JNIEnv* e
     u64 programId = 0;
     const Loader::ResultStatus status = loader->ReadProgramId(programId);
     std::string title;
+#ifdef PK_N3DS_RF
+    if (status == Loader::ResultStatus::Success) loader->ReadTitle(title, false); // the cart's own, not an update's
+#else
     if (status == Loader::ResultStatus::Success) loader->ReadTitle(title);
+#endif
     char id[17] = "";
     if (status == Loader::ResultStatus::Success) snprintf(id, sizeof id, "%016llx", (unsigned long long)programId);
     const std::string out = std::to_string(static_cast<int>(status)) + "\t" + id + "\t" + title;
@@ -373,11 +561,28 @@ JNIEXPORT jboolean JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_init(JNIEnv* e
     const std::string dir = fromJava(env, userDir);
     AndroidUtils::InitJNI(env, static_cast<jclass>(env->NewGlobalRef(utils)));
     FileUtil::SetUserPath(); // first: Azahar sets its paths once; on Android they're "/..." under the user folder
+#ifdef PK_N3DS_RF
+    // Azahar RF builds its pipelines its own way: its shader caches stay apart from Azahar's (the saves are shared).
+    std::string rfShaders = FileUtil::GetUserPath(FileUtil::UserPath::UserDir) + "shaders-rf";
+#ifdef PK_N3DS_PROFILE
+    if (const std::string own = pkProfileProperty("shaders"); !own.empty()) rfShaders += "-" + own;
+#endif
+    rfShaders += "/";
+    FileUtil::CreateFullPath(rfShaders);
+    FileUtil::UpdateUserPath(FileUtil::UserPath::ShaderDir, rfShaders);
+#endif
     Common::Log::Initialize();
     Common::Log::Start();
     Common::Log::Filter filter;
+#ifdef PK_N3DS_PROFILE
+    filter.ParseFilterString("*:Info"); // the hitch tracker's summaries (<user folder>/log/azahar_log.txt)
+#else
     filter.ParseFilterString("*:Warning");
+#endif
     Common::Log::SetGlobalFilter(filter);
+#if defined(PK_N3DS_PROFILE) && defined(PK_N3DS_RF)
+    Common::Diagnostics::LoadControlFile(); // <user folder>/diag.txt: "comparison=off" for steady numbers
+#endif
 
     Settings::values.graphics_api = Settings::GraphicsAPI::Vulkan;
     Settings::values.use_cpu_jit = true;
@@ -409,10 +614,8 @@ JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_setSurface(JNIEnv*
     if (standIns[which]) oldStandIns.push_back(std::exchange(standIns[which], nullptr));
     surfaces[which] = surface ? ANativeWindow_fromSurface(env, surface) : nullptr;
     surfaceCv.notify_all();
-    if (windows[which] && windows[which]->SetSurface(surfaces[which])) {
-        auto& system = Core::System::GetInstance();
-        if (system.IsPoweredOn() && surfaces[which]) system.GPU().Renderer().NotifySurfaceChanged(which == 1);
-    }
+    if (windows[which] && windows[which]->SetSurface(surfaces[which]) && surfaces[which]) tellRenderer(which);
+    if (windows[which] && !surfaces[which] && settling && paused) giveStandIn(which);
 }
 
 // Boots path and runs it on this thread until stop(); returns Core::System::ResultStatus (0 = stopped normally), or
@@ -425,6 +628,7 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_run(JNIEnv* env, j
     auto& system = Core::System::GetInstance();
     stopRun = false;
     paused = false;
+    asyncWaits = 0;
     Vulkan::ClearDeviceLost(); // a new device for this game
     // The surface lock is held through the boot (as Azahar's own front end does): a surface released meanwhile (the
     // screen waking, a lock screen closing) would leave Vulkan making its swapchain from a window that's gone. Vulkan
@@ -448,8 +652,13 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_run(JNIEnv* env, j
                                          : static_cast<Settings::LayoutOption>(std::clamp(oneSurfaceLayout, 0, 3));
     Settings::values.secondary_display_layout = Settings::SecondaryDisplayLayout::BottomScreenOnly;
     Settings::values.swap_screen = false;
-    windows[0] = std::make_unique<PkWindow>(surfaces[0], false);
+    wideTwoSurfaces = two;
     windows[1] = two ? std::make_unique<PkWindow>(surfaces[1], true) : nullptr;
+    windows[0] = std::make_unique<PkWindow>(surfaces[0], false);
+    applyWide();
+#ifdef PK_N3DS_PROFILE
+    pkProfileSettings();
+#endif
     FileUtil::SetCurrentRomPath(path);
     Frontend::RegisterDefaultApplets(system);
     system.ApplySettings();
@@ -461,6 +670,7 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_run(JNIEnv* env, j
         return static_cast<jint>(status);
     }
     booting = false;
+    rendererUp = true;
     surfaceLock.unlock();
     u64 programId = 0;
     system.GetAppLoader().ReadProgramId(programId);
@@ -470,6 +680,7 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_run(JNIEnv* env, j
     system.RegisterCoreLoopThreadId();
     PKLOG("running %016llx", static_cast<unsigned long long>(programId));
 
+    cheatsChanged = true; // the engine's list may be another game's
     jint result = 0;
     auto lastPerf = std::chrono::steady_clock::now();
     while (!stopRun) {
@@ -480,7 +691,11 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_run(JNIEnv* env, j
         }
         runRequests(system);
         runReads(system);
-        if (paused) {
+        applyCheats(system);
+#ifdef PK_N3DS_PROFILE
+        pkProfileTick(system);
+#endif
+        if (paused && !settlePaused()) {
             std::unique_lock lock(pauseMutex);
             // Polled as well: a request's notify can come between this check and the wait.
             pauseCv.wait_for(lock, std::chrono::milliseconds(50), [] {
@@ -504,6 +719,7 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_run(JNIEnv* env, j
             break;
         }
         // The speed line every 5 s (logcat pokedaisy/n3ds): what to read first when a game runs slow.
+#ifndef PK_N3DS_PROFILE // (pkProfileTick takes the counters itself)
         if (const auto now = std::chrono::steady_clock::now(); now - lastPerf > std::chrono::seconds(5)) {
             lastPerf = now;
             const auto stats = system.GetAndResetPerfStats();
@@ -513,6 +729,7 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_run(JNIEnv* env, j
                   stats.time_swap * 1000, stats.time_hle_svc * 1000, stats.time_hle_ipc * 1000,
                   stats.time_remaining * 1000);
         }
+#endif
         if (r == Core::System::ResultStatus::Success) continue;
         if (r == Core::System::ResultStatus::ShutdownRequested) break;
         PKLOG("run loop: %d %s", static_cast<int>(r), system.GetStatusDetails().c_str());
@@ -521,9 +738,19 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_run(JNIEnv* env, j
     }
     {
         std::scoped_lock lock(requestMutex);
+        // A state asked for as the game ended was never taken: not the last one's answer (the app would then mark the
+        // older state as made over the save as it is now).
+        if (requestPending) requestOk = false;
         requestPending = false;
         readJob.pending = false;
         requestDone.notify_all();
+    }
+    {
+        // stop() may not have got here yet: what it would do for the shutdown, and from now on nobody calls the renderer.
+        std::scoped_lock lock(surfaceMutex);
+        settling = false;
+        standInsForShutdown();
+        rendererUp = false;
     }
     system.Shutdown();
     std::scoped_lock lock(surfaceMutex);
@@ -536,14 +763,8 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_run(JNIEnv* env, j
 JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_stop(JNIEnv*, jclass) {
     stopRun = true;
     {
-        // A window left without its surface may hold the presenter (and so the shutdown): give it one to finish on.
         std::scoped_lock lock(surfaceMutex);
-        for (int i = 0; i < 2; i++) {
-            if (windows[i] && !surfaces[i]) {
-                PKLOG("stop: surface %d is gone, a stand-in for the shutdown", i);
-                giveStandIn(i);
-            }
-        }
+        standInsForShutdown();
     }
     surfaceCv.notify_all();
     pauseCv.notify_all();
@@ -592,6 +813,19 @@ JNIEXPORT jboolean JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_loadState(JNIE
 
 // The 3D picture's resolution, a multiple of the 3DS's own (1 = 400 x 240 on top); 0 = the window's size. Takes effect
 // on the next boot.
+// EXPAND (the top screen widened to the main surface when it shows it alone) and BATTLE ZOOM's zoom wanted now (1 = the
+// game's own; the session sets it in a battle). Any thread.
+JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_setWide(JNIEnv*, jclass, jboolean expand, jfloat zoom) {
+    wideExpand = expand == JNI_TRUE;
+    wideZoom = std::clamp(static_cast<float>(zoom), 1.f, 2.f);
+    applyWide();
+}
+
+// How much wider than 5:3 the top screen is shown now (1 = not widened).
+JNIEXPORT jfloat JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_wideFactor(JNIEnv*, jclass) {
+    return wideShown.load();
+}
+
 JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_setResolution(JNIEnv*, jclass, jint factor) {
     Settings::values.resolution_factor = static_cast<u32>(std::clamp(factor, 0, 10));
 }
@@ -644,9 +878,26 @@ JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_setSpeed(JNIEnv*, 
     Settings::values.frame_limit = static_cast<double>(std::max(percent, 0));
 }
 
-// SOUND > GAME VOLUME / MUTE GAME: the output's gain in thousandths (0 = silent), which the audio sink reads as it mixes.
+// SOUND > GAME VOLUME / MUTE GAME: Azahar's volume slider in thousandths (0 = silent), which its output cubes (N3dsNative.kt's n3dsVolume).
 JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_setVolume(JNIEnv*, jclass, jint thousandths) {
     Settings::values.volume = static_cast<float>(std::clamp(thousandths, 0, 1000)) / 1000.0f;
+}
+
+// CHEATS: every cheat that's on, its code lines joined by newlines ("XXXXXXXX YYYYYYYY"); empty = none. Any thread, also
+// before a boot: the running game takes them before its next frame.
+JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_setCheats(JNIEnv* env, jclass, jobjectArray jcodes) {
+    std::vector<std::string> codes;
+    const jsize n = env->GetArrayLength(jcodes);
+    for (jsize i = 0; i < n; i++) {
+        auto s = static_cast<jstring>(env->GetObjectArrayElement(jcodes, i));
+        codes.push_back(fromJava(env, s));
+        env->DeleteLocalRef(s);
+    }
+    {
+        std::scoped_lock lock(cheatMutex);
+        cheatCodes = std::move(codes);
+    }
+    cheatsChanged = true;
 }
 
 // Frames presented on the main surface so far, and the game's frames a second (Azahar's own measure).
@@ -684,6 +935,10 @@ bool shotInvert = false;
 extern "C" JNIEXPORT jintArray JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_screenshot(JNIEnv* env, jclass, jint w, jint h,
                                                                              jboolean bottom) {
     if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return nullptr;
+    // EXPAND: the top screen drawn as shown (widened), the middle [w] columns kept, so a picture keeps its proportions.
+    const float widen = bottom == JNI_TRUE ? 1.f : wideShown.load();
+    const jint sw = std::min<jint>(4096, static_cast<jint>(w * widen + 0.5f));
+    const jint cut = (sw - w) / 2;
     auto& system = Core::System::GetInstance();
     std::unique_lock lock(shotMutex);
     {
@@ -691,7 +946,7 @@ extern "C" JNIEXPORT jintArray JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_sc
         if (!system.IsPoweredOn() || stopRun || paused) return nullptr;
         auto& renderer = system.GPU().Renderer();
         if (renderer.IsScreenshotPending()) return nullptr;
-        shotBuf.assign(static_cast<size_t>(w) * h, 0);
+        shotBuf.assign(static_cast<size_t>(sw) * h, 0);
         shotDone = false;
         renderer.RequestScreenshot(
             shotBuf.data(),
@@ -701,12 +956,12 @@ extern "C" JNIEXPORT jintArray JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_sc
                 shotDone = true;
                 shotCv.notify_all();
             },
-            Layout::SingleFrameLayout(static_cast<u32>(w), static_cast<u32>(h), bottom == JNI_TRUE, false));
+            Layout::SingleFrameLayout(static_cast<u32>(sw), static_cast<u32>(h), bottom == JNI_TRUE, false));
     }
     if (!shotCv.wait_for(lock, std::chrono::seconds(1), [] { return shotDone; })) return nullptr;
-    std::vector<jint> out(shotBuf.size());
+    std::vector<jint> out(static_cast<size_t>(w) * h);
     for (jint y = 0; y < h; y++) {
-        const size_t from = static_cast<size_t>(shotInvert ? h - 1 - y : y) * w;
+        const size_t from = static_cast<size_t>(shotInvert ? h - 1 - y : y) * sw + cut;
         for (jint x = 0; x < w; x++)
             out[static_cast<size_t>(y) * w + x] = static_cast<jint>(shotBuf[from + x] | 0xFF000000u);
     }
@@ -753,4 +1008,50 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_wri
     pauseCv.notify_all();
     requestDone.wait(lock, [] { return !readJob.pending || stopRun; });
     return readJob.pending ? JNI_FALSE : JNI_TRUE;
+}
+
+// ---- The one exported function: N3dsNative's methods registered to this library ---------------------------------
+
+#ifdef PK_N3DS_RF
+#define PK_N3DS_BIND Java_com_pokedaisy_app_n3ds_N3dsNative_bindAzaharRf
+#else
+#define PK_N3DS_BIND Java_com_pokedaisy_app_n3ds_N3dsNative_bindAzahar
+#endif
+
+#define PK_N3DS_FN(name) reinterpret_cast<void*>(&Java_com_pokedaisy_app_n3ds_N3dsNative_##name)
+
+extern "C" JNIEXPORT jboolean JNICALL PK_N3DS_BIND(JNIEnv* env, jclass cls) {
+    static const JNINativeMethod methods[] = {
+        {"probe", "(Ljava/lang/String;)Ljava/lang/String;", PK_N3DS_FN(probe)},
+        {"init", "(Ljava/lang/String;Ljava/lang/Class;)Z", PK_N3DS_FN(init)},
+        {"setSurface", "(ILandroid/view/Surface;)V", PK_N3DS_FN(setSurface)},
+        {"run", "(Ljava/lang/String;IZ)I", PK_N3DS_FN(run)},
+        {"stop", "()V", PK_N3DS_FN(stop)},
+        {"setPaused", "(Z)V", PK_N3DS_FN(setPaused)},
+        {"setButtons", "(I)V", PK_N3DS_FN(setButtons)},
+        {"setStick", "(FF)V", PK_N3DS_FN(setStick)},
+        {"touch", "(IIII)V", PK_N3DS_FN(touch)},
+        {"saveState", "(Ljava/lang/String;)Z", PK_N3DS_FN(saveState)},
+        {"loadState", "(Ljava/lang/String;)Z", PK_N3DS_FN(loadState)},
+        {"setWide", "(ZF)V", PK_N3DS_FN(setWide)},
+        {"wideFactor", "()F", PK_N3DS_FN(wideFactor)},
+        {"setResolution", "(I)V", PK_N3DS_FN(setResolution)},
+        {"setTextureFilter", "(I)V", PK_N3DS_FN(setTextureFilter)},
+        {"setCustomTextures", "(Z)V", PK_N3DS_FN(setCustomTextures)},
+        {"readMemory", "([I)[B", PK_N3DS_FN(readMemory)},
+        {"setSpeed", "(I)V", PK_N3DS_FN(setSpeed)},
+        {"setVolume", "(I)V", PK_N3DS_FN(setVolume)},
+        {"setCheats", "([Ljava/lang/String;)V", PK_N3DS_FN(setCheats)},
+        {"frames", "()J", PK_N3DS_FN(frames)},
+        {"gameFps", "()D", PK_N3DS_FN(gameFps)},
+        {"screenshot", "(IIZ)[I", PK_N3DS_FN(screenshot)},
+        {"writeMemory", "(I[B)Z", PK_N3DS_FN(writeMemory)},
+        {"modules", "(I)Ljava/lang/String;", PK_N3DS_FN(modules)},
+    };
+    if (env->RegisterNatives(cls, methods, sizeof methods / sizeof methods[0]) != JNI_OK) {
+        env->ExceptionClear();
+        PKLOG("bind: RegisterNatives failed");
+        return JNI_FALSE;
+    }
+    return JNI_TRUE;
 }
