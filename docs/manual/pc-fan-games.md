@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, zoom in, zoom out, l2, r2, magnifying glass, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, floral tempus, reminiscencia, games checked, rgss104e, game missing, folder is gone, list not updating, new game not showing, refresh]
+keywords: [android, two screens, second screen, thor, retroid pocket duo, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, zoom in, zoom out, l2, r2, magnifying glass, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, floral tempus, reminiscencia, games checked, rgss104e, game missing, folder is gone, list not updating, new game not showing, refresh]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -455,6 +455,20 @@ too.
 
 The panel wears your look (`STICKER`, `HANDHELD` or `NIGHT TRAIL`). With one of
 the older themes it wears `STICKER`.
+
+### Two screens on Android
+
+On a device with two screens (the AYN Thor, the Retroid Pocket Duo) the
+companion has the second screen to itself, all the time, and the game gets the
+whole main screen, with no wings and no companion button. Tap the pages on the
+second screen, or press `SELECT` to steer them with your controller: a line
+goes around the companion, `L` and `R` turn its pages, up and down scroll, and
+`SELECT` or `B` gives the buttons back to the game. On `Susanoo` its own panel
+(party, bag and the battle's choices) moves there too.
+
+With `SINGLE SCREEN` on in `SETTINGS` > `SCREEN`, the game and its companion
+stay on one screen, as below. A game with no companion leaves the second screen
+free.
 
 ### Wings and full screen on Android
 

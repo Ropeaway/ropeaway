@@ -90,6 +90,10 @@ import java.io.File
  * else the AUTO layout's; LAYOUT FOR has no FAN RPG level on Android yet): a side panel on the right or the left with the game moved aside
  * ([FanLayout.beside]; PANEL LOOK > GLASS leaves the game in place, the panel see-through), a window over the dimmed
  * game, or the whole screen.
+ *
+ * Two screens (the AYN Thor, the Retroid Pocket Duo; [FanSecondScreen]): the panel
+ * fills the second screen all the time and the game has the main one whole, no wings, no chip. SELECT then hands the
+ * controller to the panel (a line around it) and back.
  */
 class MkxpCompanion : GameCompanion {
     private val open = mutableStateOf(false)
@@ -121,6 +125,14 @@ class MkxpCompanion : GameCompanion {
     private var area: GameCompanion.GameArea? = null
     private var root: RelativeLayout? = null
     private var filesDir: File? = null
+
+    // ---- two screens ----
+    /** The companion is on the second screen ([FanSecondScreen]): the game keeps the whole of its own. */
+    private val second = mutableStateOf(false)
+    /** The controller is the second screen's panel's (SELECT). */
+    private val steered = mutableStateOf(false)
+    private var presentation: FanSecondScreen? = null
+    private var look = RopeLook.STICKER
     private var placed: FanRect? = null
     private var hotkeys: Hotkeys? = null
     /** DISPLAY LAYOUT's keys bound alone (R3): the game never gets them. */
@@ -135,6 +147,7 @@ class MkxpCompanion : GameCompanion {
         DarkMode.load(activity)
         // The older themes keep the app's OPTION look; the panel has only the new looks, so they get STICKER.
         val look = RopeLook.of(prefs.appTheme) ?: RopeLook.STICKER
+        this.look = look
         // The button's dot: the companion or its views are new and it hasn't been opened since (FanLayout.OPENED).
         dot.value = (NewFeatures.isNew(NewFeatures.FANGAME_COMPANION) || NewFeatures.isNew(NewFeatures.FANGAME_WINGS)) &&
             !File(activity.filesDir, FanLayout.OPENED).isFile
@@ -176,7 +189,26 @@ class MkxpCompanion : GameCompanion {
             if (r - l != or - ol || b - t != ob - ot) main.post { relayout() }
         }
         startReading(File(out), bookPath?.let(::File), gameDir)
+        // Attached in the activity's onCreate: its start brings the second screen.
+        presentation = FanSecondScreen(activity, prefs, { ctx -> ComposeView(ctx).apply { setContent { SecondScreen() } } }) { on ->
+            second.value = on
+            steered.value = false
+            if (on) { open.value = false; opened() }
+            relayout()
+        }
         return true
+    }
+
+    // ---- the second screen ----
+
+    /** The panel on a screen of its own: no close button, no VIEW row (the game has its screen whole). */
+    @androidx.compose.runtime.Composable
+    private fun SecondScreen() {
+        FanGamePanel(
+            look, DarkMode.on, state.value, book.value, tab.value,
+            onTab = { tab.value = it }, onClose = null, modifier = Modifier.fillMaxSize(),
+            icons = icons, lists = lists, steered = steered.value,
+        )
     }
 
     override fun setGameArea(area: GameCompanion.GameArea) {
@@ -195,7 +227,8 @@ class MkxpCompanion : GameCompanion {
         // The view that follows AUTO is worked out for the screen as it is now (a turn, a size change).
         fanView.value = FanLayout.inUse(fanPick.value, autoFan(ow, oh))
         val onMap = s == null || FanLayout.mapShown(s.battle, s.scene, s.wideShown)
-        val p = if (open.value && opens.value.side && !glass.value) {
+        val p = if (second.value) FanLayout.full(ow, oh)
+        else if (open.value && opens.value.side && !glass.value) {
             FanLayout.beside(ow, oh, CompanionViewLayout.panelWidth(ow, oh), opens.value == OpensAs.SIDE_LEFT)
         } else FanLayout.place(fanView.value, ow, oh, onMap, s?.screenW ?: 0, s?.screenH ?: 0)
         place.value = p
@@ -254,7 +287,7 @@ class MkxpCompanion : GameCompanion {
     private fun Overlay(look: RopeLook) {
         val dark = DarkMode.on
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (!open.value && !hidden.value) {
+            if (!open.value && !hidden.value && !second.value) {
                 // Beside the player's menu button (40 dp at 6 dp from the top, centred): the same kind of button. Over
                 // the game's picture it's faded as that one is; in a letterbox above the picture, at full strength.
                 val p = place.value
@@ -320,17 +353,20 @@ class MkxpCompanion : GameCompanion {
             var fired = false
             for (e in h.onKey(event.keyCode, down)) if (e.action == Hotkeys.Action.DISPLAY_LAYOUT) {
                 fired = true
-                if (e.pressed) nextView()
+                if (e.pressed && !second.value) nextView()
             }
             if (fired || event.keyCode in layoutKeys) return true
         }
         when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_SELECT -> {
-                if (first) { if (open.value) closePanel() else openPanel() }
+                if (first) {
+                    if (second.value) steered.value = !steered.value
+                    else if (open.value) closePanel() else openPanel()
+                }
                 return true
             }
         }
-        if (!open.value) return false
+        if (!isOpen()) return false
         when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_L2 -> if (first) step(-1)
             KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_R2 -> if (first) step(1)
@@ -338,7 +374,7 @@ class MkxpCompanion : GameCompanion {
             KeyEvent.KEYCODE_DPAD_DOWN -> if (down) lists[tab.value]?.dispatchRawDelta(scrollPx)
             KeyEvent.KEYCODE_DPAD_LEFT -> if (first) step(-1)
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (first) step(1)
-            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_START -> if (first) closePanel()
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_START -> if (first) onBack()
         }
         // While it's open the controller is the panel's: the game gets none of its buttons.
         return true
@@ -354,6 +390,11 @@ class MkxpCompanion : GameCompanion {
         opensNow().let { (o, g) -> opens.value = o; glass.value = g }
         open.value = true
         relayout()
+        opened()
+    }
+
+    /** The companion has been seen: its button's dot goes for good. */
+    private fun opened() {
         if (dot.value) {
             dot.value = false
             filesDir?.let { try { File(it, FanLayout.OPENED).writeText("1") } catch (_: Exception) {} }
@@ -365,13 +406,14 @@ class MkxpCompanion : GameCompanion {
         tab.value = all[(all.indexOf(tab.value) + by + all.size) % all.size]
     }
 
-    override fun isOpen(): Boolean = view != null && open.value
+    override fun isOpen(): Boolean = view != null && (open.value || steered.value)
 
     /** The player's own features' NEW tags (its menu's Zoom in: "fangame_zoom", Wide view: "fangame_wide"). */
     override fun isNew(id: String): Boolean =
         (id == NewFeatures.FANGAME_ZOOM || id == NewFeatures.FANGAME_WIDE) && NewFeatures.isNew(id)
 
     override fun onBack(): Boolean {
+        if (steered.value) { steered.value = false; return true }
         if (!open.value) return false
         closePanel()
         return true
@@ -386,7 +428,7 @@ class MkxpCompanion : GameCompanion {
 
     /**
      * COMPANION OPENS AS for a fan game: Global's (LAYOUT FOR has no FAN RPG level here yet), else the AUTO layout's pick for
-     * this screen (a side panel held sideways). SECOND SCREEN has no second screen here: a side panel. And PANEL LOOK.
+     * this screen (a side panel held sideways). SECOND SCREEN with no second screen now is a side panel. And PANEL LOOK.
      */
     private fun opensNow(): Pair<OpensAs, Boolean> {
         val p = prefs ?: return OpensAs.SIDE_RIGHT to false
@@ -400,6 +442,8 @@ class MkxpCompanion : GameCompanion {
     }
 
     override fun detach() {
+        presentation?.release()
+        presentation = null
         thread?.quitSafely()
         thread = null
         owner?.destroy()
