@@ -183,6 +183,10 @@ class N3dsSession(
     @Volatile private var touchStickX = 0f
     @Volatile private var touchStickY = 0f
 
+    /** When X was last pressed ([android.os.SystemClock.uptimeMillis]): Sun to Ultra Moon's menu ([N3dsScene.Watch]). */
+    @Volatile var xPressedAt = 0L
+        private set
+
     private var lastPadX = Float.NaN
     private var lastPadY = Float.NaN
 
@@ -200,6 +204,7 @@ class N3dsSession(
             }
             val now = buttons(input.mask or hatBits or tap)
             if (now != last) {
+                if (now and N3dsNative.Button.X != 0 && (last == -1 || last and N3dsNative.Button.X == 0)) xPressedAt = android.os.SystemClock.uptimeMillis()
                 N3dsNative.setButtons(now)
                 last = now
             }
