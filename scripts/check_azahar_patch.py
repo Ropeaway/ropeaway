@@ -14,6 +14,7 @@ the configure if it comes back on, and this check fails if either line goes from
 The desktop host (linux/n3ds/build.cmake, POCKET_AZAHAR) and the Android app (the n3ds module, -Ppokedaisy.n3ds=true)
 build it with the same patch.
 """
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -61,6 +62,11 @@ def patch_only() -> int:
     if not (AZAHAR / ".git").exists():
         print("Azahar patch: no third_party/azahar checkout, skipped (make submodules)")
         return 0
+    # The patch's own new files are untracked once it's applied: known to git from here on, so the diff below has them.
+    added = re.findall(rb"^diff --git a/(\S+) b/\S+\nnew file mode", PATCH.read_bytes(), re.M)
+    present = [name.decode() for name in added if (AZAHAR / name.decode()).is_file()]
+    if present:
+        git("add", "-N", "--", *present)
     untracked = [line[3:] for line in git("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=all")
                  .decode().splitlines() if line.startswith("??")]
     if untracked:
