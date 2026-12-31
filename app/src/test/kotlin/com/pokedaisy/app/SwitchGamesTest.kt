@@ -58,4 +58,12 @@ class SwitchGamesTest {
     @Test fun everyIdIsABaseGame() {
         assertTrue(SwitchGames.KNOWN.all { it.titleId.length == 16 && it.titleId.endsWith("000") })
     }
+
+    @Test fun theCardSpeaksOfTheSecondScreenOnlyOnTwoScreens() {
+        val sword = SwitchGames.identify("Pokemon Sword.nsp"); val scarlet = SwitchGames.identify("Pokemon Scarlet.nsp")
+        assertNull(SwitchGames.companionLine(sword, twoScreens = false))
+        assertNull(SwitchGames.companionLine(null, twoScreens = true))
+        assertTrue(SwitchGames.companionLine(sword, twoScreens = true)!!.startsWith("Its companion"))
+        assertTrue(SwitchGames.companionLine(scarlet, twoScreens = true)!!.startsWith("It has no companion"))
+    }
 }

@@ -393,6 +393,8 @@ What you need:
 
 To play, tap the game. If Peanuts Native has already built it, the game starts at once, and when you stop it you're back in Ropeaway. If it hasn't, Peanuts Native says the game isn't there yet: open it, build the game once (5 to 40 minutes), then start it again from Ropeaway. If Peanuts Native isn't installed, its download page opens, and the game's menu has `GET PEANUTS NATIVE`.
 
+On a device with two screens, seven of these games also have a companion for the second one: its pages show your party, map and more while you play. You don't download it yourself. Peanuts Native adds it as the last step of the build and keeps it up to date. The game's card in Ropeaway says whether it has one. If you built the game without it, open the game's page in Peanuts Native and tap `Install` under `Companion`.
+
 Your saves, mods and cheats for these games stay in Peanuts Native. Time spent there counts toward the game's `PLAY STATUS` when you come back.
 
 ## Playing in FullDex
