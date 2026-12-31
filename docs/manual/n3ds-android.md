@@ -67,6 +67,15 @@ Your controller works with the buttons you set in `GAME BUTTONS` for DS games,
 controller, the touch controls show over the game as in your other games, and
 their `FF` button turns fast forward on and off.
 
+## 3DS RESOLUTION
+
+`SETTINGS` > `BY CONSOLE` > `3DS` > `3DS RESOLUTION` draws a 3DS game's 3D
+sharper than the 3DS did: `ORIGINAL`, or `2x` to `6x` as many pixels each way.
+It starts on `3x`. A new pick shows in the next 3DS game you open. Higher picks
+work your device harder: if a game slows down, step back one. A state you saved
+at another resolution can show wrong colours until the game draws a new scene,
+so save in the game before you change it.
+
 ## 3DS LAYOUT
 
 `SETTINGS` > `SCREEN` > `3DS LAYOUT`, or `3DS LAYOUT` in the game menu, picks

@@ -17,7 +17,7 @@ class ScreenRowsTest {
         assertEquals(gbGba, rowsFor(Kind.GBA))
         assertEquals(gbGba, rowsFor(Kind.GB))
         assertEquals("ds_resolution ds_cpu_boost ds_layout touch_grows $gbGba", rowsFor(Kind.NDS))
-        assertEquals("n3ds_layout touch_grows", rowsFor(Kind.N3DS))
+        assertEquals("n3ds_layout n3ds_resolution touch_grows", rowsFor(Kind.N3DS))
         assertEquals("", rowsFor(Kind.NATIVE_3DS))
         assertEquals("", rowsFor(Kind.FAN))
     }

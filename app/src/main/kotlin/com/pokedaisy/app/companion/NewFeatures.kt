@@ -501,6 +501,8 @@ object NewFeatures {
     const val HOME_TABS = "hometabs"
     /** BY CONSOLE > 3DS > BATTLE BUTTON LOOK (n3ds.N3dsUsumLook; the desktop's PD_NEW_BUTTON_LOOK, "buttonlook"). */
     const val BUTTON_LOOK = "buttonlook"
+    /** BY CONSOLE > 3DS > 3DS RESOLUTION ([com.pokedaisy.app.Prefs.n3dsResolution]). */
+    const val N3DS_RESOLUTION = "n3ds_resolution"
 
     val ALL = listOf(
         DAMAGE_RANGES, HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, REPEL_ASK, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -603,6 +605,7 @@ object NewFeatures {
         WING_CARDS,
         HOME_TABS,
         BUTTON_LOOK,
+        N3DS_RESOLUTION,
     )
 
     private const val DAYS = 7

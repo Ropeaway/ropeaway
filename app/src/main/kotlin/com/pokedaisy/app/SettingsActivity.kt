@@ -2110,6 +2110,16 @@ class SettingsActivity : ComponentActivity() {
                     screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
             },
         ) else emptyList()) + (if (consoleOpen == Console.N3DS) listOfNotNull(
+            // 3DS games: the 3D at 2x to 6x the 3DS's own (N3dsSession.resolution), from the next game opened.
+            SettingRow(
+                tk("3DS RESOLUTION"), com.pokedaisy.app.companion.ui.dsResolutionLabel(prefs.n3dsResolution), subtitle = "Shows in the next 3DS game you open",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.N3DS_RESOLUTION),
+            ) {
+                val labels = com.pokedaisy.app.companion.ui.n3dsResolutionLabels()
+                selector = Selector(tk("3DS RESOLUTION"), labels, com.pokedaisy.app.companion.ui.dsResolutionLabel(prefs.n3dsResolution)) {
+                    prefs.n3dsResolution = labels.indexOf(it) + 1
+                }
+            }.takeIf { FeatureFlags.n3dsInApk() && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_RESOLUTION) },
             // A 3DS game on one screen: where its two screens go (n3ds.N3dsScreenLayout), the desktop's eight.
             SettingRow(
                 tk("3DS LAYOUT"), autoLayoutName(prefs.n3dsLayoutId, n3dsNow(false).label), subtitle = "Where a 3DS game's two screens go",
@@ -2419,7 +2429,7 @@ class SettingsActivity : ComponentActivity() {
             SettingRow(tk("DS"), null, opensPage = true, subtitle = "Layout, resolution, CPU boost, touch screen",
                        labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BY_CONSOLE)) { openConsole(Console.NDS) }
                 .takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && (libraryKinds.isEmpty() || com.pokedaisy.app.companion.ScreenRows.Kind.NDS in libraryKinds) },
-            SettingRow(tk("3DS"), null, opensPage = true, subtitle = "Where a 3DS game's two screens go",
+            SettingRow(tk("3DS"), null, opensPage = true, subtitle = "Resolution, and where the two screens go",
                        labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BY_CONSOLE)) { openConsole(Console.N3DS) }
                 .takeIf { FeatureFlags.n3dsInApk() && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) },
             groupTitle(tk("LIBRARY")),

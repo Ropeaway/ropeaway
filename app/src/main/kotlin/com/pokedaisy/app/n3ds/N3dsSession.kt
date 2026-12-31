@@ -247,7 +247,7 @@ class N3dsSession(
     // ---- speed, sound and states ---------------------------------------------------------------------------------
 
     /** The 3D picture at this many times the console's own resolution; from the next boot. */
-    @Volatile var resolution: Int = 2
+    @Volatile var resolution: Int = com.pokedaisy.app.N3DS_RESOLUTION_DEFAULT
 
     private fun applyVolume() {
         runCatching { N3dsNative.setVolume((GameVolume.gain * 1000).toInt()) }

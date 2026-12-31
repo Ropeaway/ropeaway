@@ -44,6 +44,9 @@ fun dsResolutionLabel(scale: Int) = if (scale <= 1) tk("ORIGINAL") else "${scale
 /** DS RESOLUTION's choices, scale 1 first ([com.pokedaisy.app.DS_RESOLUTION_MAX] of them). */
 fun dsResolutionLabels() = (1..com.pokedaisy.app.DS_RESOLUTION_MAX).map(::dsResolutionLabel)
 
+/** 3DS RESOLUTION's choices, scale 1 (ORIGINAL) first. */
+fun n3dsResolutionLabels() = (1..com.pokedaisy.app.N3DS_RESOLUTION_MAX).map(::dsResolutionLabel)
+
 /**
  * The top-screen Settings' ASPECT picker: ORIGINAL, STRETCH and WIDE side by
  * side, each a small picture of the top screen ([screenAspect] = width / height)
