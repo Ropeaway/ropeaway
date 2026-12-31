@@ -2573,7 +2573,7 @@ open class LibraryActivity : ComponentActivity() {
     private fun switchSentence(rom: File): String {
         val k = SwitchGames.identify(rom)
         val update = k?.update?.takeIf { it != "base" }?.let { tr("It needs update {0}.", it) }.orEmpty()
-        val second = SwitchGames.companionLine(k, twoScreens = Screens.forGame(this, prefs) != null)?.let { " " + tr(it) }.orEmpty()
+        val second = SwitchGames.companionLine(k, twoScreens = Screens.usesSecond(Screens.hasSecond(this), prefs.singleScreen))?.let { " " + tr(it) }.orEmpty()
         return when (SwitchGames.player(packageManager)) {
             SwitchGames.ADD_ON_TEST -> tr("A Switch game: PLAY builds it once on this device, then plays it.") + (if (update.isEmpty()) "" else " $update") + second
             SwitchGames.PACKAGE ->
