@@ -59,7 +59,11 @@ On a device with two screens (the AYN Thor, the Retroid Pocket Duo) the top
 screen is on the main display and the touch screen on the other. With
 `SINGLE SCREEN` on in `SETTINGS` > `SCREEN`, or on a device with one screen,
 both go on the main display, where `3DS LAYOUT` says (see below), and the
-second screen stays free. Touch the touch screen with your finger. (Before
+second screen stays free. Touch the touch screen with your finger. The companion shares that second screen: with `SWAP BY ITSELF` on it is there
+while you walk around, and the touch screen comes back for battles, menus and
+the game's own pages. Press L2 (your `TOUCH SCREEN` hotkey) or tap the slim tab
+on the second screen's left edge to flip it yourself. The Mystery Dungeon games
+only flip by hand. (Before
 0.4.76, a 3DS game used both screens even with `SINGLE SCREEN` on.)
 
 Your controller works with the buttons you set in `GAME BUTTONS` for DS games,

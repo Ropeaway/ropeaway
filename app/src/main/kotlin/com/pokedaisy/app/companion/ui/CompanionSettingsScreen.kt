@@ -1236,6 +1236,13 @@ private fun homeRows(
                 select(Selector(tk("DS RESOLUTION"), labels, dsResolutionLabel(scale)) { l -> s.setDsResolution(labels.indexOf(l) + 1); changed() })
             }
         },
+        // A DS game on two screens: its bottom one swaps between the companion and the touch screen (BottomSwap).
+        s.bottomSwap?.let { on ->
+            SettingRow(
+                tk("SWAP BY ITSELF"), onOff(on), labelBadge = NewFeatures.badge(NewFeatures.BOTTOM_SWAP),
+                subtitle = "Bottom screen: the companion while you walk, the touch screen when the game needs it",
+            ) { s.setBottomSwap(!on); changed() }
+        },
         // A DS game: its CPU at twice the DS's clock, so the game's own slow frames go (HeartGold walking).
         s.dsCpuBoost?.let { on ->
             SettingRow(

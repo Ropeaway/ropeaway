@@ -111,6 +111,9 @@ interface CompanionSettings {
     val dsGpuAvailable: Boolean get() = true
     fun setDsResolution(scale: Int) {}
 
+    /** SWAP BY ITSELF ([com.pokedaisy.app.Prefs.bottomSwapAuto]): null without a DS game's bottom screen (no row). */
+    val bottomSwap: Boolean? get() = null
+    fun setBottomSwap(on: Boolean) {}
     /** DS CPU BOOST ([com.pokedaisy.app.Prefs.dsCpuBoost]): null when the game isn't a DS one (no row). */
     val dsCpuBoost: Boolean? get() = null
     fun setDsCpuBoost(on: Boolean) {}

@@ -72,7 +72,8 @@ A DS has two screens, and so does a dual-screen handheld, so a DS game uses both
 
 The companion is still there:
 
-- **On the bottom screen:** tap `COMPANION` in the bar under the touch screen and the companion takes the touch screen's place. The bar takes a little of its height, so its text is a size smaller there, as on a small screen. Tap `GAME SCREEN` in the same spot to bring the touch screen back. `BACK` with nothing left to go back from also returns to the touch screen. Ropeaway remembers which of the two you had.
+- **On the bottom screen:** tap `COMPANION` in the bar under the touch screen and the companion takes the touch screen's place. The bar takes a little of its height, so its text is a size smaller there, as on a small screen. Tap `GAME SCREEN` in the same spot to bring the touch screen back. `BACK` with nothing left to go back from also returns to the touch screen. On a 4:3 bottom screen (the Retroid Pocket Duo's) the touch screen fills it, so a slim tab halfway down its left edge does the same job.
+- **By itself:** with `SWAP BY ITSELF` on (it is to start with; `SETTINGS` > `BY CONSOLE` > `DS` or `3DS`, or the companion's `SETTINGS` in a DS game), the companion has the bottom screen while you walk around, and the touch screen comes back for battles, menus and anything else the game needs it for. Press L2 (your `TOUCH SCREEN` hotkey), the button or the tab to flip it yourself: in a battle that lasts until the battle ends, and while you walk it stays until you flip it back. Turn `SWAP BY ITSELF` off to only flip it by hand; Ropeaway then remembers which of the two you had. A few games can't tell Ropeaway what they show, and only flip by hand too.
 - **Over the game:** tap `BACK` and the companion opens over the top screen, as on a one-screen handheld (see [The window](#the-window)).
 
 `SWAP SCREENS` trades a DS game's two screens too: the top screen goes on your bottom screen, and the touch screen, with its `COMPANION` button, on the top one. The touch screen stays up whatever `CLOSE COMPANION` says. `REWIND` isn't available in DS games.
@@ -138,8 +139,8 @@ Rather not see the small button at the bottom of the screen's right edge? Turn o
 
 Settings has a `BY CONSOLE` group with a page for each kind of game: `ALL GAMES`, `GAME BOY ADVANCE`, `GAME BOY AND COLOR`, `DS` and `3DS` (the Windows program adds `PC FAN GAMES`). Each page holds the companion's layout for those games (`COMPANION OPENS AS`, `OVERWORLD`, `BATTLE` and their details), and the DS and 3DS pages also hold the rows only those games have:
 
-- `DS`: `DS RESOLUTION`, `DS CPU BOOST`, `DS LAYOUT` (and `ON TV`), `TOUCH GROWS`. On Windows also `DS WING SIDE`, `TOUCH WINDOW` and `GAME TOUCH`.
-- `3DS`: `3DS RESOLUTION` (`ORIGINAL` to `6x` on Android, to `10X` on Windows), `3DS LAYOUT` (and `ON TV`), `BATTLE BUTTON LOOK`, `TOUCH GROWS`.
+- `DS`: `SWAP BY ITSELF` (two screens), `DS RESOLUTION`, `DS CPU BOOST`, `DS LAYOUT` (and `ON TV`), `TOUCH GROWS`. On Windows also `DS WING SIDE`, `TOUCH WINDOW` and `GAME TOUCH`.
+- `3DS`: `3DS RESOLUTION` (`ORIGINAL` to `6x` on Android, to `10X` on Windows), `SWAP BY ITSELF` (two screens), `3DS LAYOUT` (and `ON TV`), `BATTLE BUTTON LOOK`, `TOUCH GROWS`.
 
 What you pick on `ALL GAMES` is for every game. What you pick on a console's page is for that console's games only, and wins over `ALL GAMES`. A game can have its own too: that one is in the companion's `SETTINGS` (`LAYOUT FOR`, `THIS GAME`) while the game runs. The most specific one wins: the game's, then its console's, then `ALL GAMES`.
 
