@@ -988,6 +988,7 @@ class EmulatorEngine(
      * notes (#80's "tonal shifts"). Total time over refreshes cancels it out; 0 = not enough ticks yet. */
     @Volatile private var audioPeriodNanos = 0.0
     private val refreshAverage = RefreshAverage()
+    private val refreshFilter = RefreshRateFilter()
 
     /** Game frames run since the core started - SETTINGS > FPS / CPU counts them per second. */
     @Volatile var framesRun = 0L
@@ -1040,10 +1041,10 @@ class EmulatorEngine(
             vsyncUnreliable = vsyncCheck.reason ?: "unreliable"
             Log.w("pokedaisy", "pacing: the screen's ticks don't follow its refresh (${vsyncUnreliable}); the timer paces from now on")
         }
-        // A gap (the view paused, a dropped refresh) isn't a period.
-        if (d in 4_000_000L..34_000_000L) {
-            val p = vsyncPeriodNanos
-            vsyncPeriodNanos = if (p == 0.0) d.toDouble() else p + (d - p) * 0.05
+        // The refresh period: a dropped refresh (one long tick) and the quick catch-up tick after it aren't periods, a
+        // screen that really changed rate (60 <-> 120, 90 <-> 120, down to 30 Hz) is (RefreshRateFilter).
+        if (d in RefreshRateFilter.MIN_TICK..RefreshRateFilter.MAX_TICK) {
+            vsyncPeriodNanos = refreshFilter.tick(d)
             audioPeriodNanos = refreshAverage.tick(d, vsyncPeriodNanos)
         }
         // At 1x two frames' worth of refreshes banked: one was too few - refreshes arriving unevenly (two close
@@ -1067,11 +1068,12 @@ class EmulatorEngine(
     private fun vsyncsPerFrame(): Int {
         val p = vsyncPeriodNanos
         if (p == 0.0 || System.nanoTime() - lastVsyncNanos > 100_000_000L || vsyncUnreliable != null) return 0
-        val hz = 1e9 / p
-        val n = (hz / GBA_FPS).roundToInt()
-        // Within 1.5% of the GBA's own rate (60 / 120 Hz: +0.46%); a 90 Hz screen would judder either way.
-        return if (n >= 1 && kotlin.math.abs(hz / n / GBA_FPS - 1.0) < 0.015) n else 0
+        val n = vsyncLock(1e9 / p, lastVsyncLock)
+        lastVsyncLock = n
+        return n
     }
+    /** [vsyncsPerFrame]'s last answer, for [vsyncLock]'s hysteresis. */
+    private var lastVsyncLock = 0
 
     private var videoBuf: ByteBuffer? = null
     private var raFrameFailed = false
@@ -2529,6 +2531,20 @@ class EmulatorEngine(
 
         /** The GBA's (and Game Boy's) frame rate: 16777216 Hz / 280896 cycles per frame. */
         const val GBA_FPS = 16777216.0 / 280896.0
+
+        /**
+         * Refreshes per game frame for a screen measured at [hz], or 0 for the timer. It starts pacing within 1.5% of the
+         * GBA's own rate (60 / 120 Hz: +0.46%; a 90 Hz screen would judder either way) and, once pacing with [current]
+         * refreshes a frame, keeps them while the measure stays within 5%. A Pixel 8 Pro's ticks measured 57.2 to 61.6 Hz
+         * on its 60 Hz screen, and the one band flipped it between vsync and the timer every two seconds: a skipped or
+         * doubled frame each time.
+         */
+        internal fun vsyncLock(hz: Double, current: Int): Int {
+            if (hz <= 0.0) return 0
+            if (current >= 1 && kotlin.math.abs(hz / current / GBA_FPS - 1.0) < 0.05) return current
+            val n = (hz / GBA_FPS).roundToInt()
+            return if (n >= 1 && kotlin.math.abs(hz / n / GBA_FPS - 1.0) < 0.015) n else 0
+        }
         /** A DS's: its 33.51 MHz bus over 263 lines of 355 dots, 6 cycles each. */
         const val NDS_FPS = 33513982.0 / 560190.0
         /** Late draws in a 120-frame window, in this many windows, that make a game's frames [slowFrames]. */
@@ -2678,6 +2694,69 @@ internal fun vsyncPace(queued: Int, bufferFrames: Int): VsyncPace = when {
 }
 
 /**
+ * The game screen's refresh period from the GL thread's ticks ([tick]: nanoseconds since the last one), followed
+ * through the mean of the last [WINDOW] ticks less the [TRIM] longest and shortest: a dropped refresh (one ~2x tick,
+ * then a short catch-up tick) is trimmed away (folded into the average it pulled the period out of vsync pacing's
+ * 1.5%), and the ticks' jitter averages out. A middle more than [NEAR] off the period whose ticks agree with each other
+ * is a new rate (60 <-> 120, 90 <-> 120, down to 30 Hz), taken at once, ~7 ticks after the switch. (A 25 ms cap tried before hid a
+ * real drop to 30 Hz, and left 90 <-> 120 Hz switches between the average's band and the snap's.)
+ *
+ * A screen whose drawing takes two refreshes for a while (EXPAND on a 120 Hz Retroid Pocket Duo) ticks as a 60 Hz one and
+ * is followed there. The mix of one and two refreshes after it agrees on nothing, and stayed at 60 Hz: a game frame per
+ * tick, up to 100 a second. So ticks quicker than the period go back to the last rate that held ([held]).
+ */
+internal class RefreshRateFilter {
+    var period = 0.0
+        private set
+    /** The last rate the ticks kept for [HELD_TICKS]; [steady] counts the ones that agree with the period now. */
+    private var held = 0.0
+    private var steady = 0
+    private val recent = LongArray(WINDOW)
+    private val sorted = LongArray(WINDOW)
+    private var count = 0
+    private var next = 0
+
+    fun tick(d: Long): Double {
+        recent[next] = d
+        next = (next + 1) % WINDOW
+        if (count < WINDOW) count++
+        for (i in 0 until count) sorted[i] = recent[i]
+        sorted.sort(0, count)
+        // The middle of the window: the TRIM highest and lowest ticks left out once it's full.
+        val lo = if (count == WINDOW) TRIM else 0
+        val hi = count - lo
+        var sum = 0.0
+        for (i in lo until hi) sum += sorted[i]
+        val m = sum / (hi - lo)
+        val p = period
+        period = when {
+            p == 0.0 -> m
+            kotlin.math.abs(m / p - 1.0) <= NEAR -> p + (m - p) * EMA
+            // Off the period: a new rate once the middle of the window agrees on one, else a change still under way.
+            sorted[hi - 1] < sorted[lo] * (1 + NEAR) -> m
+            m < p * (1 - NEAR) && held > 0.0 && held < p * (1 - NEAR) -> held
+            else -> p
+        }
+        steady = if (kotlin.math.abs(d / period - 1.0) <= NEAR) steady + 1 else 0
+        if (steady >= HELD_TICKS) held = period
+        return period
+    }
+
+    companion object {
+        /** Ticks outside this are gaps (the view paused) or nothing at all: [tick] is never given them. */
+        const val MIN_TICK = 4_000_000L
+        const val MAX_TICK = 50_000_000L
+        const val WINDOW = 9
+        const val TRIM = 2
+        /** A median further than this from the period is another rate (90 vs 120 Hz is 1.33x). */
+        const val NEAR = 0.12
+        const val EMA = 0.05
+        /** Ticks in a row that make a rate the screen's own: half a second to a second. */
+        const val HELD_TICKS = 60
+    }
+}
+
+/**
  * A screen's refresh period as total time over refreshes ([EmulatorEngine]'s audioPeriodNanos): each tick's own
  * lateness cancels out, so the longer it runs the steadier it gets. An interval of two or more refreshes (a skipped
  * tick) counts as that many; a [fast] average more than [CHANGE] off this one for [CHANGED_TICKS] ticks in a row means
@@ -2691,8 +2770,9 @@ internal class RefreshAverage {
     /** One tick [interval] after the last ([fast]: the quick average including it); the period, or 0 while too few. */
     fun tick(interval: Long, fast: Double): Double {
         if (fast <= 0.0) return 0.0
-        offTicks = if (refreshes > 0 && kotlin.math.abs(fast * refreshes / nanos - 1.0) > CHANGE) offTicks + 1 else 0
-        if (offTicks >= CHANGED_TICKS) {
+        val off = if (refreshes > 0) kotlin.math.abs(fast * refreshes / nanos - 1.0) else 0.0
+        offTicks = if (off > CHANGE) offTicks + 1 else 0
+        if (offTicks >= CHANGED_TICKS || off > RefreshRateFilter.NEAR) {
             nanos = 0L
             refreshes = 0L
             offTicks = 0
@@ -2704,6 +2784,8 @@ internal class RefreshAverage {
     }
 
     private companion object {
+        /** Off the quick average by this for [CHANGED_TICKS] ticks: started over. By more than [RefreshRateFilter.NEAR]
+         * it's another rate, and at once: a frame's sound was made for the old rate meanwhile. */
         const val CHANGE = 0.03
         const val CHANGED_TICKS = 30
         const val MIN_REFRESHES = 120L

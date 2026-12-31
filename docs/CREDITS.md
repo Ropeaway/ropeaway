@@ -54,6 +54,8 @@ and the program's credits (GNU GPL v3 section 7(b), set out in [NOTICE](../NOTIC
 Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDaisy 1.7.0's own Kotlin
 (`shared/`, `shared-ui/`), with their translations:
 
+- The steady game speed on 120 Hz screens (`RefreshRateFilter`, `vsyncLock` and `RefreshAverage`'s quick restart in
+  `EmulatorEngine.kt`, with their tests), from PokeDaisy 1.7.3.
 - WILD PIN (`WildPin.kt`, `WildPins.kt`, `WildPinUi.kt`, the slots `GuideRom.kt` reads, its GUIDE and HUD buttons).
 - QUICK HATCH (`QuickHatch.kt`, its summary button and setting).
 - Ability texts read from the cart (`PokedexSource.abilityDescription` and its table finder, and the desktop's
