@@ -89,7 +89,8 @@ fun FanGamePanel(
     book: FanBook?,
     tab: FanTab,
     onTab: (FanTab) -> Unit,
-    onClose: () -> Unit,
+    /** The close button; null: none (the companion has the second screen to itself). */
+    onClose: (() -> Unit)?,
     modifier: Modifier = Modifier,
     /** The game's own pictures (party and foe icons) by their path in [FanMon.icon]; none: a ball. */
     icons: Map<String, ImageBitmap> = emptyMap(),
@@ -99,6 +100,8 @@ fun FanGamePanel(
     views: List<String> = emptyList(),
     view: Int = -1,
     onView: (Int) -> Unit = {},
+    /** A controller steers the panel now (on the second screen, where it shows all the time): a line around it. */
+    steered: Boolean = false,
 ) {
     BoxWithConstraints(modifier.fillMaxHeight()) {
         val em = (maxWidth.value / 21f).coerceIn(11f, 20f)
@@ -120,7 +123,7 @@ fun FanGamePanel(
                         Pill(t, sentenceCase(tabLabel(k)), k == tab, { onTab(k) }, h = t.em * 1.6f)
                     }
                     Spacer(Modifier.weight(1f))
-                    Pill(t, "X", false, onClose, filled = true, h = t.em * 1.6f)
+                    if (onClose != null) Pill(t, "X", false, onClose, filled = true, h = t.em * 1.6f)
                 }
                 if (c.barEdge) Box(Modifier.fillMaxWidth().height(edge).background(c.edge))
                 // VIEW: where the game sits (R3 steps through them too).
@@ -150,6 +153,7 @@ fun FanGamePanel(
                 }
             }
         }
+        if (steered) Box(Modifier.fillMaxSize().border(t.em * 0.25f, c.accent))
     }
 }
 

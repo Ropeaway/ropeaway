@@ -199,13 +199,15 @@ class SusanooActivity : Activity(), SurfaceHolder.Callback {
             visibility = View.GONE
             addView(panelBody)
         }
-        root.addView(panel, FrameLayout.LayoutParams(dp(260f), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END))
+        val panelPlace = FrameLayout.LayoutParams(dp(260f), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END)
+        root.addView(panel, panelPlace)
 
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
             val gap = { v: View -> addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38f)).apply { leftMargin = dp(6f) }) }
-            gap(chip("Party") { panel.visibility = if (panel.visibility == View.VISIBLE) View.GONE else View.VISIBLE })
+            partyChip = chip("Party") { panel.visibility = if (panel.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+            gap(partyChip)
             lateinit var speed: Button
             speed = chip(">>") { toggleFast(speed) }
             gap(speed)
@@ -214,6 +216,25 @@ class SusanooActivity : Activity(), SurfaceHolder.Callback {
         }
         root.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.TOP))
         setContentView(root)
+        // Two screens: the panel fills the second one, and the game keeps its own to itself.
+        secondScreen = FanSecondScreen(this, com.pokedaisy.app.Prefs(this), { ctx -> FrameLayout(ctx).also { it.addView(movedPanel(), FrameLayout.LayoutParams(-1, -1)) } }) { on ->
+            onSecond = on
+            partyChip.visibility = if (on) View.GONE else View.VISIBLE
+            panel.visibility = if (on) View.VISIBLE else View.GONE
+            if (!on) root.addView(movedPanel(), 3.coerceAtMost(root.childCount), panelPlace)
+        }
+    }
+
+    private lateinit var partyChip: Button
+    private var secondScreen: FanSecondScreen? = null
+    private var onSecond = false
+
+    /** The panel, out of where it was: over the game or on the second screen. */
+    private fun movedPanel(): View = panel.also { (it.parent as? ViewGroup)?.removeView(it) }
+
+    override fun onDestroy() {
+        secondScreen?.release()
+        super.onDestroy()
     }
 
     private fun toggleFast(b: Button) {
@@ -354,7 +375,7 @@ class SusanooActivity : Activity(), SurfaceHolder.Callback {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_UP) panel.visibility = if (panel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            if (event.action == KeyEvent.ACTION_UP && !onSecond) panel.visibility = if (panel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             return true
         }
         val h = handle

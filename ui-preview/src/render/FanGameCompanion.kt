@@ -123,3 +123,9 @@ fun fanGameCompanion(look: RopeLook, tab: FanTab?, battle: Boolean = false, shor
         }
     }
 }
+
+/** The companion on a second screen of its own (fangame/FanSecondScreen.kt): no close button, no VIEW row; [steered] by
+ * the controller, a line around it. */
+fun fanSecondScreen(tab: FanTab, battle: Boolean = false, steered: Boolean = false): @Composable () -> Unit = {
+    FanGamePanel(RopeLook.STICKER, false, fanState(battle), fanBook(), tab, {}, null, Modifier.fillMaxSize(), steered = steered)
+}
