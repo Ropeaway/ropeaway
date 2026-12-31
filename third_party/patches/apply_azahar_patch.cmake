@@ -5,7 +5,10 @@
 # Applied to the submodule's working tree at configure time - once: a tree that already has it is left alone - so a
 # fresh checkout builds as is. Moving the submodule means re-making the patch (git -C third_party/azahar diff).
 #   include(.../apply_azahar_patch.cmake) after setting AZAHAR_DIR
-set(PK_AZAHAR_PATCH "${CMAKE_CURRENT_LIST_DIR}/azahar-pokedaisy.patch")
+# The second 3DS core (Azahar RF, third_party/azahar-rf, n3dsrf/) sets PK_AZAHAR_PATCH to its own patch first.
+if(NOT PK_AZAHAR_PATCH)
+    set(PK_AZAHAR_PATCH "${CMAKE_CURRENT_LIST_DIR}/azahar-pokedaisy.patch")
+endif()
 execute_process(COMMAND git apply --reverse --check "${PK_AZAHAR_PATCH}"
     WORKING_DIRECTORY "${AZAHAR_DIR}" RESULT_VARIABLE PK_AZAHAR_PATCHED OUTPUT_QUIET ERROR_QUIET)
 if(NOT PK_AZAHAR_PATCHED EQUAL 0)
@@ -14,7 +17,7 @@ if(NOT PK_AZAHAR_PATCHED EQUAL 0)
     if(NOT PK_AZAHAR_APPLY EQUAL 0)
         # Most often a tree patched by an older azahar-pokedaisy.patch (the patch grew with the Android module).
         message(FATAL_ERROR "Azahar patch didn't apply (${PK_AZAHAR_PATCH}): ${PK_AZAHAR_ERR}\n"
-            "A checkout patched by an earlier version of the patch: git -C third_party/azahar checkout . and configure again.")
+            "A checkout patched by an earlier version of the patch: git -C ${AZAHAR_DIR} checkout . and configure again.")
     endif()
-    message(STATUS "Azahar: applied azahar-pokedaisy.patch")
+    message(STATUS "Azahar: applied ${PK_AZAHAR_PATCH}")
 endif()

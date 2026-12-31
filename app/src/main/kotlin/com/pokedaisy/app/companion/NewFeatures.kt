@@ -503,6 +503,8 @@ object NewFeatures {
     const val BUTTON_LOOK = "buttonlook"
     /** BY CONSOLE > 3DS > 3DS RESOLUTION ([com.pokedaisy.app.Prefs.n3dsResolution]). */
     const val N3DS_RESOLUTION = "n3ds_resolution"
+    /** BY CONSOLE > 3DS > 3DS CORE: Azahar RF ([N3dsCore]). */
+    const val N3DS_CORE = "n3ds_core"
     /** BY CONSOLE > DS / 3DS > SWAP BY ITSELF: the bottom screen of a two-screen device ([BottomSwap]). */
     const val BOTTOM_SWAP = "bottomswap"
 
@@ -608,6 +610,7 @@ object NewFeatures {
         HOME_TABS,
         BUTTON_LOOK,
         N3DS_RESOLUTION,
+        N3DS_CORE,
         BOTTOM_SWAP,
     )
 

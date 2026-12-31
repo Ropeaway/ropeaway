@@ -92,6 +92,10 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
   PokeDaisy 1.7.1's n3ds module and `app/.../n3ds/`, brought up to its 1.7.3 (the front end, `exports.map`, the whole
   Azahar patch, the volume's cube root and `N3dsBindTest.kt`). Ropeaway's own: `N3dsActivity.kt` (the game's screen and menu),
   the save handed to Azahar from beside the game and taken back (`N3dsSaves.kt`) and the library's 3DS games.
+- Azahar RF as a second 3DS core (the n3dsrf module, `third_party/patches/azahar-rf-pokedaisy.patch`, `N3dsCore.kt`,
+  the two cores' binding in `N3dsNative.kt`), from PokeDaisy 1.7.3. The core itself is
+  [rfandango's Azahar RF](https://github.com/rfandango/azahar-rf) (GPL 3.0). Ropeaway's own: it comes in the APK, a state
+  for each core, and the way back to Azahar when it can't start.
 - What a 3DS game's screens show (`N3dsScene.kt`: the module names, addresses and rules), from PokeDaisy 1.7.3's
   `Gen6Reader.kt` and `N3dsSession.kt`. The bottom screen's swap that uses it is Ropeaway's own.
 - The 3DS layouts on Android (`N3dsScreenLayout.kt`, `N3dsLayoutPicker.kt`), ported from the desktop's

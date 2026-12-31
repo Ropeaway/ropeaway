@@ -140,6 +140,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "DS CPU BOOST" to "overclock cpu clock speed boost faster lag slowdown slow stutter stuttering smooth smoother frame rate fps 30fps 60fps choppy laggy nintendo ds heartgold soulsilver platinum black white",
     "SWAP BY ITSELF" to "bottom screen second screen dual screen two screens touch screen companion swap switch flip automatic auto thor duo",
     "3DS RESOLUTION" to "3ds n3ds internal resolution upscale upscaling scale scaling hd high definition sharp sharper crisp 3d render azahar 2x 3x 4x 5x 6x jaggies jagged blurry",
+    "3DS CORE" to "3ds n3ds emulator core engine azahar rf azahar-rf fork adreno snapdragon qualcomm faster speed performance lag slow citra",
     "DS RESOLUTION" to "internal resolution upscale upscaling scale scaling hd high definition sharp sharper crisp 3d render renderer gpu opengl 2x 4x 6x 8x jaggies jagged blurry nintendo ds platinum heartgold soulsilver",
     "DS LAYOUT" to "screen layout screens dual screen two screens bottom screen touch screen touchscreen side by side stacked vertical hybrid picture in picture pip large small single screen one screen floating window popup nintendo ds heartgold soulsilver wings touch in wing touch pieces split touch buttons party trainer",
     "3DS LAYOUT" to "3ds n3ds screen layout screens dual screen two screens bottom screen touch screen touchscreen side by side stacked picture in picture large small wings wing party trainer companion one screen r3",

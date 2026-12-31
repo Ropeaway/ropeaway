@@ -95,6 +95,12 @@ The app shows every license below in full under Settings > LICENSES.
   its own license, which the Windows zip carries in licenses/azahar/ and the
   app's Settings > LICENSES lists). Its built-in console key blob is never
   built: only decrypted carts play.
+- Azahar RF (third_party/azahar-rf), rfandango's experimental fork of Azahar for
+  Adreno GPUs, GNU GPL 3.0 - https://github.com/rfandango/azahar-rf (source: the
+  submodule's pinned commit, with PokeDaisy's changes in
+  third_party/patches/azahar-rf-pokedaisy.patch). The Android app's second 3DS
+  core (the n3dsrf module, libpk_n3ds_rf.so); its key blob is never built either.
+  Its dynarmic is its own fork (0BSD); its other libraries are Azahar's.
 - Zakuro (https://github.com/fearkov/zakuro) and 3dsrecomp
   (https://github.com/fearkov/3dsrecomp), Copyright (c) 2026 fearkov, MIT License
   (third_party/zakuro/LICENSE; 3dsrecomp declares the same in its Cargo.toml).

@@ -37,13 +37,15 @@ class N3dsSession(
     /** Where [N3dsHealth] keeps whether the player starts on this device, and this app's version code. */
     private val healthDir: File,
     private val version: Long,
+    /** 3DS CORE for this game: bound on the game thread before the boot. */
+    val core: com.pokedaisy.app.companion.N3dsCore,
 ) {
     val topView = SurfaceView(context)
     val touchView = SurfaceView(context)
 
     private val ui = Handler(Looper.getMainLooper())
-    private var topReady = false
-    private var touchReady = false
+    @Volatile private var topReady = false
+    @Volatile private var touchReady = false
     private var thread: Thread? = null
     @Volatile private var running = false
     @Volatile private var paused = false
@@ -81,13 +83,15 @@ class N3dsSession(
         override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             // A stopped session's views go after it's down, while the next game may already own the native surfaces.
             if (retired) return
-            N3dsNative.setSurface(which, holder.surface)
+            // Only to this game's core: until it's bound the game thread hands the surfaces over itself. Ready first, so
+            // one of the two always does.
             ready(true)
+            if (N3dsNative.bound == core) N3dsNative.setSurface(which, holder.surface)
             maybeStart()
         }
         override fun surfaceDestroyed(holder: SurfaceHolder) {
             ready(false)
-            if (!retired) N3dsNative.setSurface(which, null)
+            if (!retired && N3dsNative.bound == core) N3dsNative.setSurface(which, null)
         }
     }
 
@@ -110,13 +114,26 @@ class N3dsSession(
         thread = Thread({
             // The game before this one may still be shutting down ([stop]): Azahar is one per process.
             runCatching { stopping?.join(STOP_WAIT_MS) }
+            // 3DS CORE changed since the last game: that core lets the surfaces go, this one gets the natives and them.
+            var bound = true
+            if (N3dsNative.bound != core) {
+                if (N3dsNative.bound != null) { N3dsNative.setSurface(0, null); N3dsNative.setSurface(1, null) }
+                bound = N3dsNative.use(core)
+                if (bound) {
+                    if (topReady) N3dsNative.setSurface(0, topView.holder.surface)
+                    if (touchReady) N3dsNative.setSurface(1, touchView.holder.surface)
+                }
+            }
+            // Left while the core was loading: [stop] spoke to the one before, so nothing boots.
+            if (retired) { running = false; return@Thread }
             // Azahar's set-up refusing is the player failing on this device, not the game: the card says so.
-            if (!runCatching { N3dsNative.init(userDir.absolutePath) }.getOrDefault(false)) {
+            if (!bound || !runCatching { N3dsNative.init(userDir.absolutePath) }.getOrDefault(false)) {
                 N3dsHealth.failed(healthDir, version, N3dsHealth.Problem.INIT)
                 running = false
                 ui.post { onEnded(N3dsNative.STATUS_PLAYER_FAILED) }
                 return@Thread
             }
+            N3dsNative.setPaused(paused) // asked for while the core was loading
             N3dsNative.setResolution(resolution)
             N3dsNative.setSpeed(speed)
             N3dsNative.setTextureFilter(textureFilter)
