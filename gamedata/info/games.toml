@@ -105,7 +105,7 @@ android = "Full"
 tags = ["QoL", "Big dex", "Gen-up mechanics", "Nuzlocke-friendly"]
 synopsis = "FireRed's story is kept and the major battles are rebuilt around competitive teams. Several difficulty settings, modern species and forms, and easy access to team-building tools make it quicker to change your strategy."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-radical-red-v4-1.437688/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "unbound"
@@ -126,7 +126,7 @@ android = "Full"
 tags = ["New region", "New story", "Big dex", "QoL", "Gen-up mechanics", "Long"]
 synopsis = "A new story follows a trainer trying to stop a group from reviving a threat buried beneath Borrius. Several difficulty settings, missions, raids and modern battle mechanics expand the journey."
 sources = ["https://www.pokecommunity.com/threads/pokemon-unbound-completed.382178/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "emerald_rogue"
@@ -189,7 +189,7 @@ android = "Full"
 tags = ["New region", "New story", "Gen-up mechanics"]
 synopsis = "A new story follows a professor's investigation into earthquakes and ancient ruins. The main League journey is playable in this beta, with modern battle rules and creatures from the first six generations."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-gaia-version.326118/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "glazed"
@@ -210,7 +210,7 @@ android = "Full"
 tags = ["New region", "New story", "Big dex", "Long"]
 synopsis = "A new story begins as the boundary between two worlds starts breaking down. Five starter choices and an expanded roster support a journey from Tunod through Johto and the Rankor islands."
 sources = ["https://www.gamebrew.org/Pokemon_Glazed_GBA", "https://www.pokeharbor.com/2022/01/pokemon-glazed/", "https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/PokemonGlazed"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "ash_gray"
@@ -242,7 +242,7 @@ system = "GBA"
 base = "FireRed"
 region = "Kanto, the Orange Archipelago and Johto"
 author = "HeavenAngle and TekCafe.vn"
-version = "3.0.1"
+version = "3.0.3"
 status = "Beta"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -252,7 +252,7 @@ android = "Full"
 tags = ["Anime story", "New story", "QoL", "Multi-region", "Long"]
 synopsis = "The animated series is retold episode by episode across its first five seasons, from the first day in Pallet to the Johto league. Title cards and speaker portraits frame each episode, and modern comforts such as faster battles and a team-wide share of experience come built in. The next region is still being made."
 sources = ["https://tekcafe.vn/noi-bat/pokemon-anime-version/"]
-checked = "2026-12-26"
+checked = "2026-12-30"
 
 [[game]]
 id = "liquid_crystal"
@@ -721,7 +721,7 @@ system = "GBA"
 base = "Emerald"
 region = "Hoenn, Johto, Kanto, the Sevii Islands and Sinnoh"
 author = "Lider Morti"
-version = "1.9.1"
+version = "1.9.35"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -731,7 +731,7 @@ android = "Partly"
 tags = ["Multi-region", "Big dex", "Gen-up mechanics", "QoL", "Long"]
 synopsis = "Emerald's story starts the adventure in Hoenn, then the campaign continues into other regions. Travel between leagues, build teams with modern battle mechanics and enter a world tournament in Johto."
 sources = ["https://www.hackdex.app/hack/pokemon-super-emerald", "https://www.whackahack.com/foro/threads/pokemon-super-emerald-una-aventura-por-hoenn-johto-kanto-archi-sete-y-sinnoh.69435/", "https://pokehackdex.com/romhacks/pokemon-super-emerald/"]
-checked = "2026-12-25"
+checked = "2026-12-30"
 
 [[game]]
 id = "emerald_imperium"
@@ -752,7 +752,7 @@ android = "Full"
 tags = ["Big dex", "Gen-up mechanics", "QoL", "Nuzlocke-friendly"]
 synopsis = "Emerald's story is kept, with new rival fights and redesigned boss teams. A larger roster, new mega forms, an encounter tracker and an optional randomizer give you more ways to build a team."
 sources = ["https://emeraldimperium.info/", "https://emeraldimperium.info/patch.html", "https://www.reddit.com/r/EmeraldImperium/comments/1mex7om/emerald_imperium_13_information_read_before/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "modern_emerald"
@@ -773,7 +773,7 @@ android = "Full"
 tags = ["Vanilla+", "QoL", "Gen-up mechanics"]
 synopsis = "Emerald's story is kept, with a larger roster and modern battle options. A setup menu can turn on difficulty rules, randomization or a Nuzlocke mode."
 sources = ["https://github.com/resetes12/pokeemerald/releases"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "emerald_seaglass"
@@ -836,7 +836,7 @@ android = "Full"
 tags = ["Remake", "QoL", "Gen-up mechanics"]
 synopsis = "The Johto badge journey is reimagined with expanded maps and new events. Some bosses have multiple health bars, and the postgame adds title defenses and creatures with several abilities."
 sources = ["https://pokemonsoulgold.com/", "https://poketeca.com.br/en/hack/pokemon-soulgold/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "heart_and_soul"
@@ -857,7 +857,7 @@ android = "Full"
 tags = ["Remake", "Multi-region", "Vanilla+", "Long"]
 synopsis = "The original Johto and Kanto story returns on the GBA. New battle rules, training shortcuts and optional randomizer modes sit alongside the two regions and their gyms."
 sources = ["https://github.com/PokemonHnS-Development/pokehns-expansion/releases"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "hns_legends"
@@ -899,7 +899,7 @@ android = "Partly"
 tags = ["Open world", "QoL", "Vanilla+"]
 synopsis = "FireRed's story is kept, with redrawn maps, menus and battle scenes. Gyms can be tackled out of order, and revised trainers and reusable teaching tools change the badge journey."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-aesthetic-red-a-visual-and-musical-overhaul-of-fire-red.539365/", "https://veturian.github.io/pokemon/aesthetic-red/", "https://www.pokeharbor.com/2025/12/pokemon-aesthetic-red/"]
-checked = "2026-12-26"
+checked = "2026-12-30"
 
 [[game]]
 id = "lets_go_gba"
@@ -941,7 +941,7 @@ android = "Full"
 tags = ["Open world", "Multi-region", "QoL", "Long"]
 synopsis = "Emerald's story is kept with some new events. Johto, Kanto and the Sevii Islands open early, so you can leave Hoenn and explore the larger map before finishing its League."
 sources = ["https://romhackguides.com/hacks/emerald-extended-cut/", "https://pokemonemeraldextendedcut.com/download/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "generation_3_evolved"
@@ -962,7 +962,7 @@ android = "Partly"
 tags = ["Multi-region", "Big dex", "QoL", "Long"]
 synopsis = "The original Kanto and Hoenn journeys are joined into one campaign. Modern forms and battle mechanics, a much larger roster and an encounter tracker expand team building."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-generation-3-evolved.544465/", "https://www.hackdex.app/hack/generation-3-evolved", "https://pokehackdex.com/romhacks/pokemon-generation-3-evolved/", "https://veturian.github.io/pokemon/gen-3-evolved/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "crystal_advance_redux"
@@ -973,7 +973,7 @@ system = "GBA"
 base = "FireRed"
 region = "Johto and Kanto"
 author = "arnie"
-version = "2026.12.23"
+version = "2026.12.30.2"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -983,7 +983,7 @@ android = "Full"
 tags = ["Remake", "Multi-region", "QoL"]
 synopsis = "Crystal's story returns on the GBA and continues to Kanto after the League. You can choose from several protagonists, travel with a following partner and turn on optional level caps."
 sources = ["https://www.hackdex.app/hack/pokemon-crystal-advance-redux", "https://www.pokecommunity.com/threads/pok%C3%A9mon-crystal-advance-redux.527988/", "https://romhackguides.com/hacks/crystal-advance-redux/"]
-checked = "2026-12-25"
+checked = "2026-12-30"
 
 [[game]]
 id = "gs_chronicles"
@@ -1004,7 +1004,7 @@ android = "Full"
 tags = ["Remake", "New story", "Gen-up mechanics", "QoL"]
 synopsis = "A new story reworks the original Johto adventure and the return of a criminal gang. Modern battle rules, mega forms and a wild encounter tracker run on the GBA."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-gs-chronicles-current-build-2-7-6-beta-3-in-process.340232/", "https://rukistudios.wixsite.com/gschronicles/downloads"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "too_many_types_2"
@@ -1046,7 +1046,7 @@ android = "Partly"
 tags = ["New story"]
 synopsis = "A new story follows Emerald's shy rival while the original hero goes on a parallel journey. Reworked events let you take on the badge challenge from his side and cross paths with the familiar cast."
 sources = ["https://www.pokecommunity.com/threads/396859/", "https://cdromance.com/hacks/pokemon-emerald-wally-version"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "mu_magma"
@@ -1110,7 +1110,7 @@ android = "Play only"
 tags = ["Villain side", "Anime story", "Multi-region"]
 synopsis = "A new story follows the animated series' villain duo on assignments for their boss. Mission-based play, new music and trips between Kanto and Johto replace the usual gym journey."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-team-rocket-jessie-james-complete-v1-2.544565/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "adventure_red"
@@ -1173,7 +1173,7 @@ android = "Full"
 tags = ["Anime story", "New region", "New story"]
 synopsis = "The FireRed story gives way to the animated series' Orange Islands arc. You travel between islands, take on unconventional gym challenges and work toward the Orange League."
 sources = ["https://www.pokecommunity.com/threads/pokemon-orange-islands.402242/", "https://www.gamebrew.org/index.php?title=Pokemon_Orange_Islands_GBA"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "spirits_storm"
@@ -1194,7 +1194,7 @@ android = "Partly"
 tags = ["New story", "Genre twist", "Short"]
 synopsis = "A new story follows a detective investigating a storm in a coastal city. A power that reveals opponents' intentions changes the mostly double battles, and the whole case fits into a short campaign."
 sources = ["https://www.hackdex.app/hack/spirits-of-the-storm", "https://www.pokecommunity.com/threads/pok%C3%A9mon-spirits-of-the-storm-a-bite-sized-doubles-experience.538262/", "https://www.pokeharbor.com/2025/09/pokemon-spirits-of-the-storm/"]
-checked = "2026-12-25"
+checked = "2026-12-30"
 
 # Unconfirmed starter choices.
 [[game]]
@@ -1216,7 +1216,7 @@ android = "Full"
 tags = ["New region", "New story", "QoL"]
 synopsis = "A new story follows a trainer aiming for the championship in Kulure. Optional challenge modifiers can unlock achievements, and different difficulty settings reshape the boss battles."
 sources = ["https://www.pokecommunity.com/threads/pokemon-amethyst-v1-4-3.544193/", "https://retrogamewire.com/pokemon-amethyst-fan-game-released-after-five-years/", "https://poketeca.com.br/en/hack/pokemon-amethyst-version/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "dreamstone"
@@ -1258,7 +1258,7 @@ android = "Full"
 tags = ["Genre twist", "New story"]
 synopsis = "A new story puts you in charge of a gym after its leader steps down. Choose a specialty, train staff and budget for the season while building teams to fend off challengers."
 sources = ["https://github.com/mogawinch/Pokemon-Petalburg-Dynasty/releases"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "wishes_tomorrow"
@@ -1342,7 +1342,7 @@ android = "Full"
 tags = ["New region", "New story", "Gen-up mechanics", "Long"]
 synopsis = "A new story follows a journey through the wilds of Athanto, where getting to shelter before sunset can matter. Contests, quests and alternate coat patterns give you reasons to explore off the main routes."
 sources = ["https://monomyth.jp/", "https://pokemonmonomyth.org/", "https://www.youtube.com/watch?v=gOJTs-UBnRc", "https://pokemonmonomyth.org/starters/"]
-checked = "2026-12-26"
+checked = "2026-12-30"
 
 [[game]]
 id = "ceruleum"
@@ -1363,7 +1363,7 @@ android = "Partly"
 tags = ["New region", "New story", "QoL"]
 synopsis = "A new story follows a young trainer searching for a lost partner. A phone tracks wild encounters and quests, and mining and a day and night cycle give you more to do between battles."
 sources = ["https://romhackguides.com/hacks/ceruleum/", "https://veturian.github.io/pokemon/ceruleum/", "https://pkmn.games/pokemon-ceruleum/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 # Unconfirmed starter choices.
 [[game]]
@@ -1375,7 +1375,7 @@ system = "GBA"
 base = "FireRed"
 region = "Vedeo"
 author = "Adric"
-version = "1.8.2"
+version = "1.9.0"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -1385,7 +1385,7 @@ android = "Partly"
 tags = ["New region", "New story", "Open world", "Big dex", "Mature"]
 synopsis = "A new story follows a trainer helping a musical legend regain its strength. The journey adds quests, a collectible album and a roster drawn from later generations."
 sources = ["https://www.hackdex.app/hack/pokemon-rhythm-release-v100", "https://adriccustoms.com/PKMNRHYTHM/Docs"]
-checked = "2026-12-25"
+checked = "2026-12-30"
 
 # Unconfirmed starter choices.
 [[game]]
@@ -1407,7 +1407,7 @@ android = "Partly"
 tags = ["New region", "Genre twist", "QoL"]
 synopsis = "A new adventure ties badge progression to catching and studying creatures. The latest build adds a multi-stage League, tools for tracking wild encounters and a postgame Battle Frontier."
 sources = ["https://www.hackdex.app/hack/pokemon-riverteal", "https://www.reddit.com/r/PokemonROMhacks/comments/1xk6w45/", "https://pokehackdex.com/romhacks/pokemon-riverteal/"]
-checked = "2026-12-25"
+checked = "2026-12-30"
 
 [[game]]
 id = "saiph"
@@ -1428,7 +1428,7 @@ android = "Full"
 tags = ["New region", "New story"]
 synopsis = "A new story follows the aftermath of Shadows of Almia in a region near Hoenn. It adds new maps, custom forms and a set of field and battle changes to the FireRed engine."
 sources = ["https://www.pokecommunity.com/threads/420990/", "https://www.pokeharbor.com/2021/06/pokemon-saiph/", "https://gigachadgamers.com/pokemon-saiph/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 # Unconfirmed starter choices.
 [[game]]
@@ -1450,7 +1450,7 @@ android = "Partly"
 tags = ["New region", "New story", "QoL"]
 synopsis = "A new story follows a trainer in Hupest as unusual eclipses alter creatures and battles. Optional quests, time-based events and reusable move-teaching tools support the main adventure."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-sors-the-vytroverse-part-2-full-game-in-english-spanish-v1-3-available-now.433238/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "saiph_2"
@@ -1471,7 +1471,7 @@ android = "Partly"
 tags = ["New region", "New story", "Gen-up mechanics", "QoL", "Long"]
 synopsis = "A new story continues the earlier Saiph and Sors adventures in Regris. An encounter tracker, difficulty options and a long postgame support the new campaign."
 sources = ["https://eeveeexpo.com/threads/8702/", "https://pokehackzone.com/hacks/saiph-2", "https://pokuniverse.com/rom-hacks/pokemon-saiph-2-guide/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "crestfall"
@@ -1492,7 +1492,7 @@ android = "Partly"
 tags = ["New region", "New story", "QoL"]
 synopsis = "A new story takes you through a full badge journey in a new region. A curated roster, optional quests, mega forms and modern battle conveniences keep the familiar gym structure."
 sources = ["https://github.com/grandmatuffits/pokeemerald-crestfall/releases", "https://github.com/grandmatuffits/pokeemerald-crestfall"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 # Unconfirmed starter choices.
 [[game]]
@@ -1514,7 +1514,7 @@ android = "Full"
 tags = ["New region", "New story", "QoL"]
 synopsis = "A new story follows Emerald in the neighboring region of Issho. A new league and reworked encounters introduce forms inspired by unused early designs."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-tourmaline-v1-1-1-released-02-09-2026.527425/", "https://github.com/surskitty/tourmaline", "https://romhackguides.com/hacks/tourmaline/stage/0-the-issho-region-the-main-story/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "elysium"
@@ -1535,7 +1535,7 @@ android = "Partly"
 tags = ["New region", "New story", "Mature"]
 synopsis = "A new story follows a teenager from a small island as she sets out to become champion. The two-part campaign mixes comedy with quests, minigames and a broader roster."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-elysium-gba.502953/", "https://www.pokeharbor.com/2023/09/pokemon-elysium/", "https://veturian.github.io/pokemon/elysium/", "https://www.romhackhub.com/hacks/pokemon-elysium/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 # Elysium Part B: continues Part A (play order: after it). Progress moves over with Part A's save or save state, made
 # once Part A ends (its PokéCommunity thread).
@@ -1558,7 +1558,7 @@ android = "Partly"
 tags = ["New region", "New story", "Mature", "Long"]
 synopsis = "The second half of the two-part campaign: play it after the first part, which hands over your progress. It keeps the same comedy, quests and minigames while the story moves on to its later chapters."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-elysium-gba.502953/", "https://www.pokeharbor.com/2023/09/pokemon-elysium/", "https://veturian.github.io/pokemon/elysium/", "https://www.romhackhub.com/hacks/pokemon-elysium/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "dreams"
@@ -1579,7 +1579,7 @@ android = "Full"
 tags = ["New region", "New story", "Big dex"]
 synopsis = "A new story starts in Solda, where a traveling trainer meets a boy who looks up to his brother. A large roster mixes official creatures with new ones, and revised maps and mechanics expand the FireRed format."
 sources = ["https://www.pokecommunity.com/threads/dreams-completed-version-1-5-3.443298/", "https://pokuniverse.com/rom-hacks/pokemon-dreams-guide/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "crown"
@@ -1642,7 +1642,7 @@ android = "Partly"
 tags = ["Genre twist", "Short", "New story"]
 synopsis = "A new crossover story casts you as a prosecutor investigating a locked-room case at sea. Question suspects and combine clues, then use your evidence to argue for one of five outcomes."
 sources = ["https://github.com/tarcxover/pokeinvestigations/releases", "https://www.reddit.com/r/PokemonRomhackDev/comments/1wcetm9/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "renegade_platinum"
@@ -1747,7 +1747,7 @@ android = "Play only"
 tags = ["Vanilla+", "QoL", "New story"]
 synopsis = "Diamond's story is kept with scenes and mechanics inspired by Platinum. Broader encounters and postgame additions make the full fourth-generation roster obtainable across Sinnoh."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-timeless-diamond-and-spaceless-pearl.543044/", "https://midias.heypikachu.com/2026/12/pokemon-timeless-diamond-spaceless-pearl.html"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "heartfelt_gold"
@@ -1768,7 +1768,7 @@ android = "Partly"
 tags = ["Multi-region", "Big dex", "QoL"]
 synopsis = "HeartGold's story is kept, with new map art and wider encounter tables. Rebuilt trainer teams, scripted legendary battles and fewer trade requirements expand the badge journey."
 sources = ["https://github.com/Trinsic64/Heartfelt-Gold/releases"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "origin_heartgold"
@@ -1789,7 +1789,7 @@ android = "Partly"
 tags = ["New story", "Anime story", "Multi-region", "Big dex"]
 synopsis = "A new retelling blends the original Johto journey with events from animated and comic adaptations. Playable heroes, wider encounters and custom events change the path through the two regions."
 sources = ["https://github.com/originheartgold/origin-heart-gold-EN-translation", "https://pokehackdex.com/romhacks/pokemon-origin-heartgold/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "mythic_silver"
@@ -1810,7 +1810,7 @@ android = "Play only"
 tags = ["New story"]
 synopsis = "A new story brings a threat to space and time into Johto. The roster is built around legendary and mythical creatures and mega forms, so encounters and major fights play very differently from HeartGold."
 sources = ["https://www.reddit.com/r/PokemonROMhacks/comments/1d65k86/", "https://www.romhackhub.com/hacks/pokemon-mythic-silver/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "moon_black_2"
@@ -1894,7 +1894,7 @@ android = "Beta"
 tags = ["Big dex", "Nuzlocke-friendly"]
 synopsis = "Ultra Moon's story is kept, with a wider selection of wild encounters across the islands. Reworked trial bosses and trainers provide a steeper challenge."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-photonic-sun-prismatic-moon.411743/"]
-checked = "2026-12-13"
+checked = "2026-12-30"
 
 [[game]]
 id = "luminescent_platinum"
@@ -2213,7 +2213,7 @@ android = "Partly"
 tags = ["Anime story", "Multi-region", "Long"]
 synopsis = "The animated series replaces the original games' stories. You retrace its gym and tournament adventures across multiple regions, with modern battle forms and a world tournament."
 sources = ["https://eeveeexpo.com/threads/9489/"]
-checked = "2026-12-26"
+checked = "2026-12-30"
 
 [[game]]
 id = "insurgence"
@@ -2224,7 +2224,7 @@ system = "PC"
 base = ""
 region = "Torren"
 author = "thesuzerain and the Insurgence team"
-version = "1.2.7"
+version = "2.0.3"
 status = "Complete"
 difficulty = "Harder"
 creatures = "Mixed"
@@ -2233,8 +2233,8 @@ windows = "Partly"
 android = "Beta"
 tags = ["New region", "New story", "Nuzlocke-friendly", "Mature"]
 synopsis = "A new story follows a trainer caught between cults pursuing Torren's legends. Regional variants, new mega forms, secret bases and optional challenge modes change how you build a team."
-sources = ["https://p-insurgence.com/releases/1.2.7/"]
-checked = "2026-12-13"
+sources = ["https://p-insurgence.com/releases/"]
+checked = "2026-12-30"
 
 [[game]]
 id = "empire"
@@ -2718,7 +2718,7 @@ system = "GBA"
 base = "Emerald"
 region = "Hoenn"
 author = "merrple"
-version = "1.0.6"
+version = "1.0.7"
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -2728,7 +2728,7 @@ android = "Partly"
 tags = ["Remake", "QoL", "Nuzlocke-friendly"]
 synopsis = "The Hoenn remake's story returns on the GBA, including its episode after the League. Modern forms, an encounter tracker and selectable challenge settings expand the three-generation roster."
 sources = ["https://www.reddit.com/r/PokemonROMhacks/comments/1xyampz/", "https://pokeepsilon.net/CHANGELOG.html", "https://pokeepsilon.net/FAQ.html"]
-checked = "2026-12-26"
+checked = "2026-12-30"
 
 [[game]]
 id = "royal_sapphire"
@@ -3110,7 +3110,7 @@ android = "Partly"
 tags = ["Multi-region", "Big dex", "New story", "Nuzlocke-friendly"]
 synopsis = "Black 2's story is kept and continues into a new Johto campaign. Redesigned trainers, level caps and eight more badges give the expanded roster a longer journey."
 sources = ["https://magickappy.github.io/boundless-black-2/", "https://www.reddit.com/r/PkmnBoundlessBlack2/comments/1yjmihd/"]
-checked = "2026-12-26"
+checked = "2026-12-30"
 
 [[game]]
 id = "md_explorers"
@@ -3777,7 +3777,7 @@ android = "Partly"
 tags = ["Vanilla+", "QoL", "Gen-up mechanics"]
 synopsis = "FireRed's story through Kanto is kept, with a harder road. Gym leaders bring full teams, big battles are doubles, a newer roster and a Fairy type freshen it up, and conveniences like reusable TMs and no required field moves cut the busywork."
 sources = ["https://www.pokecommunity.com/threads/pokemon-phoenix-red-complete-v2-0.541255/"]
-checked = "2026-12-19"
+checked = "2026-12-30"
 
 # Its makers call it a development preview; it changes every few days (its updates page lists each one).
 [[game]]
@@ -3789,7 +3789,7 @@ system = "GBA"
 base = "Emerald"
 region = "Hoenn, Kanto, Johto and Sinnoh"
 author = "the Shiny Gen team"
-version = "0.54.10"
+version = "0.54.11"
 status = "Beta"
 difficulty = "Vanilla"
 creatures = "Realmon"
@@ -3799,7 +3799,7 @@ android = "Play only"
 tags = ["Multi-region", "Big dex", "QoL", "Gen-up mechanics"]
 synopsis = "Four regions in one cart, built by you from your own copies of the originals: travel Hoenn, Kanto with its islands, Johto and Sinnoh in any order, with every creature of the first four generations to catch. Levels scale to your progress and newer battle rules apply."
 sources = ["https://platinumemerald.com/", "https://platinumemerald.com/updates/"]
-checked = "2026-12-26"
+checked = "2026-12-30"
 
 # Unconfirmed: its author and its starter choices. Not yet checked in a real game: Platinum's companion reads it,
 # but its few original creatures may show under the wrong names.
@@ -3812,7 +3812,7 @@ system = "NDS"
 base = "Platinum"
 region = "Sinnoh"
 author = ""
-version = "1.0.5"
+version = "1.0.6"
 status = "Complete"
 difficulty = "Harder"
 creatures = "Mixed"
@@ -3822,7 +3822,7 @@ android = "Partly"
 tags = ["Mature", "Gen-up mechanics", "QoL", "New story"]
 synopsis = "Platinum's journey with every line of dialogue rewritten as an adult comedy. Hundreds of new battles, smarter opponents and newer battle rules raise the stakes, while fast travel, reusable TMs and no required field moves keep it quick. Every creature of the first four generations appears, plus a few original ones."
 sources = ["https://eeveeexpo.com/threads/9900", "https://hackdex.app/hack/pokemon-flucient-platinum"]
-checked = "2026-12-25"
+checked = "2026-12-30"
 
 # Unconfirmed: its version number (its download names none) and its starter choices.
 [[game]]
