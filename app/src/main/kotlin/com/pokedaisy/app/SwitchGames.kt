@@ -113,6 +113,14 @@ object SwitchGames {
         }
     }
 
+    /** What [game]'s card says about the second screen: Peanuts Native installs a game's companion as its build's last
+     * step on a device with two screens, and keeps it up to date itself. Null on one screen, or for no listed game. */
+    internal fun companionLine(game: Known?, twoScreens: Boolean): String? = when {
+        !twoScreens || game == null -> null
+        game.companion -> "Its companion comes with the build and fills the second screen."
+        else -> "It has no companion for the second screen yet."
+    }
+
     /** Play time counted for a hand-off: from the start until the library is back, when that's a minute or more and
      * under a day (a phone left asleep doesn't count). */
     fun playedSeconds(startedMs: Long, backMs: Long): Long {
