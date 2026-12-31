@@ -14,4 +14,5 @@ object BuildConfig {
     const val COOP_RELAY_URL = ""
     /** Off as in a default build (the preview has no Azahar); the 3DS library shots turn it on (`n3dsLibrary`). */
     @JvmField var FEATURE_N3DS = false
+    @JvmField var FEATURE_N3DS_RF = false
 }
