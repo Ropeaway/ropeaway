@@ -2090,11 +2090,14 @@ class PokeDaisyActivity : Activity() {
         // Wishes of Tomorrow: Emerald's list at its own gPartyMenu (NATIVE_WISHES). Headless: a written POKéMON cell + A
         // opened it, DOWN, A, SHIFT sent slot 1 in (gBattlerPartyIndexes[0] = 1).
         game == com.pokedaisy.app.companion.data.GameKind.WISHES ->
-            BattleInputController.SwitchAddrs(partyMenu = 0x02031BB0L, party = 0x02031EBCL)
+            // v1.3.2's party menu is two columns (DOWN goes from slot 0 to 2).
+            if (com.pokedaisy.app.companion.data.wishesV132) BattleInputController.SwitchAddrs(partyMenu = 0x02031E38L, party = 0x02032148L, grid = true)
+            else BattleInputController.SwitchAddrs(partyMenu = 0x02031BB0L, party = 0x02031EBCL)
         // Petalburg Dynasty: Emerald's list at its own gPartyMenu (NATIVE_PETALBURG). Headless: a written POKéMON cell + A
         // opened it, slotId 1 written, A, SHIFT sent slot 1 in (gBattlerPartyIndexes[0] = 1).
         game == com.pokedaisy.app.companion.data.GameKind.PETALBURG ->
-            BattleInputController.SwitchAddrs(partyMenu = 0x02036D80L, party = 0x02036E84L)
+            if (com.pokedaisy.app.companion.data.petalburgV1142) BattleInputController.SwitchAddrs(partyMenu = 0x02037150L, party = 0x02037254L)
+            else BattleInputController.SwitchAddrs(partyMenu = 0x02036D80L, party = 0x02036E84L)
         game == com.pokedaisy.app.companion.data.GameKind.AMETHYST ->
             BattleInputController.SwitchAddrs(partyMenu = 0x0203B0A0L, party = 0x02024284L, grid = true)
         // Unbound (EN / FR): FireRed's gPartyMenu / gPlayerParty (CFRU keeps its EWRAM) under CFRU's two-column party

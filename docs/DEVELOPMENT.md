@@ -928,7 +928,9 @@ games with a `PokedexTables` config get the tab:
 | Recharged Emerald (all three)   | Hoenn (202) + National                                      | SaveBlock2+0x18 (Rebalanced +0x1C), no copies | seen 108 / owned 28 (retail Emerald's save, converted) |
 | Elite Redux (both builds)       | National only (1222 numbers; LUCINEON No. 1072)               | SaveBlock1+0x2E54 / +0x2F10, 188 bytes, by dex number | caught 29 = its title screen's POKéDEX 29 (seen 49) |
 | Petalburg Dynasty 1.12.2        | Hoenn (expansion's 214, u32 entries at 0x08CFB048) + National (1025) | SaveBlock1+0x3598 / +0x3619, 129 bytes, by dex number | the headless party's five seen and caught (not compared with its dex screen) |
+| Petalburg Dynasty 1.14.2        | the same lists (u32 entries at 0x08D1BB14) | as 1.12.2 | the headless party's five seen and caught (not compared with its dex screen) |
 | Wishes of Tomorrow 1.2.6        | Hoenn (expansion's 214, u32 entries at 0x08CC18B0) + National (1025) | SaveBlock1+0x359C / +0x361D, 129 bytes, by dex number | SEEN 1 / OWN 1 in its regional list (PIKACHU, No. 164; the party's other four aren't in it) |
+| Wishes of Tomorrow 1.3.2        | the same lists (u32 entries at 0x08D158E0) | as 1.2.6 | the headless party's five seen and caught: 1 / 1 in its regional list, 5 / 5 nationally |
 | Dreamstone Mysteries            | Cormoria (315, GOTHITA = No.1; titled HOENN in the game) + National | SaveBlock1+0x3494 / +0x3515, 129 bytes | SEEN 2 / OWN 2 (CHIKORITA No.054, OSHAWOTT No.224 of the five given), No.054's page "Leaf" 2'11" 14.1 lbs. |
 | Monomyth 1.0, 1.1               | Athanto (362, its only dex; 0x28-byte entries at 0x089D3798 (1.1: 0x089D3BB0), 14-byte categories, metric) | SaveBlock1+0x37F4 / +0x3827, 51 bytes, by dex number | SEEN 22 / OWN 11; No.007 MISHIMIZU "Rookie" 0.5 m 9.1 kg, No.033 VENIPEDE "Centipede" 0.4 m 5.3 kg |
 
@@ -1217,6 +1219,21 @@ leftover ids stay off the map, but SENNEN 0x66 / TORII ROUTE 0x67, Kanto ids it 
 the entry + (1, 2) tiles, where the game draws the player's head; moving its cursor names what our grid names. The head is
 Emerald's own Brendan / May (the ROM keeps both; a female save shows May's), so the app's `player_brendan` /
 `player_may` are the game's.
+
+**1.3.2** (sha1 `4a0eb6af…`, still expansion 1.15.3; `NATIVE_WISHES_V1_3_2`) is the same game rebuilt: every table and
+handler moved, the RAM around the party moved, SaveBlock1 is 0x3D7C bytes, there are 1610 species (the egg's id, and the
+randomizer's upper limit), 954 items, 937 moves and one map section more (MEGA DIMENSION, not on the map). Its party menu
+is a grid (`partyMenuGrid`). The JOKAIM art is the same bytes, so `WSH_REGION_*` still finds it; its cursor grid is at
+0x08D370F4 (MAPSEC_NONE 0xE6, one up for the new section). The randomizer's function (0x0824D744) and flags are the same.
+A new game played headless gave the save every address was read against: party checksums, bag, money, map, a wild, a double
+and a trainer battle, the zoomed-out field. Its own place in `pd_games_gen.c` carries the map picture and party look.
+
+### Pokémon Petalburg Dynasty 1.14.2
+
+The same way (sha1 `0870a6d8…`, still expansion 1.16.4; `NATIVE_PETALBURG_V1_14_2`): tables and handlers moved, the
+species, moves, places and struct shapes are 1.12.2's, and only the item names needed a table of their own. The gimmick
+in use is at gBattleStruct + 0x30B, read from its set / get functions. New RAM places for the zoomed-out field came from
+`find_wide_addrs.py` on a live walk.
 
 ## Randomized ROMs (Universal Pokémon Randomizer ZX)
 

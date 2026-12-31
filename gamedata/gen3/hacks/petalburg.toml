@@ -78,3 +78,35 @@ itemIconStride = 0x30
 itemPalCompressed = false
 pokedex = 'POKEDEX_PETALBURG'
 guideTables = 'GUIDE_TABLES_PETALBURG'
+
+# Pokémon Petalburg Dynasty v1.14.2 (sha1 0870a6d8…): v1.12.2's engine (still expansion 1.16.4) built again, so its RAM and
+# tables moved and nothing else did: the masks, layouts and offsets above hold. Mapped headless the same way, from a new
+# game played in it (Zigzagoon, Charizard, Pikachu, Gengar and Lucario by ScrCmd_createmon 0x0A22DC31 in PETALBURG CITY),
+# each address read live: every party checksum good, ₽3750, Potion x5 and Poké Ball x10 in gBagPockets, the map section 7
+# and the player's coords; a wild and a double wild battle and ROXANNE's (gBattleTypeFlags 4 / 5 / 0x0C; monToSwitchIntoId
+# still +0x14A, the foe's +0x14B went 6 -> 2 before "is about to send out" NOSEPASS); RIGHT walked the action cursor to 1,
+# DOWN the move cursor to 2 and gPartyMenu's slot to 1; the action / move / bag / party / target handlers each live on
+# their own screens. activeGimmick +0x30B: SetActiveGimmick (0x08077EE8) and GetActiveGimmick (0x08077F28) still use it.
+[config.petalburg_v1_14_2]
+base = 'petalburg'
+itemDescs = { base = 0x0871E36C, stride = 0x30, descOff = -8 }
+playerParty = 0x02037254
+playerPartyCount = 0x02037248
+enemyParty = 0x020374AC
+gMain = 0x03006A08
+saveBlock1Ptr = 0x0300550C
+saveBlock2Ptr = 0x03005508
+bagPockets = 0x0200BBDC
+battlerControllerFuncs = 0x03002734
+handleInputChooseAction = 0x080599CD
+handleInputChooseMove = 0x0805A7F1
+completeWhenChoseItem = 0x08058D09
+waitForMonSelection = 0x08058D4D
+handleInputChooseTarget = 0x0805B001
+partyMenu = 0x02037150
+monIconTable = 0x08770F1C  # gSpeciesInfo[0].iconSprite
+monIconPaletteIndices = 0x08770F3E  # gSpeciesInfo[0].iconPalIndex
+monIconPaletteTable = 0x08D1E910
+itemIconTable = 0x0871E37C  # gItemsInfo[0].iconPic
+pokedex = 'POKEDEX_PETALBURG_V1_14_2'
+guideTables = 'GUIDE_TABLES_PETALBURG_V1_14_2'

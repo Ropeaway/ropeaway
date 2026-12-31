@@ -258,8 +258,10 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Elite Redux | 2.65.3b, 2.65.4.1b | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
 | Team Rocket Dragonsden | 1.5 | ◐ PARTLY: party, bag, battle, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ DEX and GUIDE seen; party, bag and battle not checked | Not yet |
 | Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
-| Wishes of Tomorrow | 1.2.6 | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Real save |
+| Wishes of Tomorrow | 1.2.6 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ✅ | Real save |
+| Wishes of Tomorrow | 1.3.2 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ◐ not run on a device yet | Run on copy |
 | Petalburg Dynasty | 1.12.2 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ✅ | Run on copy |
+| Petalburg Dynasty | 1.14.2 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ◐ not run on a device yet | Run on copy |
 | Dreamstone Mysteries | the one release | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
 | Monomyth | 1.0, 1.1, 1.2 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2: not yet) |
 | Emerald Rogue | 2.2.1-EX | ◐ PARTLY: no GUIDE (none on Android either) | ✅ | Run on copy |
@@ -967,6 +969,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   time of day and the items on each map, `NEXT BOSS` with its own teams in the order of their levels (Kanto's leaders
   first), `EVOLUTIONS` and `WHERE IS`.
 
+- **Petalburg Dynasty 1.14.2 and Wishes of Tomorrow 1.3.2**, on Windows, Linux and Android: both hacks moved their data in
+  their new versions, so an updated game had no companion. `PARTY`, `BAG`, `BATTLE`, `DEX`, `MAP`, `GUIDE`, the zoomed-out
+  field and, on the desktop, `EDIT SAVE` read them now, and Wishes' randomizer is followed as before. The older versions
+  keep working.
 - **More of PokeDaisy's games on the desktop**: Emerald with MWisBest's RTC + RNG fix, Amethyst 1.4.3 as its download
   serves it now, the German Heart and Soul, Quetzal and SoulGold, Team Rocket Dragonsden 3.1, Petalburg Dynasty 1.11.1,
   Crestfall, Mercury, Clover, Elysium (both parts), Crystal Advance Redux, Rhythm and Epsilon Emerald get the companion on Windows and Linux. Where the app reads a hack's names from the cart, the

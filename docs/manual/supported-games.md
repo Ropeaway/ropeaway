@@ -93,8 +93,8 @@ The companion reads their party, bag, map, Pokédex and guide, with pictures, Po
 | Pokémon Modern Emerald | 3.6 (types follow the settings you picked when you started your game) |
 | Pokémon Elite Redux | 2.65.3b and 2.65.4.1b |
 | Pokémon Team Rocket Edition: Dragonsden Version | 1.5 (party, bag, battle, dex, guide), and the 2026 edition's 3.0.9 in Spanish (its START menu shows the version) |
-| Pokémon Wishes of Tomorrow | 1.2.6 |
-| Pokémon Petalburg Dynasty | 1.12.2 (its title screen shows the version) |
+| Pokémon Wishes of Tomorrow | 1.2.6 and 1.3.2 |
+| Pokémon Petalburg Dynasty | 1.12.2 and 1.14.2 (its title screen shows the version) |
 | Pokémon Dreamstone Mysteries | its one release (the game shows no version) |
 | Pokémon Monomyth | 1.0, 1.1 and 1.2 |
 | Emerald Rogue | 2.2.1-EX |

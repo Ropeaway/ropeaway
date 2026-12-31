@@ -308,6 +308,9 @@ static const struct g3_format G3_UNBOUND = {"FIRERED HACK", 0xF24, 0x3D68, 0x34,
  * high bits (the config's masks). */
 static const struct g3_format G3_WISHES = {"EMERALD HACK", 0xF44, 0x3CD4, 0x234, 0x238, 0x490, 0xAC, 0x494, 0x560,
                                            {30, 30, 16, 64, 46}, 99, DATA, SIGNATURE, false, 0x8560};
+/* Wishes v1.3.2 (its table at 0x08D415A8): SaveBlock1 grew by 0xA8, past everything the editor touches. */
+static const struct g3_format G3_WISHES_V1_3_2 = {"EMERALD HACK", 0xF44, 0x3D7C, 0x234, 0x238, 0x490, 0xAC, 0x494, 0x560,
+                                                  {30, 30, 16, 64, 46}, 99, DATA, SIGNATURE, false, 0x8560};
 /* Heart and Soul: its party 4 bytes on (the count at 0x238), money and coins too, and six pockets of its own. */
 static const struct g3_format G3_HEART_AND_SOUL = {"EMERALD HACK", 0xF34, 0x3D90, 0x238, 0x23C, 0x494, 0xAC, 0x498, 0x564,
                                                    {0}, 99, DATA, SIGNATURE, false, 0x8560};
@@ -373,8 +376,12 @@ static const struct g3_hack HACKS[] = {
     /* The expansion ones: Emerald's records and boxes, so only the blocks' sizes and the move table are their own */
     {"60182b934d2e8eb3eef226a9bbc25e5df6becd4f", &G3_WISHES, HB_EXPANSION, 14, 0, false, {0}, {0}, 0x086D00FCu, 68,
      EXPANSION_POCKETS, 5, 0x086AF774u, 44},
+    {"4a0eb6afb076aad32deadf8531da8dc8d2929cbf", &G3_WISHES_V1_3_2, HB_EXPANSION, 14, 0, false, {0}, {0}, 0x0870AAF4u, 68,
+     EXPANSION_POCKETS, 5, 0x086E937Cu, 44}, /* v1.3.2 */
     {"648c88a4fd099e6bcb4fcca79b06878b7fb28d06", &G3_PETALBURG, HB_EXPANSION, 14, 0, false, {0}, {0}, 0x0872F8E4u,
      68, EXPANSION_POCKETS, 5, 0x086FDAC0u, 48},
+    {"0870a6d8a1033d48ad5b78adc58ff691a93374e9", &G3_PETALBURG, HB_EXPANSION, 14, 0, false, {0}, {0}, 0x087501ECu,
+     68, EXPANSION_POCKETS, 5, 0x0871E358u, 48}, /* v1.14.2: v1.12.2's blocks (0x08D3D8DC) */
     /* Heart and Soul: its pockets' places in SaveBlock1 (gBagPockets), as RAM with SaveBlock1 at SB1_RAM */
     {"79ee6df0869c1773c8c6a5f764afc1f8d833d8bb", &G3_HEART_AND_SOUL, HB_EXPANSION, 14, 0, false,
      {SB1_RAM + 0x564, SB1_RAM + 0x914, SB1_RAM + 0xA04, SB1_RAM + 0xAA0, SB1_RAM + 0xD20, SB1_RAM + 0xE28},
@@ -549,7 +556,7 @@ static const char *g3_parse(const struct g3_format *f, const uint8_t *b, size_t 
  * came (a damaged save still has most of a slot's sectors signed and summed right, a hack's own layout few or none). */
 int se_check_gen3(const uint8_t *b, size_t size, struct se_check *out) {
   static const struct g3_format *const FORMATS[] = {&G3_E,    &G3_FRLG,   &G3_RS,
-                                                    &G3_FF0,  &G3_UNBOUND, &G3_WISHES, &G3_PETALBURG,
+                                                    &G3_FF0,  &G3_UNBOUND, &G3_WISHES, &G3_WISHES_V1_3_2, &G3_PETALBURG,
                                                     &G3_ROWE, &G3_MODERN_EMERALD};
   struct se_check none = {SE_CHECK_UNKNOWN, -1, -1, -1};
   if (out)

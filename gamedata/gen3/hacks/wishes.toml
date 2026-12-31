@@ -72,3 +72,46 @@ itemIconStride = 0x2C
 itemPalCompressed = false
 pokedex = 'POKEDEX_WISHES'
 guideTables = 'GUIDE_TABLES_WISHES'
+
+# Pokémon Wishes of Tomorrow v1.3.2 (sha1 4a0eb6af…): v1.2.6's engine (still expansion 1.15.3) built again with 29 more
+# species, 32 more items and three more moves. Mapped headless the same way, from a new game played in it (five Pokémon by
+# ScrCmd_createmon 0x0A2052C1 in MUNEN VILLAGE), each address read live: every party checksum good, ₽3000, the bag, the
+# map section 0xD1 and the player's coords; wild, double and trainer battles (GENERAL EDWARDS and another), the cursors and
+# each handler on its own screen, a Mega Evolution as its own species id again. Two things changed besides the addresses:
+# gBattleStruct's monToSwitchIntoId is one byte later (+0xEC: the foe's +0xED went 6 -> 1 before "is about to send out")
+# and the party menu is now two columns (DOWN walked gPartyMenu's slot 0 -> 2). The egg is species 1610.
+[config.wishes_v1_3_2]
+base = 'wishes'
+itemDescs = { base = 0x086E9390, stride = 0x2C, descOff = -8 }
+playerParty = 0x02032148
+playerPartyCount = 0x02031EE9
+enemyParty = 0x02031EF0
+gMain = 0x03006738
+saveBlock1Ptr = 0x0300523C
+saveBlock2Ptr = 0x03005238
+objectEvents = 0x020015E4
+mapHeader = 0x02001AF8
+bagPockets = 0x02006B74
+battleTypeFlags = 0x020000B4
+battlersCount = 0x020000BA
+battlerPartyIndexes = 0x0200014C
+battlerPositions = 0x02000240
+battleMons = 0x02000424
+battleStructPtr = 0x020000BC
+monToSwitchIntoOff = 0xEC
+actionCursor = 0x020003B0
+moveCursor = 0x020003B4
+battlerControllerFuncs = 0x03002460
+handleInputChooseAction = 0x0805E12D
+handleInputChooseMove = 0x0805D021
+completeWhenChoseItem = 0x0805C6FD
+waitForMonSelection = 0x0805B561
+handleInputChooseTarget = 0x0805CB2D
+partyMenu = 0x02031E38
+eggSpecies = 1610
+monIconTable = 0x0873FB20  # gSpeciesInfo[0].iconSprite
+monIconPaletteIndices = 0x0873FB42  # gSpeciesInfo[0].iconPalIndex
+monIconPaletteTable = 0x08D1A68C
+itemIconTable = 0x086E93A0  # gItemsInfo[0].iconPic
+pokedex = 'POKEDEX_WISHES_V1_3_2'
+guideTables = 'GUIDE_TABLES_WISHES_V1_3_2'

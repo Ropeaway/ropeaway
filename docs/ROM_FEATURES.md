@@ -99,7 +99,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Phoenix Red | 2.0 | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Odyssey | 4.1.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
 | Orange Islands | Beta 5.7, an older beta | ✅ ⁵⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ ²⁰ | ✅ | ✅ ³³ |
-| Petalburg Dynasty | 1.12.2 | ✅ ⁵² | ✅ ³⁵ | ✅ ³⁵ | ✅ ³⁵ | — | — | — | — | — | — ³⁵ | — | — | — | — | — | — |
+| Petalburg Dynasty | 1.12.2, 1.14.2 | ✅ ⁵² | ✅ ³⁵ | ✅ ³⁵ | ✅ ³⁵ | — | — | — | — | — | — ³⁵ | — | — | — | — | — | — |
 | Quetzal | English / Spanish Alpha 9 v0 | ◐ ³ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | — | — | — | — | — | — | — |
 | Quetzal | English / Spanish Alpha 9 v1 | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
 | Quetzal, Moemon Quetzal | English / Spanish Alpha 0.8.4 (+ Hotfix) | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -135,7 +135,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux 22-11-25, Rhythm 1.4.0 / 1.6.0, Epsilon Emerald 1.0.0 / 1.0.3 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Crestfall | 2.1.0 | ✅ ⁵² | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Crystal Advance Redux, Epsilon Emerald | 6-12-26 (FireRed rev 0 in place), 1.0.6 | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
-| Wishes of Tomorrow | 1.2.6 | ✅ ⁵² | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
+| Wishes of Tomorrow | 1.2.6, 1.3.2 | ✅ ⁵² | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — |
 
 1. Yellow's and Crystal's battle controls steer from the cursor they read off the screen (`readGen1BattleInput`,
@@ -371,6 +371,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
     switch (0x0203788C, where an expansion 1.15.3 build's sits plus the 0xAC every global around it moved), but without
     field reads (no WIDE rows: EXPAND isn't mapped) the app never rolls it, so the row stays —. Its JOKAIM TOWN MAP is
     on the MAP tab (rebuilt from the ROM), but with no field item functions mapped there is no FLY button on it yet.
+    1.3.2 (`NATIVE_WISHES_V1_3_2`, sha1 4a0eb6af...) has the same features, each checked headless on a new game of its
+    own: handlers, cursors, a written move cell's PP and the switch.
 22. Dreamstone Mysteries: its WILD ENCOUNTERS switch is found (`WildEncounters.find`: 0x02037F88) and was checked
     headless - set, 160 steps in ROUTE 1's grass met nothing; left alone, a PIDOVE came - but the field read that rolls it
     (`pk_field_state`) doesn't know the game: on its pokeemerald-expansion 1.11.2 the field-controls lock is a bit among the
@@ -545,6 +547,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
     FORFEIT in place of RUN) reads too, checked on the desktop: the foe strip shows its four slots, the foe's types and
     weaknesses and your moves' matchups are right. The challengers' teams aren't in the game's memory until the desk's
     SCOUTING or the match day builds them, so there's no NEXT CHALLENGER page.
+    1.14.2 (`NATIVE_PETALBURG_V1_14_2`, sha1 0870a6d8...) has the same features, each checked headless on a new game of
+    its own the same way.
     Its GUIDE has HERE's people and items and WHERE IS from its maps' scripts (`gen_guide_areas_emerald_rom.py
     petalburg`), on both apps. No NEXT BOSS: you run PETALBURG's gym, and each other gym's script battles its leader
     (265 ROXANNE .. 272 JUAN) and sets that leader's own flag (0xA5 .. 0xAC), never a badge flag, so there's no order

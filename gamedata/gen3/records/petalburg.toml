@@ -90,3 +90,62 @@ movesOff = 0x0C
 speciesOff = 0x14
 itemOff = 0x16
 levelOff = 0x1A
+
+# Pokémon Petalburg Dynasty v1.14.2 (sha1 0870a6d8…): v1.12.2's tables at their new places, each found by its literal-pool
+# words and checked: ROXANNE's record holds the three met headless, ROUTE 101's wild set and the party's seen / caught bits
+# read right, gMapGroups' group 0 map 0 is the header gMapHeader held in PETALBURG CITY.
+[record.POKEDEX_PETALBURG_V1_14_2]
+schema = 'gen3_pokedex'
+kotlin = false
+entries = 0
+frontPics = 0
+palettes = 0
+speciesInfo = 0x08770EB4
+speciesToNational = 0
+abilityNames = 0x08D1C160
+footprints = 0
+abilityNameLength = 17
+abilityNameStride = 0x1C
+categorySuffix = 'Pokémon'
+speciesCount = 1574
+nationalCount = 1025
+regionalCount = 214
+regionName = 'HOENN'
+regionalOrder = 0x08D1BB14
+regionalOrderStride = 4
+evoLayout = { kotlin = 'EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39)' }
+flags = 'POKEDEX_PETALBURG_FLAGS'
+nationalMagicOff = 2
+nationalMagic = 0xDA
+
+[record.POKEDEX_PETALBURG_V1_14_2.expansion]
+stride = 0x108
+paletteOff = 0x60
+footprintOff = 0x80
+levelUpOff = 0x94
+teachableOff = 0x98
+evolutionsOff = 0xA0
+
+[record.GUIDE_TABLES_PETALBURG_V1_14_2]
+schema = 'gen3_guide'
+kotlin = false
+trainers = 0x0848CF3C
+learnsets = 0x08770F48  # gSpeciesInfo[0].levelUpLearnset
+learnsetStride = 0x108
+learnsetPairs = true
+wildHeaders = 0x08E68278
+sb1FlagsOff = 0x1270
+sb1VarsOff = 0x139C
+flagBytes = 0x12C
+probeTrainer = 265
+probeName = 'ROXANNE'
+guide = 'GuideId.PETALBURG_V1_14_2'
+trainerStride = 0x34
+trainerNameOff = 0x20
+trainerNameLen = 13
+trainerSizeOff = 0x1E
+trainerPartyOff = 8
+trainerMon = 'GUIDE_TABLES_PETALBURG_TRAINER_MON'
+wildSets = 4
+wildSet = 0
+mapGroups = 0x08F39320

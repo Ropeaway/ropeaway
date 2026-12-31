@@ -114,7 +114,7 @@ fun expProgress(species: Int, level: Int, exp: Long?): ExpProgress? {
         else if (activeGame == GameKind.TEAM_ROCKET)
             (if (teamRocketV3) growthRatesTeamRocketV3 else growthRatesTeamRocket).getOrNull(species)?.takeIf { it <= 5 }
         // Wishes of Tomorrow (expansion 1.15.3): vanilla's curves, its gSpeciesInfo's rates (gen_expansion_tables.py).
-        else if (activeGame == GameKind.WISHES) growthRatesWishes.getOrNull(species)?.takeIf { it <= 5 }
+        else if (activeGame == GameKind.WISHES) (if (wishesV132) growthRatesWishesV132 else growthRatesWishes).getOrNull(species)?.takeIf { it <= 5 }
         // Petalburg Dynasty (expansion 1.16.4) too (gen_expansion_tables.py petalburg).
         else if (activeGame == GameKind.PETALBURG) growthRatesPetalburg.getOrNull(species)?.takeIf { it <= 5 }
         // PureRGB moved 25 species to other curves: its own BaseStats' (gen_gen1_tables.py purered).

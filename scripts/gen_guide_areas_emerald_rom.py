@@ -60,7 +60,11 @@ HACKS = {
                    "Dreamstone Mysteries"),
     "petalburg": ("648c88a4", "PETALBURG", "Petalburg", "ItemNamesPetalburg.kt", 0x086FDAD4, 0x30,
                   "Petalburg Dynasty v1.12.2"),
+    "petalburg_v1_14_2": ("0870a6d8", "PETALBURG_V1_14_2", "PetalburgV1142", "ItemNamesPetalburgV1142.kt", 0x0871E36C, 0x30,
+                          "Petalburg Dynasty v1.14.2"),
     "wishes": ("60182b93", "WISHES", "Wishes", "ItemNamesWishes.kt", 0x086AF788, 0x2C, "Wishes of Tomorrow v1.2.6"),
+    "wishes_v1_3_2": ("4a0eb6af", "WISHES_V1_3_2", "WishesV132", "ItemNamesWishesV132.kt", 0x086E9390, 0x2C,
+                      "Wishes of Tomorrow v1.3.2"),
     "rowe": ("81bd0f4b", "ROWE", "Rowe", "ItemNamesRowe.kt", 0x08F76D78, 0x38, "R.O.W.E."),
     # Names read from the cart (gItemsInfo's name pointer at +0x14, as pd_rom_text.c reads them): "rom:<count>".
     "super_emerald": ("80f33214", "SUPER_EMERALD", "SuperEmerald", "rom:909", 0x08ADA8FC, 0x30, "Super Emerald"),

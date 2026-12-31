@@ -134,8 +134,8 @@ By tab:
 | Elite Redux | 2.65.3b (SHA-1 5b38a681), 2.65.4.1b (2f3e17e5) | works | works | partly | works | works | partly | None |
 | Team Rocket Dragonsden | 1.5; SHA-1 40780347 | works | works | partly | partly | works | works | None |
 | Team Rocket Dragonsden | 2026 3.0.9 Spanish (BPEE, 32 MB, SHA-1 0d8bdaee) | works | works | partly | works | works | partly | None (read from the app's own data for this build; not yet run on a PC) |
-| Wishes of Tomorrow | 1.2.6; SHA-1 60182b93 | works | works | partly | works | works | partly | `GUIDE` has `HERE` (with items and people) and `WHERE IS`, but no `NEXT BOSS`: its story doesn't give out badges in a fixed order |
-| Petalburg Dynasty | 1.12.2; SHA-1 648c88a4 | works | works | partly | works | works | partly | `GUIDE` has `HERE` (with items and people) and `WHERE IS`, but no `NEXT BOSS`: its story doesn't give out badges in a fixed order |
+| Wishes of Tomorrow | 1.2.6; SHA-1 60182b93, and 1.3.2; SHA-1 4a0eb6af | works | works | partly | works | works | partly | `GUIDE` has `HERE` (with items and people) and `WHERE IS`, but no `NEXT BOSS`: its story doesn't give out badges in a fixed order |
+| Petalburg Dynasty | 1.12.2; SHA-1 648c88a4, and 1.14.2; SHA-1 0870a6d8 | works | works | partly | works | works | partly | `GUIDE` has `HERE` (with items and people) and `WHERE IS`, but no `NEXT BOSS`: its story doesn't give out badges in a fixed order |
 | Dreamstone Mysteries | The one release; SHA-1 20e91aec | works | works | partly | works | works | works | None |
 | Monomyth | 1.0 (SHA-1 ae1c4be9), 1.1 (eb660caf), 1.2 (742e62ff) | works | works | partly | works | works | works | None. Its `DEX` has `EVOLVE`, `AREA` and `MOVES`, and its guide reads its trainers' teams and wild tables |
 | Emerald Rogue | 2.2.1 EX; SHA-1 7600af1f | works | works | works | works | works | no | None (no `GUIDE` on Android either) |
