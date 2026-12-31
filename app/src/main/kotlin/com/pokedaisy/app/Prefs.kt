@@ -699,6 +699,12 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getInt("ds_resolution", 1).coerceIn(1, DS_RESOLUTION_MAX)
         set(v) = p.edit().putInt("ds_resolution", v.coerceIn(1, DS_RESOLUTION_MAX)).apply()
 
+    /** SCREEN > BY CONSOLE > 3DS > 3DS RESOLUTION: a 3DS game's 3D at this many times the 3DS's own (1: ORIGINAL), from
+     * the next 3DS game opened. */
+    var n3dsResolution: Int
+        get() = p.getInt("n3ds_resolution", N3DS_RESOLUTION_DEFAULT).coerceIn(1, N3DS_RESOLUTION_MAX)
+        set(v) = p.edit().putInt("n3ds_resolution", v.coerceIn(1, N3DS_RESOLUTION_MAX)).apply()
+
     /** APP > POWER PROFILE: AUTO (the default) or the profile held ([com.pokedaisy.app.companion.PowerSetting.id]). */
     var powerSetting: com.pokedaisy.app.companion.PowerSetting
         get() = com.pokedaisy.app.companion.PowerSetting.of(p.getInt("power_profile", 0))
@@ -1572,3 +1578,7 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
 
 /** DS RESOLUTION's highest scale ([Prefs.dsResolution]). */
 const val DS_RESOLUTION_MAX = 8
+
+/** 3DS RESOLUTION's highest scale ([Prefs.n3dsResolution]) and where it starts. */
+const val N3DS_RESOLUTION_MAX = 6
+const val N3DS_RESOLUTION_DEFAULT = 3
