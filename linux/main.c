@@ -19865,7 +19865,7 @@ static void setup_doctor_page(void) {
   }
 }
 /* ---- REPORT A BUG (bug_report.h): SETTINGS > APP's report to paste in a bug, built on SETUP DOCTOR ---- */
-#define BUG_ISSUES_URL "https://github.com/Ropeaway/ropeaway/issues/new"
+#define BUG_ISSUES_URL "https://github.com/otherwurld/ropeaway/issues/new"
 static char bugText[24576];
 /* The game line: "Emerald.gba (GBA), 16 MB, SHA-1 ..., in ~/roms" (no SHA-1 past 600 MB: a 3DS cart). */
 static void bug_game_line(char *out, size_t size) {

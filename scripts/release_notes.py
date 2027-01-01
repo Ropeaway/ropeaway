@@ -81,7 +81,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("android")
     a.add_argument("--version", required=True)
-    a.add_argument("--repo", default="Ropeaway/ropeaway")
+    a.add_argument("--repo", default="otherwurld/ropeaway")
     f = sub.add_parser("filter")
     f.add_argument("platform", choices=("android", "desktop"))
     args = ap.parse_args()

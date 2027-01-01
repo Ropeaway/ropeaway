@@ -15,14 +15,14 @@ shares with the Android app and what it doesn't have yet.
 
 The desktop program is called Ropeaway, and its icon is the Ropeaway logo: a
 handheld in a cap, held in a lasso. It began as a fork of PokeDaisy and
-still carries a lot of PokeDaisy's work: the About box and [Credits](https://github.com/Ropeaway/ropeaway/blob/main/docs/CREDITS.md)
+still carries a lot of PokeDaisy's work: the About box and [Credits](https://github.com/otherwurld/ropeaway/blob/main/docs/CREDITS.md)
 give credit to whoever made each part. If you had a PokeDaisy desktop build before, it updates
 itself to Ropeaway (see [Updates](#updates)).
 
 ## Install it
 
 There is no installer. Download `Ropeaway-<version>-windows-x86_64.zip` (for example `Ropeaway-0.1.0-windows-x86_64.zip`) from the
-[Releases page](https://github.com/Ropeaway/ropeaway/releases) (the top `ropeaway-v` one: desktop builds are a beta, marked pre-release), unzip it anywhere you can write to (your Documents folder is
+[Releases page](https://github.com/otherwurld/ropeaway/releases) (the top `ropeaway-v` one: desktop builds are a beta, marked pre-release), unzip it anywhere you can write to (your Documents folder is
 fine, `Program Files` isn't), and you get:
 
 - `Ropeaway.exe` and `SDL2.dll`, which must stay side by side

@@ -596,4 +596,4 @@ A few things to know:
 
 To keep ES-DE up to date without pressing anything, pick `KEEP IT UPDATED` in the box at the end of an export, or turn on Settings > `FOLDERS` > `UPDATE ES-DE`. Ropeaway then sends new games, names and covers to ES-DE each time it checks your folders (when it starts, and when you refresh). ES-DE shows them the next time it starts.
 
-There are step-by-step guides for [ES-DE](https://github.com/Ropeaway/ropeaway/blob/main/docs/es-de/README.md) and [iiSU](https://github.com/Ropeaway/ropeaway/blob/main/docs/iisu/README.md). For ES-DE there are two ready files to copy, which make Ropeaway the player for Game Boy, Game Boy Color, GBA and DS games, and Peanuts Native the player for Switch games.
+There are step-by-step guides for [ES-DE](https://github.com/otherwurld/ropeaway/blob/main/docs/es-de/README.md) and [iiSU](https://github.com/otherwurld/ropeaway/blob/main/docs/iisu/README.md). For ES-DE there are two ready files to copy, which make Ropeaway the player for Game Boy, Game Boy Color, GBA and DS games, and Peanuts Native the player for Switch games.

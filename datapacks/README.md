@@ -12,7 +12,7 @@ new app release. The player's side is in the manual: `docs/manual/data-packs.md`
 2. `.github/workflows/datapack.yml` runs on the merge: it adds `serial <the time now>` under the header, signs the
    result with the `DATAPACK_SIGNING_KEY` secret (Ed25519), checks the signature against the key the apps carry, and
    force-pushes `pack.txt` + `pack.sig` to the `datapacks` branch.
-3. The apps fetch `https://raw.githubusercontent.com/Ropeaway/ropeaway/datapacks/pack.txt` and `pack.sig` at start,
+3. The apps fetch `https://raw.githubusercontent.com/otherwurld/ropeaway/datapacks/pack.txt` and `pack.sig` at start,
    at most every six hours, keep them only when the signature checks out and the serial is higher than the kept one's,
    and use the new pack from the next start.
 

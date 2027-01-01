@@ -11,7 +11,7 @@
 #include <time.h>
 
 #ifndef POCKET_DATAPACK_URL
-#define POCKET_DATAPACK_URL "https://raw.githubusercontent.com/Ropeaway/ropeaway/datapacks/"
+#define POCKET_DATAPACK_URL "https://raw.githubusercontent.com/otherwurld/ropeaway/datapacks/"
 #endif
 /* The Ed25519 public key packs are signed with (datapacks/README.md); its private half is the DATAPACK_SIGNING_KEY
  * secret the datapack workflow signs with. Keep it equal to the Android app's DataPacks.PUBLIC_KEY. */
