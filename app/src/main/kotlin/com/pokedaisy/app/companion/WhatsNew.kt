@@ -2082,17 +2082,7 @@ object WhatsNew {
             Section(
                 NEW,
                 listOf(
-                    "Two screens: a PC fan game's companion fills the second one, and a Switch game's card says whether it has one.",
-                    "3DS CORE: try AZAHAR RF on a device with a Snapdragon (BY CONSOLE > 3DS). Your saves work on both.",
-                    "SWAP BY ITSELF: on two screens the companion shows while you walk and the touch screen comes back for battles and menus. L2 flips it.",
-                    "3DS RESOLUTION: up to 6x, and 3x to start with.",
-                ),
-            ),
-            Section(
-                FIXES,
-                listOf(
-                    "3DS games: no more blank battle names, and long sessions no longer close the app. GAME VOLUME works as in other games.",
-                    "GBA games: they no longer race on a 120 Hz screen.",
+                    "Updates: new versions, data packs and bug reports now use the otherwurld GitHub address.",
                 ),
             ),
         ),
