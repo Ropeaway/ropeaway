@@ -13,7 +13,7 @@ assert rn.strip_tags("fix: x (Android) (#1)") == "fix: x (#1)"
 kt = rn.WHATSNEW.read_text(encoding="utf-8")
 notes = rn.whats_new("0.4.96", kt)
 assert notes["NEW"] and notes["FIXES"], notes
-body = rn.android_body("0.4.96", "Ropeaway/ropeaway", kt, rs.README.read_text(encoding="utf-8"))
+body = rn.android_body("0.4.96", "otherwurld/ropeaway", kt, rs.README.read_text(encoding="utf-8"))
 assert "### On Android" in body and "Linux:" not in body and "Windows:" not in body
 assert "What plays where" not in body
 print("release_notes: ok")

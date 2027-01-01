@@ -57,7 +57,7 @@ class BugReportTest {
         val none = BugReport.report("h", "", null, emptyList(), BugReport.Steps())
         assertTrue(none.contains("Game: none played yet") && none.contains("Settings: all at the defaults") && !none.contains("Setup:"))
         assertEquals(
-            "https://github.com/Ropeaway/ropeaway/issues/new?template=bug_report.yml&title=%5BEmerald.gba%5D%20&app_version=0.4.97",
+            "https://github.com/otherwurld/ropeaway/issues/new?template=bug_report.yml&title=%5BEmerald.gba%5D%20&app_version=0.4.97",
             BugReport.issueUrl("[Emerald.gba] ", "0.4.97"),
         )
     }

@@ -67,7 +67,7 @@ fun download(url: String, sha: String, into: File, what: String): File? {
     into.deleteRecursively()
     into.mkdirs()
     if (url.isEmpty()) return null
-    require(url.startsWith("https://github.com/Ropeaway/ropeaway/releases/download/")) {
+    require(url.startsWith("https://github.com/otherwurld/ropeaway/releases/download/")) {
         "player.properties: $what's url must be one of Ropeaway's own release assets"
     }
     require(sha.matches(Regex("[0-9a-f]{64}"))) { "player.properties: $what's sha256 is missing" }

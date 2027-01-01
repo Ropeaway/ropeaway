@@ -14,7 +14,7 @@ import java.net.URL
 object DataPacks {
     /** The Ed25519 public key packs are signed with: the desktop's POCKET_DATAPACK_KEY (linux/datapack.c), the same. */
     const val PUBLIC_KEY = "22936677366dd8ab44bd2fe44bfa2b6efa1d9dca61dbb96b6e2e741cf42b2615"
-    const val URL_BASE = "https://raw.githubusercontent.com/Ropeaway/ropeaway/datapacks/"
+    const val URL_BASE = "https://raw.githubusercontent.com/otherwurld/ropeaway/datapacks/"
     const val FORMAT = 1
     const val FILE_MAX = 256 * 1024
     private const val CHECK_EVERY_MS = 6 * 60 * 60 * 1000L

@@ -11,7 +11,7 @@ package com.pokedaisy.app
  */
 object BugReport {
     const val MAX_STEPS = 40
-    const val ISSUES_URL = "https://github.com/Ropeaway/ropeaway/issues/new"
+    const val ISSUES_URL = "https://github.com/otherwurld/ropeaway/issues/new"
 
     class Step(val text: String, var atMs: Long, var times: Int)
 

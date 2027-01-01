@@ -10,7 +10,7 @@ Ropeaway isn't on the Play Store. You install it from its GitHub page as an APK 
 
 ## Download and install the APK
 
-1. On the device, open the [latest release](https://github.com/Ropeaway/ropeaway/releases) in a browser.
+1. On the device, open the [latest release](https://github.com/otherwurld/ropeaway/releases) in a browser.
 2. Under **Assets**, tap `Ropeaway-<version>.apk` to download it. The same file works on every device running a 64-bit Android, which is nearly every phone and tablet made since about 2017. A device running a 32-bit Android can't install it.
 3. Open the downloaded file (from the browser's download notice, or your file manager's Downloads folder).
 4. If Android says it isn't allowed to install apps from this source, tap through to its settings, allow it for your browser or file manager, and go back. Then tap **Install**.

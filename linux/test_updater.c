@@ -96,12 +96,12 @@ int main(void) {
     // Two release lines: every ropeaway-v release beats every desktop-v one, whatever the numbers.
   {
     const char *mixed =
-        "[{\"html_url\":\"https://github.com/Ropeaway/ropeaway/releases/tag/desktop-v1.90.0\","
+        "[{\"html_url\":\"https://github.com/otherwurld/ropeaway/releases/tag/desktop-v1.90.0\","
         "\"tag_name\":\"desktop-v1.90.0\",\"assets\":[{\"browser_download_url\":"
-        "\"https://github.com/Ropeaway/ropeaway/releases/download/desktop-v1.90.0/pokedaisy-windows-x86_64.zip\"}]},"
-        "{\"html_url\":\"https://github.com/Ropeaway/ropeaway/releases/tag/ropeaway-v0.1.0\","
+        "\"https://github.com/otherwurld/ropeaway/releases/download/desktop-v1.90.0/pokedaisy-windows-x86_64.zip\"}]},"
+        "{\"html_url\":\"https://github.com/otherwurld/ropeaway/releases/tag/ropeaway-v0.1.0\","
         "\"tag_name\":\"ropeaway-v0.1.0\",\"assets\":[{\"browser_download_url\":"
-        "\"https://github.com/Ropeaway/ropeaway/releases/download/ropeaway-v0.1.0/Ropeaway-0.1.0-windows-x86_64.zip\"}]}]";
+        "\"https://github.com/otherwurld/ropeaway/releases/download/ropeaway-v0.1.0/Ropeaway-0.1.0-windows-x86_64.zip\"}]}]";
     int line = -1;
     assert(updater_parse_list_ex(mixed, &line, version, sizeof version, zip, sizeof zip, sums, sizeof sums, page,
                                  sizeof page));

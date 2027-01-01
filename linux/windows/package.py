@@ -165,7 +165,7 @@ if n3ds:
             shutil.copy2(f, out / f'{lib.name}-{f.name}')
 sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
 core = subprocess.check_output(['git', 'rev-parse', 'HEAD:third_party/mgba'], cwd=repo, text=True).strip()
-(top / 'SOURCE.txt').write_text(f'Source: https://github.com/Ropeaway/ropeaway\nCommit: {sha}\nmGBA: {core}\n'
+(top / 'SOURCE.txt').write_text(f'Source: https://github.com/otherwurld/ropeaway\nCommit: {sha}\nmGBA: {core}\n'
                                 'Build: linux/windows/README.md at this commit\n')
 if a.melonds:
     melon = subprocess.check_output(['git', 'rev-parse', 'HEAD:third_party/melonds'], cwd=repo, text=True).strip()

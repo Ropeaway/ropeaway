@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix='pd-linux-package-') as d:
         assert z.read(name+'/Ropeaway')==binary.read_bytes()
         assert z.getinfo(name+'/Ropeaway').external_attr>>16 & 0o111
         assert z.getinfo(name+'/launch.sh').external_attr>>16 & 0o111
-        assert z.read(name+'/SOURCE.txt').startswith(b'Source: https://github.com/Ropeaway/ropeaway')
+        assert z.read(name+'/SOURCE.txt').startswith(b'Source: https://github.com/otherwurld/ropeaway')
         assert not any(n.lower().endswith(('.gb','.gbc','.gba','.sav','.ss','.srm','.bin')) for n in names)
     before=archive.read_bytes()
     result=subprocess.run([sys.executable,str(script),*options,str(binary),d],capture_output=True,text=True)

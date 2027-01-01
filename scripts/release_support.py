@@ -89,7 +89,7 @@ def section(table, repo, platform=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--repo", default="Ropeaway/ropeaway", help="OWNER/NAME for the Game support link")
+    ap.add_argument("--repo", default="otherwurld/ropeaway", help="OWNER/NAME for the Game support link")
     ap.add_argument("--check", action="store_true", help="only check that README's Platforms table reads")
     args = ap.parse_args()
     text = section(read_table(README.read_text(encoding="utf-8")), args.repo)

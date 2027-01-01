@@ -13,7 +13,7 @@ import java.net.URL
  */
 object AppUpdater {
 
-    const val REPO = "Ropeaway/ropeaway"
+    const val REPO = "otherwurld/ropeaway"
     /** Android releases' tags: `android-v<versionName>` (the desktop's are `ropeaway-v…` and `desktop-v…`, with no APK). */
     const val TAG_PREFIX = "android-v"
     const val RELEASES_PAGE = "https://github.com/$REPO/releases"

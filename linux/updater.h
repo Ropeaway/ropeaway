@@ -1,5 +1,5 @@
 /* GPL-3.0. The update check: once per launch, in the background, the newest
- * desktop release of Ropeaway/ropeaway against the version built in (pre-releases count: every desktop
+ * desktop release of otherwurld/ropeaway against the version built in (pre-releases count: every desktop
  * build is one until it's called stable, and GitHub's /releases/latest skips them, so the list is read). On
  * Windows UPDATE NOW downloads the release zip, checks it against the release's
  * SHA256SUMS.txt and installs it when PokeDaisy closes (a helper copies the new
@@ -21,7 +21,7 @@ enum updater_state {
   UPDATER_FAILED,      // the download or its check failed
 };
 
-#define UPDATER_API "https://api.github.com/repos/Ropeaway/ropeaway/releases?per_page=50"
+#define UPDATER_API "https://api.github.com/repos/otherwurld/ropeaway/releases?per_page=50"
 /* The repo's name before it moved to the Ropeaway org: asked when the new name doesn't answer. GitHub redirects it
  * to the new one, and both fetches follow redirects. */
 #define UPDATER_API_OLD "https://api.github.com/repos/kinetic-hq/pokedaisy/releases?per_page=50"

@@ -28,11 +28,11 @@
   "Copyright (C) 2026 the Ropeaway contributors.\n"                                                                    \
   "Free software under the GNU GPL v3, with NO WARRANTY.\n"                                                            \
   "Every credit and license: CREDITS.md, NOTICE and the licenses folder.\n"                                           \
-  "Source: github.com/Ropeaway/ropeaway"
+  "Source: github.com/otherwurld/ropeaway"
 /* The same, short enough for the older looks' pixel ABOUT card (320 x 240 at the least). */
 #define PRODUCT_CREDIT_TO_SHORT "Credit to Lidor Itzhari (PokeDaisy), mGBA and melonDS."
 #define PRODUCT_NOTICES_SHORT                                                                                           \
   "(C) 2026 the Ropeaway contributors. GNU GPL v3, NO WARRANTY.\n"                                                     \
-  "Licenses: NOTICE. Source: github.com/Ropeaway/ropeaway"
+  "Licenses: NOTICE. Source: github.com/otherwurld/ropeaway"
 
 #endif

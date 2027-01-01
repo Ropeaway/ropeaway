@@ -81,7 +81,7 @@ if n3ds:
         for f in found[:2]:shutil.copy2(f,out/f'{lib.name}-{f.name}')
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip()
 core=subprocess.check_output(['git','rev-parse','HEAD:third_party/mgba'],cwd=repo,text=True).strip()
-(dest/'SOURCE.txt').write_text(f'Source: https://github.com/Ropeaway/ropeaway\nUpstream: https://gitlab.com/pokedaisy/pokedaisy (https://pokedaisy.com)\nFork: https://github.com/keeganwhitacre/pokedaisy-brick\nCommit: {sha}\nmGBA: {core}\nBuild: linux/README.md at this commit\n')
+(dest/'SOURCE.txt').write_text(f'Source: https://github.com/otherwurld/ropeaway\nUpstream: https://gitlab.com/pokedaisy/pokedaisy (https://pokedaisy.com)\nFork: https://github.com/keeganwhitacre/pokedaisy-brick\nCommit: {sha}\nmGBA: {core}\nBuild: linux/README.md at this commit\n')
 if a.dsperate:
     ds_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo/'third_party/dsperate',text=True).strip()
     with (dest/'SOURCE.txt').open('a') as f:
