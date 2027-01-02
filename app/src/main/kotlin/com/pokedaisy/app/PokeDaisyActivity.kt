@@ -5270,6 +5270,7 @@ class PokeDaisyActivity : Activity() {
 
     /** The room MENU AT THE EDGE's column takes at the window's right edge (px; 0 until it has shown): the HUD keeps off it. */
     private val dsEdgeRoom = androidx.compose.runtime.mutableIntStateOf(0)
+    private val dsEdgeOn = androidx.compose.runtime.mutableStateOf(false)
 
     /** What the DS band is asked for ([NdsBand]): the battle's (0), the X menu's (1), MENU AT THE EDGE's (2). */
     private val dsBandAsks = arrayOfNulls<com.pokedaisy.app.companion.ui.DsBandAsk>(3)
@@ -5285,6 +5286,8 @@ class PokeDaisyActivity : Activity() {
         engine.dsOneScreen = dsOneChosen
         engine.dsBandMenus = dsOneChosen && !(::touchControls.isInitialized && touchControls.visibility == View.VISIBLE)
         engine.dsEdgeMenus = engine.dsBandMenus && Prefs(this).dsEdgeMenu
+        // (The switch itself: a column still up as it's turned off writes its room once more.)
+        dsEdgeOn.value = engine.dsEdgeMenus
         if (!engine.dsEdgeMenus) dsEdgeRoom.intValue = 0
     }
 
@@ -5636,7 +5639,10 @@ class PokeDaisyActivity : Activity() {
                             )
                         androidx.compose.runtime.SideEffect { askDsBand(1, ask); askDsBand(2, edgeAsk) }
                         band?.takeIf { edgeAsk != null && it.what == edgeAsk.what }?.let {
-                            androidx.compose.runtime.SideEffect { dsEdgeRoom.intValue = w - it.area.left }
+                            androidx.compose.runtime.SideEffect {
+                                // (A window that just shrank still has the wider one's column for a frame.)
+                                if (it.area.left in 1 until w) dsEdgeRoom.intValue = w - it.area.left
+                            }
                             com.pokedaisy.app.companion.ui.DsEdgeBand(it, frame!!.height / 192f) { place ->
                                 if (!NdsBottomFrame.held) { playClick(); engine?.pressDsEdge(place) }
                             }
@@ -5860,7 +5866,7 @@ class PokeDaisyActivity : Activity() {
                     snap, shown && !dsWindowUp && !dsBandMenu && !dsMenuOpen, hudStyle.value,
                     // (MENU AT THE EDGE stands at the right edge: the HUD keeps off it, but for an open panel's shade.)
                     modifier = androidx.compose.ui.Modifier.graphicsLayer { alpha = hudAlpha }.padding(
-                        end = with(androidx.compose.ui.platform.LocalDensity.current) { (if (hudPanelOpen.value) 0 else dsEdgeRoom.intValue).toDp() },
+                        end = with(androidx.compose.ui.platform.LocalDensity.current) { (if (hudPanelOpen.value || !dsEdgeOn.value) 0 else dsEdgeRoom.intValue.coerceAtLeast(0)).toDp() },
                     ),
                     clearTop = hudClear.value.first, clearBottom = hudClear.value.second,
                     itemUse = itemUse, fly = flyAction,

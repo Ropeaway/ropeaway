@@ -18,9 +18,9 @@ inline constexpr DsPiece TOPICS[]={
 };
 inline constexpr DsPieceDot TOPICS_DOTS[]={{60,40,0x18bac3},{60,96,0x18bac3},{60,152,0x18bac3},{200,96,0x18bac3},{20,96,0xc38230},{60,68,0xc38230}};
 inline constexpr DsPiecePlace TOPICS_AT[]={{2,158,0.5f,false},{87,158,0.5f,false},{172,158,0.5f,false}};
-// A boy or a girl: one card either side of the professor.
+// A boy or a girl: one card either side of the professor. (Told by their frames: the card under the cursor pulses.)
 inline constexpr DsPiece GENDER[]={{16,34,96,140,0,0,nullptr,false,0,0,0},{144,34,96,140,1,0,nullptr,false,0,0,0}};
-inline constexpr DsPieceDot GENDER_DOTS[]={{23,45,0xdba241},{105,45,0xdba241},{151,45,0xdba241},{233,45,0xdba241},{16,90,0x383838},{239,90,0x383838},{128,100,0xc38230}};
+inline constexpr DsPieceDot GENDER_DOTS[]={{16,90,0x383838},{111,90,0x383838},{144,90,0x383838},{239,90,0x383838},{16,130,0x383838},{239,130,0x383838},{128,100,0xc38230}};
 inline constexpr DsPiecePlace GENDER_AT[]={{8,22,0.8f,false},{171,22,0.8f,false}};
 // Sure? The card picked stays, YES and NO where the other was.
 inline constexpr DsPiece BOY[]={{16,34,96,140,0,0,nullptr,false,0,0,0},{129,33,118,54,1,0,nullptr,false,0,0,0},{129,113,118,54,1,1,nullptr,false,0,0,0}};
@@ -192,7 +192,7 @@ struct DsEdgeMenu {
   bool running()const{return slot>=0;}
   void reset(){*this=DsEdgeMenu{};}
   std::vector<DsBandFace> last;   // the frame before's, and for how many frames the buttons stood still
-  int still=0;
+  int still=0;unsigned lit=0;      // lit: the buttons in seen only known lit by the game's cursor
   // The X menu's buttons, while they're drawn: band is ds_band_xmenu_gen5's. Kept once they've stood still, so a menu
   // sliding in or out never leaves half buttons (the picked one may pulse: its ring tells).
   void learn(const DsBand& band){
@@ -204,7 +204,16 @@ struct DsEdgeMenu {
     }
     still=same?still+1:0;last=band.faces;
     if(still<4)return;
-    seen=band.faces;for(auto& f:seen)f.ring=0;
+    // (The game lights the button its cursor is on: the one known from before it was lit stays, where there is one.)
+    std::vector<DsBandFace> now=band.faces;unsigned nowLit=0;
+    for(auto& f:now){
+      if(f.ring){
+        nowLit|=1u<<f.piece;
+        for(const auto& o:seen)if(o.piece==f.piece && !(lit>>f.piece&1) && o.w==f.w && o.h==f.h){f.art=o.art;nowLit&=~(1u<<f.piece);}
+      }
+      f.ring=0;
+    }
+    seen=std::move(now);lit=nowLit;
   }
   void press(int piece){if(slot<0){slot=piece;step=stable=0;}}
   // A frame: whether the menu's buttons are drawn now; keys: added to the game's (X 1<<10). True: touch (x, y).

@@ -31,6 +31,16 @@ static void choices(const DsPieceGame& game){
   }
 }
 
+// The card under the controller's cursor pulses inside its frame, whichever it is: the cards are told all the same.
+static void pulsing(){
+  const DsPieceScreen& sc=ds_start_hgss::SCREENS[1];assert(!std::strcmp(sc.name,"GENDER"));
+  for(int lit=0;lit<2;lit++)for(uint32_t c:{0x9a6100u,0xdba241u,0xfbe382u}){
+    Screen px(256*192,0xffc38230u);
+    for(int i=0;i<2;i++){const DsPiece& p=sc.pieces[i];rect(px,p.x,p.y,p.w,p.h,0x383838);rect(px,p.x+3,p.y+3,p.w-6,p.h-6,i==lit?c:0xdba241);}
+    assert(ds_pieces_detect(ds_start_hgss::GAME,px.data())==1);
+  }
+}
+
 static void keys(){
   const DsPieceGame& pt=ds_start_platinum::GAME;
   int yesno=-1,ball=-1;for(int i=0;i<pt.count;i++)(!std::strcmp(pt.screens[i].name,"YESNO")?yesno:ball)=i;
@@ -93,6 +103,14 @@ static void edgeMenu(bool sequel){
   assert(m.seen.size()==6 && m.seen[0].ring==0);
   for(int i=0;i<20;i++){menu(i<10?6:4,2+i);m.learn(band);}   // sliding out: what stood still is kept
   assert(m.seen.size()==6 && m.seen[1].art[0]==1);
+  // The button the cursor lights keeps its plain look once that was seen; the first one lit gets its own later.
+  band.faces.clear();for(int i=0;i<6;i++){DsBandFace f;f.piece=i;f.w=f.h=2;f.art.assign(4,i==2?9u:1u);f.ring=i==2;band.faces.push_back(f);}
+  for(int i=0;i<6;i++)m.learn(band);
+  assert(m.seen[2].art[0]==1 && m.lit==0);
+  DsEdgeMenu fresh;for(int i=0;i<6;i++)fresh.learn(band);
+  assert(fresh.seen[2].art[0]==9 && fresh.lit==4u);
+  band.faces[2].art.assign(4,1u);band.faces[2].ring=0;for(int i=0;i<6;i++)fresh.learn(band);
+  assert(fresh.seen[2].art[0]==1 && fresh.lit==0);
   m.press(3);assert(m.running());m.press(1);assert(m.slot==3);
   int x=-1,y=-1,pressed=0,touched=0;
   for(int f=0;f<60 && m.running();f++){
@@ -109,6 +127,6 @@ int main(){
   assert(ds_start_game("IPKE")==&ds_start_hgss::GAME && ds_start_game("IPGE")==&ds_start_hgss::GAME);
   assert(ds_start_game("CPUE")==&ds_start_platinum::GAME && !ds_start_game("IRBO") && !ds_start_game("ADAE"));
   choices(ds_start_hgss::GAME);choices(ds_start_platinum::GAME);
-  keys();names(false);names(true);touchOnly();columns();edgeMenu(false);edgeMenu(true);
+  pulsing();keys();names(false);names(true);touchOnly();columns();edgeMenu(false);edgeMenu(true);
   std::puts("ds start ok");
 }
