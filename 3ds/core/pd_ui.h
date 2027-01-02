@@ -103,7 +103,7 @@ enum pd_game_touch { PD_GAME_TOUCH_DS_SCREEN, PD_GAME_TOUCH_OFF, PD_GAME_TOUCHES
 // The desktop host's HOTKEYS buttons, stored in this order (GUIDE, SHARE, PADDLE 1-4, L3, R3, then the triggers L2,
 // R2: a file from before 1.11 has the first eight) and its actions (linux/main.c's HOTKEY_ACTIONS).
 #define PD_HOTKEY_BUTTONS 10
-#define PD_HOTKEY_ACTIONS 34
+#define PD_HOTKEY_ACTIONS 35
 enum { PD_HOTKEY_L3 = 6, PD_HOTKEY_R3 = 7, PD_HOTKEY_L2 = 8, PD_HOTKEY_R2 = 9 };
 enum { PD_HOTKEY_DO_COMPANION = 2, PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12,
        PD_HOTKEY_DO_FF_HOLD = 18, PD_HOTKEY_DO_SPEED_CYCLE = 19, PD_HOTKEY_DO_ZOOM_TOGGLE = 29,
@@ -157,7 +157,7 @@ const char* pd_power_setting_label(int setting, int active);
 enum pd_quick_action {
     PD_QUICK_PC, PD_QUICK_FLY, PD_QUICK_REPEL, PD_QUICK_BIKE, PD_QUICK_WILD, PD_QUICK_SAVE_STATE, PD_QUICK_LOAD_STATE,
     PD_QUICK_FF, PD_QUICK_COMPANION, PD_QUICK_HUD, PD_QUICK_REWIND, PD_QUICK_SLOW, PD_QUICK_SCREENSHOT, PD_QUICK_PARTY,
-    PD_QUICK_BAG, PD_QUICK_MAP, PD_QUICK_GUIDE, PD_QUICK_MUTE, PD_QUICK_FLASH, PD_QUICK_ROD, PD_QUICK_ACTIONS
+    PD_QUICK_BAG, PD_QUICK_MAP, PD_QUICK_GUIDE, PD_QUICK_MUTE, PD_QUICK_FLASH, PD_QUICK_ROD, PD_QUICK_HEAL, PD_QUICK_ACTIONS
 };
 #define PD_QUICK_HIDDEN_DEFAULT (1 << PD_QUICK_SLOW | 1 << PD_QUICK_SCREENSHOT | 1 << PD_QUICK_PARTY | 1 << PD_QUICK_BAG | \
                                  1 << PD_QUICK_MAP | 1 << PD_QUICK_GUIDE)
@@ -442,9 +442,9 @@ static inline int PD_HOME_SHORTCUTS(const struct pd_settings* s) {
 
 // The HUD's parts (the app's FieldHudPart, in its order) and SETTINGS > HUD's LAYOUT / LOOK / SIZE
 // (FieldHudSettings.kt). The buttons (PC, BAG, WILD) are reached with the HUD hotkey on a host without touch.
-// MONEY and TRAINER CARD came with OVERWORLD's details (stored bits: append only).
+// MONEY and TRAINER CARD came with OVERWORLD's details, HEAL after them (stored bits: append only).
 enum pd_hud_part { PD_HUD_PARTY, PD_HUD_MAP, PD_HUD_BALLS, PD_HUD_REPEL, PD_HUD_PC, PD_HUD_BAG, PD_HUD_WILD, PD_HUD_HUNT,
-                   PD_HUD_MONEY, PD_HUD_CARD, PD_HUD_PARTS };
+                   PD_HUD_MONEY, PD_HUD_CARD, PD_HUD_HEAL, PD_HUD_PARTS };
 // The HUD part that shows an OVERWORLD detail (-1: none), and the detail a part shows (-1: BALLS, SHINY HUNT).
 int pd_hud_part_of_detail(int detail);
 int pd_ow_detail_of_hud_part(int part);

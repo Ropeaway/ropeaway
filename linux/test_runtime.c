@@ -268,6 +268,26 @@ static void test_field_items(struct mCore* c,struct pd_game* game,const uint8_t*
   }
   assert(!(flags&PK_FIELD_LOCKED));
   printf("%s PC: opened and closed, the field free again\n",liveName);
+  // HEAL: the lead at 1 HP and poisoned, its first move out of PP; the game's own routine gives all of it back.
+  if(heal_supported(cfg,rom,len)) {
+    const uint32_t lead=cfg->playerParty;
+    const struct pd_party_layout* lay=cfg->partyLayout?cfg->partyLayout:&pd_party_layout_vanilla;
+    wait_safe(c,s,&flags);
+    pd_snapshot_read(snap,game,read_memory,c);
+    const int full=snap->party[0].maxHp;
+    c->busWrite8(c,lead+(uint32_t)lay->status,8);
+    c->busWrite8(c,lead+(uint32_t)lay->hp,1);c->busWrite8(c,lead+(uint32_t)lay->hp+1,0);
+    pd_snapshot_read(snap,game,read_memory,c);
+    assert(snap->party[0].hp==1 && snap->party[0].status);
+    assert(heal_party(c,cfg,rom,len,false,true)==ITEM_IN_BATTLE);
+    assert(heal_party(c,cfg,rom,len,false,false)==ITEM_USED);
+    for(int i=0;i<300;i++)flags=fly_frame(c,s);
+    assert(!(flags&PK_FIELD_LOCKED));
+    pd_snapshot_read(snap,game,read_memory,c);
+    for(int i=0;i<snap->partyCount;i++)assert(snap->party[i].hp==snap->party[i].maxHp && !snap->party[i].status);
+    assert(snap->party[0].maxHp==full);
+    printf("%s HEAL: 1 / %d HP and poisoned, then %d / %d and well\n",liveName,full,snap->party[0].hp,full);
+  } else printf("%s HEAL: not in this game\n",liveName);
 }
 static void test_frame(struct mCore* c,bool companion,int frame,struct pd_ui* ui,struct pd_snapshot* snap) {
   if(live) {
@@ -697,7 +717,7 @@ static void test_hotkey_names(void) {
   }
   turboRate=15;held=0;
   assert(!strcmp(HOTKEY_ACTIONS[HA_RUN_TOGGLE],"RUN TOGGLE"));
-  assert(HA_DISPLAY_LAYOUT==PD_HOTKEY_ACTIONS-1 && HA_DISPLAY_LAYOUT<64); // hostActions is a bit each
+  assert(HA_HEAL_PARTY==PD_HOTKEY_ACTIONS-1 && HA_HEAL_PARTY<64 && !strcmp(HOTKEY_ACTIONS[HA_HEAL_PARTY],"HEAL PARTY")); // hostActions is a bit each
   assert(!strcmp(HOTKEY_ACTIONS[HA_HIDE_CARDS],"HIDE CARDS"));
   puts("PASS HOTKEYS: every action named");
 }

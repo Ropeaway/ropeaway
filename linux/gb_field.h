@@ -31,6 +31,11 @@ const char *gb_field_name(const struct gb_field *f);
 /* The game's PC: ITEM_USED = started (Gen 1) or queued (Crystal: gb_field_taken says), ITEM_NOT_NOW where the player
  * isn't free. [busy]: the host's own "not on the plain field" (a scene that isn't the field). */
 enum item_result gb_field_pc(struct mCore *core, const struct gb_field *f, bool busy);
+/* HEAL: whether this cart's move table (each move's PP) is where its generation keeps it. */
+bool gb_field_heals(const struct gb_field *f, const uint8_t *rom, size_t len);
+/* Every party member's HP, PP and status as the nurse gives them back, written to the party's own records between
+ * frames (an Egg is left alone). The save isn't touched. ITEM_FAILED writes nothing. PokeDaisy 1.7.3's gb_items_heal. */
+enum item_result gb_field_heal(struct mCore *core, const struct gb_field *f, const uint8_t *rom, size_t len, bool busy);
 /* Where FLY can go now (map sections: Gen 1's town map ids, Crystal's landmarks), or why it can't. */
 void gb_field_fly_targets(struct mCore *core, const struct gb_field *f, const uint8_t *rom, size_t len, bool busy,
                           struct fly_targets *out);

@@ -73,43 +73,43 @@ class QuickMenuScreenshotTest {
     @Test fun open() = shot()
 
     /** On FLY, which nobody knows: dimmed, saying why. */
-    @Test fun dimmed() = shot(moves = 1)
+    @Test fun dimmed() = shot(moves = 2)
 
     /** On FLASH, which nobody knows: dimmed, saying why. */
-    @Test fun flash() = shot(moves = 2)
+    @Test fun flash() = shot(moves = 3)
 
     /** On FLASH in a dark cave, a party Pokémon knowing it (the tile only shows then). */
-    @Test fun flashDark() = shot(moves = 2, actions = object : QuickActions by Actions() {
+    @Test fun flashDark() = shot(moves = 3, actions = object : QuickActions by Actions() {
         override fun flashDark() = true
     }, snapshot = FieldHudScreenshotTest.snapshot.let { s ->
         s.copy(party = s.party.mapIndexed { i, m -> if (i == 1) m.copy(moves = m.moves + com.pokedaisy.app.companion.data.MoveView("FLASH", "Normal", 20, 0, id = 148)) else m })
     })
 
     /** On the bike: the bag's own icon. */
-    @Test fun bike() = shot(moves = 4)
+    @Test fun bike() = shot(moves = 5)
 
-    @Test fun whiteGlass() = shot(FieldHudLook.WHITE_GLASS, moves = 4)
+    @Test fun whiteGlass() = shot(FieldHudLook.WHITE_GLASS, moves = 5)
 
-    @Test fun window() = shot(FieldHudLook.WINDOW, moves = 5)
+    @Test fun window() = shot(FieldHudLook.WINDOW, moves = 6)
 
     /** On a bike: BIKE says GET OFF. */
-    @Test fun riding() = shot(moves = 3, actions = Actions(onBike = true))
+    @Test fun riding() = shot(moves = 4, actions = Actions(onBike = true))
 
     /** WILD ENCOUNTERS switched off: its tile tagged OFF. */
-    @Test fun wildOff() = shot(moves = 5, actions = Actions(wild = 0))
+    @Test fun wildOff() = shot(moves = 6, actions = Actions(wild = 0))
 
     /** STYLE RING (a device with a left stick), LABELS ON: the named tiles round the ring, each the same gap from the next. */
-    @Test fun ring() = shot(ring = true, moves = 2)
+    @Test fun ring() = shot(ring = true, moves = 3)
 
     /** LABELS OFF: icons alone, the highlighted one named in the middle. */
-    @Test fun ringIcons() = shot(ring = true, labels = false, moves = 2)
+    @Test fun ringIcons() = shot(ring = true, labels = false, moves = 3)
 
-    @Test fun ringWhiteGlass() = shot(FieldHudLook.WHITE_GLASS, ring = true, moves = 6)
+    @Test fun ringWhiteGlass() = shot(FieldHudLook.WHITE_GLASS, ring = true, moves = 7)
 
-    @Test fun ringIconsWindow() = shot(FieldHudLook.WINDOW, ring = true, labels = false, moves = 5, actions = Actions(wild = 0))
+    @Test fun ringIconsWindow() = shot(FieldHudLook.WINDOW, ring = true, labels = false, moves = 6, actions = Actions(wild = 0))
 
     /** GRID, LABELS OFF: the hint line names the highlighted one. */
-    @Test fun gridIcons() = shot(labels = false, moves = 3)
+    @Test fun gridIcons() = shot(labels = false, moves = 4)
 
     /** The ring with only some actions picked in SETTINGS > QUICK MENU: the first [n], the first highlighted. */
     private fun ringOf(n: Int, labels: Boolean) = shot(ring = true, labels = labels, shown = QuickAction.entries.take(n).toSet())
@@ -134,17 +134,17 @@ class QuickMenuScreenshotTest {
     @Test fun flyList() = shot(fly = FlyTargets(FlyResult.OK, listOf(88, 89, 90, 91, 92, 93, 94, 95, 96, 97)))
 
     /** The desktop test's ring (OPEN's new tiles): REWIND to GUIDE with the states and COMPANION, SLOW on, one aimed. */
-    @Test fun wheelNewTiles() = shot(ring = true, moves = 5, shown = WHEEL_SET, actions = Actions(slow = true))
+    @Test fun wheelNewTiles() = shot(ring = true, moves = 6, shown = WHEEL_SET, actions = Actions(slow = true))
 
-    @Test fun wheelNewTilesIcons() = shot(ring = true, labels = false, moves = 8, shown = WHEEL_SET, actions = Actions(slow = true))
+    @Test fun wheelNewTilesIcons() = shot(ring = true, labels = false, moves = 9, shown = WHEEL_SET, actions = Actions(slow = true))
 
     /** REWIND while it's off: dimmed, saying why (the desktop's "REWIND is off"). */
-    @Test fun wheelRewindOff() = shot(ring = true, moves = 3, shown = WHEEL_SET, actions = Actions(rewind = false))
+    @Test fun wheelRewindOff() = shot(ring = true, moves = 4, shown = WHEEL_SET, actions = Actions(rewind = false))
 
     /** Every action switched on: the ring opens out for all eighteen. */
-    @Test fun wheelEveryTile() = shot(ring = true, moves = 11, shown = QuickAction.entries.toSet())
+    @Test fun wheelEveryTile() = shot(ring = true, moves = 12, shown = QuickAction.entries.toSet())
 
-    @Test fun gridEveryTile() = shot(moves = 11, shown = QuickAction.entries.toSet())
+    @Test fun gridEveryTile() = shot(moves = 12, shown = QuickAction.entries.toSet())
 
     /** SETTINGS > QUICK MENU with OPEN on HOLD, the cursor on it. */
     @Test fun settingsPage() = paparazzi.snapshot {
@@ -198,7 +198,7 @@ abstract class QuickWheelScreenshots(w: Int, h: Int, orientation: ScreenOrientat
 
     @Test fun newTilesIcons() = shot(QuickMenuScreenshotTest.WHEEL_SET, 8, labels = false)
 
-    @Test fun everyTile() = shot(QuickAction.entries.toSet(), 11)
+    @Test fun everyTile() = shot(QuickAction.entries.toSet(), 12)
 }
 
 /**     ./gradlew :app:recordPaparazziDebug --tests '*QuickWheel*' */

@@ -187,6 +187,7 @@ fun fieldHudRows(
     ) + FieldHudPart.entries.map { p ->
         SettingRow(p.label, onOff(style.shows(p)), enabled = on, labelBadge = when (p) {
             FieldHudPart.PC -> NewFeatures.badge(NewFeatures.HUD_PC)
+            FieldHudPart.HEAL -> NewFeatures.badge(NewFeatures.HEAL_PARTY)
             FieldHudPart.REPEL -> NewFeatures.badge(NewFeatures.HUD_REPEL) ?: NewFeatures.badge(NewFeatures.REPEL_ASK)
             FieldHudPart.HUNT -> NewFeatures.badge(NewFeatures.SHINY_HUNT)
             else -> null
@@ -536,6 +537,7 @@ fun FieldHud(
                         use.openPc { o -> pcNotice = if (o.result == ItemUseResult.USED) null else ItemNotice(0, itemUseMessage(o), ok = false) }
                     }
                 }
+                val heal = itemUse?.takeIf { it.canHeal() }?.let { use -> { onTap(); use.askHeal() } }
                 // REPEL's steps left (the game's VAR_REPEL_STEP_COUNT), where the game's var is known.
                 val repel = if (style.shows(FieldHudPart.REPEL)) snapshot.repelSteps
                     ?: itemUse?.let { u -> u.repelVar?.let { snapshot.progress?.variable(it) }?.let(u::repelSteps) } ?: 0 else 0
@@ -543,7 +545,7 @@ fun FieldHud(
                 var repelFull by remember { mutableStateOf(0) }
                 if (repel <= 0) repelFull = 0
                 else if (repel > repelFull) repelFull = com.pokedaisy.app.companion.REPEL_KINDS.firstOrNull { it.second >= repel }?.second ?: repel
-                val parts = HudParts(snapshot, style, wildHere, m, onOpenCompanion, pc, repel, repelFull, onTouchScreen, places) { p, i ->
+                val parts = HudParts(snapshot, style, wildHere, m, onOpenCompanion, pc, heal, repel, repelFull, onTouchScreen, places) { p, i ->
                     onTap()
                     if (p == FieldHudPanel.SUMMARY) summary = i
                     if (p == FieldHudPanel.BAG) bagPocket = i
@@ -685,6 +687,8 @@ private class HudParts(
     val companion: (() -> Unit)?,
     /** Opens the game's PC (ItemUse.openPc); null = this game has none. */
     pcOpen: (() -> Unit)?,
+    /** HEAL's question (ItemUse.askHeal); null = this game can't. */
+    healAsk: (() -> Unit)?,
     /** Steps left on the REPEL in effect (0 = none, or not shown): its own window by the balls ([RepelSteps]). */
     val repel: Int,
     /** The steps it started from (the bar's whole). */
@@ -702,6 +706,7 @@ private class HudParts(
     val wildButton = style.shows(FieldHudPart.WILD) && wild != null
     val map = style.shows(FieldHudPart.MAP)
     val pc = pcOpen?.takeIf { style.shows(FieldHudPart.PC) }
+    val heal = healAsk?.takeIf { style.shows(FieldHudPart.HEAL) }
     /** MONEY and TRAINER CARD's lines, in one small window by the steps left ([HudInfo], the desktop hud.c's). */
     val info = listOfNotNull(
         if (style.shows(FieldHudPart.MONEY)) (snapshot.money ?: snapshot.trainerCard?.money)?.let { "$$it" } else null,
@@ -970,7 +975,7 @@ private fun DockLayout(p: HudParts) {
 private fun DockBar(p: HudParts, party: Boolean, modifier: Modifier) {
     val u = p.m.u
     val mons = if (party) p.party else emptyList()
-    val buttons = p.bag || p.wildButton || p.companion != null || p.pc != null || p.touch != null
+    val buttons = p.bag || p.wildButton || p.companion != null || p.pc != null || p.heal != null || p.touch != null
     if (mons.isEmpty() && !p.ballsRow && p.repel <= 0 && !buttons) return
     Row(
         modifier.hudPanel(u).padding(horizontal = u * 5, vertical = u * 4),
@@ -1280,6 +1285,7 @@ private fun HudButtons(p: HudParts, vertical: Boolean, framed: Boolean = true, m
     val buttons = buildList<@Composable () -> Unit> {
         // Left of BAG: the game's own PC, not a HUD panel: the corner arrow says it leaves for the game ([PixelIcons.inGame]).
         p.pc?.let { openPc -> add { HudButton(PC_ICON, PC_COLORS, tk("PC"), null, p.m, framed, inGame = true, onClick = openPc) } }
+        p.heal?.let { ask -> add { HudButton(HEAL_ICON, HEAL_COLORS, tk("HEAL"), null, p.m, framed, onClick = ask) } }
         // The game's own word for its bag (CUBE, PACK, ITEM...), as the tab chip has it.
         if (p.bag) add { HudButton(BAG_ICON, BAG_COLORS, companionTabLabel("ITEMS"), null, p.m, framed) { p.open(FieldHudPanel.BAG, -1) } }
         if (p.wildButton) {

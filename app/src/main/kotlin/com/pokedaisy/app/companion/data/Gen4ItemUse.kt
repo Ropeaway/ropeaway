@@ -116,7 +116,7 @@ private fun blockSum(blocks: ByteArray): Int {
 }
 
 /**
- * One party record, open: its blocks (0x80 bytes, the shuffled order kept) and party fields (100 bytes) as plaintext,
+ * One party record, open: its blocks (0x80 bytes, the shuffled order kept) and party fields (100 bytes; Gen 5's 84) as plaintext,
  * and whether the game held each as plaintext, so [encode] gives them back the same way.
  */
 internal class Gen4Record private constructor(
@@ -144,24 +144,24 @@ internal class Gen4Record private constructor(
     fun setPp(i: Int, v: Int) { blocks[at('B') + 8 + i] = v.toByte() }
     fun ppUps(i: Int) = blocks[at('B') + 12 + i].toInt() and 0xFF
 
-    /** The record's 236 bytes again: the checksum over the blocks as they are now, each part encrypted where it was. */
+    /** The record's bytes again: the checksum over the blocks as they are now, each part encrypted where it was. */
     fun encode(): ByteArray {
-        val out = ByteArray(MON_SIZE)
+        val out = ByteArray(BOX_SIZE + party.size)
         w32(out, 0, personality)
         w16(out, 4, flags)
         val sum = blockSum(blocks)
         w16(out, 6, sum)
         System.arraycopy(blocks, 0, out, 8, 0x80)
         if (!blocksPlain) crypt(out, 8, 0x80, sum.toLong())
-        System.arraycopy(party, 0, out, BOX_SIZE, MON_SIZE - BOX_SIZE)
-        if (!partyPlain) crypt(out, BOX_SIZE, MON_SIZE - BOX_SIZE, personality)
+        System.arraycopy(party, 0, out, BOX_SIZE, party.size)
+        if (!partyPlain) crypt(out, BOX_SIZE, party.size, personality)
         return out
     }
 
     companion object {
-        /** [raw] (236 bytes as in RAM) opened, or null when neither way adds up (an empty slot, a record mid-change). */
-        fun decode(raw: ByteArray, maxSpecies: Int = 493): Gen4Record? {
-            if (raw.size < MON_SIZE) return null
+        /** [raw] ([size] bytes as in RAM: 236, Gen 5's 220) opened, or null when neither way adds up (an empty slot, a record mid-change). */
+        fun decode(raw: ByteArray, maxSpecies: Int = 493, size: Int = MON_SIZE): Gen4Record? {
+            if (raw.size < size) return null
             val personality = r32(raw, 0)
             val flags = r16(raw, 4)
             val checksum = r16(raw, 6)
@@ -174,8 +174,8 @@ internal class Gen4Record private constructor(
                 else -> return null
             }
             fun sane(p: ByteArray) = (p[4].toInt() and 0xFF) in 1..100 && r16(p, 8) in 1..999 && r16(p, 6) <= r16(p, 8)
-            val pPlain = raw.copyOfRange(BOX_SIZE, MON_SIZE)
-            val pEnc = pPlain.copyOf().also { crypt(it, 0, MON_SIZE - BOX_SIZE, personality) }
+            val pPlain = raw.copyOfRange(BOX_SIZE, size)
+            val pEnc = pPlain.copyOf().also { crypt(it, 0, size - BOX_SIZE, personality) }
             val (party, partyPlain) = when {
                 flags and 1 != 0 -> (pPlain.takeIf(::sane) ?: return null) to true
                 sane(pEnc) -> pEnc to false
@@ -236,6 +236,9 @@ internal fun gen4Apply(heal: Gen4Heal, rec: Gen4Record, move: Int, basePp: (Int)
 }
 
 /** Where the party is: SaveData's body + [Gen4Config.partyOff], or -1. */
+internal const val GEN4_MON_BYTES = MON_SIZE
+internal fun gen4PartyAt(cfg: Gen4Config, calls: GameCalls) = partyAt(cfg, calls)
+
 private fun partyAt(cfg: Gen4Config, calls: GameCalls): Long {
     val ptr = r32(calls.read(cfg.saveDataPtr, 4), 0)
     return if (ptr in RAM until RAM_END - 0x20000) ptr + cfg.bodyOff + cfg.partyOff else -1

@@ -524,7 +524,7 @@ fun companion(
 }
 
 /** The HUD's party summary open over a busy stand-in map (trees in rows, a path), in [look]. */
-fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook, clean: Boolean = false, panel: com.pokedaisy.app.companion.ui.FieldHudPanel? = com.pokedaisy.app.companion.ui.FieldHudPanel.SUMMARY, layout: com.pokedaisy.app.companion.FieldHudLayout = com.pokedaisy.app.companion.FieldHudLayout.CORNERS): () -> (@Composable () -> Unit) = {
+fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook, clean: Boolean = false, panel: com.pokedaisy.app.companion.ui.FieldHudPanel? = com.pokedaisy.app.companion.ui.FieldHudPanel.SUMMARY, layout: com.pokedaisy.app.companion.FieldHudLayout = com.pokedaisy.app.companion.FieldHudLayout.CORNERS, heal: Boolean = false, over: @Composable (com.pokedaisy.app.companion.data.SnapshotView) -> Unit = {}): () -> (@Composable () -> Unit) = {
     previewCapture = com.pokedaisy.app.companion.KeyCapture()
     com.pokedaisy.app.companion.ui.theme.CompanionFont.clean = clean // FONT TYPE
     val sv = snapshot()
@@ -548,11 +548,33 @@ fun hudSummary(look: com.pokedaisy.app.companion.FieldHudLook, clean: Boolean = 
             }
             com.pokedaisy.app.companion.ui.FieldHud(
                 sv, shown = true, style = com.pokedaisy.app.companion.FieldHudStyle(layout = layout, look = look),
-                initialPanel = panel,
+                initialPanel = panel, itemUse = if (heal) PreviewItemUse(sv.party) else null,
             )
+            over(sv)
         }
     }
     content
+}
+
+/** The QUICK MENU's ring over [hudSummary], on HEAL. */
+@Composable
+private fun healRing(sv: com.pokedaisy.app.companion.data.SnapshotView) {
+    val state = androidx.compose.runtime.remember {
+        com.pokedaisy.app.companion.ui.QuickMenuState().apply {
+            trigger(true); ring = true; labels = true
+            items = com.pokedaisy.app.companion.QuickAction.entries.filter { it in com.pokedaisy.app.companion.QuickAction.DEFAULTS }
+            key(com.pokedaisy.app.companion.ui.MenuKey.RIGHT)
+        }
+    }
+    com.pokedaisy.app.companion.ui.QuickMenu(state, sv, object : com.pokedaisy.app.companion.ui.QuickActions {
+        override fun offered(action: com.pokedaisy.app.companion.QuickAction) = true
+        override fun run(action: com.pokedaisy.app.companion.QuickAction) {}
+        override fun riding() = false
+        override fun wildEncounters() = 100
+        override fun rewindOn() = true
+        override fun flyTo(mapsec: Int, targets: com.pokedaisy.app.companion.data.FlyTargets) {}
+        override fun slowOn() = false
+    }, com.pokedaisy.app.companion.QuickAction.DEFAULTS, com.pokedaisy.app.companion.FieldHudLook.GLASS)
 }
 
 /**
@@ -572,6 +594,7 @@ class PreviewItemUse(private val party: List<MonView>, private val bagFull: Bool
         done(com.pokedaisy.app.companion.data.BoxSwapResult.SWAPPED)
     // PC anywhere: the button shows; a tap answers "not now" (a menu open), as the BAG pops it up.
     override fun canPc() = true
+    override fun canHeal() = true
     override fun openPc(done: (com.pokedaisy.app.companion.data.ItemUseOutcome) -> Unit) =
         done(com.pokedaisy.app.companion.data.ItemUseOutcome(com.pokedaisy.app.companion.data.ItemUseResult.NOT_NOW))
     // TAKE's answer: the QUICK CLAW can come off, or ([bagFull]) the bag has no room for it.
@@ -2864,6 +2887,11 @@ fun main(args: Array<String>) {
         Shot("hud-summary-clean-1920x1200", 1920, 1200, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, clean = true)),
         Shot("hud-summary-glass-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS)),
         // DOCK's WILD at the left edge above the bar, clear of the player in the middle.
+        // HEAL: the heart in the HUD's bar, its question, the QUICK MENU's tile.
+        Shot("heal-hud-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, panel = null, layout = com.pokedaisy.app.companion.FieldHudLayout.DOCK, heal = true)),
+        Shot("heal-hud-1920x1080", 1920, 1080, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, panel = null, layout = com.pokedaisy.app.companion.FieldHudLayout.DOCK, heal = true)),
+        Shot("heal-ask-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, panel = null, layout = com.pokedaisy.app.companion.FieldHudLayout.DOCK, heal = true) { com.pokedaisy.app.companion.ui.HealAskCard(1) {} }),
+        Shot("heal-ring-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, panel = null, layout = com.pokedaisy.app.companion.FieldHudLayout.DOCK, heal = true) { healRing(it) }),
         Shot("hud-wild-dock-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, panel = com.pokedaisy.app.companion.ui.FieldHudPanel.WILD, layout = com.pokedaisy.app.companion.FieldHudLayout.DOCK)),
         Shot("hud-wild-dock-1920x1200", 1920, 1200, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.GLASS, panel = com.pokedaisy.app.companion.ui.FieldHudPanel.WILD, layout = com.pokedaisy.app.companion.FieldHudLayout.DOCK)),
         Shot("hud-summary-white-2560x1600", 2560, 1600, 2f, hudSummary(com.pokedaisy.app.companion.FieldHudLook.WHITE_GLASS)),

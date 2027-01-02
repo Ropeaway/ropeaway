@@ -33,6 +33,8 @@ extern const int repel_kinds[REPEL_KINDS][2];
 bool field_items_supported(const struct pd_config *cfg, const uint8_t *rom, size_t len);
 /* ... and the PC's: ScriptContext_SetupScript, gSpecials' entry. */
 bool pc_supported(const struct pd_config *cfg, const uint8_t *rom, size_t len);
+/* ... and HEAL's: gSpecials' first entry is the game's own HealPlayerParty (the nurse's), by its code. */
+bool heal_supported(const struct pd_config *cfg, const uint8_t *rom, size_t len);
 /* BIKE: a layout the SELECT register is known in (SaveBlock1.registeredItem = money + 6: FireRed's / Emerald's). */
 bool bike_supported(const struct pd_config *cfg);
 
@@ -53,6 +55,11 @@ enum item_result repel_use(struct mCore *core, const struct pd_config *cfg, cons
  * releaseall; end - written to the config's script address and run by ScriptContext_SetupScript. */
 enum item_result pc_open(struct mCore *core, const struct pd_config *cfg, const uint8_t *rom, size_t len, bool busy,
                          bool battle);
+/* HEAL: the whole party's HP, PP and status as the nurse gives them back, by the game's own routine and with her song:
+ * lockall; special HealPlayerParty; playfanfare; waitfanfare; releaseall; end, run as pc_open's. The save isn't
+ * touched: the game keeps it at the next in-game save. */
+enum item_result heal_party(struct mCore *core, const struct pd_config *cfg, const uint8_t *rom, size_t len, bool busy,
+                            bool battle);
 /* BIKE's first step: [item] into the SELECT register; [old] gets the player's own registered item (put back with
  * bike_restore once the game took SELECT). The host then presses SELECT for the game. */
 enum item_result bike_register(struct mCore *core, const struct pd_config *cfg, const uint8_t *rom, size_t len,

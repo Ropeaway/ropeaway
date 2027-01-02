@@ -314,6 +314,7 @@ pcSpecials = '@items.pc.specials'
 pcFn = '@items.pc.pcFn'
 pcCrcs = '@items.pc.codeCrcs'
 pcScript = '@items.pc.script'
+pcHealSong = '@items.pc.healSong'
 
 # The battle's touch controls (BattleInputController): the handlers that say what the battle waits for, the menus'
 # cursors, gPartyMenu. The app keeps gPartyMenu and its grid in PokeDaisyActivity.switchAddrsFor where its config
@@ -459,7 +460,10 @@ name = 'LIGHT_PLATINUM'
 # Its DEX is Ruby rev 0's tables, which it rewrote in place (its own numbers and stats), EVOLVE / MOVES / AREA included:
 # the rows with leftover bytes (19 species) fail evo_row's checks, and its moves past Ruby's 354 are named by
 # hackTextLightPlatinum (its own move tables, 511 moves).
-parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes', 'dexsec']
+# The Repels, the PC and HEAL by Ruby rev 0's functions, which it kept (the code CRCs are checked in the ROM, as on
+# Android, where its header picks the same record); no FLY: its region isn't Hoenn.
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'field', 'battle', 'engine', 'boxes', 'dexsec']
+records = { items = 'FIELD_ITEMS_PORTS_AXVE0' }
 
 [config.port_axpe0]
 name = 'SAPPHIRE_REV0'

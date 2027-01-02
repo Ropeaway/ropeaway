@@ -769,9 +769,10 @@ enum {
   HA_QUICK_MENU,              // the QUICK MENU open or closed, as Y does (GB / GBA games)
   HA_HIDE_CARDS,              // FULL SCREEN: every card off for a clean screen, or back (GBA and DS games)
   HA_DISPLAY_LAYOUT,          // the next layout: COMPANION VIEW in a GB / GBA game, DS LAYOUT, a 3DS game's layout
+  HA_HEAL_PARTY,              // the whole party healed, asked first (GB / GBA and DS games); no button or key at first
 };
-// The DS loop reads MUTE by its number (dsperate/frontend.cpp's DS_ACT_MUTE).
-_Static_assert((int)HA_MUTE == 22, "the DS loop's MUTE bit");
+// The DS loop reads MUTE and HEAL PARTY by their numbers (dsperate/frontend.cpp's DS_ACT_MUTE, DS_ACT_HEAL).
+_Static_assert((int)HA_MUTE == 22 && (int)HA_HEAL_PARTY == 34, "the DS loop's MUTE and HEAL PARTY bits");
 // settings.ini's defaults name these by number (pd_ui.h PD_HOTKEY_DO_*).
 _Static_assert((int)HA_FF == PD_HOTKEY_DO_FF && (int)HA_FF_HOLD == PD_HOTKEY_DO_FF_HOLD && (int)HA_SPEED_CYCLE == PD_HOTKEY_DO_SPEED_CYCLE &&
                    (int)HA_QUICK_MENU == PD_HOTKEY_DO_QUICK_MENU && (int)HA_ZOOM_IN == PD_HOTKEY_DO_ZOOM_IN &&
@@ -784,7 +785,8 @@ static const char *const HOTKEY_ACTIONS[PD_HOTKEY_ACTIONS] = {
     "FULLSCREEN", "DS LAYOUT", "DS LAYOUT BACK", "SWAP SCREENS", "ZOOM IN",    "ZOOM OUT",   "REWIND HOLD",
     "UNDO SAVE",  "UNDO LOAD", "SLOT NEXT",      "SLOT PREV",    "FF HOLD",    "SPEED CYCLE", "SOFT RESET",
     "RESTART",    "MUTE",       "SWITCH GAME", "SLOW HOLD",  "SLOW TOGGLE", "RUN TOGGLE", "FF FASTER",
-    "FF SLOWER",  "ZOOM TOGGLE", "LEAVE FULLSCREEN", "QUICK MENU", "HIDE CARDS", "DISPLAY LAYOUT"};
+    "FF SLOWER",  "ZOOM TOGGLE", "LEAVE FULLSCREEN", "QUICK MENU", "HIDE CARDS", "DISPLAY LAYOUT",
+    "HEAL PARTY"};
 /* HOTKEYS' keys and combos (hotkeys.h), DATA/hotkeys.ini: an action's word there, HOTKEY_ACTIONS' order (USUAL USE has
  * none). The pad's extra buttons alone stay in hotkeyMap (settings.ini). */
 static const char *const HOTKEY_FILE_NAMES[PD_HOTKEY_ACTIONS] = {
@@ -792,7 +794,8 @@ static const char *const HOTKEY_FILE_NAMES[PD_HOTKEY_ACTIONS] = {
     "fullscreen",  "ds_layout",   "ds_layout_back", "swap_screens", "zoom_in", "zoom_out", "rewind_hold",
     "undo_save",   "undo_load",   "slot_next",   "slot_prev",  "ff_hold",    "speed_cycle", "soft_reset",
     "restart",     "mute",        "switch_game", "slow_hold",  "slow_toggle", "run_toggle", "ff_faster",
-    "ff_slower",   "zoom_toggle", "fullscreen_off", "quick_menu", "hide_cards", "display_layout"};
+    "ff_slower",   "zoom_toggle", "fullscreen_off", "quick_menu", "hide_cards", "display_layout",
+    "heal_party"};
 static struct hk_binds hkBinds;
 static struct hk_state hkState;
 static bool hkGame; // a GB / GBA game has the buttons (its loop's events()): HOTKEYS' keys and combos go off
@@ -5015,6 +5018,14 @@ static void draw_toast(struct view_rect r) {
  * in every game view (over the companion, its own notice says it). */
 static uint32_t safetyToastAt; // when one was kept, 0 = no card
 static char safetyToastText[48]; // its label: BEFORE <boss>, LEGENDARY, SHINY <species>
+static const char *safetyToastHead = "SAFETY NET KEPT";
+/* HEAL's answer (done, or why not) on the same card: notice() alone isn't drawn over a running game. */
+static void heal_say(const char *s) {
+  notice(pd_tr(s));
+  safetyToastHead = "HEAL";
+  snprintf(safetyToastText, sizeof safetyToastText, "%s", pd_tr(s));
+  safetyToastAt = SDL_GetTicks() ? SDL_GetTicks() : 1;
+}
 static void safety_toast_draw(void) {
   if (!safetyToastAt)
     return;
@@ -5056,7 +5067,7 @@ static void safety_toast_draw(void) {
     pocket_wing_look_begin(background, &wl);
     pd_fill(&pc, 0, 0, w, h, clear);
     pd_title_box(&pc, 0, 0, w, h, PD_TITLE_FILL);
-    pd_text_fit(&pc, 7, 4, w - 14, pd_tr("SAFETY NET KEPT"), PD_VALUE, PD_VALUE_SHADOW);
+    pd_text_fit(&pc, 7, 4, w - 14, pd_tr(safetyToastHead), PD_VALUE, PD_VALUE_SHADOW);
     pd_text_fit(&pc, 7, 4 + 16 + 1, w - 14, safetyToastText, PD_LABEL, PD_LABEL_SHADOW);
     pocket_wing_look_end(&wl);
     for (int i = 0; i < w * h; i++)
@@ -10300,6 +10311,9 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   pd_game_identify(&game);
   const struct gb_field *gbField = c->platform(c) == mPLATFORM_GB && game.cfg && game.cfg->gb == &pd_gb_gold
                                       ? gb_field_find(romdata, (size_t)len, game.sha1) : NULL;
+  // HEAL needs only the party and the free field, so it goes by every cart gb_field.c knows, not Gold's and Silver's alone.
+  const struct gb_field *gbHeal = c->platform(c) == mPLATFORM_GB && game.cfg
+                                      ? gb_field_find(romdata, (size_t)len, game.sha1) : NULL;
   fprintf(stderr, "pokedaisy: %s, sha1 %s%s%s\n", game.title ? game.title : "?", game.sha1[0] ? game.sha1 : "-",
           game.unsupported ? " - " : "", game.unsupported ? game.unsupported : "");
   if (c->platform(c) == mPLATFORM_GBA)
@@ -10347,6 +10361,8 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   // the riding state flip (or the field lock) and puts the player's own registered item back 20 frames later.
   bool itemsOk = game.cfg && c->platform(c) == mPLATFORM_GBA && field_items_supported(game.cfg, romdata, (size_t)len);
   bool pcOk = itemsOk && pc_supported(game.cfg, romdata, (size_t)len);
+  bool healOk = gbHeal ? gb_field_heals(gbHeal, romdata, (size_t)len)
+                        : pcOk && heal_supported(game.cfg, romdata, (size_t)len);
   bool bikeOk = itemsOk && bike_supported(game.cfg);
   // FLASH (flash.c): retail FireRed / LeafGreen / Emerald / Ruby / Sapphire, the config's FLASH code where it says.
   bool flashOk = itemsOk && flash_supported(game.cfg, romdata, (size_t)len);
@@ -10357,7 +10373,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   uint32_t benefitSign = 0;
   for (int i = 0; i < DESK_ITEMS; i++)
     deskBenefit[i] = -1;
-  enum { JOB_NONE, JOB_PC, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE, JOB_EVOLVE, JOB_HATCH, JOB_FLASH } job = JOB_NONE;
+  enum { JOB_NONE, JOB_PC, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE, JOB_EVOLVE, JOB_HATCH, JOB_FLASH, JOB_HEAL } job = JOB_NONE;
   int jobItem = 0, jobFrames = 0, jobTries = 0, repelSel = 0, repelKinds[REPEL_KINDS], repelKindCount = 0;
   bool repelList = false, bikeWasRiding = false, bikeTook = false;
   uint16_t bikeOld = 0;
@@ -10692,6 +10708,10 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   struct repel_ask repelAsk = {0};
   struct game_sheet repelSheet;
   memset(&repelSheet, 0, sizeof repelSheet);
+  // HEAL's question (the HUD's button, the quick menu's tile, the HEAL PARTY hotkey): YES first, on the same card.
+  bool healAsk = false;
+  int healSel = 1;
+  bool healWanted = false; // asked for this frame: the question goes up once the field is seen to be free
   unsigned autosaveSyncs = 0; // the game's save writes seen ...
   int savedInfoDue = 0;       // ... and the frame its summary is due (a moment after the save, once it's written)
   // The game as first read, straight from its save (no state loaded since the start), tells the save's place and party.
@@ -10904,7 +10924,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       snprintf(gameOverlay, sizeof gameOverlay, "%s", settings.overlay);
     sideBarPic[0] = my_look_bar(root, &settings, false);
     sideBarPic[1] = my_look_bar(root, &settings, true);
-    hkGame = !companion && !autosaveAsk && !repelAsk.asking; // HOTKEYS' keys and combos: over the game and the QUICK MENU, not the companion's pages
+    hkGame = !companion && !autosaveAsk && !repelAsk.asking && !healAsk; // HOTKEYS' keys and combos: over the game and the QUICK MENU, not the companion's pages
     events();
     hkGame = false;
     if (repelAsk.asking && !autosaveAsk) {
@@ -10928,6 +10948,31 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         if (item && job == JOB_NONE) {
           job = JOB_REPEL; // the QUICK MENU's own use (repel_use), with its "Used!" notice
           jobItem = item;
+          jobFrames = 0;
+        }
+      }
+    }
+    if (healAsk && (companion || autosaveAsk || repelAsk.asking))
+      healAsk = false;
+    if (healAsk) { // HEAL's question, answered as REPEL STEPS' is
+      int pick = -1;
+      if (down(LEFT) || down(RIGHT) || down(UP) || down(DOWN))
+        healSel ^= 1;
+      if (down(A))
+        pick = healSel;
+      else if (down(B))
+        pick = 0;
+      for (int i = 0; i < tapCount; i++) {
+        int kind, at = taps[i].down ? -1 : game_sheet_hit(&repelSheet, (float)taps[i].x, (float)taps[i].y, &kind);
+        if (at >= 0 && kind == 1)
+          pick = at;
+      }
+      tapCount = 0;
+      held = pressed = 0;
+      if (pick >= 0) {
+        healAsk = false;
+        if (pick == 1 && job == JOB_NONE) {
+          job = JOB_HEAL;
           jobFrames = 0;
         }
       }
@@ -11069,6 +11114,12 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       settings.gameMuted = !settings.gameMuted;
       settings_put(&settings, config);
       notice(settings.gameMuted ? "Game muted" : "Game sound on");
+    }
+    if (host_action(HA_HEAL_PARTY)) {
+      if (!healOk)
+        heal_say("HEAL isn't in this game");
+      else if (!companion && !autosaveAsk && !repelAsk.asking)
+        healWanted = true;
     }
     if (host_action(HA_SOFT_RESET)) { // the game's own reset: A + B + SELECT + START held a moment
       gameKeys = (1u << A) | (1u << B) | (1u << SELECT) | (1u << START);
@@ -11296,6 +11347,8 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         const struct pd_hunt *tappedHunt = id == HUD_HUNT && huntsOn ? pd_hunts_active(&hunts) : NULL;
         if (tappedHunt && tappedHunt->method == PD_HUNT_BY_HAND) {
           pd_hunts_add(&hunts, tappedHunt->step);
+        } else if (id == HUD_HEAL) {
+          healWanted = true;
         } else if (id == HUD_PC) {
           job = JOB_PC;
           jobFrames = 0;
@@ -11338,6 +11391,12 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
 #define QUICK_OFFER(item) (quickAll[(item).action] = (item), quickHas[(item).action] = true)
     if (pcOk || gbField)
       QUICK_OFFER(((struct quick_item){QUICK_PC, false, false, NULL, 0, 0, NULL}));
+    // HEAL: dimmed in a battle, a menu or a script, and before there's a party.
+    const bool healBattle = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
+    const bool healBusy = (fieldFlags & PK_FIELD_LOCKED) || (wideSupported && pk_wide_scene() != PK_WIDE_SCENE_FIELD);
+    const char *healWhy = healBattle ? "Not in a battle" : healBusy ? "Not now" : snap.partyCount < 1 ? "No party yet" : NULL;
+    if (healOk)
+      QUICK_OFFER(((struct quick_item){QUICK_HEAL, false, false, healWhy, 0, 0, NULL}));
     if (flyCfg || gbField) {
       int flyer = fly_flyer(&snap);
       QUICK_OFFER(((struct quick_item){QUICK_FLY, false, false, flyer < 0 ? "No one in your party knows FLY" : NULL,
@@ -11499,6 +11558,9 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         case QUICK_PC:
           job = JOB_PC;
           jobFrames = 0;
+          break;
+        case QUICK_HEAL:
+          healWanted = true;
           break;
         case QUICK_REPEL:
           job = JOB_REPEL;
@@ -12131,7 +12193,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       muted = rewinding || clipOn || (racing && songState == FFM_COMING) || (racing && !settings.ffAudio);
       static unsigned turboTick;
       static bool battleWas; // the battle controls pressed last frame: their keys come off again
-      uint32_t playerKeys = (quickOpen || hudFocus || recapState == 2 || autosaveAsk || repelAsk.asking) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
+      uint32_t playerKeys = (quickOpen || hudFocus || recapState == 2 || autosaveAsk || repelAsk.asking || healAsk) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
       // AUTO-RUN: B flipped while walking on the player's own field (holding it walks), as on the 3DS and Android -
       // never in a script, a battle, a menu or on a bike (the Acro Bike's wheelie is B).
       if (settings.autoRun && gameKeyFrames <= 0 && (playerKeys & 0xF0) && !(playerKeys & 1) &&
@@ -12211,7 +12273,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         ra_frame();
         battleBusyWas = ui.battleInput && pd_binput_busy(&battleIn);
         if (gameKeyFrames > 0 && --gameKeyFrames == 0)
-          c->setKeys(c, (quickOpen || hudFocus || recapState == 2 || autosaveAsk || repelAsk.asking) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
+          c->setKeys(c, (quickOpen || hudFocus || recapState == 2 || autosaveAsk || repelAsk.asking || healAsk) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
         if (c->platform(c) == mPLATFORM_GBA)
           pk_rest_note(c);
         {
@@ -12554,7 +12616,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       bool tipField = fieldKnown && (fieldFlags & PK_FIELD_KNOWN) && !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE)) &&
                       !snap.inBattle && (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD) && !companion &&
                       !menuOpen && !rewinding;
-      bool tipCalm = tipField && !quickOpen && !hudFocus && job == JOB_NONE && flyStage == 0 && !flyAsk;
+      bool tipCalm = tipField && !quickOpen && !hudFocus && job == JOB_NONE && flyStage == 0 && !flyAsk && !healAsk;
       pd_tips_set_enabled(&tips, settings.tips);
       tipOffer.zoom = wideSupported && settings.aspect == PD_ASPECT_EXPAND;
       tipOffer.expand = wideSupported && settings.aspect != PD_ASPECT_EXPAND;
@@ -12827,6 +12889,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
             else
               pd_trf(safetyToastText, sizeof safetyToastText, kind == SAFETY_NET_BOSS ? "BEFORE {0}" : "SHINY {0}", arg,
                      NULL, NULL, NULL);
+            safetyToastHead = "SAFETY NET KEPT";
             safetyToastAt = SDL_GetTicks() ? SDL_GetTicks() : 1;
           } else {
             fprintf(stderr, "safety net: %s not kept (%s)\n", label, safetyMem ? "write failed" : "nothing in memory");
@@ -12903,6 +12966,17 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       if (!fly_finish(c, flyCfg, romdata, (size_t)len, flyMapsec, &flyT, fly_main_callback(c, flyCfg) != flyCallback))
         notice(fly_reason(FLY_FAILED));
     }
+    if (healWanted) { // the HUD's button, the quick menu's tile or the hotkey: asked only when it can be done
+      healWanted = false;
+      if (flyBattle)
+        heal_say("Not in a battle");
+      else if (flyBusy || snap.partyCount < 1 || job != JOB_NONE)
+        heal_say("Not now");
+      else {
+        healAsk = true;
+        healSel = 1;
+      }
+    }
     bool safe = job != JOB_NONE && !companion && pk_call_safe(c);
     if (job == JOB_EVOLVE && safe) {
       job = JOB_NONE;
@@ -12927,6 +13001,14 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       enum item_result r = pc_open(c, game.cfg, romdata, (size_t)len, flyBusy, flyBattle);
       if (r != ITEM_USED)
         notice(item_reason(r));
+    } else if (job == JOB_HEAL && (gbHeal ? !companion : safe)) {
+      job = JOB_NONE;
+      enum item_result r = gbHeal ? gb_field_heal(c, gbHeal, romdata, (size_t)len, flyBusy)
+                                  : heal_party(c, game.cfg, romdata, (size_t)len, flyBusy, flyBattle);
+      heal_say(r == ITEM_USED          ? "Your team is healed"
+               : r == ITEM_IN_BATTLE ? "Not in a battle"
+               : r == ITEM_NOT_NOW   ? "Not now"
+                                     : "It couldn't be done");
     } else if (job == JOB_REPEL && safe) {
       job = JOB_NONE;
       int steps = 0;
@@ -12973,10 +13055,14 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     } else if (job == JOB_BIKE_RESTORE && ++jobFrames >= 20) {
       job = JOB_NONE;
       bike_restore(c, game.cfg, jobItem, bikeOld);
-    } else if ((job == JOB_PC || job == JOB_REPEL || job == JOB_BIKE || job == JOB_EVOLVE || job == JOB_HATCH || job == JOB_FLASH) &&
+    } else if ((job == JOB_PC || job == JOB_REPEL || job == JOB_BIKE || job == JOB_EVOLVE || job == JOB_HATCH || job == JOB_FLASH ||
+                job == JOB_HEAL) &&
                !companion && ++jobFrames > 120) {
+      if (job == JOB_HEAL)
+        heal_say("It couldn't be done");
+      else
+        notice(item_reason(ITEM_FAILED));
       job = JOB_NONE;
-      notice(item_reason(ITEM_FAILED));
     }
     // TRADE EVOLUTIONS: who'd evolve by trade, asked again when the party changes (not every frame: each slot is a
     // call into the game).
@@ -13061,6 +13147,15 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       repelSheet.answer[0] = pd_tr("NOT NOW"), repelSheet.answer[1] = pd_tr("USE ONE");
       repelSheet.askSelected = repelAsk.selected;
       present_sheet(&repelSheet, &sheetLook, gw, gh, repelHint);
+    } else if (healAsk) {
+      companion_canvas();
+      char healHint[64];
+      snprintf(healHint, sizeof healHint, "%s · %s", pd_tr("A CHOOSE"), pd_tr("B NO"));
+      repelSheet.ask = pd_tr("HEAL YOUR WHOLE TEAM?");
+      repelSheet.detail = pd_tr("HP, PP AND STATUS, AS AT THE NURSE. SAVE IN THE GAME TO KEEP IT.");
+      repelSheet.answer[0] = pd_tr("NO"), repelSheet.answer[1] = pd_tr("YES");
+      repelSheet.askSelected = healSel;
+      present_sheet(&repelSheet, &sheetLook, gw, gh, healHint);
     } else if (recapState == 2) {
       companion_canvas();
       present_recap(&recapCard, (int)(RECAP_SECONDS - (SDL_GetTicks() - recapSince) / 1000u), gw, gh);
@@ -13290,7 +13385,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
           for (int k = 0; k < REPEL_ASK_KINDS; k++)
             repelHeld[k] = bag_count(&snap, repel_kinds[k][0]);
           repel_ask_watch(&repelAsk, repel_kinds, hudRepelSteps, repelHeld, SDL_GetTicks());
-          bool calm = !companion && !quickOpen && !menuOpen && job == JOB_NONE && !autosaveAsk && recapState != 2 &&
+          bool calm = !companion && !quickOpen && !menuOpen && job == JOB_NONE && !autosaveAsk && !healAsk && recapState != 2 &&
                       !snap.inBattle && !(fieldFlags & PK_FIELD_BATTLE) && !(fieldFlags & PK_FIELD_LOCKED) &&
                       (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD) && pk_call_safe(c) &&
                       !field_locked(c, game.cfg);
@@ -13318,6 +13413,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
         hudState.repel = steps > 0 ? steps : 0;
         hudRepelSteps = hudState.repel;
         hudState.pc = pcOk;
+        hudState.heal = healOk;
         hudState.wild = hud_wild_uncaught(&game, &snap);
         hudState.wildPinned = !settings.wildPinOff && pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum);
         // SHINY HUNT's count while a hunt goes.
@@ -15050,7 +15146,7 @@ static const struct {
       HA_DS_LAYOUT_BACK, -1}},
     {"MENUS", {HA_MENU, HA_QUICK_MENU, HA_COMPANION, HA_SWITCH_GAME, -1}},
     {"STATES", {HA_SAVE_STATE, HA_LOAD_STATE, HA_UNDO_SAVE, HA_UNDO_LOAD, HA_SLOT_NEXT, HA_SLOT_PREV, -1}},
-    {"GAME", {HA_SOFT_RESET, HA_RESTART, HA_MUTE, HA_RUN_TOGGLE, -1}},
+    {"GAME", {HA_HEAL_PARTY, HA_SOFT_RESET, HA_RESTART, HA_MUTE, HA_RUN_TOGGLE, -1}},
 };
 /* A HOTKEYS code's name on its row: the key's, or the button's without its other names ("SELECT", "L2"). */
 static void hk_code_name(int code, char *out, size_t size) {

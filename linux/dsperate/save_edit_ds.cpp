@@ -1774,6 +1774,22 @@ extern "C" struct save_edit *se_open_gen4(const uint8_t *save, size_t saveSize, 
   return e;
 }
 
+std::vector<uint8_t> ds_move_pp(const uint8_t *rom, size_t romSize, DsGame game) {
+  if (!ds_unova(game))
+    return ds_gen4_move_pp(rom, romSize, game);
+  try {
+    Bytes moves = rom_file(rom, romSize, "/a/0/2/1");
+    std::vector<uint8_t> pp(narc_count(moves), 0);
+    for (unsigned mv = 1; mv < pp.size(); mv++) {
+      Bytes rec = narc_member(moves, mv);
+      if (rec.size() >= 6)
+        pp[mv] = rec[5];
+    }
+    return pp.size() > 559 && pp[33] == 35 && pp[1] == 35 ? pp : std::vector<uint8_t>{}; // Tackle's and Pound's 35
+  } catch (const std::exception &) {
+    return {};
+  }
+}
 std::vector<uint8_t> ds_gen4_move_pp(const uint8_t *rom, size_t romSize, DsGame game) {
   if (game != DsGame::Platinum && game != DsGame::Johto)
     return {};

@@ -28,6 +28,7 @@ struct hud_state {
   int huntSpecies; // ... its target (0 = any shiny: the sparkles),
   int huntCount;   // its count
   int huntPct;     // and the chance of a shiny by now, 0-99
+  bool heal;       // HEAL works in this game (heal_supported): its button, beside PC
 };
 
 /* How wide the compact HUD's minimap is, its frame included. */
@@ -45,6 +46,7 @@ enum hud_target {
   HUD_MAP_BUTTON, // the compact HUD's MAP (no minimap there)
   HUD_COMPANION,
   HUD_HUNT, // SHINY HUNT's count
+  HUD_HEAL, // the whole party healed, asked first
   HUD_TARGETS
 };
 #define HUD_MAX_HITS 16

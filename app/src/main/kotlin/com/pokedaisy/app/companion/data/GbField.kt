@@ -33,6 +33,12 @@ sealed class GbField {
     /** Opens the game's PC: USED = started (or queued: [taken] says), NOT_NOW where the player isn't free. */
     abstract fun openPc(g: GameCalls): ItemUseResult
 
+    /** HEAL (PartyHeal.kt): the whole party's HP, PP and status; NOT_NOW where the player isn't free. */
+    abstract fun heal(g: GameCalls): ItemUseResult
+
+    /** Gen 2's party records and move table (HEAL). */
+    abstract val gen2: Boolean
+
     abstract fun flyTargets(g: GameCalls): FlyTargets
 
     /** Flies to [mapsec], one of [targets]' destinations: OK = the game has it (or has it queued: [taken]). */
@@ -156,6 +162,25 @@ sealed class GbField {
         override fun openPc(g: GameCalls): ItemUseResult {
             if (!free(g)) return ItemUseResult.NOT_NOW
             return if (g.gbCallAt(loopAfterWait, bankswitch, 0, pcBank, pcRoutine)) ItemUseResult.USED else ItemUseResult.NOT_NOW
+        }
+
+        override val gen2 get() = false
+
+        override fun heal(g: GameCalls): ItemUseResult {
+            if (!free(g)) return ItemUseResult.NOT_NOW
+            val mons = partyMoves - 8
+            val healed = healGbParty(g, false, partyCount, mons)
+            // Yellow's follower stays away while its own starter is fainted: back behind the player (wPikachuSpawnState 3).
+            if (healed.result == ItemUseResult.USED && pikachuFlags >= 0) {
+                val id = g.read(curMap - 5, 2)          // wPlayerID
+                val name = g.read(partyCount - 0xB, 5)  // wPlayerName
+                if (healed.fainted.any { i ->
+                        val mon = g.read(mons + i * PARTY_MON_SIZE, 14)
+                        (mon[0].toInt() and 0xFF) == 0x54 && mon.copyOfRange(12, 14).contentEquals(id) &&
+                            g.read(mons + 6 * PARTY_MON_SIZE + i * 11, 5).contentEquals(name)
+                    }) put(g, pikachuFlags + 1, 3)
+            }
+            return healed.result
         }
 
         private fun flyer(g: GameCalls): Int {
@@ -282,6 +307,11 @@ sealed class GbField {
             queue(g, PC_SCRIPT_BANK, PC_SCRIPT)
             return ItemUseResult.USED
         }
+
+        override val gen2 get() = true
+
+        override fun heal(g: GameCalls) =
+            if (!free(g)) ItemUseResult.NOT_NOW else healGbParty(g, true, PARTY_COUNT, PARTY_MON1_MOVES - 2).result
 
         override fun taken(g: GameCalls): Boolean {
             if (u8(g, QUEUE) == 0) return true

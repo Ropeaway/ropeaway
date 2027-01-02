@@ -225,6 +225,14 @@ int ds_bag_quantity(const DsCompanion& s,int item);
 DsHealTargets ds_heal_targets(const uint8_t* ram,size_t size,DsGame game,int item,const std::vector<uint8_t>& movePp);
 DsHealResult ds_heal_use(const uint8_t* ram,size_t size,DsGame game,int item,int slot,uint32_t pid,int move,
                          const std::vector<uint8_t>& movePp,void (*write8)(uint32_t,uint8_t));
+// HEAL (PokeDaisy 1.7.3's ds_heal_party): every party member's HP, PP and status as the nurse gives them back, in the
+// running game's own party (Gen 4 and 5). Every record is opened and worked out before any is written, and read back
+// after; an Egg is left alone. Only with the field free (the caller's check). The save isn't touched.
+enum class DsPartyHeal { Done, NotAvailable, WriteFailed };
+DsPartyHeal ds_heal_party(const uint8_t* ram,size_t size,DsGame game,const std::vector<uint8_t>& movePp,
+                          void (*write8)(uint32_t,uint8_t));
+// The cart's base PP for each move in Gen 4 and 5 (Gen 5's table is a/0/2/1, byte 5); empty when it can't be read.
+std::vector<uint8_t> ds_move_pp(const uint8_t* rom,size_t romSize,DsGame game);
 // The cart's base PP for each move (its waza table, byte 6 of each record); empty when it can't be read.
 std::vector<uint8_t> ds_gen4_move_pp(const uint8_t* rom,size_t romSize,DsGame game);
 enum class DsRepelResult { Used, NotAvailable, StillActive, NoneLeft };

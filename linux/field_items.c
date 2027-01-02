@@ -8,6 +8,7 @@
 #include <string.h>
 
 #define GBA_ROM 0x08000000u
+#define HEAL_SCRIPT 0x0203FFD8u // where heal_party's script goes (Pc.kt's HEAL_SCRIPT)
 
 const int repel_kinds[REPEL_KINDS][2] = {{86, 100}, {83, 200}, {84, 250}};
 // FireRed / LeafGreen's BICYCLE; Ruby / Sapphire / Emerald's MACH and ACRO BIKE (KeyItems.BIKES).
@@ -43,6 +44,31 @@ bool pc_supported(const struct pd_config *cfg, const uint8_t *rom, size_t len) {
   uint32_t fn = entry ? (uint32_t)entry[0] | entry[1] << 8 | entry[2] << 16 | (uint32_t)entry[3] << 24 : 0;
   return fn == cfg->pcFn && crc_is(rom, len, cfg->pcSetupScript, cfg->pcCrcs[0]) &&
          crc_is(rom, len, cfg->pcFn, cfg->pcCrcs[1]);
+}
+
+/* HealPlayerParty's first bytes in every agbcc build (Pc.kt's HEAL_CODE). */
+static const uint8_t HEAL_CODE[] = {0xf0, 0xb5, 0x57, 0x46, 0x4e, 0x46, 0x45, 0x46, 0xe0, 0xb4, 0x81, 0xb0, 0x00, 0x20,
+                                    0x80, 0x46, 0x2a, 0x48, 0x00, 0x78, 0x80, 0x45, 0x49, 0xd2, 0x29, 0x49, 0x8a, 0x46,
+                                    0x6e, 0x46, 0x64, 0x20, 0x44, 0x46, 0x44, 0x43, 0x54, 0x44, 0x20, 0x1c};
+/* SoulGold's (gcc, 96 byte Pokemon; Pc.kt's HEAL_SOULGOLD): up to its first call, and after it to the next. */
+static const uint8_t HEAL_SOULGOLD[] = {0x70, 0xb5, 0x15, 0x4e, 0x33, 0x78, 0x00, 0x2b, 0x09, 0xd0, 0x00, 0x24, 0x13, 0x4d, 0x28, 0x00};
+static const uint8_t HEAL_SOULGOLD_2[] = {0x33, 0x78, 0x01, 0x34, 0x60, 0x35, 0xa3, 0x42, 0xf7, 0xd8, 0x00, 0x26, 0x00,
+                                          0x25, 0x02, 0xe0, 0x01, 0x35, 0x1e, 0x2d, 0x0f, 0xd0, 0x29, 0x00, 0x30, 0x00};
+bool heal_supported(const struct pd_config *cfg, const uint8_t *rom, size_t len) {
+  if (!pc_supported(cfg, rom, len))
+    return false;
+  const uint8_t *entry = rom_at(rom, len, cfg->pcSpecials, 4);
+  uint32_t fn = entry ? (uint32_t)entry[0] | entry[1] << 8 | entry[2] << 16 | (uint32_t)entry[3] << 24 : 0;
+  if ((fn & 1) == 0 || fn < GBA_ROM)
+    return false;
+  if (cfg->pcHealSong) // a build whose special 0 was checked by hand; pc_supported says it's this one
+    return true;
+  const uint8_t *code = rom_at(rom, len, fn & ~1u, sizeof HEAL_CODE);
+  if (code && !memcmp(code, HEAL_CODE, sizeof HEAL_CODE))
+    return true;
+  code = rom_at(rom, len, fn & ~1u, sizeof HEAL_SOULGOLD + 4 + sizeof HEAL_SOULGOLD_2);
+  return code && !memcmp(code, HEAL_SOULGOLD, sizeof HEAL_SOULGOLD) &&
+         !memcmp(code + sizeof HEAL_SOULGOLD + 4, HEAL_SOULGOLD_2, sizeof HEAL_SOULGOLD_2);
 }
 
 bool bike_supported(const struct pd_config *cfg) {
@@ -163,6 +189,28 @@ enum item_result pc_open(struct mCore *core, const struct pd_config *cfg, const 
     if (core->busRead8(core, cfg->pcScript + (uint32_t)i) != script[i])
       return ITEM_FAILED;
   return call(core, cfg->pcSetupScript, cfg->pcScript, 0, NULL) ? ITEM_USED : ITEM_FAILED;
+}
+
+enum item_result heal_party(struct mCore *core, const struct pd_config *cfg, const uint8_t *rom, size_t len, bool busy,
+                            bool battle) {
+  if (!heal_supported(cfg, rom, len))
+    return ITEM_FAILED;
+  enum item_result r = gate(core, cfg, rom, len, busy, battle);
+  if (r != ITEM_USED)
+    return r;
+  // The nurse's song (MUS_HEAL): FireRed's, LeafGreen's and Ultra Violet's 256; Emerald's, Ruby's and Sapphire's 368.
+  const uint8_t *code = rom_at(rom, len, GBA_ROM + 0xAC, 3);
+  const bool kanto = code && (!memcmp(code, "BPR", 3) || !memcmp(code, "BPG", 3) || !memcmp(code, "PUV", 3));
+  const unsigned song = cfg->pcHealSong ? (unsigned)cfg->pcHealSong : kanto ? 256 : 368;
+  // lockall; special 0 (HealPlayerParty); playfanfare SONG; waitfanfare; releaseall; end. In EWRAM no build's symbols
+  // reach, before pc_open's script.
+  const uint8_t script[10] = {0x69, 0x25, 0x00, 0x00, 0x31, (uint8_t)song, (uint8_t)(song >> 8), 0x32, 0x6B, 0x02};
+  for (uint32_t i = 0; i < sizeof script; i++)
+    core->busWrite8(core, HEAL_SCRIPT + i, script[i]);
+  for (uint32_t i = 0; i < sizeof script; i++)
+    if (core->busRead8(core, HEAL_SCRIPT + i) != script[i])
+      return ITEM_FAILED;
+  return call(core, cfg->pcSetupScript, HEAL_SCRIPT, 0, NULL) ? ITEM_USED : ITEM_FAILED;
 }
 
 enum item_result bike_register(struct mCore *core, const struct pd_config *cfg, const uint8_t *rom, size_t len,

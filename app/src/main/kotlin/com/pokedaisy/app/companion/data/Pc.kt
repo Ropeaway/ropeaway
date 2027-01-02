@@ -24,6 +24,8 @@ data class PcFns(
     /** CRC32 of [setupScript]'s and [pcFn]'s first 32 bytes. */
     val codeCrcs: List<Long>,
     val script: Long = 0x0203FFF4L,
+    /** HEAL's song, the nurse's, where special 0 is HealPlayerParty but not by code [healSupported] knows (0 = none). */
+    val healSong: Int = 0,
 )
 
 // PC_FIRERED_REV1 / _LEAFGREEN_REV0 / _REV1 / _EMERALD are records in gamedata/gen3/records/ (GameDataRecordsGen.kt).
@@ -34,7 +36,7 @@ val PC_RUBY = PcFns(0x080655D8L, 60, 0x0814B1B4L, 0x08096121L, listOf(0xBC36478C
 val PC_SAPPHIRE = PcFns(0x080655DCL, 60, 0x0814B1B4L, 0x08096121L, listOf(0xBC36478CL, 0xA79046B8L))
 
 /** Emerald Legacy v1.1.4 (its own build's ELF): ShowPokemonStorageSystemPC is still special 63 in its gSpecials. */
-val PC_EMERALD_LEGACY = PcFns(0x0809A294L, 63, 0x081E1168L, 0x080CACA1L, listOf(0xEF3698BAL, 0x3BE7A304L))
+val PC_EMERALD_LEGACY = PcFns(0x0809A294L, 63, 0x081E1168L, 0x080CACA1L, listOf(0xEF3698BAL, 0x3BE7A304L), healSong = 368)
 /** Whether the running ROM has [pc]'s code and its specials entry where expected. */
 fun pcCodeMatches(pc: PcFns, read: (addr: Long, len: Int) -> ByteArray): Boolean {
     fun crc(a: Long) = java.util.zip.CRC32().apply { update(read(a and 1L.inv(), 32)) }.value

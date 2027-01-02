@@ -73,6 +73,12 @@ interface ItemUse {
     /** Opens the game's own PC on the field (USED = it's open; NOT_NOW / IN_BATTLE: not from here, now). */
     fun openPc(done: (ItemUseOutcome) -> Unit) = done(ItemUseOutcome(ItemUseResult.FAILED))
 
+    /** Whether HEAL works here (PartyHeal.kt): the whole party's HP, PP and status. */
+    fun canHeal(): Boolean = false
+
+    /** Asks HEAL YOUR WHOLE TEAM? over the game, then heals on YES; says why when it can't be done now. */
+    fun askHeal() {}
+
     /** Whether the PC's moves work here (BoxSwap.kt): a box Pokémon's WITHDRAW / SWAP, a party one's DEPOSIT. */
     fun canSwapBox(): Boolean = false
 

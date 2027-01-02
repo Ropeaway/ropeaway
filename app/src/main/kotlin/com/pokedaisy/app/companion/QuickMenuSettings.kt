@@ -12,6 +12,8 @@ import com.pokedaisy.app.companion.i18n.tk
  */
 enum class QuickAction(val label: String) {
     PC(tk("PC")),
+    /** The whole party's HP, PP and status, asked first (companion.data.healParty). */
+    HEAL(tk("HEAL")),
     FLY(tk("FLY")),
     /** The field move, where a party Pokémon knows it: a dark cave lit (companion.data.Flash). */
     FLASH(tk("FLASH")),

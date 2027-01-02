@@ -62,6 +62,57 @@ static void gb_write(struct mCore* core, uint32_t addr, uint8_t value) {
     wram[addr] = value;
 }
 
+static uint8_t cart[0x100145 + 64];
+static void hex_at(size_t off, const char* hex) {
+    for (size_t i = 0; hex[2 * i]; i++) {
+        unsigned v = 0;
+        sscanf(hex + 2 * i, "%2x", &v);
+        cart[off + i] = (uint8_t) v;
+    }
+}
+
+// HEAL on English Yellow: the party's records in WRAM, PP Ups kept, and the fainted starter's follower called back.
+static void yellow_heal(void) {
+    hex_at(0x245, "cd641ecd2a34cd6f1ecde10ffac4cfa7c2c303cd");
+    hex_at(0x3E84, "f0b8f578e0b8ea0020cd983e");
+    hex_at(0x3F3A, "e08c21673fcd543f2111cfcb");
+    hex_at(0x626EE, "fa09c1fe04c0cd293c3e01ea0ccf3e21c33a3ff9");
+    hex_at(0x710B4, "7eea19d72131d7cbde23cbfe");
+    hex_at(0x710FB, "213dcd36ff23fa0ad75ffa0bd75701");
+    hex_at(0xCB62, "21954bfa5dd34f060009092a666f2aea86d8");
+    hex_at(0x1510, "e5212fd4cbfe21f2c136ffe1c9");
+    struct GB gb = {0};
+    struct mCore core = { .board = &gb, .platform = gb_platform, .busRead8 = gb_read, .busWrite8 = gb_write };
+    const struct gb_field* f = gb_field_find(cart, sizeof cart, NULL);
+    assert(f && !strcmp(gb_field_name(f), "Yellow"));
+    memset(wram, 0, sizeof wram);
+    assert(!gb_field_heals(f, cart, sizeof cart) && gb_field_heal(&core, f, cart, sizeof cart, false) == ITEM_FAILED);
+    hex_at(0x38000, "01002800ff2302003200ff19");
+    cart[0x38000 + 9 * 6 + 5] = 40; // move 10
+    assert(gb_field_heals(f, cart, sizeof cart));
+
+    wram[0xD162] = 2;
+    wram[0xD163] = wram[0xD16A] = 0x54;
+    uint8_t* m = wram + 0xD16A;
+    m[4] = 8;                     // poisoned, and no HP left
+    m[8] = 1; m[9] = 10;          // moves
+    m[12] = 0x12; m[13] = 0x34;   // its trainer's id
+    m[0x1D] = 0x40; m[0x1E] = 0xC0; // one PP Up and none left; three and none left
+    m[0x22] = 1; m[0x23] = 4;     // 260 HP
+    wram[0xD358] = 0x12; wram[0xD359] = 0x34;
+    memset(wram + 0xD157, 0x80, 5);             // the player's name ...
+    memset(wram + 0xD16A + 6 * 44, 0x80, 5);    // ... and the same one on the starter
+    m[44] = 0x99; m[44 + 2] = 5; m[44 + 0x23] = 30;
+    wram[0xD056] = 1;
+    assert(gb_field_heal(&core, f, cart, sizeof cart, false) == ITEM_IN_BATTLE);
+    wram[0xD056] = 0;
+    assert(gb_field_heal(&core, f, cart, sizeof cart, true) == ITEM_NOT_NOW && m[2] == 0);
+    assert(gb_field_heal(&core, f, cart, sizeof cart, false) == ITEM_USED);
+    assert(m[1] == 1 && m[2] == 4 && !m[4] && m[0x1D] == (0x40 | 42) && m[0x1E] == (0xC0 | 61) && !m[0x1F]);
+    assert(m[44 + 1] == 0 && m[44 + 2] == 30);
+    assert(wram[0xD430] == 3);
+}
+
 static void gold_silver_field(void) {
     // The relevant symbols from pokegold.sym and pokesilver.sym.
     static const uint8_t run[] = { 0xFA, 0x83, 0xD1, 0xA7, 0xC8, 0x21, 0x85, 0xD1, 0x2A, 0x66, 0x6F, 0xFA, 0x84, 0xD1, 0xCD };
@@ -113,6 +164,19 @@ static void gold_silver_field(void) {
         assert(gb_field_pc(&core, f, false) == ITEM_USED);
         assert(queue[0] == 1 && queue[1] == 0x40 && queue[2] == 0x45 && queue[3] == 0x41);
         assert(!gb_field_taken(&core, f) && gb_field_taken(&core, f));
+
+        // HEAL: the second of the party is an Egg, left as it is.
+        bank[0x183] = 0;
+        assert(gb_field_heal(&core, f, rom, sizeof rom, false) == ITEM_FAILED); // no move table in the made-up cart
+        memcpy(rom + 0x41AFE, "\x01\0\x28\0\xFF\x23\0\x02\0\x32\0\xFF\x19", 13);
+        bank[0xA22] = 2; bank[0xA23] = 16; bank[0xA24] = 0xFD;
+        uint8_t* hurt = bank + 0xA2A;
+        hurt[2] = 1; hurt[0x17] = 0x83; hurt[0x20] = 0x40; hurt[0x23] = 1; hurt[0x25] = 50;
+        hurt[48 + 0x23] = 0; hurt[48 + 0x25] = 12;
+        assert(gb_field_heal(&core, f, rom, sizeof rom, false) == ITEM_USED);
+        assert(hurt[0x22] == 0 && hurt[0x23] == 50 && !hurt[0x20] && hurt[0x17] == (0x80 | 49) && !hurt[48 + 0x23]);
+        memset(bank + 0xA22, 0, 110);
+        memset(rom + 0x41AFE, 0, 13);
 
         bank[0x57C] = 0x20; // wJohtoBadges
         bank[0x083] = 1;    // wEnvironment
@@ -188,6 +252,7 @@ int main(void) {
     assert(strcmp(pd_text_gb_gold_silver_fr.items[3], pd_text_gb_crystal_es.items[3])); // each its own item names
     assert(pd_text_gb_brown.speciesCount > 252 && pd_text_gb_brown.species[252] && pd_text_gb_brown.species[252][0]);
     assert(pd_gb_crystal_fr.language == 'F' && pd_gb_gold_es.language == 'S');
+    yellow_heal();
     gold_silver_field();
     puts("gb languages ok");
     return 0;
