@@ -2223,7 +2223,7 @@ the side of the screen the game drew them on, and the text box goes along the
 bottom. With `AUTO ZOOM IN` on, a box that doesn't pull the view in (some hacks'
 conversations) moves the same way. With the `HUD` on, the text box sits right
 above its bar and a menu starts right below its minimap, a little smaller if it
-needs to be. Turn `MENU ON THE SIDE` off to keep the START menu where the game
+needs to be. At 1x only a box the `HUD` covers moves. Turn `MENU ON THE SIDE` off to keep the START menu where the game
 draws it.
 
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance

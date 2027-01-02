@@ -4346,39 +4346,9 @@ static void sideDrawPart(const struct FullView* f, const struct SideBox* b, stru
     }
 }
 
-static void sideMenuDraw(const struct FullView* f) {
+/** Draws the boxes at their places: the wide ones at scale k, the others at s sixteenths, the map where they were. */
+static void sideMoveBoxes(const struct FullView* f, const struct SidePlace* at, int k, int s) {
     struct PkWideView v = f->v;
-    if (!sideBoxes) return;
-    if (sideEvery) {
-        if (v.w - PK_WIDE_W < 2 * SIDE_ROOM) return;
-    } else {
-        int room = sideMenuMode == PK_WIDE_SIDE_MENU_RIGHT ? v.x + v.w - PK_WIDE_W : -v.x;
-        if (room < SIDE_ROOM) return;
-    }
-    int pad = v.w / 40 > 4 ? v.w / 40 : 4;
-    // The biggest whole scale every box allows (a wide one: 4/5 of the width, 7/20 of the height; others 9/10 of the
-    // height and, with every box moving, 2/5 of the width), down from 4 until they all fit.
-    int k = 4;
-    for (int i = 0; i < sideBoxes; i++) {
-        const struct SideBox* b = &sideBox[i];
-        bool wide = sideEvery && b->w >= 160;
-        int kw = wide ? (v.w * 4 / 5) / b->w : sideEvery ? (v.w * 2 / 5) / b->w : 4;
-        int kh = wide ? (v.h * 7 / 20) / b->h : (v.h * 9 / 10) / b->h;
-        if (kw < k) k = kw;
-        if (kh < k) k = kh;
-    }
-    if (k < 1) k = 1;
-    struct SidePlace at[SIDE_BOXES];
-    while (k >= 1 && !sidePlace(v, k, k * 16, pad, false, at)) k--;
-    if (k < 1) return;
-    // Clear of the HUD: the menus a sixteenth smaller at a time until they fit between its parts, never near their own
-    // size again. No such room: as if the HUD weren't there.
-    int s = k * 16;
-    if (sideHuds) {
-        int least = k > 1 ? 20 : 16;
-        while (s >= least && !sidePlace(v, k, s, pad, true, at)) s--;
-        if (s < least) sidePlace(v, k, s = k * 16, pad, false, at);
-    }
     // Where the game drew them: the map again.
     for (int i = 0; i < sideBoxes; i++) {
         const struct SideBox* b = &sideBox[i];
@@ -4418,6 +4388,97 @@ static void sideMenuDraw(const struct FullView* f) {
         }
     }
     sideDrawn = k;
+}
+
+static bool sideMeets(int x, int y, int w, int h, struct PkWideRect r) {
+    return x < r.x + r.w && x + w > r.x && y < r.y + r.h && y + h > r.y;
+}
+
+/** Close up (no room at the sides to move to), the boxes stay where the game drew them, its own size - but for one the
+ * HUD covers: that goes to the nearest clear place in the window, off the HUD and the boxes already placed (the text box
+ * first: a YES / NO over it moves up with it), [gap] off the HUD. */
+enum SideNudge { SIDE_STUCK, SIDE_CLEAR, SIDE_MOVED };   // one has no clear place / all clear as they are / clear, moved
+static enum SideNudge sideNudgeBy(struct PkWideView v, int gap, struct SidePlace* at) {
+    struct PkWideRect off[PK_WIDE_HUD_MAX + SIDE_BOXES];
+    int n = 0;
+    bool moved = false, stuck = false;
+    for (int i = 0; i < sideHuds; i++)
+        off[n++] = (struct PkWideRect){sideHud[i].x - gap, sideHud[i].y - gap,
+                                       sideHud[i].w + 2 * gap, sideHud[i].h + 2 * gap};
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < sideBoxes; i++) {
+            const struct SideBox* b = &sideBox[i];
+            if ((b->w >= 160) != !pass) continue;
+            int x0 = b->x - v.x, y0 = b->y - v.y, best = -1;
+            at[i] = (struct SidePlace){x0, y0};
+            bool met = false;
+            for (int o = 0; o < n && !met; o++) met = sideMeets(x0, y0, b->w, b->h, off[o]);
+            // Every place against an edge of something in the way, its own column and row among them.
+            for (int cx = 0; met && cx <= 2 * n; cx++) {
+                int x = !cx ? x0 : cx <= n ? off[cx - 1].x - b->w : off[cx - n - 1].x + off[cx - n - 1].w;
+                if (x < 0 || x + b->w > v.w) continue;
+                for (int cy = 0; cy <= 2 * n; cy++) {
+                    int y = !cy ? y0 : cy <= n ? off[cy - 1].y - b->h : off[cy - n - 1].y + off[cy - n - 1].h;
+                    if (y < 0 || y + b->h > v.h) continue;
+                    bool clear = true;
+                    for (int o = 0; o < n && clear; o++) clear = !sideMeets(x, y, b->w, b->h, off[o]);
+                    int far = abs(x - x0) + abs(y - y0);
+                    if (clear && (best < 0 || far < best)) best = far, at[i] = (struct SidePlace){x, y};
+                }
+            }
+            if (met && best < 0) stuck = true;
+            else if (met) moved = true;
+            off[n++] = (struct PkWideRect){at[i].dx, at[i].dy, b->w, b->h};
+        }
+    return stuck ? SIDE_STUCK : moved ? SIDE_MOVED : SIDE_CLEAR;
+}
+
+/** The same with the usual gap, or touching the HUD if that's all the room there is. */
+static enum SideNudge sideNudge(struct PkWideView v, struct SidePlace* at) {
+    enum SideNudge n = sideNudgeBy(v, SIDE_HUD_GAP, at);
+    return n == SIDE_STUCK ? sideNudgeBy(v, 0, at) : n;
+}
+
+static void sideMenuDraw(const struct FullView* f) {
+    struct PkWideView v = f->v;
+    if (!sideBoxes) return;
+    struct SidePlace at[SIDE_BOXES];
+    int room = sideEvery ? (v.w - PK_WIDE_W) / 2
+               : sideMenuMode == PK_WIDE_SIDE_MENU_RIGHT ? v.x + v.w - PK_WIDE_W : -v.x;
+    if (room < SIDE_ROOM) {
+        if (sideHuds && sideNudge(v, at) != SIDE_CLEAR) sideMoveBoxes(f, at, 1, 16);
+        return;
+    }
+    int pad = v.w / 40 > 4 ? v.w / 40 : 4;
+    // The biggest whole scale every box allows (a wide one: 4/5 of the width, 7/20 of the height; others 9/10 of the
+    // height and, with every box moving, 2/5 of the width), down from 4 until they all fit.
+    int k = 4;
+    for (int i = 0; i < sideBoxes; i++) {
+        const struct SideBox* b = &sideBox[i];
+        bool wide = sideEvery && b->w >= 160;
+        int kw = wide ? (v.w * 4 / 5) / b->w : sideEvery ? (v.w * 2 / 5) / b->w : 4;
+        int kh = wide ? (v.h * 7 / 20) / b->h : (v.h * 9 / 10) / b->h;
+        if (kw < k) k = kw;
+        if (kh < k) k = kh;
+    }
+    if (k < 1) k = 1;
+    while (k >= 1 && !sidePlace(v, k, k * 16, pad, false, at)) k--;
+    if (k < 1) return;
+    // Clear of the HUD: the menus a sixteenth smaller at a time until they fit between its parts, never near their own
+    // size again. No such room: as if the HUD weren't there.
+    int s = k * 16;
+    if (sideHuds) {
+        int least = k > 1 ? 20 : 16;
+        while (s >= least && !sidePlace(v, k, s, pad, true, at)) s--;
+        if (s < least) {
+            s = k * 16;
+            // At the game's own size already: nothing to shrink, so beside the HUD instead.
+            enum SideNudge n = k == 1 ? sideNudge(v, at) : SIDE_STUCK;
+            if (n == SIDE_CLEAR) return;
+            if (n == SIDE_STUCK) sidePlace(v, k, s, pad, false, at);
+        }
+    }
+    sideMoveBoxes(f, at, k, s);
 }
 
 static void fullDraw(const struct FullView* f) {
