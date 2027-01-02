@@ -170,7 +170,7 @@ int ui_more_tabs(const struct pd_ui* ui, const struct pd_game* g, enum pd_tab ou
 
 const char* pd_hud_part_name(int part) {
     static const char* const NAMES[PD_HUD_PARTS] = { "PARTY", "MINIMAP", "POKé BALLS", "REPEL STEPS", "PC", "BAG",
-                                                     "WILD POKéMON", "SHINY HUNT", "MONEY", "TRAINER CARD" };
+                                                     "WILD POKéMON", "SHINY HUNT", "MONEY", "TRAINER CARD", "HEAL" };
     return part >= 0 && part < PD_HUD_PARTS ? NAMES[part] : "";
 }
 

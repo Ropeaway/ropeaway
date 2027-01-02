@@ -53,7 +53,9 @@ class Hotkeys private constructor(
         // SCREENS on two. R3 by default.
         DISPLAY_LAYOUT(tk("DISPLAY LAYOUT")),
         // No default keys: slow motion on until pressed again, at SLOW SPEED (the QUICK MENU's SLOW, the desktop's).
-        SLOW_TOGGLE(tk("SLOW TOGGLE"));
+        SLOW_TOGGLE(tk("SLOW TOGGLE")),
+        // No default keys: the whole party healed, asked first (the HUD's and the QUICK MENU's HEAL).
+        HEAL_PARTY(tk("HEAL PARTY"));
 
         /** A DS game's own ([TOUCH_SCREEN], [DS_LAYOUT]): it fires only where it does something ([dsActive]), and there
          * it takes its keys from the other hotkeys on them - L2 / R2, SPEED CYCLE's and FF HOLD's in every other game. */
@@ -72,6 +74,7 @@ class Hotkeys private constructor(
             HIDE_CARDS -> NewFeatures.badge(NewFeatures.COMPANION_FULL_SCREEN)
             DISPLAY_LAYOUT -> NewFeatures.badge(NewFeatures.DEFAULT_HOTKEYS)
             SLOW_TOGGLE -> NewFeatures.badge(NewFeatures.SLOW_MOTION)
+            HEAL_PARTY -> NewFeatures.badge(NewFeatures.HEAL_PARTY)
             else -> null
         }
         val label get() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
@@ -293,7 +296,7 @@ class Hotkeys private constructor(
             "SCREEN" to listOf(Action.HIDE_CARDS, Action.DISPLAY_LAYOUT, Action.TOUCH_SCREEN, Action.DS_LAYOUT),
             "MENUS" to listOf(Action.QUICK_MENU, Action.COMPANION),
             "STATES" to listOf(Action.SAVE_STATE, Action.LOAD_STATE, Action.UNDO_SAVE, Action.UNDO_LOAD, Action.SLOT_NEXT, Action.SLOT_PREV),
-            "GAME" to listOf(Action.SOFT_RESET, Action.RESTART_GAME, Action.EXIT_GAME, Action.CLOSE_APP, Action.MUTE),
+            "GAME" to listOf(Action.HEAL_PARTY, Action.SOFT_RESET, Action.RESTART_GAME, Action.EXIT_GAME, Action.CLOSE_APP, Action.MUTE),
         )
 
         /** A chord as the looks write it, as the desktop does: "BUTTON_SELECT+DPAD_RIGHT" -> "Select + Right". */

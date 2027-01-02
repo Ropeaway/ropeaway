@@ -693,6 +693,7 @@ static const char *const MAP_ICON[] = {
 static const char *button_label(int id) {
   switch (id) {
   case HUD_PC: return "PC";
+  case HUD_HEAL: return "HEAL";
   case HUD_BAG: return "BAG";
   case HUD_WILD: return "WILD";
   case HUD_MAP_BUTTON: return "MAP";
@@ -725,6 +726,8 @@ static void button(struct hud *u, int id, int x, int y, int w, bool framed) {
   int ax = x + (w - 16) / 2, ay = y + 3;
   if (id == HUD_PC)
     art(u->c, quick_icon_pc, ax, ay, "KLDSHG", (const uint32_t[]){0x202838, 0xD8D8E0, 0x9098A8, 0x3070C8, 0x90C8F8, 0x40D040}, 0);
+  else if (id == HUD_HEAL) // 12 x 12, in the middle of the others' 16
+    art(u->c, quick_icon_heal, ax + 2, ay + 2, "KPHW", quick_heal_colors, 0);
   else if (id == HUD_BAG)
     art(u->c, BAG_ICON, ax, ay, "KBLY", (const uint32_t[]){0x3A2414, 0xC0783A, 0xE8A868, 0xF8D030}, 0);
   else if (id == HUD_WILD)
@@ -992,12 +995,14 @@ bool hud_draw(struct pd_canvas *c, const struct pd_game *g, const struct pd_snap
   bool bag = false;
   for (int p = 0; s->bagOk && p < PD_POCKET_COUNT; p++)
     bag |= s->bag[p].count > 0;
-  // HudButtons' order: PC, BAG, WILD, then COMPANION (one screen: the side panel's button).
+  // HudButtons' order: PC, HEAL, BAG, WILD, then COMPANION (one screen: the side panel's button).
   if (h->noButtons)
     ;
   else if (h->pc && shows(&u, PD_HUD_PC))
     u.button[u.buttons++] = HUD_PC;
   if (!h->noButtons) {
+    if (h->heal && shows(&u, PD_HUD_HEAL))
+      u.button[u.buttons++] = HUD_HEAL;
     if (bag && shows(&u, PD_HUD_BAG))
       u.button[u.buttons++] = HUD_BAG;
     if (h->wild >= 0 && shows(&u, PD_HUD_WILD))
@@ -1083,6 +1088,7 @@ uint32_t hud_key(const struct pd_game *g, const struct pd_snapshot *s, const str
   MIX(h->repelFull);
   MIX(h->repelItem);
   MIX(h->pc);
+  MIX(h->heal);
   MIX(h->wild);
   MIX(h->wildPinned);
   MIX(h->hunting);

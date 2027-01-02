@@ -25,7 +25,8 @@
 // QUICK MENU > ACTIONS keeps a bit per action, numbered as in the core's settings.
 _Static_assert((int)QUICK_COUNT == (int)PD_QUICK_ACTIONS && (int)QUICK_HUD == (int)PD_QUICK_HUD &&
                    (int)QUICK_REWIND == (int)PD_QUICK_REWIND && (int)QUICK_GUIDE == (int)PD_QUICK_GUIDE &&
-                   (int)QUICK_FLASH == (int)PD_QUICK_FLASH && (int)QUICK_ROD == (int)PD_QUICK_ROD,
+                   (int)QUICK_FLASH == (int)PD_QUICK_FLASH && (int)QUICK_ROD == (int)PD_QUICK_ROD &&
+                   (int)QUICK_HEAL == (int)PD_QUICK_HEAL,
                "enum quick_action matches pd_ui.h's enum pd_quick_action");
 
 // QuickMenu.kt's icons: one character a pixel, '.' clear.
@@ -79,6 +80,12 @@ static const char *const ROD_ART[] = {
     "..........KKK", "........KK..L", "......KK....L", ".....K......L", "....K.......L", "...K........L",
     "..K.........L", ".K.........LL", "K..........LL", NULL,
 };
+// HEAL: a heart (QuickMenu.kt's HEAL_ICON and HEAL_COLORS), K its outline, P the heart, H and W its shine.
+const char *const quick_icon_heal[] = {
+    "............", "..KKK..KKK..", ".KHHPKKPPPK.", "KHWHPPPPPPPK", "KHHPPPPPPPPK", "KPPPPPPPPPPK",
+    ".KPPPPPPPPK.", "..KPPPPPPK..", "...KPPPPK...", "....KPPK....", ".....KK.....", "............", NULL,
+};
+const uint32_t quick_heal_colors[4] = {0x602030, 0xE8687C, 0xF8A8B8, 0xFFFFFF};
 const char *const quick_icon_companion[] = {
     "......11", ".....11.", "....11..", "...11...", "..11....", ".11.....", "11......",
     ".11.....", "..11....", "...11...", "....11..", ".....11.", "......11", NULL,
@@ -148,6 +155,7 @@ const char *quick_label(enum quick_action a) {
   case QUICK_MUTE: return "MUTE";
   case QUICK_FLASH: return "FLASH";
   case QUICK_ROD: return "ROD";
+  case QUICK_HEAL: return "HEAL";
   default: return "";
   }
 }
@@ -176,6 +184,8 @@ static uint32_t icon_color(enum quick_action a, char ch) {
     return ch == 'K' ? 0x584818 : ch == 'Y' ? 0xF8D030 : 0xFFFFF0;
   if (a == QUICK_ROD)
     return ch == 'K' ? 0x805830 : 0xD8D8E0;
+  if (a == QUICK_HEAL)
+    return quick_heal_colors[ch == 'K' ? 0 : ch == 'P' ? 1 : ch == 'H' ? 2 : 3];
   if (a == QUICK_GUIDE)
     return ch == 'B' ? 0x3870C8 : ch == 'D' ? 0x8890A0 : 0xF0F0E8;
   return INK;
@@ -202,6 +212,7 @@ static void icon(struct pd_canvas *c, enum quick_action a, int cx, int cy, int s
   const char *const *rows = a == QUICK_MUTE ? mute_rows(lit) : a == QUICK_PC ? quick_icon_pc : a == QUICK_WILD ? quick_icon_grass : a == QUICK_SAVE_STATE ? SAVE_STATE
                           : a == QUICK_LOAD_STATE ? LOAD_STATE : a == QUICK_FF ? FF : a == QUICK_REPEL ? quick_icon_repel
                           : a == QUICK_BIKE ? BIKE : a == QUICK_FLY ? WING : a == QUICK_FLASH ? FLASH_ART : a == QUICK_ROD ? ROD_ART
+                          : a == QUICK_HEAL ? quick_icon_heal
                           : a == QUICK_HUD ? quick_icon_hud : a == QUICK_REWIND ? REWIND : a == QUICK_SLOW ? SLOW
                           : a == QUICK_SCREENSHOT ? CAMERA : a == QUICK_PARTY ? BALL : a == QUICK_BAG ? SATCHEL
                           : a == QUICK_MAP ? MAP_ICON : a == QUICK_GUIDE ? BOOK : quick_icon_companion;

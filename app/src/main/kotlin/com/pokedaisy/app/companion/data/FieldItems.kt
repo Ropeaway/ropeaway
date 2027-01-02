@@ -253,7 +253,7 @@ val FIELD_ITEMS_HEART_AND_SOUL = FieldItemFns(
         codeCrcs = listOf(0x5AEB875BL, 0x181C95BFL, 0x2616D154L),
     ),
     bagActions = false,
-    pc = PcFns(0x08208094L, 63, 0x08294028L, 0x081DA8CDL, listOf(0x9917FF09L, 0x3519E8E6L)),
+    pc = PcFns(0x08208094L, 63, 0x08294028L, 0x081DA8CDL, listOf(0x9917FF09L, 0x3519E8E6L), healSong = 368),
     fly = FlyFns(
         flagGet = 0x08140258L, badgeFlag = 0, setUpFieldMoveFly = 0x081A6038L, getMapsecType = 0x081F6E58L,
         fadeScreen = 0x0814D340L, lockControls = 0x08207FD8L, unlockControls = 0x08207FECL,
@@ -315,7 +315,7 @@ val FIELD_ITEMS_IMPERIUM = FieldItemFns(
         codeCrcs = listOf(0xC6A5D42AL, 0xF260814BL),
     ),
     bagActions = false,
-    pc = PcFns(0x08200930L, 63, 0x0828A4A8L, 0x081CC0CDL, listOf(0x16121208L, 0x09BD3001L)),
+    pc = PcFns(0x08200930L, 63, 0x0828A4A8L, 0x081CC0CDL, listOf(0x16121208L, 0x09BD3001L), healSong = 340),
     fly = FlyFns(
         flagGet = 0x08116E54L, badgeFlag = 0x86C, setUpFieldMoveFly = 0x08193A48L, getMapsecType = 0x081F26E4L,
         fadeScreen = 0x08145BA8L, lockControls = 0x0820087CL, unlockControls = 0x08200888L, setFlyWarpDestination = 0,
@@ -347,7 +347,7 @@ val FIELD_ITEMS_LAZARUS = FieldItemFns(
         codeCrcs = listOf(0xC6A5D42AL, 0xF260814BL),
     ),
     bagActions = false,
-    pc = PcFns(0x0820B2B0L, 63, 0x0828CBF4L, 0x081D54D9L, listOf(0x16121208L, 0xDC62C107L)),
+    pc = PcFns(0x0820B2B0L, 63, 0x0828CBF4L, 0x081D54D9L, listOf(0x16121208L, 0xDC62C107L), healSong = 368),
     fly = FlyFns(
         flagGet = 0x081148A0L, badgeFlag = 0x86C, setUpFieldMoveFly = 0x0819C0C0L, getMapsecType = 0x081FD308L,
         fadeScreen = 0x081450C0L, lockControls = 0x0820B200L, unlockControls = 0x0820B20CL, setFlyWarpDestination = 0,
@@ -614,6 +614,8 @@ class FieldItemSupport(
     val canFly: Boolean = false,
     /** PC anywhere's code is where [FieldItemFns.pc] says. */
     val canPc: Boolean = false,
+    /** HEAL: the nurse's routine is where the PC's specials say ([healSupported]). */
+    val canHeal: Boolean = false,
 ) {
     private val party = fns.party
     /** USE: a Repel on the spot, or medicine / a PP item on a picked Pokémon. */
@@ -633,9 +635,11 @@ class FieldItemSupport(
  * that moved it). The holdable items come from the ROM's gItems ([holdableItems]). */
 fun fieldItemSupport(fns: FieldItemFns, read: (addr: Long, len: Int) -> ByteArray): FieldItemSupport? {
     if (!fieldItemCodeMatches(fns, read)) return null
+    val heal = fns.pc?.let { pcCodeMatches(it, read) && healSupported(it, read) } == true
     // No party functions: the Repels where the bag's functions are mapped, and PC anywhere (Monomyth's table is the PC alone).
     val party = fns.party ?: return FieldItemSupport(
         fns, emptySet(), if (fns.bagActions) fns.repelItems else emptySet(), canPc = fns.pc?.let { pcCodeMatches(it, read) } == true,
+        canHeal = heal,
     )
     val fly = fns.fly?.let { flyCodeMatches(it, read) } == true
     val pc = fns.pc?.let { pcCodeMatches(it, read) } == true
@@ -643,10 +647,10 @@ fun fieldItemSupport(fns: FieldItemFns, read: (addr: Long, len: Int) -> ByteArra
         // FLY and the PC; the Repels too where the table names its own (the expansion renumbered items) and their
         // functions are mapped (SoulGold, GitHub #242).
         val repels = if (fns.repelItems != REPEL_ITEMS && fns.checkBagHasItem != 0L && fns.removeBagItem != 0L && fns.items != 0L) fns.repelItems else emptySet()
-        return FieldItemSupport(fns, emptySet(), repels, canFly = fly, canPc = pc)
+        return FieldItemSupport(fns, emptySet(), repels, canFly = fly, canPc = pc, canHeal = heal)
     }
     val items = read(fns.items, party.itemCount * fns.itemSize)
-    return FieldItemSupport(fns, holdableItems(fns, items), usableItems(fns, items), canFly = fly, canPc = pc)
+    return FieldItemSupport(fns, holdableItems(fns, items), usableItems(fns, items), canFly = fly, canPc = pc, canHeal = heal)
 }
 
 /** What the bag's GIVE takes (item_menu.c's Task_ItemContext_FieldGive): importance 0 and not a key

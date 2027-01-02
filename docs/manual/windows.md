@@ -1620,6 +1620,7 @@ Out of the box:
 | `SLOT NEXT` / `SLOT PREV` | Right bracket / Left bracket | |
 | `SPEED CYCLE`, `SLOW HOLD` | Equals, Minus | |
 | `SCREENSHOT`, `SOFT RESET`, `MUTE` | F12, H, M | |
+| `HEAL PARTY` | | |
 
 `FF FASTER` and `FF SLOWER` step `FF SPEED` up and down (1.5x up to `MAX`) and
 say where it is. `ZOOM TOGGLE` jumps to the closest view and, pressed again,
@@ -1669,7 +1670,9 @@ use, and say which one and whether it's empty. `FF HOLD` fast forwards for as
 long as you hold it. `SPEED CYCLE` steps through `GAME SPEED`. `SOFT RESET`
 presses A, B, `SELECT` and `START` together for a moment, the game's own
 reset; `RESTART` starts the game over from its power on. `MUTE` turns the
-game's sound off and on (`MUTE GAME`). `SWITCH GAME` opens the list of your
+game's sound off and on (`MUTE GAME`). `HEAL PARTY` asks, then
+heals your whole team ([where it works](controls.md#where-heal-works), DS games
+included); give it a key or button yourself. `SWITCH GAME` opens the list of your
 recent games. `SLOW HOLD` plays the game in slow
 motion for as long as you hold it, and `SLOW TOGGLE` turns slow motion on until
 you press it again: handy for a tricky dodge or a frame perfect catch. How slow
@@ -1703,7 +1706,7 @@ SWAP SCREENS jobs work only in DS games. Everything is kept in `DATA\settings.in
 
 Y (or the `QUICK MENU` hotkey, once you give it a button) opens the
 [quick menu](controls.md#the-quick-menu) over a Game Boy Advance or Game Boy
-game. Besides `PC`, `FLY`, the spray, `BIKE`, `WILD`, the states, `FF` and
+game. Besides `PC`, `HEAL`, `FLY`, the spray, `BIKE`, `WILD`, the states, `FF` and
 `COMPANION`, it has `REWIND` (about five seconds back), `SLOW` (slow motion on
 or off), `SCREENSHOT`, and `PARTY`, `BAG`, `MAP` and `GUIDE`, which open the
 companion at that tab. `SETTINGS` > `CONTROLS` > `QUICK MENU` > `ACTIONS` turns
@@ -1716,7 +1719,7 @@ so you point the stick and let go to use the action (let go with the stick in
 the middle to close it without doing anything). The Android app has the same
 actions and `OPEN`. See
 [the quick menu on Windows and Linux](controls.md#the-quick-menu-on-windows-and-linux).
-A DS game's quick menu works as before.
+A DS game's quick menu has `HEAL` too, where it works.
 
 ### Screen, touch and orientation
 
@@ -2041,7 +2044,7 @@ wide again.
 
 Tap or click the HUD's buttons to use them: a party slot opens its summary, the
 minimap opens `MAP`, the balls and `BAG` open the bag, `PC` turns on the game's
-PC, `WILD` opens `GUIDE`, a [shiny hunt](shiny-hunt.md)'s count opens `HUNT`
+PC, `HEAL` asks and then heals your team, `WILD` opens `GUIDE`, a [shiny hunt](shiny-hunt.md)'s count opens `HUNT`
 (or counts one on a `BY HAND` hunt), and `COMPANION` opens the companion. A tap on a wing
 opens the companion on that wing's page (the party wing on `PARTY`, even in a
 battle).

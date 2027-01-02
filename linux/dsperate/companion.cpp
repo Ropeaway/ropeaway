@@ -755,7 +755,9 @@ struct HealRecord {
   uint8_t raw[pd_ds_data::monSize];
   uint8_t blocks[128],party[100];
   bool blocksPlain=false,partyPlain=false;
+  size_t size=pd_ds_data::monSize; // Gen 5's record is shorter (unova_monSize): the party fields' tail
   uint32_t pid=0;
+  size_t partySize() const {return size-pd_ds_data::boxSize;}
   uint8_t* block(char c){const char* o=pd_ds_data::orders[((pid>>13)&31)%24];return blocks+32*(std::strchr(o,c)-o);}
   int hp() const {return u16(party+6);}
   int maxHp() const {return u16(party+8);}
@@ -768,25 +770,25 @@ struct HealRecord {
   bool egg(){return (u32(block('B')+16)>>30)&1;}
   bool decode(const uint8_t* r){
     using namespace pd_ds_data;
-    std::memcpy(raw,r,monSize);
+    std::memcpy(raw,r,size);
     pid=u32(r);const uint16_t flags=u16(r+4),sum=u16(r+6);
     std::memcpy(blocks,r+8,128);
     blocksPlain=flags&2;
     if(!blocksPlain){crypt(blocks,128,sum);if(!checksum(blocks,sum)){std::memcpy(blocks,r+8,128);blocksPlain=true;}}
     if(!checksum(blocks,sum))return false;
     if(!u16(block('A')))return false;
-    std::memcpy(party,r+boxSize,100);
+    std::memcpy(party,r+boxSize,partySize());
     partyPlain=flags&1;
-    if(!partyPlain){crypt(party,100,pid);if(!sane(party)){std::memcpy(party,r+boxSize,100);partyPlain=true;}}
+    if(!partyPlain){crypt(party,partySize(),pid);if(!sane(party)){std::memcpy(party,r+boxSize,partySize());partyPlain=true;}}
     return sane(party);
   }
   void encode(uint8_t* out){
     using namespace pd_ds_data;
-    std::memcpy(out,raw,monSize);
+    std::memcpy(out,raw,size);
     uint16_t sum=0;for(int i=0;i<128;i+=2)sum=uint16_t(sum+u16(blocks+i));
     out[6]=uint8_t(sum);out[7]=uint8_t(sum>>8);
     std::memcpy(out+8,blocks,128);if(!blocksPlain)crypt(out+8,128,sum);
-    std::memcpy(out+boxSize,party,100);if(!partyPlain)crypt(out+boxSize,100,pid);
+    std::memcpy(out+boxSize,party,partySize());if(!partyPlain)crypt(out+boxSize,partySize(),pid);
   }
 };
 int max_pp(HealRecord& r,int i,const std::vector<uint8_t>& movePp){
@@ -876,6 +878,41 @@ DsHealTargets ds_heal_targets(const uint8_t* bytes,size_t size,DsGame game,int i
   }
   t.count=count;t.ok=true;
   return t;
+}
+DsPartyHeal ds_heal_party(const uint8_t* bytes,size_t size,DsGame game,const std::vector<uint8_t>& movePp,
+                          void (*write8)(uint32_t,uint8_t)){
+  using R=DsPartyHeal;
+  if(!write8 || movePp.empty())return R::NotAvailable;
+  const DsCompanion s=ds_read_companion(bytes,size,game);
+  const size_t n=s.party.size();
+  if(!s.valid || !s.partyAddr || n<1 || n>6)return R::NotAvailable;
+  const Ram ram{bytes,size};
+  const size_t record=ds_unova(game)?pd_ds_data::unova_monSize:pd_ds_data::monSize;
+  uint8_t before[6][pd_ds_data::monSize],after[6][pd_ds_data::monSize];
+  for(size_t i=0;i<n;++i){
+    HealRecord r;r.size=record;
+    const auto* at=ram.at(s.partyAddr+8+uint32_t(i*record),record);
+    if(!at || !r.decode(at))return R::NotAvailable;
+    std::memcpy(before[i],at,record);
+    std::memcpy(after[i],at,record);
+    if(r.egg())continue;
+    r.set_hp(r.maxHp());r.set_status(0);
+    for(int m=0;m<4;++m){
+      if(!r.move(m))continue;
+      const int full=max_pp(r,m,movePp);
+      if(full<=0 || full>255)return R::NotAvailable;
+      r.block('B')[8+m]=uint8_t(full);
+    }
+    r.encode(after[i]);
+  }
+  auto put=[&](size_t i,const uint8_t* rec){
+    const uint32_t a=s.partyAddr+8+uint32_t(i*record);
+    for(size_t k=0;k<record;++k)if(ram.at(a,record)[k]!=rec[k])write8(a+uint32_t(k),rec[k]);
+    return !std::memcmp(ram.at(a,record),rec,record);
+  };
+  for(size_t i=0;i<n;++i)
+    if(!put(i,after[i])){for(size_t j=0;j<=i;++j)put(j,before[j]);return R::WriteFailed;}
+  return R::Done;
 }
 DsHealResult ds_heal_use(const uint8_t* bytes,size_t size,DsGame game,int item,int slot,uint32_t pid,int move,
                          const std::vector<uint8_t>& movePp,void (*write8)(uint32_t,uint8_t)){

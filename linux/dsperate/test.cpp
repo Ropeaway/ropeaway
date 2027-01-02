@@ -152,6 +152,21 @@ static void test_heal(std::vector<uint8_t> ram,DsGame game,const char* name){
     s=ds_read_companion(ram.data(),ram.size(),game);
     assert(s.valid && heal_bag(s,17)==potions-1-t.need);
   }
+  // HEAL: everyone back to full, the PP with their PP Ups' share, and the records still read right.
+  heal_hurt(ram,party,0,0,0x10,0,0);
+  if(n>1)heal_hurt(ram,party,1,1,0x40,1,1);
+  const auto hurt=ram;
+  assert(ds_heal_party(ram.data(),ram.size(),game,{},heal_write8)==DsPartyHeal::NotAvailable && ram==hurt);
+  assert(ds_heal_party(ram.data(),ram.size(),game,movePp,heal_write8)==DsPartyHeal::Done);
+  s=ds_read_companion(ram.data(),ram.size(),game);
+  assert(s.valid && int(s.party.size())==n);
+  for(const auto& m:s.party)if(!m.egg){
+    assert(m.hp==m.maxHp && !m.status);
+    for(int i=0;i<4;i++)assert(!m.moves[i] || (m.pp[i]>=35 && m.pp[i]<=56 && m.pp[i]%7==0));
+  }
+  const auto well=ram;
+  assert(ds_heal_party(ram.data(),ram.size(),game,movePp,heal_write8)==DsPartyHeal::Done && ram==well);
+  std::printf("PASS HEAL on %s: the whole party's HP, PP and status\n",name);
   std::printf("PASS BAG USE on %s: POTION, ANTIDOTE, ETHER written and read back, the bag's counts down\n",name);
 }
 static char secondJson[64*1024];

@@ -342,6 +342,85 @@ enum item_result gb_field_pc(struct mCore *c, const struct gb_field *f, bool bus
   return pk_gb_call_at(c, f->loopAfterWait, f->bankswitch, 0, f->pcBank, f->pcRoutine, 2) ? ITEM_USED : ITEM_NOT_NOW;
 }
 
+/* The Moves table: Pound's record (effect 0, power 40, accuracy FF, 35 PP), then the next move's. Gen 1 keeps it at
+ * 0E:4000, six bytes a move with the move's own id first; Gen 2 somewhere in bank 10, seven bytes. 0 = not there. */
+static uint32_t moves_table(const struct gb_field *f, const uint8_t *rom, size_t len) {
+  static const uint8_t G1[] = {1, 0, 0x28, 0, 0xFF, 0x23, 2, 0, 0x32, 0, 0xFF, 0x19};
+  static const uint8_t G2[] = {1, 0, 0x28, 0, 0xFF, 0x23, 0, 2, 0, 0x32};
+  if (!f)
+    return 0;
+  if (!f->gen2) {
+    const uint8_t *at = rom_at(rom, len, 0x38000, sizeof G1);
+    return at && !memcmp(at, G1, sizeof G1) ? 0x38000 : 0;
+  }
+  const uint8_t *bank = rom_at(rom, len, 0x40000, 0x4000);
+  for (uint32_t i = 0; bank && i + 255 * 7 <= 0x4000; i++)
+    if (!memcmp(bank + i, G2, sizeof G2))
+      return 0x40000 + i;
+  return 0;
+}
+bool gb_field_heals(const struct gb_field *f, const uint8_t *rom, size_t len) { return moves_table(f, rom, len) != 0; }
+enum item_result gb_field_heal(struct mCore *c, const struct gb_field *f, const uint8_t *rom, size_t len, bool busy) {
+  const uint32_t table = moves_table(f, rom, len);
+  if (!table)
+    return ITEM_FAILED;
+  const bool two = f->gen2 != NULL;
+  if (u8(c, two ? f->gen2->battleMode : f->inBattle))
+    return ITEM_IN_BATTLE;
+  if (busy || !(two ? g2_free(c, f->gen2) : g1_free(c, f)))
+    return ITEM_NOT_NOW;
+  enum { MON = GEN2_PARTY_MON_SIZE }; /* Gen 1's 44 bytes fit */
+  const int size = two ? GEN2_PARTY_MON_SIZE : G1_PARTY_MON_SIZE, stride = two ? 7 : 6;
+  const int hp = two ? 0x22 : 0x01, max = two ? 0x24 : 0x22, status = two ? 0x20 : 0x04, moves = two ? 0x02 : 0x08,
+            pp = two ? 0x17 : 0x1D;
+  const uint32_t countAt = two ? f->gen2->partyCount : f->partyCount;
+  const uint32_t mons = (two ? f->gen2->partyMoves : f->partyMoves) - (uint32_t)moves;
+  uint8_t species[6] = {0}, before[6][MON], after[6][MON];
+  const int n = u8(c, countAt);
+  if (n < 1 || n > 6 || !rd(c, countAt + 1, species, 6))
+    return ITEM_FAILED;
+  for (int i = 0; i < n; i++) { /* every record worked out before any is written */
+    uint8_t *m = after[i];
+    if (!rd(c, mons + (uint32_t)(i * size), m, (size_t)size) || (!m[max] && !m[max + 1]))
+      return ITEM_FAILED;
+    memcpy(before[i], m, (size_t)size);
+    if (two && species[i] == GEN2_EGG)
+      continue;
+    memcpy(m + hp, m + max, 2);
+    m[status] = 0;
+    for (int k = 0; k < 4; k++) {
+      const int move = m[moves + k];
+      const uint8_t *base = move ? rom_at(rom, len, table + (uint32_t)((move - 1) * stride + 5), 1) : NULL;
+      if (!move)
+        continue;
+      if (!base || *base < 1 || *base > 40)
+        return ITEM_FAILED;
+      const int up = *base / 5 > 7 ? 7 : *base / 5; /* a PP Up's fifth, never more than 7 */
+      m[pp + k] = (uint8_t)((m[pp + k] & 0xC0) | ((*base + (m[pp + k] >> 6) * up) & 0x3F));
+    }
+  }
+  for (int i = 0; i < n; i++) {
+    uint8_t now[MON];
+    pk_gb_write(c, mons + (uint32_t)(i * size), after[i], size);
+    if (!rd(c, mons + (uint32_t)(i * size), now, (size_t)size) || memcmp(now, after[i], (size_t)size)) {
+      for (int j = 0; j <= i; j++)
+        pk_gb_write(c, mons + (uint32_t)(j * size), before[j], size);
+      return ITEM_FAILED;
+    }
+  }
+  /* Yellow's follower stays away while its own starter is fainted: back behind the player (wPikachuSpawnState 3). */
+  if (!two && f->pikachuFlags >= 0) {
+    uint8_t id[2], me[5], ot[5];
+    rd(c, f->curMap - 5, id, 2);          /* wPlayerID */
+    rd(c, f->partyCount - 0xB, me, 5);    /* wPlayerName */
+    for (int i = 0; i < n; i++)
+      if (before[i][0] == 0x54 && !before[i][hp] && !before[i][hp + 1] && !memcmp(before[i] + 12, id, 2) &&
+          rd(c, mons + (uint32_t)(6 * size + i * 11), ot, 5) && !memcmp(ot, me, 5))
+        put(c, (uint32_t)f->pikachuFlags + 1, 3);
+  }
+  return ITEM_USED;
+}
+
 void gb_field_fly_targets(struct mCore *c, const struct gb_field *f, const uint8_t *rom, size_t len, bool busy,
                           struct fly_targets *out) {
   memset(out, 0, sizeof *out);
