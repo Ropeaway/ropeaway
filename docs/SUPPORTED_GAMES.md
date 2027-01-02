@@ -5,8 +5,7 @@ list is for version 0.5.29. Its Windows tags follow the game tables the program 
 
 **Contents:** [How to read it](#how-to-read-it) · [At a glance](#at-a-glance) · [Main series games](#main-series-games) ·
 [ROM hacks](#rom-hacks) · [RPG Maker fan games](#rpg-maker-fan-games) ·
-[Games that play without the companion](#games-that-play-without-the-companion) ·
-[Switch games](#switch-games-android-only)
+[Games that play without the companion](#games-that-play-without-the-companion)
 
 Ropeaway comes with no games. You play your own dumps of carts you own, ROM hacks you patch from them, and your own
 copies of fan games.
@@ -52,7 +51,6 @@ What each game can *do* (EXPAND, one-press battle picks, FLY and the rest) is in
 | GBA ROM hacks (97 entries) | 52 ✅, 44 ◐, 1 ▶ | 56 ✅, 40 ◐, 1 ▶ |
 | DS ROM hacks (9) | 6 ✅, 3 ◐ | ✅ Renegade Platinum, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2; ◐ Origin HeartGold, HeartFelt Gold, Blaze Black / Volt White, Boundless Black 2, Flucient Platinum |
 | RPG Maker fan games | Windows: ◐ 22 games, 19 of them run so far; ▶ Phoenix Rising; Linux: ❌ | Beta: checked game by game (see the table); most go from the title into a new game or a save, with the companion |
-| Switch | ❌ | Through your own Peanuts Native app |
 
 ## Main series games
 
@@ -330,13 +328,3 @@ close enough to FireRed or Emerald may still get some tabs by [best effort](manu
 - **DS hacks:** Timeless Diamond, Mythic Silver, Platinum Kaizo.
 
 Any other Game Boy, Game Boy Color, Game Boy Advance or DS game plays the same way.
-
-## Switch games (Android only)
-
-Ropeaway doesn't run Switch games itself. On Android, Home lists the ones your own
-[Peanuts Native](https://github.com/igawa6/peanuts-native) app plays and hands them to it. The
-[manual](manual/library.md#switch-games-in-peanuts-native) says what you need.
-
-- **With a companion for the second screen:** Brilliant Diamond, Shining Pearl, Legends: Arceus, Legends: Z-A, Mystery
-  Dungeon: Rescue Team DX, Sword, Shield.
-- **Without one:** Scarlet, Violet, Let's Go, Pikachu!, Let's Go, Eevee!, New Pokemon Snap.
