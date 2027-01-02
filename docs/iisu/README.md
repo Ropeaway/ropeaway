@@ -99,8 +99,8 @@ back to iiSU. Other games in the GBA folder still open in the console's emulator
   downloads an update. Add Ropeaway to the new list again (step 1).
   The games you set to Ropeaway may need step 2 again too.
 - **The bottom screen says the game isn't supported**: the game plays, but the
-  companion only works with the games in the main README's
-  [supported games](../../README.md#supported-games) list. Keep other games on
+  companion only works with the games in the
+  [supported games](../SUPPORTED_GAMES.md) list. Keep other games on
   your usual emulator.
 - **No save**: Ropeaway finds a save by the ROM's file name in its saves folder.
   Point Ropeaway's Settings > Folders at the folder your other emulator saves to
