@@ -98,18 +98,19 @@ static void edgeMenu(bool sequel){
   const DsPieceGame& game=sequel?ds_band_xmenu::BLACK2_GAME:ds_band_xmenu::BLACK_GAME;
   const DsPieceScreen& sc=game.screens[0];
   DsEdgeMenu m;DsBand band;band.lay.screen=0;band.lay.placed.resize(6);band.lay.placed[0].art={0,0,10,10};
-  auto menu=[&](int count,uint32_t c){band.faces.clear();for(int i=0;i<count;i++){DsBandFace f;f.piece=i;f.w=f.h=2;f.art.assign(4,c);f.ring=i==0;band.faces.push_back(f);}};
+  auto menu=[&](int count,uint32_t c){band.faces.clear();for(int i=0;i<count;i++){DsBandFace f;f.piece=i;f.w=126;f.h=44;f.art.assign(126*44,c);band.faces.push_back(f);}};
   menu(6,1);for(int i=0;i<5;i++)m.learn(band);
-  assert(m.seen.size()==6 && m.seen[0].ring==0);
+  assert(m.seen.size()==6);
   for(int i=0;i<20;i++){menu(i<10?6:4,2+i);m.learn(band);}   // sliding out: what stood still is kept
   assert(m.seen.size()==6 && m.seen[1].art[0]==1);
+  const uint32_t litBlue=sequel?0x103850u:0x0082aau;   // Black 2's is the darker one
   // The button the cursor lights keeps its plain look once that was seen; the first one lit gets its own later.
-  band.faces.clear();for(int i=0;i<6;i++){DsBandFace f;f.piece=i;f.w=f.h=2;f.art.assign(4,i==2?9u:1u);f.ring=i==2;band.faces.push_back(f);}
+  band.faces.clear();for(int i=0;i<6;i++){DsBandFace f;f.piece=i;f.w=126;f.h=44;f.art.assign(126*44,i==2?litBlue:1u);band.faces.push_back(f);}
   for(int i=0;i<6;i++)m.learn(band);
   assert(m.seen[2].art[0]==1 && m.lit==0);
   DsEdgeMenu fresh;for(int i=0;i<6;i++)fresh.learn(band);
-  assert(fresh.seen[2].art[0]==9 && fresh.lit==4u);
-  band.faces[2].art.assign(4,1u);band.faces[2].ring=0;for(int i=0;i<6;i++)fresh.learn(band);
+  assert(fresh.seen[2].art[0]==litBlue && fresh.lit==4u);
+  band.faces[2].art.assign(126*44,1u);for(int i=0;i<6;i++)fresh.learn(band);
   assert(fresh.seen[2].art[0]==1 && fresh.lit==0);
   m.press(3);assert(m.running());m.press(1);assert(m.slot==3);
   int x=-1,y=-1,pressed=0,touched=0;

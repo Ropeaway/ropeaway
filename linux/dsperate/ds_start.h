@@ -193,25 +193,33 @@ struct DsEdgeMenu {
   void reset(){*this=DsEdgeMenu{};}
   std::vector<DsBandFace> last;   // the frame before's, and for how many frames the buttons stood still
   int still=0;unsigned lit=0;      // lit: the buttons in seen only known lit by the game's cursor
+  // The button under the game's cursor turns blue; the others are plain grey, but for their icon at the left.
+  static bool blue(const DsBandFace& f){
+    int n=0,all=0;
+    for(int y=f.h/3;y<f.h*4/5;y++)for(int x=f.w*4/5;x<f.w*19/20;x++){
+      const uint32_t c=f.art[size_t(y)*f.w+x];const int r=c>>16&255,b=c&255;
+      all++;n+=b-r>30;
+    }
+    return n*2>all;
+  }
   // The X menu's buttons, while they're drawn: band is ds_band_xmenu_gen5's. Kept once they've stood still, so a menu
-  // sliding in or out never leaves half buttons (the picked one may pulse: its ring tells).
+  // sliding in or out never leaves half buttons (the lit one may pulse).
   void learn(const DsBand& band){
     if(!band.shown() || band.faces.empty()){last.clear();still=0;return;}
     bool same=last.size()==band.faces.size();
     for(size_t i=0;same && i<last.size();i++){
       const DsBandFace& a=last[i],&b=band.faces[i];
-      same=a.piece==b.piece && (a.ring || b.ring || a.art==b.art);
+      same=a.piece==b.piece && (blue(a) || blue(b) || a.art==b.art);
     }
     still=same?still+1:0;last=band.faces;
     if(still<4)return;
     // (The game lights the button its cursor is on: the one known from before it was lit stays, where there is one.)
     std::vector<DsBandFace> now=band.faces;unsigned nowLit=0;
     for(auto& f:now){
-      if(f.ring){
+      if(blue(f)){
         nowLit|=1u<<f.piece;
         for(const auto& o:seen)if(o.piece==f.piece && !(lit>>f.piece&1) && o.w==f.w && o.h==f.h){f.art=o.art;nowLit&=~(1u<<f.piece);}
       }
-      f.ring=0;
     }
     seen=std::move(now);lit=nowLit;
   }
