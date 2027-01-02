@@ -63,6 +63,7 @@ More pictures are in the [manual](docs/manual/welcome.md).
 | **Nintendo DS** | ✅ (melonDS) | ✅ (melonDS) | ✅ (melonDS) |
 | **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ▶ beta (Azahar, in the release APK; the party and trainer in `WINGS`), not yet checked on a device |
 | **RPG Maker fan games** | ✅ with the companion's wings | ❌ | Beta: they play, with the companion's wings beside the game, full screen, or a panel |
+| **Switch** | ❌ | ❌ | Only through your own [Peanuts Native](https://github.com/igawa6/peanuts-native) app, which Ropeaway hands the game to |
 | **Release** | `ropeaway-v` pre-releases | Same zip set | `android-v` releases, dev APKs between them |
 
 Windows and Android share one version number and are released together once both have what applies to them.
@@ -139,6 +140,7 @@ are steps on the way to `FULL`, not where a game stops.
 | GBA ROM hacks (97 entries) | 52 ✅, 44 ◐, 1 ▶ | 56 ✅, 40 ◐, 1 ▶ |
 | DS ROM hacks (9) | 6 ✅, 3 ◐ | ✅ Renegade Platinum, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2; ◐ Origin HeartGold, HeartFelt Gold, Blaze Black / Volt White, Boundless Black 2, Flucient Platinum |
 | RPG Maker fan games | Windows: ◐ 22 games, 19 of them run so far; ▶ Phoenix Rising; Linux: ❌ | Beta: checked game by game (see the list); most go from the title into a new game or a save, with the companion |
+| Switch | ❌ | Through your own Peanuts Native app |
 
 Support is for the exact version listed: a ROM hack's build is told apart by its SHA-1.
 [desktop-game-support.md](docs/manual/desktop-game-support.md) goes through every tab, game by game, and
@@ -146,6 +148,7 @@ Support is for the exact version listed: a ROM hack's build is told apart by its
 
 ### What doesn't work yet
 
+- **Switch games** don't play in Ropeaway itself. On Android, Home lists them and hands them to your own Peanuts Native app.
 - **3DS games** play on Android in the release APK on Azahar (X as native code only in an APK built with NATIVE 3DS) but haven't been run on a phone there, haven't been tried on Linux, and need a decrypted dump on Windows (an encrypted one says `Encrypted`
   in the game list). Their DEX, MAP, GUIDE and BATTLE tabs aren't there yet.
 - **Japanese and Korean DS carts** play, but names you gave (yours and your creatures') show blank in the companion.
