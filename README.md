@@ -15,13 +15,11 @@ It is free, open source and made for handhelds first: Windows handhelds (OneXPla
 phones, tablets and handhelds, and any PC or TV with a controller.
 
 <p>
-  <img src="docs/images/desktop/game-list.png" alt="The game list: a grid of games with their system and whether each is an original or a ROM hack" width="49%">
-  <img src="docs/images/desktop/companion-view.png" alt="COMPANION VIEW: six ways to place the companion around the game, each drawn as a small picture" width="49%">
-  <img src="docs/images/desktop/ds-layout.png" alt="DS LAYOUT: six ways to place a DS game's two screens" width="49%">
-  <img src="docs/images/desktop/settings.png" alt="SETTINGS, grouped like the Android app's" width="49%">
+  <img src="docs/images/desktop/game-list.png" alt="HOME on Windows: a card for the game you are on, with its save slots and Play, over a shelf of your games" width="98%">
 </p>
 
-**Contents:** [Platforms](#platforms) · [Features](#features) · [Game support](#game-support) ·
+**Contents:** [Screenshots](#screenshots) · [Platforms](#platforms) · [Features](#features) · [Game support](#game-support) ·
+[All supported games](docs/SUPPORTED_GAMES.md) ·
 [What Android needs](#what-android-needs) · [What Windows needs](#what-windows-and-linux-need) ·
 [Install and update](#install-and-update) · [Credits](#credits-and-license) · [Building](#building) ·
 [How Ropeaway differs from PokeDaisy](#how-ropeaway-differs-from-pokedaisy)
@@ -29,6 +27,31 @@ phones, tablets and handhelds, and any PC or TV with a controller.
 > [!NOTE]
 > Ropeaway comes with no games and no console keys. You play your own dumps of carts you own, and your own copies of
 > fan games. ropeaway.com is coming; until then this page is Ropeaway's home.
+
+## Screenshots
+
+**The companion** (the Android app, with an invented save and made-up creatures):
+
+<p>
+  <img src="docs/manual/shots/companion-party.png" alt="PARTY: your team with levels, HP and status" width="32%">
+  <img src="docs/manual/shots/companion-summary.png" alt="A summary: stats, moves, weaknesses and resistances" width="32%">
+  <img src="docs/manual/shots/companion-battle.png" alt="BATTLE: big FIGHT, BAG, RUN and POKéMON buttons" width="32%">
+  <img src="docs/manual/shots/companion-map.png" alt="MAP: where you are on the region map" width="32%">
+  <img src="docs/manual/shots/companion-bag.png" alt="BAG: every pocket, read live" width="32%">
+  <img src="docs/manual/shots/companion-guide.png" alt="GUIDE: tips, WHERE IS and STUCK?" width="32%">
+</p>
+
+**On Windows** (version 0.5.29):
+
+<p>
+  <img src="docs/images/desktop/game-grid.png" alt="The Grid view: every game with its console" width="49%">
+  <img src="docs/images/desktop/night-trail.png" alt="HOME in the NIGHT TRAIL look" width="49%">
+  <img src="docs/images/desktop/companion-view.png" alt="COMPANION VIEW: four ways to place the companion around the game" width="49%">
+  <img src="docs/images/desktop/ds-layout.png" alt="DS LAYOUT: eight ways to place a DS game's two screens" width="49%">
+  <img src="docs/images/desktop/settings.png" alt="SETTINGS, grouped by what they change" width="49%">
+</p>
+
+More pictures are in the [manual](docs/manual/welcome.md).
 
 ## Platforms
 
@@ -40,7 +63,7 @@ phones, tablets and handhelds, and any PC or TV with a controller.
 | **Nintendo DS** | ✅ (melonDS) | ✅ (melonDS) | ✅ (melonDS) |
 | **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ▶ beta (Azahar, in the release APK; the party and trainer in `WINGS`), not yet checked on a device |
 | **RPG Maker fan games** | ✅ with the companion's wings | ❌ | Beta: they play, with the companion's wings beside the game, full screen, or a panel |
-| **Switch** | ❌ | ❌ | ❌ |
+| **Switch** | ❌ | ❌ | Only through your own [Peanuts Native](https://github.com/igawa6/peanuts-native) app, which Ropeaway hands the game to |
 | **Release** | `ropeaway-v` pre-releases | Same zip set | `android-v` releases, dev APKs between them |
 
 Windows and Android share one version number and are released together once both have what applies to them.
@@ -68,7 +91,7 @@ what plays where updates this table in the same PR.
 **On Windows:**
 
 - Made for handhelds and TVs: a controller runs everything, `DOCKED` mode for a TV, a right stick stylus for DS and 3DS.
-  `COMPANION VIEW` puts the companion in wings, a side panel, a window or a drawer; `DS LAYOUT` and `3DS LAYOUT` place
+  `COMPANION VIEW` puts the companion in wings or over a full screen game, and it opens as a side panel, an overlay or on a second screen; `DS LAYOUT` and `3DS LAYOUT` place
   both screens (stacked, side by side, picture in picture, the touch screen in a wing, ...).
 - Saves: a backup before anything writes a save, `SAVE SLOTS` (three saves a game), `EDIT SAVE`, ten state slots,
   instant resume, `SWITCH GAME` and a `WHERE WAS I` recap.
@@ -90,7 +113,10 @@ The manual explains every feature: [Windows](docs/manual/windows.md), [Linux](do
 
 ## Game support
 
-Each game gets a tag for how much of the companion follows it. The same tags show in the game list.
+**[docs/SUPPORTED_GAMES.md](docs/SUPPORTED_GAMES.md) lists every game and ROM hack**, with its versions, its tag on each
+platform and how far it was checked.
+
+Each game gets a tag for how much of the companion follows it. The game list shows the same tags.
 
 | Tag | Means |
 | --- | --- |
@@ -102,291 +128,32 @@ Each game gets a tag for how much of the companion follows it. The same tags sho
 Any other Game Boy, Game Boy Color, Game Boy Advance or DS game still plays, as `PLAY ONLY`. `PARTLY` and `PLAY ONLY`
 are steps on the way to `FULL`, not where a game stops.
 
-**How sure each row is.** The Windows / Linux tag comes from what the code reads for that exact version. The last column
-says how far it was checked: **Real save** means against a save from a real playthrough, **Run on copy** means the
-game was started and read on a copy, and **Not yet** means it hasn't been run on the desktop yet, so treat its tag as
-expected, not proven. The Android column comes from [PokeDaisy's own table](https://gitlab.com/pokedaisy/pokedaisy#supported-games)
-for its app: Ropeaway's Android app is built from the same companion and game data, but most games haven't been
-checked on it yet.
-
-Support is for the exact version listed (a ROM hack's build is told apart by its SHA-1).
-[desktop-game-support.md](docs/manual/desktop-game-support.md) goes through every tab, game by game, and
-[supported-games.md](docs/manual/supported-games.md) explains how a ROM is recognised.
-
-### At a glance
-
 | Kind of game | Windows / Linux | Android |
 | --- | --- | --- |
-| Main series, Game Boy and Color (Red to Crystal) | ✅ Red, Blue, Yellow, Crystal; ◐ Gold, Silver and the French, Italian, Spanish carts | ✅ / ◐ English, German, French, Italian and Spanish carts; ▶ the Game Boy hacks |
+| Main series, Game Boy and Color (Red to Crystal) | ✅ English carts, German Crystal, every Yellow; ◐ the other languages | ✅ / ◐ English, German, French, Italian and Spanish carts |
 | Main series, Game Boy Advance (Ruby to Emerald) | ✅ English carts; ◐ other languages (no GUIDE on Japanese carts) | ✅ |
 | Main series, DS (Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2) | ✅ every language (Japanese and Korean names blank) | ✅ / ◐ |
 | Diamond and Pearl (DS) | ◐ party, bag, dex, battle, guide, map, trainer, place | ◐ party, bag, dex, battle, guide, map, trainer, place |
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ▶ beta: plays on Azahar in the release APK, with the eight `3DS LAYOUT`s, the party and trainer in `WINGS`, `SAVE EDITOR` and a companion panel with the party and bag, not yet checked on a device |
-| Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
-| GBA ROM hacks (81 builds) | 31 ✅, 50 ◐ | 81 ✅ / ◐ |
-| DS ROM hacks (8) | 6 ✅, 2 ◐ | ✅ Renegade Platinum, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2; ◐ Origin HeartGold, HeartFelt Gold, Blaze Black / Volt White, Boundless Black 2; ▶ the rest |
-| RPG Maker fan games | Windows: ◐ 17 tested games, ▶ Phoenix Rising; Linux: ❌ | Beta: checked game by game (see below); most go from the title into a new game or a save, with the companion |
-| Switch | ❌ | ❌ |
+| Mystery Dungeon | ✅ Red Rescue Team; ◐ Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
+| Game Boy and Color ROM hacks (11) | 3 ✅, 8 ◐ | ✅ / ◐; ▶ the ones Windows reads by a guess, Gen II Graphics, Brown and translated Green |
+| GBA ROM hacks (97 entries) | 52 ✅, 44 ◐, 1 ▶ | 56 ✅, 40 ◐, 1 ▶ |
+| DS ROM hacks (9) | 6 ✅, 3 ◐ | ✅ Renegade Platinum, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2; ◐ Origin HeartGold, HeartFelt Gold, Blaze Black / Volt White, Boundless Black 2, Flucient Platinum |
+| RPG Maker fan games | Windows: ◐ 22 games, 19 of them run so far; ▶ Phoenix Rising; Linux: ❌ | Beta: checked game by game (see the list); most go from the title into a new game or a save, with the companion |
+| Switch | ❌ | Through your own Peanuts Native app |
 
-### Main series games
-
-#### Game Boy and Game Boy Color
-
-| Game | Version | Windows / Linux | Android | Checked on desktop |
-| --- | --- | --- | :-: | --- |
-| Red / Blue | USA/Europe | ✅ FULL | ✅ | Not yet |
-| Yellow | USA/Europe | ✅ FULL | ✅ | Not yet |
-| Yellow | DE / FR / IT / ES | ✅ FULL | ✅ | Not yet |
-| Red / Blue | DE / FR / IT / ES | ◐ PARTLY: no DEX pages | ◐ PARTLY: no trainer card, no PC boxes | Not yet |
-| Gold / Silver | USA/Europe | ✅ FULL | ✅ | Not yet |
-| Gold / Silver | DE (Goldene / Silberne Edition) | ◐ PARTLY: no GUIDE | ◐ | Not yet |
-| Crystal | USA, USA/Europe rev 1, AU | ✅ FULL | ✅ | Not yet |
-| Crystal | DE (Kristall) | ✅ FULL | ✅ | Not yet |
-| Gold / Silver | FR / IT / ES | ◐ PARTLY: no GUIDE, no DEX pages | ◐ PARTLY: no GUIDE, no trainer card, no PC boxes | Not yet |
-| Crystal | FR / IT / ES | ◐ PARTLY: no DEX pages | ◐ PARTLY: no trainer card, no PC boxes | Not yet |
-
-#### Game Boy Advance
-
-| Game | Version | Windows / Linux | Android | Checked on desktop |
-| --- | --- | --- | :-: | --- |
-| FireRed | USA/Europe, rev 0 and 1 | ✅ FULL | ✅ | Real save |
-| FireRed | ES / DE / FR / IT / JP | ◐ PARTLY: no GUIDE on the Japanese cart; no foe team in the DE / FR / IT / JP carts | ✅ | Not yet |
-| LeafGreen | USA/Europe, rev 0 and 1 | ✅ FULL | ✅ | Not yet |
-| LeafGreen | ES / DE / FR / IT / JP | ◐ PARTLY: no GUIDE on the Japanese cart; no foe team in the DE / FR / IT / JP carts | ✅ | Not yet |
-| Emerald | USA/Europe | ✅ FULL | ✅ | Real save |
-| Emerald | ES / DE / FR / IT / JP | ◐ PARTLY: no GUIDE on the Japanese cart | ✅ | Not yet |
-| FireRed / Emerald, randomized | UPR ZX 4.6.1, USA/Europe | ✅ FULL | ✅ | Not yet |
-| Ruby | USA, rev 0, 1 and 2 | ✅ FULL, with the battle's POKéMON switch and the TRAINER CARD | ✅ | Not yet |
-| Ruby | ES/DE/FR/IT/JP, rev 0-1 | ◐ PARTLY: no GUIDE on the Japanese cart | ✅ | Not yet |
-| Sapphire | USA, rev 0, 1 and 2 | ✅ FULL, with the battle's POKéMON switch and the TRAINER CARD | ✅ | Not yet |
-| Sapphire | ES/DE/FR/IT/JP, rev 0-1 | ◐ PARTLY: no GUIDE on the Japanese cart | ✅ | Not yet |
-| Emerald, MWisBest's RTC + RNG fix | 1.0 | ✅ FULL (read as Emerald) | ✅ | Not yet |
-| Mystery Dungeon: Red Rescue Team | USA, Europe | ✅ FULL: its own TEAM, DUNGEON, ITEMS and JOBS tabs | ✅ | Not yet |
-
-#### Nintendo DS
-
-| Game | Version | Windows / Linux | Android | Checked on desktop |
-| --- | --- | --- | :-: | --- |
-| Platinum | USA rev 0 / 1, Europe rev 10, FR/DE/ES rev 0 | ✅ FULL (every language) | ✅ | Real save |
-| HeartGold | USA, EU, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
-| SoulSilver | USA, EU, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
-| Black | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
-| White | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
-| Black 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
-| White 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
-| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, dex, battle, guide, map, trainer, place; no FLY | ◐ PARTLY: party, bag, dex, battle, guide, map, trainer, place; no FLY | Not yet |
-| Mystery Dungeon: Explorers of Sky / Time / Darkness | Sky USA; Time / Darkness USA and Europe | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | ◐ PARTLY: team with faces, dungeon map, items and jobs (Sky) | Not yet |
-
-#### Nintendo 3DS
-
-3DS games play on Azahar inside Ropeaway, from your own **decrypted** `.3ds` / `.cci` dump of a US cart (a US cart holds
-every language). They have the companion's PARTY (with summaries) and BAG so far; DEX, MAP, GUIDE, BATTLE and the HUD
-come later. The Linux zip has 3DS games too, untested. On Android the release APK plays them on Azahar as a beta,
-with the desktop's eight `3DS LAYOUT`s, the party and trainer in `WINGS` and `SAVE EDITOR` for their saves and
-the companion's PARTY and BAG in a panel (not yet checked on a device), and X plays as native code in an APK built with NATIVE 3DS (not in
-the release).
-
-| Game | Version | Windows | Linux | Android | Checked on desktop |
-| --- | --- | --- | --- | :-: | --- |
-| X / Y | USA | ◐ PARTLY: PARTY, BAG | Untested | ▶ | Not yet |
-| Omega Ruby / Alpha Sapphire | USA rev 2 | ◐ PARTLY: PARTY, BAG | Untested | ▶ | Not yet |
-| Sun / Moon | USA | ◐ PARTLY: PARTY, BAG | Untested | ▶ | Not yet |
-| Ultra Sun / Ultra Moon | USA | ◐ PARTLY: PARTY (no pictures yet), BAG | Untested | ▶ | Real save (Ultra Moon); Ultra Sun not yet |
-| Mystery Dungeon: Gates to Infinity | USA | ▶ PLAY ONLY | Untested | ▶ | Not yet |
-| Mystery Dungeon: Super Mystery Dungeon | USA | ▶ PLAY ONLY | Untested | ▶ | Not yet |
-
-### ROM hacks
-
-#### Game Boy and Game Boy Color hacks
-
-| Game | Version | Windows / Linux | Android | Checked on desktop |
-| --- | --- | --- | :-: | --- |
-| PureRed / PureBlue | 2.7.6 | ◐ PARTLY: no GUIDE | ◐ | Not yet |
-| Yellow Legacy | 1.0.10 | ✅ FULL | ✅ | Not yet |
-| Red / Yellow Gen II Graphics | Red 2.0, Yellow 1.1 | ◐ PARTLY: no DEX pages, standard look | ▶ play only | Not yet |
-| Brown | 6.1.2, 6.0.1 | ◐ PARTLY: no DEX, no GUIDE, no place names | ▶ play only | Not yet |
-| Green, translated | LandaR 1.0 | ◐ PARTLY: no battle buttons, no GUIDE, no place names | ▶ play only | Not yet |
-| Crystal Legacy | 1.3.1 | ✅ FULL | ✅ | Not yet |
-| Crystal Clear | 2.5.11, 2.6.0 (4 builds) | ◐ PARTLY: no GUIDE | ◐ | Not yet |
-| Prism | 0.95 build 254 | ◐ PARTLY: no GUIDE | ◐ | Not yet |
-| Polished Crystal | 3.2.0-3.2.3 (16 builds) | ✅ FULL | ✅ | Not yet |
-
-#### Game Boy Advance hacks
-
-The Android column of the rows Ropeaway added follows the Windows tag: the app reads them with the same game data,
-not checked on Android yet. The rows whose names come from your cart are read from it on Android too.
-
-<details>
-<summary>All 80 GBA ROM hack builds</summary>
-
-| Game | Version | Windows / Linux | Android | Checked on desktop |
-| --- | --- | --- | :-: | --- |
-| Unbound | 2.1.1.1 | ✅ FULL | ✅ | Run on copy |
-| Unbound | 2.1.1.1 French | ✅ FULL | ✅ | Not yet |
-| Unbound | 2.1.1.1 Italian (patch v7) | ✅ FULL | ✅ | Not yet |
-| Unbound | 2.1.1.1 Spanish (v1.25, No ZA) | ✅ FULL | ✅ | Not yet |
-| Radical Red | 4.1 | ✅ FULL | ✅ | Not yet |
-| Gaia | 3.2 | ✅ FULL | ✅ | Real save |
-| Odyssey | 4.1.1 | ✅ FULL | ✅ | Real save |
-| Heart and Soul | 2.0.6 | ✅ FULL | ✅ | Run on copy |
-| Amethyst | 1.3.0, 1.4.1, 1.4.3 | ✅ FULL | ✅ | Run on copy |
-| Celia's Stupid Romhack | 1.1.4 | ✅ FULL | ✅ | Not yet |
-| Orange Islands | Beta 5.7, an older beta | ✅ FULL | ✅ | Run on copy |
-| Ultra Violet | 1.22 | ✅ FULL | ✅ | Not yet |
-| FireRed Rocket Edition | the one release | ✅ FULL | ✅ | Run on copy |
-| Ash Gray | 4.5.3, Fork Bug Fix 1.0 | ✅ FULL | ✅ | Real save |
-| Ghost Grey | 1.0.1, 1.0.2, 1.0.4 | ✅ FULL | ✅ | Not yet |
-| Let's Go | English (4 builds) | ✅ FULL | ✅ | Run on copy (Pikachu) |
-| Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ FULL | ✅ | Not yet |
-| GS Chronicles | 2.7.6 | ✅ FULL | ✅ | Not yet |
-| Recharged Yellow | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | ✅ FULL | ✅ | Not yet |
-| Anime Version | 3.0.1 | ◐ PARTLY: no GUIDE, no MAP | ✅ | Run on copy |
-| Emerald Legacy | 1.1.4 | ✅ FULL | ✅ | Not yet |
-| Lazarus | 2.0 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
-| Emerald Seaglass | 3.0 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
-| Too Many Types 2 | 1.5.2 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
-| Glazed | 9.2.0 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Real save |
-| Emerald Imperium | 1.3.1 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
-| Quetzal | English Alpha 9 v0 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Not yet |
-| Quetzal | Spanish Alpha 9 v0 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Not yet |
-| Quetzal | Alpha 9 v1 (EN / ES) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Not yet |
-| Quetzal | Alpha 0.8.4 (EN / ES) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Not yet |
-| Moemon Quetzal | Alpha 0.8.4 Hotfix (EN/ES) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Not yet |
-| Super Mariomon | 1.2.1-1.3, 1.5.1, 1.5.2 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Not yet |
-| Recharged Emerald | 2.2.5, 2.2.8, Rebalanced | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Not yet |
-| Modern Emerald | 3.6 | ◐ PARTLY: GUIDE's HERE shows the original wild encounters, not the modern ones | ✅ | Run on copy |
-| Elite Redux | 2.65.3b, 2.65.4.1b | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
-| Team Rocket Dragonsden | 1.5 | ◐ PARTLY: party, bag, battle, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ DEX and GUIDE seen; party, bag and battle not checked | Not yet |
-| Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
-| Wishes of Tomorrow | 1.2.6 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ✅ | Real save |
-| Wishes of Tomorrow | 1.3.2 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ◐ not run on a device yet | Run on copy |
-| Petalburg Dynasty | 1.12.2 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ✅ | Run on copy |
-| Petalburg Dynasty | 1.14.2 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ◐ not run on a device yet | Run on copy |
-| Dreamstone Mysteries | the one release | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
-| Monomyth | 1.0, 1.1, 1.2 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2: not yet) |
-| Emerald Rogue | 2.2.1-EX | ◐ PARTLY: no GUIDE (none on Android either) | ✅ | Run on copy |
-| SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2.1) |
-| R.O.W.E. | 2.1.9.1 Experimental | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ◐ | Run on copy |
-| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3, 1.1.7 | ◐ PARTLY: party, bag, battle; 1.1.3 and 1.1.7 also DEX, GUIDE (no NEXT BOSS) and one-press picks | ◐ | Not yet |
-| Heart and Soul Legends | M9.16, M9.17f | ◐ PARTLY: party, bag, map; M9.17f also DEX and GUIDE (HERE, WHERE IS) | ◐ M9.17f: party, bag, map, DEX and GUIDE seen; M9.16 not checked | Not yet |
-| Ceruleum | 1.1.1 (2 builds) | ◐ PARTLY: party, bag, battle, DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on the more common build | ◐ | Not yet |
-| RecordKeepers | 1.2.1 | ◐ PARTLY: party, bag, no DEX or GUIDE | ◐ | Not yet |
-| Oops All Eevees! | 1.3.2 | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | ◐ | Not yet |
-| Aesthetic Red | 1.1 Final | ◐ PARTLY: party, bag, battle, place names, DEX, GUIDE | ◐ | Not yet |
-| Amethyst | 1.4.3 (its current download) | ✅ FULL | ✅ | Not yet |
-| Heart and Soul | German patch | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ◐ | Not yet |
-| Quetzal | Alpha 9 v1 (DE v0.17) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only (English names) | ◐ | Not yet |
-| SoulGold | 1.2 German Alpha 1 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only (English names) | ◐ | Not yet |
-| Team Rocket Dragonsden | 2026 3.1 (Spanish) | ◐ PARTLY: GUIDE has wild creatures only | ◐ | Not yet |
-| Petalburg Dynasty | 1.11.1 | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ◐ | Not yet |
-| Crestfall | 2.0.0, 2.1.0 | ◐ PARTLY: party, bag, battle, names from the cart; 2.1.0 also DEX and GUIDE (no PC boxes yet) | ◐ | Not yet |
-| Super Emerald | expansion 1.18 build | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS, NEXT BOSS), names from the cart | ◐ | Not yet |
-| Spirits of the Storm | expansion 1.13.1 build | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | ◐ | Not yet |
-| Liquid Crystal | the build in circulation | ✅ FULL: party, bag, battle, map, DEX, GUIDE, place names | ✅ | Not yet |
-| Saiph | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE (gyms only), battle, names, place names | ✅ | Not yet |
-| Saiph 2 | the build in circulation | ◐ PARTLY: party, bag, DEX, GUIDE (HERE, WHERE IS; no NEXT BOSS), battle, names, place names | ◐ | Not yet |
-| Sors | the build in circulation | ◐ PARTLY: party, bag, DEX, GUIDE (HERE, WHERE IS; no NEXT BOSS), battle, names, place names | ◐ | Not yet |
-| Adventure Red Chapter | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
-| Team Rocket: Jessie & James | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
-| RiverTeal | the build in circulation | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), card, place names, no NEXT BOSS (its badges aren't won in battle) | ◐ | Not yet |
-| Emerald Extended Cut | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
-| Tourmaline | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
-| Mu Magma | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
-| Ruby Destiny | the build in circulation | ◐ PARTLY: party, bag, battle, dex, Ruby's names, GUIDE (HERE, WHERE IS; no NEXT BOSS) | ◐ not checked (a new game stopped in its intro) | Not yet |
-| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ bag, DEX, map and GUIDE seen; party and battle not checked | Not yet |
-| Dreams | 1.5.3 | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
-| Crown | Beta 1 v9 | ✅ FULL: party, bag, DEX, GUIDE, battle, place names | ✅ | Not yet |
-| Investigations: Turnabout at Sea | the build in circulation | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
-| Emerald Wally Version | the build in circulation | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | ◐ | Not yet |
-| Mercury | DE Beta 28 | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ◐ | Not yet |
-| Clover | 1.3.3 | ✅ FULL: party, bag, battle, DEX, GUIDE, place names | ✅ | Not yet |
-| Phoenix Red | 2.0 | ◐ PARTLY: party, bag, battle, its own names, types (FAIRY) and place names from the cart; no DEX or GUIDE | ◐ | Not yet |
-| Platinum Emerald | development preview (0.54.x) | ▶ PLAY ONLY: it changes every few days | ▶ | Not yet |
-| Elysium | 2.5.0 Part A, Part B | ◐ PARTLY: party, bag, battle, place names; DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on Part A only | ◐ | Not yet |
-| Crystal Advance Redux | 22-11-25, 6-12-26 | ✅ FULL on 6-12-26: party, bag, DEX, GUIDE, battle, place names (22-11-25: no DEX or GUIDE) | ✅ | Not yet |
-| Rhythm | 1.4.0, 1.6.0, 1.7.0 | ◐ PARTLY: party, bag, battle, place names; 1.7.0 also DEX and GUIDE (✅ FULL) | ◐ | Not yet |
-| Epsilon Emerald | 1.0.0, 1.0.3, 1.0.6 | ◐ PARTLY: party, bag, battle, place names; 1.0.6 also party icons, DEX and GUIDE (HERE, WHERE IS) | ◐ 1.0.6: bag, DEX, map and GUIDE seen; party and battle not checked | Not yet |
-
-</details>
-
-#### DS hacks
-
-| Game | Version | Windows / Linux | Android | Checked on desktop |
-| --- | --- | --- | :-: | --- |
-| Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
-| Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; Blaze Black's GUIDE from the cart, none for Volt White | ◐ types and moves from the cart; Blaze Black's GUIDE from the cart, none for Volt White | Run on copy |
-| Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ✅ names, types, moves, Fairy's chart and GUIDE from the cart | Not yet |
-| Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ✅ names, types, moves, evolutions and GUIDE from the cart | Not yet |
-| Boundless Black 2 | 1.1.0; also 1.0, 1.0.8, 1.0.9 (+ Definitive, Overworld), 1.0.10 and 1.1.0 Definitive, from PokeDaisy's table (not checked on a cart) | ✅ FULL: names, types, moves, Fairy's chart, DEX (1,025), its Town Map and GUIDE from the cart | ◐ party and bag with its own names, types, moves and places; DEX (1,025), its Town Map and GUIDE from the save and cart; BATTLE, ONE SCREEN and EXPAND as Black 2 | Run on copy (1.1.0) |
-| Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ DEX and GUIDE from the cart seen; party, bag and map not checked | Run on copy |
-| HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, DEX, MAP and GUIDE (HERE, NEXT BOSS, EVOLUTIONS) as on Windows; battle not checked | Run on copy |
-| Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ✅ GUIDE from the cart | Run on copy |
-
-#### 3DS hacks (Windows and Linux)
-
-| Game | Version | Windows | Android | Checked on desktop |
-| --- | --- | --- | :-: | --- |
-| X / Y Legacy | 1.0 (patched from your own X or Y) | ◐ PARTLY: PARTY, BAG | ❌ | Not yet |
-| Rising Ruby / Sinking Sapphire | 2.1 (on Omega Ruby / Alpha Sapphire 1.4) | ◐ PARTLY: PARTY, BAG | ❌ | Not yet |
-| Prismatic Moon | on Ultra Moon 1.2 | ◐ PARTLY: PARTY, BAG | ❌ | Not yet |
-
-### RPG Maker fan games
-
-PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) play from their own folders.
-
-- **On Windows** they play full screen with the wings beside them (party, where you are, the battle), and `BAG`, `DEX`
-  and `GUIDE` in the game menu. They have no `MAP` (their maps are the game's own pictures), so the best tag is
-  `PARTLY`. See [PC fan games](docs/manual/pc-fan-games.md).
-- **On Android (beta)** they play inside the app on mkxp-z, with the Windows companion in a panel that slides over the
-  game for Essentials games (party, battle, `BAG`, `DEX`, `GUIDE`), or on Susanoo (picked per game with a long press),
-  which adds a side panel with party, bag, dex and money. They play from your own folder, and on mkxp-z a
-  game saves in its own folder beside `Game.ini`, so a folder synced with your PC shares the save (Susanoo keeps its
-  saves inside the app for now). Older Essentials games, written for the original RPG Maker XP player's Ruby 1.8
-  (Awakening, Bushido, Empire, GS Vitro, Insurgence, Opalo, Realidea, Africanvs), play too: the app gets their
-  scripts ready for its player as they start. Those were checked with the Android player and its scripts on a PC,
-  and all eight on an Android emulator through a new game, a save and that save
-  loaded back. The newer games were each started on an Android emulator (the
-  phone build of the player, not yet on a phone): ✅ goes from its title into a new game or a save with the companion
-  reading it. In the last sweep each of the 20 also loaded a save onto its map, walked, saved from its own menu and
-  loaded that save back.
-
-| Game | Built on | Windows | Android | Checked on Windows |
-| --- | --- | --- | --- | --- |
-| Reborn | Essentials (Reborn's own) | ◐ PARTLY: party, place, battle with the foe's card | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
-| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game, a save and loading it back; its own `Updates` line reads `Up to date` (the app keeps it from patching the game) | Run on copy |
-| Desolation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
-| Tectonic | Essentials v19.1 | ◐ PARTLY: party, place, dex counts | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
-| Fire Ash | Essentials v19.1 | ◐ PARTLY: party, place, battle, zoom | ✅ a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back; `BAG` and `GUIDE` fill in | Run on copy |
-| Eon Guardians | Essentials v21.1 | ◐ PARTLY: party, place, battle | ✅ a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back (`A` opens its menu); before this fix nobody moved on the map | Run on copy |
-| Indigo | Essentials v21.1 | ◐ PARTLY: party, place; starts in English | ✅ a new game starts, in English; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back; before this fix nobody moved on the map | Run on copy |
-| Itinerant | Essentials v20.1 | ◐ PARTLY: party, place | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
-| Floral Tempus | Essentials v20.1 | ◐ PARTLY: party, place | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
-| Awakening | Essentials v17.2 | ◐ PARTLY: party, place; controller works | ◐ PARTLY: its language menu and title filling the screen, a new game onto its first map (the name typed on the phone's keyboard), a walk, the pause menu, a save, quitting and that save loaded back; `BAG`, `DEX` and `GUIDE` fill in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
-| Empire | Essentials v17.2 | ◐ PARTLY: party, place | ◐ PARTLY: a new game, a walk over its first two maps, the pause menu, a save, quitting and that save loaded back; the place, `BAG`, `DEX` and `GUIDE` fill in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
-| Bushido | Essentials v18.1 | ◐ PARTLY: party, place | ◐ PARTLY: a new game onto its first maps (the name typed on the phone's keyboard), a walk, the pause menu, a save and that save loaded back; the place, `GUIDE`, the battle and the party (the creatures its opening battle lends you) fill in (on an emulator, not yet a phone) | Run on copy |
-| Insurgence | Original RPG Maker XP player (runs on a newer one) | ◐ PARTLY: party, place, zoom, `WIDE VIEW` | ✅ a new game, a save and that save loaded back; party and place fill in (on an emulator, not yet a phone) | Run on copy |
-| GS Vitro | Essentials v16 | ◐ PARTLY: party, place (the companion panel fills on the handheld audit) | ◐ PARTLY: a new game, a walk over its first maps, the pause menu, a save and that save loaded back, filling the screen; the place, `BAG`, `DEX` and `GUIDE` fill in, the party not yet seen (on an emulator, not yet a phone) | Not yet |
-| Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game, a save and that save loaded back, in English, filling the screen; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
-| Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game, a save and that save loaded back, in English, filling the screen; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
-| Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: its language menu (English picked), its title filling the screen, a new game onto its first map, a walk, the pause menu, a save, quitting and that save loaded back, all with a controller; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
-| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ✅ a new game starts, in English; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
-| Keishou | Essentials | ◐ PARTLY: party, place | ✅ a new game, a save and that save loaded back; party, place, `BAG`, `DEX` and `GUIDE` fill in; a PC save needs `Keishou.rxdata` copied with it | Run on copy |
-| Giovanni Origins | Essentials | ◐ PARTLY: party, place | ✅ a new game starts; a save loads onto its map, a walk, its menu, a save, quitting and that save loaded back | Run on copy |
-| Phoenix Rising | Its own player | ▶ PLAY ONLY: zoom, xBRZ, clock and play time beside it | ❌ (not RPG Maker) | Run on copy |
-| Willpower | Essentials v21.1 | ◐ PARTLY: party, place (as the other v21.1 games; not yet run) | ◐ not checked | Not yet |
-| Hearth and Thorn | Essentials v21.1 | ◐ PARTLY: party, place (as the other v21.1 games; not yet run) | ◐ not checked | Not yet |
-
-Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
-game exists yet, so treat the wings' tags as expected, not proven.
+Support is for the exact version listed: a ROM hack's build is told apart by its SHA-1.
+[desktop-game-support.md](docs/manual/desktop-game-support.md) goes through every tab, game by game, and
+[supported-games.md](docs/manual/supported-games.md) explains how a ROM is recognised.
 
 ### What doesn't work yet
 
-- **Switch games** don't play anywhere.
+- **Switch games** don't play in Ropeaway itself. On Android, Home lists them and hands them to your own Peanuts Native app.
 - **3DS games** play on Android in the release APK on Azahar (X as native code only in an APK built with NATIVE 3DS) but haven't been run on a phone there, haven't been tried on Linux, and need a decrypted dump on Windows (an encrypted one says `Encrypted`
   in the game list). Their DEX, MAP, GUIDE and BATTLE tabs aren't there yet.
 - **Japanese and Korean DS carts** play, but names you gave (yours and your creatures') show blank in the companion.
-- **GUIDE** is thin (wild creatures and the next boss only) on many GBA hacks; their rows say so.
-- **The Android app** doesn't read the Game Boy hacks (Gen II Graphics, Brown, translated Green) yet; they play there without the companion.
+- **GUIDE** is thin (wild creatures and the next boss only) on some GBA hacks; [their rows](docs/SUPPORTED_GAMES.md#game-boy-advance-hacks) say so.
+- **The Android app** doesn't read some Game Boy hacks (Gen II Graphics, Brown, translated Green and a few more) yet; they play there without the companion.
 
 ## What Android needs
 
@@ -440,8 +207,7 @@ a real machine yet. See [docs/manual/linux.md](docs/manual/linux.md).
 ### Android
 
 1. On the device, open the [Releases](https://github.com/otherwurld/ropeaway/releases) page and download
-   `Ropeaway-<version>.apk` from the newest `android-v` release. Until the first one is out, test builds are on the
-   `android-dev-` pre-releases (`Ropeaway-Dev-*.apk`, which installs beside the regular app).
+   `Ropeaway-<version>.apk` from the newest `android-v` release.
 2. Open the file and allow installs from your browser or file manager if Android asks.
 3. Open Ropeaway and point it at your ROMs folder. RPG Maker fan games go in `TOOLS` > `FAN GAMES`.
 
@@ -599,7 +365,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Light Platinum's Pokédex entries | Light Platinum gave its creatures new dex numbers but left each entry where its creature's old slot was, so the game's own dex page showed another creature's text, height and weight. Both apps now put the entries in the hack's order when the game starts, in memory only (the ROM file and your save never change), and the companion's `DEX` reads each creature's own entry. The 25 creatures the hack wrote no entry for get the game's "newly discovered" page |
 | Follower and Pokémon looks by name | Android's `FOLLOWER` and `PLAYER LOOK` Pokémon pick the creature by its name in the game, not the hack's own dex number, so hacks that number their dex their own way (Light Platinum, Glazed, Amethyst, Too Many Types 2) or put other creatures in old slots (Let's Go, Elysium, Odyssey, Ceruleum) show the right one. When the lead has no sprite, `IF NO SPRITE` under `FOLLOWER` has the highest-level Pokémon that has one walk instead (the default) or nobody |
 | Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
-| Games | A [game support](#game-support) table comparing Windows, Linux and Android, with what Android needs for each kind of game |
+| Games | A [list of every supported game](docs/SUPPORTED_GAMES.md) comparing Windows, Linux and Android, with what Android needs for each kind of game |
 | Pinned game buttons | The companion's `SETTINGS` keeps `CLOSE GAME` and `RESTART GAME` pinned at the foot of the window on both apps, always in view, instead of at the end of the scrolling list |
 | HUD panels beside the player (Android) | With the `DOCK` layout, the HUD's `WILD` and `BAG` panels open at the left edge above the bar, not in the middle, so a `WILD` list left up with `KEEP OPEN` never covers your character while you walk. |
 
@@ -1765,7 +1531,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   it (live as you walk, the door you went in by when you're indoors), PLACES, and each town coloured once you've
   arrived there, as the game's own map does. Their map is Platinum's (pret/pokediamond's map, places and fly blocks
   checked against it). FLY and WILD ENCOUNTERS still don't show.
-- **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
+- **Game compatibility**: the README's [table](#game-support) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick
   light, keeps your choice from the very first frame (an update no longer flashes it back to light), and a sun /

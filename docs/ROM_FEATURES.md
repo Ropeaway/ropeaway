@@ -1,6 +1,6 @@
 # Per-ROM features
 
-Which supported ROM has the features that need per-ROM addresses. README's Supported games table says what the
+Which supported ROM has the features that need per-ROM addresses. [SUPPORTED_GAMES.md](SUPPORTED_GAMES.md) says what the
 companion *reads* (party, bag, battle, map, dex, guide); this one tracks what each ROM can *do*. Keep it current: a
 change to any of the places listed under "Where it's decided" updates its rows here in the same commit.
 
