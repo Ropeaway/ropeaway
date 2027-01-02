@@ -36,6 +36,15 @@ class DsBandTest {
     }
 
     @Test
+    fun theEdgeColumnTakesPressesOnItsPanel() {
+        val b = DsBand.read(DsBandAsk.EDGE, numbers)!!
+        assertEquals(DsBandAsk.EDGE, b.what)
+        assertEquals(90, b.area.left)   // the HUD keeps off the window from here
+        assertEquals(0, b.placeAt(101, 51))
+        assertEquals(-1, b.placeAt(92, 47))   // the panel's rim picks nothing
+    }
+
+    @Test
     fun noButtonsOrAListCutShortIsNoBand() {
         assertNull(DsBand.read(DsBandAsk.MENU, IntArray(0)))
         assertNull(DsBand.read(DsBandAsk.MENU, numbers.copyOf(numbers.size - 1)))

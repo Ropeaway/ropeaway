@@ -2,10 +2,20 @@
 #include "pk_nds_band.h"
 #include "pk_nds_field.h"
 #include "ds_band.h"
+#include "ds_start.h"
 
 namespace {
 
 constexpr int GEN5_SEQUEL_BATTLE = 167;   // Black 2 / White 2's battle overlay
+constexpr int MARK_FRAMES = 45;           // Gen 4's touch mark with no button known: a hack's own intro
+constexpr int LEARN_FRAMES = 8, TAP_FRAMES = 8;
+
+struct Run {
+    int start = PK_NDS_START_NONE, choice = -1, mark = 0, learn = 0;
+    DsStartKeys keys;
+    DsEdgeMenu edge;
+    int tap = 0, tapX = 0, tapY = 0, look = 0;
+} run;
 
 void put(std::vector<int32_t>& out, const DsBox& b)
 {
@@ -86,7 +96,9 @@ PkNdsBandGame pk_nds_band_game(const PkNdsFieldGame* field, const PkNdsFieldGame
     } else if (field) {
         g.battle = ds_pieces_game(code);
         g.menu = ds_pieces_overlays(code);
+        g.start = ds_start_game(code);
     } else if (battleField) g.battle = &ds_pieces_diamond::GAME;
+    g.names = field != nullptr;
     return g;
 }
 
@@ -107,7 +119,19 @@ void pk_nds_band_make(const PkNdsBandGame& game, const PkNdsBandAsk& ask, const 
     const double u = ask.h / 192.0;
     const DsPieceGame* pieces = nullptr;
     DsBand band;
-    if (ask.what == PK_NDS_BAND_MENU) {
+    if (ask.what == PK_NDS_BAND_MENU && run.start == PK_NDS_START_CHOICE) {
+        if (!game.start || run.choice < 0 || ds_pieces_detect(*game.start, touch) != run.choice) return;
+        pieces = game.start;
+        band = ds_start_band(*pieces, run.choice, touch, box, ask.windowW);
+    } else if (ask.what == PK_NDS_BAND_MENU && run.start == PK_NDS_START_NAME) {
+        // (The picture stands in the middle of the window, so its margins give the window's height.)
+        pieces = &ds_start_name::GAME;
+        band = ds_start_name_band(game.gen5, top, touch, ask.windowW, ask.h + 2 * ask.y);
+    } else if (ask.what == PK_NDS_BAND_EDGE) {
+        if (!game.gen5 && !game.menu) return;
+        pieces = game.gen5 ? &ds_edge_unova::GAME : &ds_edge_hgss::GAME;
+        band = game.gen5 ? ds_edge_unova_band(run.edge, box, ask.windowW) : ds_edge_hgss_band(touch, box, ask.windowW);
+    } else if (ask.what == PK_NDS_BAND_MENU) {
         if (!game.gen5) {
             if (game.menu) overlay(*game.menu, ask, box, touch, out);
             return;
@@ -135,3 +159,68 @@ void pk_nds_band_make(const PkNdsBandGame& game, const PkNdsBandAsk& ask, const 
         putFace(out, f, (f.shaded ? PK_NDS_BAND_SHADED : 0) | (f.ring ? PK_NDS_BAND_RING : 0) | (f.brackets ? PK_NDS_BAND_BRACKETS : 0));
     }
 }
+
+void pk_nds_band_reset(void) { run = Run{}; }
+
+bool pk_nds_band_looks(const PkNdsBandGame& game, const PkNdsBandFrame& now)
+{
+    return game.names && !now.battle && (now.before || now.asked || (game.gen5 && now.xmenu));
+}
+
+bool pk_nds_band_frame(const PkNdsBandGame& game, const PkNdsBandFrame& now, const uint32_t* top, const uint32_t* touch)
+{
+    run.start = PK_NDS_START_NONE;
+    run.choice = -1;
+    if (!now.field && run.edge.running()) run.edge.slot = -1;
+    if (!pk_nds_band_looks(game, now) || !top || !touch) {
+        run.mark = run.learn = 0;
+        return false;
+    }
+    const DsBand menu = game.gen5 && now.xmenu ? ds_band_xmenu_gen5(game.sequel, touch, DsBox{0, 0, 256, 192}, 256) : DsBand{};
+    run.learn = menu.shown() ? run.learn + 1 : 0;
+    if (run.learn >= LEARN_FRAMES) {
+        run.edge.learn(menu);
+        run.look++;
+    }
+    if (now.before && game.start) run.choice = ds_pieces_detect(*game.start, touch);
+    if (run.choice >= 0) run.start = PK_NDS_START_CHOICE;
+    else if (ds_page_detect(*ds_start_name_pages(game.gen5), top, touch) >= 0) run.start = PK_NDS_START_NAME;
+    run.mark = now.before && !run.start && !game.gen5 && ds_start_mark(top) ? run.mark + 1 : 0;
+    return now.before && (run.start || run.mark >= MARK_FRAMES || (game.menu && ds_start_touch_only(top, touch)));
+}
+
+int pk_nds_band_start(void) { return run.start; }
+
+bool pk_nds_band_keys(const PkNdsBandGame& game, uint32_t& keys, int& x, int& y)
+{
+    bool touch = run.keys.tick(run.start == PK_NDS_START_CHOICE ? game.start : nullptr, run.choice, keys, x, y);
+    if (run.tap > 0) {
+        run.tap--;
+        x = run.tapX;
+        y = run.tapY;
+        touch = true;
+    }
+    const int slot = run.edge.slot;
+    // (The menu's buttons are drawn: what the last frame learned from.)
+    if (run.edge.tick(game.sequel, run.learn > 0, keys, x, y)) touch = true;
+    if (run.edge.slot != slot) run.look++;
+    return touch;
+}
+
+int pk_nds_band_edge(const PkNdsBandGame& game, int press)
+{
+    if (!game.gen5 && !game.menu) return 0;
+    if (press >= 0 && press < 7 && !run.edge.running() && !run.tap) {
+        if (game.gen5) run.edge.press(press);
+        else {
+            const DsPiece& p = ds_edge_hgss::ICONS[press];
+            run.tap = TAP_FRAMES;
+            run.tapX = p.x + p.w / 2;
+            run.tapY = p.y + p.h / 2;
+        }
+        run.look++;
+    }
+    return run.edge.running() ? 2 : 1;
+}
+
+int pk_nds_band_edge_look(void) { return run.look; }

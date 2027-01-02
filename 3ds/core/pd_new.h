@@ -115,6 +115,7 @@ enum pd_new_feature {
     PD_NEW_EDIT_MOVES,    // EDIT SAVE's MOVES page: the four moves beside what it can learn now and later (linux/moves_view.h)
     PD_NEW_CONTEST_STATS, // EDIT SAVE's CONTEST STATS page and its READY TO EVOLVE (linux/contest.h)
     PD_NEW_CHEATS_CLEAR,  // CHEATS > REMOVE > REMOVE ALL: every code of the game gone at once (pd_cheats_remove_all)
+    PD_NEW_DS_EDGE_MENU,  // SETTINGS > DS > MENU AT THE EDGE: ONE SCREEN's column of a DS game's menu buttons (ds_start.h)
     PD_NEW_COUNT
 };
 

@@ -14,6 +14,7 @@
 #include "ds_layout.h"
 #include "touch_pieces.h"
 #include "ds_band.h"
+#include "ds_start.h"
 #include "battle_strip.h"
 #include "companion_ui.h"
 #include "guide_view.h"
@@ -129,11 +130,12 @@ struct DsPrefs {
   int shader=POCKET_SHADER_OFF, colors=POCKET_COLORS_ORIGINAL;bool dim=false;  // SHADER / COLORS / DIM COMPANION (shader.h)
   bool wingLeft=false;  // WING SIDE: TOUCH IN WING's touch screen (and WINGS' party) in the left wing
   int touchGrow=0;  // TOUCH GROWS: TOUCH IN WING's tapped touch screen 0 OVER THE GAME, 1 BESIDE THE GAME (ds_wing_beside)
+  bool edgeMenu=true;  // MENU AT THE EDGE: ONE SCREEN's column of the game's menu buttons (ds_start.h)
   int background=POCKET_BACKGROUND_AUTO;  // BACKGROUND (backdrop.h): -1 = BLACK (a DS window is mostly room round the screens)
   // TOUCH WINDOW: the touch screen in a window of its own, where it was last left (popW 0 = not placed yet).
   bool popout=false;int popX=0,popY=0,popW=0,popH=0;
   int resolution=1;  // DS RESOLUTION: the 3D at 1 (ORIGINAL) to 8 times the DS's pixels (melonDS's OpenGL renderer)
-  bool operator!=(const DsPrefs& other)const{return resolution!=other.resolution || bottom!=other.bottom || resume!=other.resume || battle!=other.battle || hud!=other.hud || layout!=other.layout || dockedLayout!=other.dockedLayout || shader!=other.shader || colors!=other.colors || dim!=other.dim || wingLeft!=other.wingLeft || touchGrow!=other.touchGrow || background!=other.background || popout!=other.popout || popX!=other.popX || popY!=other.popY || popW!=other.popW || popH!=other.popH;}
+  bool operator!=(const DsPrefs& other)const{return resolution!=other.resolution || bottom!=other.bottom || resume!=other.resume || battle!=other.battle || hud!=other.hud || layout!=other.layout || dockedLayout!=other.dockedLayout || shader!=other.shader || colors!=other.colors || dim!=other.dim || wingLeft!=other.wingLeft || touchGrow!=other.touchGrow || edgeMenu!=other.edgeMenu || background!=other.background || popout!=other.popout || popX!=other.popX || popY!=other.popY || popW!=other.popW || popH!=other.popH;}
   int look()const{return background==POCKET_BACKGROUND_AUTO?POCKET_BACKGROUND_BLACK:pocket_background_resolve(background,true,false);}
 };
 DsPrefs load_prefs(const std::string& path){
@@ -152,6 +154,7 @@ DsPrefs load_prefs(const std::string& path){
     else if(line=="dim=1")p.dim=true;else if(line=="dim=0")p.dim=false;
     else if(line=="wingside=1")p.wingLeft=true;else if(line=="wingside=0")p.wingLeft=false;
     else if(line=="touchgrow=1")p.touchGrow=1;else if(line=="touchgrow=0")p.touchGrow=0;
+    else if(line=="edgemenu=1")p.edgeMenu=true;else if(line=="edgemenu=0")p.edgeMenu=false;
     else if(line.rfind("background=",0)==0){int v=std::atoi(line.c_str()+11);if(v>=-1 && v<POCKET_BACKGROUNDS)p.background=v;}
     else if(line.rfind("resolution=",0)==0){int v=std::atoi(line.c_str()+11);if(v>=1 && v<=8)p.resolution=v;}
     else if(line=="popout=1")p.popout=true;else if(line=="popout=0")p.popout=false;
@@ -162,7 +165,7 @@ DsPrefs load_prefs(const std::string& path){
   return p;
 }
 bool save_prefs(const std::string& path,const DsPrefs& p){
-  std::string text="# " PRODUCT_NAME " DS preferences\nbottom="+std::to_string(p.bottom)+"\nresume="+std::to_string(p.resume)+"\nbattle="+std::to_string(p.battle)+"\nhud="+std::to_string(p.hud)+"\nlayout="+std::to_string(p.layout)+"\ndockedlayout="+std::to_string(p.dockedLayout)+"\nshader="+std::to_string(p.shader)+"\ncolors="+std::to_string(p.colors)+"\ndim="+std::to_string(p.dim)+"\nwingside="+std::to_string(p.wingLeft)+"\ntouchgrow="+std::to_string(p.touchGrow)+"\nbackground="+std::to_string(p.background)+"\npopout="+std::to_string(p.popout)+"\nresolution="+std::to_string(p.resolution)+"\nautomoved=1\n";
+  std::string text="# " PRODUCT_NAME " DS preferences\nbottom="+std::to_string(p.bottom)+"\nresume="+std::to_string(p.resume)+"\nbattle="+std::to_string(p.battle)+"\nhud="+std::to_string(p.hud)+"\nlayout="+std::to_string(p.layout)+"\ndockedlayout="+std::to_string(p.dockedLayout)+"\nshader="+std::to_string(p.shader)+"\ncolors="+std::to_string(p.colors)+"\ndim="+std::to_string(p.dim)+"\nwingside="+std::to_string(p.wingLeft)+"\ntouchgrow="+std::to_string(p.touchGrow)+"\nedgemenu="+std::to_string(p.edgeMenu)+"\nbackground="+std::to_string(p.background)+"\npopout="+std::to_string(p.popout)+"\nresolution="+std::to_string(p.resolution)+"\nautomoved=1\n";
   if(p.popW>0)text+="popwindow="+std::to_string(p.popX)+","+std::to_string(p.popY)+","+std::to_string(p.popW)+","+std::to_string(p.popH)+"\n";
   return atomic_file(path,reinterpret_cast<const uint8_t*>(text.data()),text.size());
 }
@@ -243,6 +246,12 @@ extern "C" bool pd_ds_touch_grow_save(const char* root,int grow){
   std::string path=(std::filesystem::u8path(root)/"ds-settings.ini").string();
   DsPrefs p=load_prefs(path);p.touchGrow=std::clamp(grow,0,1);return save_prefs(path,p);
 }
+// MENU AT THE EDGE (Settings > DS, and the DS menu's own row).
+extern "C" bool pd_ds_edge_menu_load(const char* root){return load_prefs((std::filesystem::u8path(root)/"ds-settings.ini").string()).edgeMenu;}
+extern "C" bool pd_ds_edge_menu_save(const char* root,bool on){
+  std::string path=(std::filesystem::u8path(root)/"ds-settings.ini").string();
+  DsPrefs p=load_prefs(path);p.edgeMenu=on;return save_prefs(path,p);
+}
 // DS RESOLUTION (Settings > DS): the 3D at 1 (ORIGINAL) to 8 times the DS's pixels, as the DS menu's row sets it.
 extern "C" int pd_ds_resolution_load(const char* root){return load_prefs((std::filesystem::u8path(root)/"ds-settings.ini").string()).resolution;}
 extern "C" bool pd_ds_resolution_save(const char* root,int scale){
@@ -255,10 +264,11 @@ extern "C" bool pd_ds_popout_save(const char* root,bool on){
   DsPrefs p=load_prefs(path);p.popout=on;return save_prefs(path,p);
 }
 // The SET tab's rows: SCREEN, DS LAYOUT, AUTO-RESUME, BATTLES, HUD, SHADER, COLORS, LOOK, DIM COMPANION,
-// WING SIDE, BACKGROUND, TOUCH WINDOW, CHEATS, DS RESOLUTION, SECOND SCREEN, AUTOSAVE, SHINY ODDS.
-constexpr int DS_SETTINGS=17;
+// WING SIDE, BACKGROUND, TOUCH WINDOW, CHEATS, DS RESOLUTION, SECOND SCREEN, AUTOSAVE, SHINY ODDS, MENU AT THE EDGE.
+constexpr int DS_SETTINGS=18;
 constexpr int DS_SECOND_SCREEN_ROW=14;
 constexpr int DS_AUTOSAVE_ROW=15;  // AUTOSAVE (the host's setting, as in a GBA game)
+constexpr int DS_EDGE_ROW=17;      // MENU AT THE EDGE (DsPrefs::edgeMenu)
 constexpr int DS_SHINY_ROW=16;     // SHINY ODDS (the host's setting, as in a GBA game: pk_nds_shiny.h)
 // TOUCH WINDOW: the touch screen in a second window (for a second monitor, or a dual-screen handheld's other panel).
 // The main window keeps the top screen (WINGS keeps its wings); a click, a finger or SELECT + the D-pad press the touch
@@ -728,7 +738,7 @@ extern "C" { char pd_ds_preset[200]=""; }
 extern "C" { bool pd_ds_autosave=true,pd_ds_autosave_new=false; void (*pd_ds_autosave_saved)(bool)=nullptr; }
 // SHINY ODDS (settings.ini's, shared with GBA games: an index into PD_SHINY_LABELS), set by the host; a pick here calls
 // back to keep it. Its row's NEW tag.
-extern "C" { int pd_ds_shiny_odds=0; void (*pd_ds_shiny_odds_saved)(int)=nullptr; bool pd_ds_shiny_odds_new=false; }
+extern "C" { int pd_ds_shiny_odds=0; void (*pd_ds_shiny_odds_saved)(int)=nullptr; bool pd_ds_shiny_odds_new=false; bool pd_ds_edge_menu_new=false; }
 namespace {
 // SHINY ODDS' choices as odds (PD_SHINY_LABELS' order: NORMAL, then 1 in 4096 .. 1 in 1).
 constexpr int dsShinyOdds[PD_SHINY_CHOICES]={PK_NDS_SHINY_NORMAL,4096,1024,512,128,64,32,16,8,4,1};
@@ -1197,6 +1207,14 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   const bool unovaBand=field && field->gen==5,sequelBand=unovaBand && field->battleOverlay==167;
   const DsPieceGame* unovaBattle=!unovaBand?nullptr:sequelBand?&ds_band_black2::GAME:&ds_band_black::GAME;
   const DsPieceGame* unovaMenu=!unovaBand?nullptr:sequelBand?&ds_band_xmenu::BLACK2_GAME:&ds_band_xmenu::BLACK_GAME;
+  // ONE SCREEN before the overworld (ds_start.h): the intro's choices and the name keyboard, told by their pixels while the
+  // field isn't there yet; and MENU AT THE EDGE, the column of the game's menu buttons (none in Platinum, whose X menu is
+  // on the top screen).
+  const DsPieceGame* startGame=field?ds_start_game(heartfelt || origin?"IPKE":code):nullptr;
+  const DsPages* namePages=field?ds_start_name_pages(unovaBand):nullptr;const DsPages* pageSet=menuPages;
+  const DsPieceGame* edgeGame=!field?nullptr:unovaBand?&ds_edge_unova::GAME:overlayGame?&ds_edge_hgss::GAME:nullptr;
+  DsStartKeys startKeys;DsEdgeMenu edgeMenu;DsPieceLayout edgeLay;
+  int edgeOn=0,edgeOff=0,edgeTap=0,edgeX=0,edgeY=0,edgeLearn=0,startMark=0;bool edgeUp=false;
   int xmenuBare=0;  // frames the X menu has run without a button drawn (sliding in or out)
   // Gen 4's battle band has a cursor of its own while it shows (bandKeys): the D-pad moves it, A and B tap the game's
   // buttons. bandHeld / bandBlock: the game's keys last frame, and those kept from it until they're let go.
@@ -1287,6 +1305,15 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(popTarget){
         if(popAnim<1 || !inBox(touchPlace.touch,px,py)){if(!inBox(touchPlace.touch,px,py))popTarget=false;pointerDown=false;return true;}
       }else if(inBox(wingCard,px,py)){popTarget=true;pointerDown=false;return true;}
+    }
+    // MENU AT THE EDGE: a press on a button picks it, whatever the finger does next.
+    if(edgeUp && !pd_ds_game_touch_off && !showCompanion && !showQuick && !paused){
+      int ex=0,ey=0;const int piece=ds_pieces_hit(*edgeGame,edgeLay,int(px),int(py),ex,ey);
+      if(piece>=0){
+        if(start && edgeGame==&ds_edge_unova::GAME)edgeMenu.press(piece);
+        else if(start){edgeTap=8;edgeX=ex;edgeY=ey;}
+        return true;
+      }
     }
     if(pd_ds_game_touch_off || !ds_touch_shown(touchPlace) || showCompanion || showQuick || paused){pointerDown=false;return false;}
     int x,y;
@@ -1597,14 +1624,27 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     bool wants=field && !inBattle && (fieldBits&PK_NDS_FIELD_TOUCH);
     // Gen 5's X menu: its panel once its buttons are drawn; while it slides in or out the game stays as it is.
     const bool xmenuOpen=unovaMenu && !inBattle && pk_nds_xmenu_open(field,read32);
-    const bool xmenuDrawn=xmenuOpen && ds_band_xmenu_gen5(sequelBand,nds->framebuffer(1),DsBox{0,0,256,192},256).shown();
+    const DsBand xmenuNow=xmenuOpen?ds_band_xmenu_gen5(sequelBand,nds->framebuffer(1),DsBox{0,0,256,192},256):DsBand{};
+    const bool xmenuDrawn=xmenuNow.shown();
+    edgeLearn=xmenuDrawn?edgeLearn+1:0;if(edgeLearn>=8)edgeMenu.learn(xmenuNow);
     xmenuBare=xmenuOpen && !xmenuDrawn?xmenuBare+1:0;
-    if(xmenuOpen && (*lay)==DSL_ONE && xmenuBare<45)wants=false;
+    if(xmenuOpen && (*lay)==DSL_ONE && (xmenuBare<45 || edgeMenu.running()))wants=false;
+    // Before the overworld (the title, the main menu, the intro) the field says nothing: the touch screen is wanted when
+    // it's all there is to see (HeartGold's main menu), and, where ONE SCREEN can't lift its buttons into the picture, when it has some.
+    const bool before=field && !inBattle && fieldBits==PK_NDS_FIELD_KNOWN;
+    const int startSeen=before && startGame?ds_pieces_detect(*startGame,nds->framebuffer(1)):-1;
+    if(before){
+      const bool one=(*lay)==DSL_ONE && !pop.win;
+      const bool named=ds_page_detect(*namePages,nds->framebuffer(0),nds->framebuffer(1))>=0;
+      // (The game's mark comes up before its buttons have faded in: a known intro's have most of a second.)
+      startMark=startSeen<0 && !named && !unovaBand && ds_start_mark(nds->framebuffer(0))?startMark+1:0;
+      wants=(overlayGame && ds_start_touch_only(nds->framebuffer(0),nds->framebuffer(1))) || (!one && (startSeen>=0 || named)) || startMark>=45;
+    }
     // A game whose X menu ONE SCREEN lifts off the touch screen (HGSS) gets a moment longer: its buttons take a few frames
     // to draw, and to go again, and the second screen must not flash up meanwhile.
     const bool lifts=(*lay)==DSL_ONE && overlayGame && !inBattle;
     if(lifts && stripScreen>=0 && stripGame==overlayGame){touchOn=0;touchWanted=false;}
-    if(wants){touchOff=0;if(++touchOn>=(lifts?12:2))touchWanted=true;}else{touchOn=0;if(++touchOff>=6)touchWanted=false;}
+    if(wants){touchOff=0;if(++touchOn>=(lifts || before?12:2))touchWanted=true;}else{touchOn=0;if(++touchOff>=6)touchWanted=false;}
     int layout=(*lay)==DSL_ONE && !field && !fsBattle?DSL_PIP:(*lay);
     // ONE SCREEN's battle strip: the battle stays on the top screen with its buttons along the foot, in every game whose
     // buttons TOUCH PIECES knows (by their outlines, so the games without touch rules too). SWAP SCREENS still shows
@@ -1622,7 +1662,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         const int sc=ds_pieces_detect(*overlayGame,nds->framebuffer(1));
         if(sc>=0){seen=sc;seenGame=overlayGame;}
       }
-      if(seen<0 && (*lay)==DSL_ONE && unovaBattle && !pop.win){
+      if(seen<0 && (*lay)==DSL_ONE && startSeen>=0 && !pop.win){seen=startSeen;seenGame=startGame;}
+      if(seen<0 && (*lay)==DSL_ONE && unovaBattle && !pop.win && !edgeMenu.running()){
         if(bandView.gen5 && bandView.panel!=DsBattlePanel::Native){seen=bandView.panel==DsBattlePanel::Moves;seenGame=unovaBattle;}
         else if(xmenuDrawn){seen=0;seenGame=unovaMenu;}
       }
@@ -1641,8 +1682,14 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     // three to go). SWAP SCREENS still shows either screen alone.
     {
       int seen=-1;bool full=false;
-      if((*lay)==DSL_ONE && menuPages && field && !inBattle && !pop.win && !stripShown && !bottom && overrideScreen<0)
-        seen=ds_page_detect(*menuPages,nds->framebuffer(0),nds->framebuffer(1),(fieldBits&PK_NDS_FIELD_MENU)!=0,&full);
+      if((*lay)==DSL_ONE && field && !inBattle && !pop.win && !stripShown && !bottom && overrideScreen<0)
+        for(const DsPages* set:{menuPages,namePages}){   // the field's menus, then the name keyboard
+          if(!set)continue;
+          seen=ds_page_detect(*set,nds->framebuffer(0),nds->framebuffer(1),(fieldBits&PK_NDS_FIELD_MENU)!=0 && set==menuPages,&full);
+          if(seen<0)continue;
+          if(set!=pageSet){pageSet=set;menuPage=-1;pageSeenAt=-1;pageSolid=false;}
+          break;
+        }
       if(seen>=0){
         pageMiss=0;pageHit=seen==pageSeenAt?pageHit+1:1;pageSeenAt=seen;
         // From one page straight to the next (the party's pick): no frames of the plain layout between.
@@ -1653,12 +1700,12 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         pageHit=0;pageSeenAt=-1;
         // A side-by-side page holds while the menu stays open (Platinum's dex fades from list to entry for about a
         // second, its dots gone); a page with one screen hidden goes, so the next screen is never hidden.
-        const bool hold=menuPage>=0 && pageSolid && menuPages->pages[menuPage].kind==DS_PAGE_SPREAD && (fieldBits&PK_NDS_FIELD_MENU) && !inBattle;
+        const bool hold=menuPage>=0 && pageSolid && pageSet->pages[menuPage].kind==DS_PAGE_SPREAD && (fieldBits&PK_NDS_FIELD_MENU) && !inBattle;
         if(++pageMiss>=5 && !hold){menuPage=-1;pageSolid=false;}   // five frames: a page's next page can take over first
       }
     }
     const int pageKind=menuPage>=0 && (*lay)==DSL_ONE && layout==DSL_ONE && !stripShown && !view.bottom && !pop.win &&
-                       !bottom && overrideScreen<0 && !inBattle?menuPages->pages[menuPage].kind:0;
+                       !bottom && overrideScreen<0 && !inBattle?pageSet->pages[menuPage].kind:0;
     if(pageKind==DS_PAGE_TOUCH)view.bottom=true;   // the touch screen alone, as SWAP SCREENS shows it
     // ONE SCREEN in a battle with no strip to show (the battle's bag or party, or a choice whose buttons the strip
     // doesn't know): both screens side by side, so the touch screen is never hidden while the game waits on it.
@@ -1670,6 +1717,15 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     if(battleSpread)layout=DSL_ONE;
     // TOUCH WINDOW: the touch screen is in its own window, so this one shows the top screen (in WINGS' wings or alone).
     if(pop.win){layout=(*lay)==DSL_WINGS?DSL_WINGS:DSL_ONE;view.bottom=false;}
+    // MENU AT THE EDGE: up while the player is free to walk, and through its own trip into Gen 5's menu.
+    {
+      constexpr int BUSY=PK_NDS_FIELD_LOCKED|PK_NDS_FIELD_BATTLE|PK_NDS_FIELD_TEXT|PK_NDS_FIELD_MENU|PK_NDS_FIELD_TOUCH;
+      const bool room=prefs.edgeMenu && edgeGame && (*lay)==DSL_ONE && !pop.win && !view.bottom && !bottom && overrideScreen<0 && !touchWanted &&
+                      !stripShown && !pageKind && (fieldBits&PK_NDS_FIELD_SCREEN);
+      if(room && (edgeMenu.running() || !(fieldBits&BUSY))){edgeOff=0;if(++edgeOn>=10)edgeUp=true;}
+      else{edgeOn=0;if(++edgeOff>=3 || !room)edgeUp=false;}
+      if(!room && !(fieldBits&PK_NDS_FIELD_SCREEN) && edgeMenu.running())edgeMenu.slot=-1;
+    }
     if(choosing && std::getenv("POCKET_DS_STOP_ON_BATTLE_INPUT"))limit=frame+1;
     if(pressed&(1u<<15)){paused=!paused;showQuick=false;blocked|=keys&4095u;}
     DsCompanion snap=shellGame!=DsGame::Unsupported?ds_read_companion(nds->mainRam(),nds->mainRamSize(),shellGame):DsCompanion{};
@@ -1862,7 +1918,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
             pd_ds_second_screen=!pd_ds_second_screen;if(pd_ds_second_screen_saved)pd_ds_second_screen_saved(pd_ds_second_screen);
             second.follow(pd_ds_second_screen);}
           else if(setting==DS_AUTOSAVE_ROW){pd_ds_autosave=!pd_ds_autosave;if(pd_ds_autosave_saved)pd_ds_autosave_saved(pd_ds_autosave);}
-          else if(setting==DS_SHINY_ROW && ds_shiny_gen(shellGame,shellSnap)){pd_ds_shiny_odds=(pd_ds_shiny_odds+1)%PD_SHINY_CHOICES;if(pd_ds_shiny_odds_saved)pd_ds_shiny_odds_saved(pd_ds_shiny_odds);}}
+          else if(setting==DS_SHINY_ROW && ds_shiny_gen(shellGame,shellSnap)){pd_ds_shiny_odds=(pd_ds_shiny_odds+1)%PD_SHINY_CHOICES;if(pd_ds_shiny_odds_saved)pd_ds_shiny_odds_saved(pd_ds_shiny_odds);}
+          else if(setting==DS_EDGE_ROW && edgeGame)prefs.edgeMenu=!prefs.edgeMenu;}
       }
       if(retro && shell->control(retro) && (!shell->frame.moreOpened || !pd_ui_back(&shell->frame)))showCompanion=false;
     }else if(!done){
@@ -1890,6 +1947,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         const DsBattleTap tap=bandStrip.tick();
         if(tap.down && inBattleNow)nds->setTouch(tap.x,tap.y,true);
         bandKeys=false;   // until it's drawn again
+        // An intro's choice the game only takes by touch, and MENU AT THE EDGE's presses.
+        int tx=0,ty=0;
+        if(startKeys.tick(stripShown && stripGame==startGame?startGame:nullptr,stripScreen,held,tx,ty) && !pointerDown)nds->setTouch(tx,ty,true);
+        if(edgeTap>0){edgeTap--;nds->setTouch(edgeX,edgeY,true);}
+        if(edgeMenu.tick(sequelBand,xmenuDrawn,held,tx,ty))nds->setTouch(tx,ty,true);
       }
       bool rewindScripted=rewindAt>=0 && frame>=rewindAt && frame<rewindAt+rewindFor;
       bool rewinding=pd_ds_rewind_on && ((pd_ds_rewind_held && pd_ds_rewind_held()) || rewindScripted) && !rewindRing.empty();
@@ -2012,12 +2074,14 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         !nds->wideAvailable() || nds->resolutionSupported()==0?"N/A":prefs.resolution<2?"ORIGINAL":
           std::to_string(prefs.resolution)+(resolutionWanted<prefs.resolution?"x ("+std::to_string(resolutionWanted)+"x, POWER PROFILE)":std::string("x")),
         pd_ds_second_screen?"ON":"OFF",autosaveGame?(pd_ds_autosave?"ON":"OFF"):"N/A",
-        ds_shiny_gen(shellGame,shellSnap)?PD_SHINY_LABELS[std::clamp(pd_ds_shiny_odds,0,PD_SHINY_CHOICES-1)]:"N/A"};
-      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION","SECOND SCREEN","AUTOSAVE","SHINY ODDS"};
+        ds_shiny_gen(shellGame,shellSnap)?PD_SHINY_LABELS[std::clamp(pd_ds_shiny_odds,0,PD_SHINY_CHOICES-1)]:"N/A",
+        !edgeGame?"N/A":prefs.edgeMenu?"ON":"OFF"};
+      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION","SECOND SCREEN","AUTOSAVE","SHINY ODDS","MENU AT THE EDGE"};
       pd_option_row rows[6+DS_SETTINGS];int info=0;
       std::string resolutionLabel=std::string(pd_ds_resolution_new?"\x04":"")+labels[13];
       std::string secondLabel=std::string(pd_ds_second_screen_new?"\x04":"")+labels[DS_SECOND_SCREEN_ROW];
       std::string autosaveLabel=std::string(pd_ds_autosave_new?"\x04":"")+labels[DS_AUTOSAVE_ROW];
+      std::string edgeLabel=std::string(pd_ds_edge_menu_new?"\x04":"")+labels[DS_EDGE_ROW];
       std::string shinyLabel=std::string(pd_ds_shiny_odds_new?"\x04":"")+labels[DS_SHINY_ROW];
       char pmdPlace[64]="-",pmdMoney[32];
       if(pmd){
@@ -2039,7 +2103,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       // SECOND SCREEN while it's on: the address to open on a phone, and how many watch (or why it can't serve).
       if(pd_ds_second_screen && second.url[0])rows[info++]={"OPEN ON A PHONE",second.url};
       if(pd_ds_second_screen && !second.note.empty())rows[info++]={"SECOND SCREEN",second.note.c_str()};
-      for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={i==13?resolutionLabel.c_str():i==DS_SECOND_SCREEN_ROW?secondLabel.c_str():i==DS_AUTOSAVE_ROW?autosaveLabel.c_str():i==DS_SHINY_ROW?shinyLabel.c_str():labels[i],values[i].c_str()};
+      for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={i==13?resolutionLabel.c_str():i==DS_SECOND_SCREEN_ROW?secondLabel.c_str():i==DS_AUTOSAVE_ROW?autosaveLabel.c_str():i==DS_SHINY_ROW?shinyLabel.c_str():i==DS_EDGE_ROW?edgeLabel.c_str():labels[i],values[i].c_str()};
       shell->hostRows=rows;shell->hostRowCount=info+DS_SETTINGS;shell->hostInfo=info;shell->hostSelected=setting;
       std::vector<pd_option_row> cheatView;
       std::string cheatCount;
@@ -2100,7 +2164,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       // A BAND page: the top screen's strip over the touch screen, one picture.
       DsBox pageBand{};
       if(pageKind==DS_PAGE_BAND && !stylusShown && !peekShown){
-        DsBox touchBox;ds_page_band(menuPages->pages[menuPage],ow,oh,pageBand,touchBox);
+        DsBox touchBox;ds_page_band(pageSet->pages[menuPage],ow,oh,pageBand,touchBox);
         if(touchBox.shown()){place=DsPlacement{};place.used=DSL_ONE;place.touch=touchBox;}else pageBand={};
       }
       // TOUCH IN WING: the touch screen on a card of its own in its wing, titled, so it reads as part of the wing.
@@ -2217,6 +2281,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           bandNow=ds_band_gen5(sequelBand,stripScreen,nds->framebuffer(1),nds->framebuffer(0),place.top,wideShown?ow:place.top.x+place.top.w);
       }else if(stripShown && !peekShown && stripGame && stripGame==unovaMenu && place.used==DSL_ONE)
         bandNow=ds_band_xmenu_gen5(sequelBand,nds->framebuffer(1),place.top,ow);
+      else if(stripShown && !peekShown && stripGame && stripGame==startGame && place.used==DSL_ONE){
+        if(ds_pieces_detect(*startGame,nds->framebuffer(1))==stripScreen)bandNow=ds_start_band(*startGame,stripScreen,nds->framebuffer(1),place.top,ow);
+      }
       else if(stripShown && !peekShown && !cardsWanted && stripGame && stripGame==pieceGame && (bandView.panel!=DsBattlePanel::Native || (bandLinger>0 && bandLast.first==stripScreen)) &&
               place.used==DSL_ONE && ds_pieces_detect(*stripGame,nds->framebuffer(1))==stripScreen){
         const bool moves=stripScreen==1;   // TOUCH PIECES' COMMAND 0, MOVES 1
@@ -2296,7 +2363,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       else drawDs(1,touchTex.p,place.touch);
       if(pageBand.shown()){
         // The strip: the whole top screen drawn at the band's scale, clipped to the band.
-        const DsBox& src=menuPages->pages[menuPage].band;const double s=double(pageBand.w)/256;
+        const DsBox& src=pageSet->pages[menuPage].band;const double s=double(pageBand.w)/256;
         const DsBox whole{pageBand.x-int(std::lround(src.x*s)),pageBand.y-int(std::lround(src.y*s)),pageBand.w,int(std::lround(192*s))};
         SDL_Rect clip{pageBand.x,pageBand.y,pageBand.w,pageBand.h};SDL_RenderSetClipRect(renderer,&clip);
         drawDs(0,top.p,whole);
@@ -2350,6 +2417,12 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
             }
         }
       }
+      // MENU AT THE EDGE, over the world.
+      edgeLay={};
+      if(edgeUp && !paused && !bandNow.shown() && place.used==DSL_ONE && place.top.shown() && bandTex.p){
+        const DsBand column=edgeGame==&ds_edge_unova::GAME?ds_edge_unova_band(edgeMenu,place.top,ow):ds_edge_hgss_band(nds->framebuffer(1),place.top,ow);
+        if(column.shown()){draw_band(renderer,bandTex.p,column,double(place.top.h)/192);edgeLay=column.lay;}
+      }
       pieceLay=paused?DsPieceLayout{}:lay;pieceLayGame=layGame;
       touchPlace=paused?DsPlacement{}:place;
     }
@@ -2394,6 +2467,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       autosave_card k{};k.save=&autosaveSave;k.autosave=&autosaveMine;k.thumb=autosaveThumb.empty()?nullptr:autosaveThumb.data();
       game_display_name(romPath.filename().u8string().c_str(),true,k.game,sizeof k.game);k.now=std::time(nullptr);k.selected=autosaveSel;
       autosave_card_draw(&canvas,&k);quick_finish(&canvas);blit(renderer,overlay.p,uiPixels.data(),canvas.w,canvas.h,ow,oh);
+    }
+    // Tests: POCKET_DS_SHOTS=N keeps a picture every N frames too, <shot>-<frame>.
+    if(static const int every=std::getenv("POCKET_DS_SHOTS")?std::atoi(std::getenv("POCKET_DS_SHOTS")):0;shot && every>0 && frame%every==0){
+      std::string path=shot;const size_t dot=path.rfind('.');path.insert(dot==std::string::npos?path.size():dot,"-"+std::to_string(100000+frame).substr(1));
+      std::vector<uint32_t> pixels(size_t(ow)*oh);if(!SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),ow*4))pd_png_write(path.c_str(),ow,oh,pixels.data());
     }
     if(shot && limit && frame==limit-1){std::vector<uint32_t> pixels(size_t(ow)*oh);if(!SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),ow*4))pd_png_write(shot,ow,oh,pixels.data());}
     if(pd_ds_present)pd_ds_present();else SDL_RenderPresent(renderer);

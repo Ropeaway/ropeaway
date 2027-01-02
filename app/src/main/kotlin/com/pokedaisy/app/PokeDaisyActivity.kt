@@ -3431,6 +3431,7 @@ class PokeDaisyActivity : Activity() {
             onCoreStopping = {
                 NdsBottomFrame.unbind()
                 NdsBand.reset()
+                dsEdgeRoom.intValue = 0
                 view.unbindCoreBlocking()
             }
             // The screen shows finished frames only (a copy), never the one being drawn.
@@ -5267,17 +5268,27 @@ class PokeDaisyActivity : Activity() {
     private val dsOneShown = androidx.compose.runtime.mutableStateOf(false)
     private var dsOneChosen = false
 
-    /** What the DS band is asked for ([NdsBand]): the battle's (0), the X menu's (1). */
-    private val dsBandAsks = arrayOfNulls<com.pokedaisy.app.companion.ui.DsBandAsk>(2)
+    /** The room MENU AT THE EDGE's column takes at the window's right edge (px; 0 until it has shown): the HUD keeps off it. */
+    private val dsEdgeRoom = androidx.compose.runtime.mutableIntStateOf(0)
+    private val dsEdgeOn = androidx.compose.runtime.mutableStateOf(false)
+
+    /** What the DS band is asked for ([NdsBand]): the battle's (0), the X menu's (1), MENU AT THE EDGE's (2). */
+    private val dsBandAsks = arrayOfNulls<com.pokedaisy.app.companion.ui.DsBandAsk>(3)
     private fun askDsBand(slot: Int, ask: com.pokedaisy.app.companion.ui.DsBandAsk?) {
         dsBandAsks[slot] = ask
-        NdsBand.ask(dsBandAsks[0] ?: dsBandAsks[1])
+        NdsBand.ask(dsBandAsks[0] ?: dsBandAsks[1] ?: dsBandAsks[2])
     }
 
     /** ONE SCREEN's X menu is the panel at the right edge - not under the on-screen buttons, which stand there too: the
      * touch screen floats in clear of them, as before. */
     private fun syncDsBandMenus() {
-        if (::engine.isInitialized) engine.dsBandMenus = dsOneChosen && !(::touchControls.isInitialized && touchControls.visibility == View.VISIBLE)
+        if (!::engine.isInitialized) return
+        engine.dsOneScreen = dsOneChosen
+        engine.dsBandMenus = dsOneChosen && !(::touchControls.isInitialized && touchControls.visibility == View.VISIBLE)
+        engine.dsEdgeMenus = engine.dsBandMenus && Prefs(this).dsEdgeMenu
+        // (The switch itself: a column still up as it's turned off writes its room once more.)
+        dsEdgeOn.value = engine.dsEdgeMenus
+        if (!engine.dsEdgeMenus) dsEdgeRoom.intValue = 0
     }
 
     /** One arranger per (layout, fill, grown beside, WING ROOM, pieces, DS WING SIDE): the stage lays out again only when
@@ -5557,6 +5568,7 @@ class PokeDaisyActivity : Activity() {
                 val blankLive by (engine?.dsTouchBlank ?: idle).collectAsState()
                 val darkLive by (engine?.dsDark ?: idle).collectAsState()
                 val bandLive by (engine?.dsBandMenu ?: idle).collectAsState()
+                val edgeMenu by (engine?.dsEdge ?: idle).collectAsState()
                 // A menu transition held (EmulatorEngine.dsHold): both screens keep their picture from before it, so the
                 // stage keeps its arrangement too - the window, the layout - until the next screen is up, then all at once.
                 val holding by (engine?.dsHolding ?: idle).collectAsState()
@@ -5619,7 +5631,22 @@ class PokeDaisyActivity : Activity() {
                             com.pokedaisy.app.companion.ui.DsBandAsk.MENU, Math.round(frame.left), Math.round(frame.top),
                             Math.round(frame.width), Math.round(frame.height), w, w,
                         )
-                        androidx.compose.runtime.SideEffect { askDsBand(1, ask) }
+                        // MENU AT THE EDGE: the same buttons in a slim column while the player walks.
+                        val edgeAsk = if (!edgeMenu || bandMenu || manual || frame == null || hudPanelOpen.value) null
+                            else com.pokedaisy.app.companion.ui.DsBandAsk(
+                                com.pokedaisy.app.companion.ui.DsBandAsk.EDGE, Math.round(frame.left), Math.round(frame.top),
+                                Math.round(frame.width), Math.round(frame.height), w, w,
+                            )
+                        androidx.compose.runtime.SideEffect { askDsBand(1, ask); askDsBand(2, edgeAsk) }
+                        band?.takeIf { edgeAsk != null && it.what == edgeAsk.what }?.let {
+                            androidx.compose.runtime.SideEffect {
+                                // (A window that just shrank still has the wider one's column for a frame.)
+                                if (it.area.left in 1 until w) dsEdgeRoom.intValue = w - it.area.left
+                            }
+                            com.pokedaisy.app.companion.ui.DsEdgeBand(it, frame!!.height / 192f) { place ->
+                                if (!NdsBottomFrame.held) { playClick(); engine?.pressDsEdge(place) }
+                            }
+                        }
                         band?.takeIf { ask != null && frame != null && it.what == ask.what }?.let {
                             com.pokedaisy.app.companion.ui.DsMenuBand(it, frame!!.height / 192f) { down, x, y ->
                                 if (NdsBottomFrame.held) MgbaCore.pkNdsTouch(false, 0, 0) else MgbaCore.pkNdsTouch(down, x, y)
@@ -5837,7 +5864,10 @@ class PokeDaisyActivity : Activity() {
                 val hudAlpha by androidx.compose.animation.core.animateFloatAsState(if (quickMenu.open || bottomFocus.value) 0.25f else 1f, label = "hudAlpha")
                 com.pokedaisy.app.companion.ui.FieldHud(
                     snap, shown && !dsWindowUp && !dsBandMenu && !dsMenuOpen, hudStyle.value,
-                    modifier = androidx.compose.ui.Modifier.graphicsLayer { alpha = hudAlpha },
+                    // (MENU AT THE EDGE stands at the right edge: the HUD keeps off it, but for an open panel's shade.)
+                    modifier = androidx.compose.ui.Modifier.graphicsLayer { alpha = hudAlpha }.padding(
+                        end = with(androidx.compose.ui.platform.LocalDensity.current) { (if (hudPanelOpen.value || !dsEdgeOn.value) 0 else dsEdgeRoom.intValue.coerceAtLeast(0)).toDp() },
+                    ),
                     clearTop = hudClear.value.first, clearBottom = hudClear.value.second,
                     itemUse = itemUse, fly = flyAction,
                     onOpenCompanion = if (panelClosed) ({ sidePanel.openPanel() }) else null,

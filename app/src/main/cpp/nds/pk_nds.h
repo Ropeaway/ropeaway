@@ -34,9 +34,12 @@ uint32_t* pk_nds_bottom(void);
 
 // ONE SCREEN's battle band and X menu panel (pk_nds_band.h). Emu thread, between frames.
 // The X menu (or what it asks) as the band can show it: 0 none, 1 it's up but its
-// buttons aren't drawn yet, 2 its buttons are there, 3 the game can't say (HeartGold / SoulSilver) and none are there now.
+// buttons aren't drawn yet, 2 its buttons are there, 3 the game can't say (HeartGold / SoulSilver) and none are there now;
+// 4 an intro's choice, 5 the name keyboard (PK_NDS_START_*).
 int pk_nds_band_menu(void);
-// The band for what (1 the battle's commands, 2 its moves, 3 the X menu) with the top screen at (x, y, w, h) of a window
+// MENU AT THE EDGE: 0 the game has no column, 1 it has one, 2 a press is on its way; press >= 0 picks that button.
+int pk_nds_edge(int press);
+// The band for what (1 the battle's commands, 2 its moves, 3 the X menu or what pk_nds_band_menu says, 4 the edge column) with the top screen at (x, y, w, h) of a window
 // windowW wide, the picture's right edge at right and the controller on chosen (-1: none): its numbers go to *out (the
 // core's own, until the next call). Returns how many, 0 for no band, -1 for the same band as the last call's.
 int pk_nds_band(int what, int x, int y, int w, int h, int windowW, int right, int chosen, const int32_t** out);

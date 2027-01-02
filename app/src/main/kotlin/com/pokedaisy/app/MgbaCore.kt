@@ -233,8 +233,13 @@ object MgbaCore {
     external fun pkNdsBottomBuffer(): ByteBuffer?
 
     /** ONE SCREEN's X menu panel (nds/pk_nds_band.h): 0 = no X menu it can show, 1 = one is up, its buttons
-     * not drawn yet, 2 = its buttons are on the touch screen now, 3 = the touch screen could be about to show one. Emu thread, after [pkFieldState]. */
+     * not drawn yet, 2 = its buttons are on the touch screen now, 3 = the touch screen could be about to show one; 4 = the intro's choice
+     * is on it, 5 = the name keyboard. Emu thread, after [pkFieldState]. */
     external fun pkNdsBandMenu(): Int
+
+    /** MENU AT THE EDGE (linux/dsperate/ds_start.h): 0 = the game has no column of its menu's buttons, 1 = it has one,
+     * 2 = a press is on its way through Gen 5's menu. [press] >= 0 picks that button. Emu thread. */
+    external fun pkNdsEdge(press: Int): Int
 
     /** ONE SCREEN's battle band or X menu panel ([what]: DsBandAsk's), the top screen at ([x], [y], [w], [h]) of a window
      * [windowW] wide, the picture's right edge at [right], the controller on button [chosen] (-1: none): the numbers

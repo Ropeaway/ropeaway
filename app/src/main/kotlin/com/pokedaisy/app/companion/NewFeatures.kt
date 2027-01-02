@@ -506,6 +506,8 @@ object NewFeatures {
     const val BUTTON_LOOK = "buttonlook"
     /** BY CONSOLE > 3DS > 3DS RESOLUTION ([com.pokedaisy.app.Prefs.n3dsResolution]). */
     const val N3DS_RESOLUTION = "n3ds_resolution"
+    /** MENU AT THE EDGE: ONE SCREEN's column of a DS game's own menu buttons (the desktop's PD_NEW_DS_EDGE_MENU). */
+    const val DS_EDGE_MENU = "dsedgemenu"
     /** BY CONSOLE > 3DS > 3DS CORE: Azahar RF ([N3dsCore]). */
     const val N3DS_CORE = "n3ds_core"
     /** BY CONSOLE > DS / 3DS > SWAP BY ITSELF: the bottom screen of a two-screen device ([BottomSwap]). */
@@ -616,6 +618,7 @@ object NewFeatures {
         N3DS_RESOLUTION,
         N3DS_CORE,
         BOTTOM_SWAP,
+        DS_EDGE_MENU,
     )
 
     private const val DAYS = 7
