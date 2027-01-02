@@ -5018,6 +5018,14 @@ static void draw_toast(struct view_rect r) {
  * in every game view (over the companion, its own notice says it). */
 static uint32_t safetyToastAt; // when one was kept, 0 = no card
 static char safetyToastText[48]; // its label: BEFORE <boss>, LEGENDARY, SHINY <species>
+static const char *safetyToastHead = "SAFETY NET KEPT";
+/* HEAL's answer (done, or why not) on the same card: notice() alone isn't drawn over a running game. */
+static void heal_say(const char *s) {
+  notice(pd_tr(s));
+  safetyToastHead = "HEAL";
+  snprintf(safetyToastText, sizeof safetyToastText, "%s", pd_tr(s));
+  safetyToastAt = SDL_GetTicks() ? SDL_GetTicks() : 1;
+}
 static void safety_toast_draw(void) {
   if (!safetyToastAt)
     return;
@@ -5059,7 +5067,7 @@ static void safety_toast_draw(void) {
     pocket_wing_look_begin(background, &wl);
     pd_fill(&pc, 0, 0, w, h, clear);
     pd_title_box(&pc, 0, 0, w, h, PD_TITLE_FILL);
-    pd_text_fit(&pc, 7, 4, w - 14, pd_tr("SAFETY NET KEPT"), PD_VALUE, PD_VALUE_SHADOW);
+    pd_text_fit(&pc, 7, 4, w - 14, pd_tr(safetyToastHead), PD_VALUE, PD_VALUE_SHADOW);
     pd_text_fit(&pc, 7, 4 + 16 + 1, w - 14, safetyToastText, PD_LABEL, PD_LABEL_SHADOW);
     pocket_wing_look_end(&wl);
     for (int i = 0; i < w * h; i++)
@@ -11107,7 +11115,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     }
     if (host_action(HA_HEAL_PARTY)) {
       if (!healOk)
-        notice("HEAL isn't in this game");
+        heal_say("HEAL isn't in this game");
       else if (!companion && !autosaveAsk && !repelAsk.asking)
         healWanted = true;
     }
@@ -12879,6 +12887,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
             else
               pd_trf(safetyToastText, sizeof safetyToastText, kind == SAFETY_NET_BOSS ? "BEFORE {0}" : "SHINY {0}", arg,
                      NULL, NULL, NULL);
+            safetyToastHead = "SAFETY NET KEPT";
             safetyToastAt = SDL_GetTicks() ? SDL_GetTicks() : 1;
           } else {
             fprintf(stderr, "safety net: %s not kept (%s)\n", label, safetyMem ? "write failed" : "nothing in memory");
@@ -12958,9 +12967,9 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     if (healWanted) { // the HUD's button, the quick menu's tile or the hotkey: asked only when it can be done
       healWanted = false;
       if (flyBattle)
-        notice(item_reason(ITEM_IN_BATTLE));
+        heal_say("Not in a battle");
       else if (flyBusy || snap.partyCount < 1 || job != JOB_NONE)
-        notice(item_reason(ITEM_NOT_NOW));
+        heal_say("Not now");
       else {
         healAsk = true;
         healSel = 1;
@@ -12994,7 +13003,10 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       job = JOB_NONE;
       enum item_result r = gbHeal ? gb_field_heal(c, gbHeal, romdata, (size_t)len, flyBusy)
                                   : heal_party(c, game.cfg, romdata, (size_t)len, flyBusy, flyBattle);
-      notice(r == ITEM_USED ? "Your team is healed" : item_reason(r));
+      heal_say(r == ITEM_USED          ? "Your team is healed"
+               : r == ITEM_IN_BATTLE ? "Not in a battle"
+               : r == ITEM_NOT_NOW   ? "Not now"
+                                     : "It couldn't be done");
     } else if (job == JOB_REPEL && safe) {
       job = JOB_NONE;
       int steps = 0;
@@ -13044,8 +13056,11 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
     } else if ((job == JOB_PC || job == JOB_REPEL || job == JOB_BIKE || job == JOB_EVOLVE || job == JOB_HATCH || job == JOB_FLASH ||
                 job == JOB_HEAL) &&
                !companion && ++jobFrames > 120) {
+      if (job == JOB_HEAL)
+        heal_say("It couldn't be done");
+      else
+        notice(item_reason(ITEM_FAILED));
       job = JOB_NONE;
-      notice(item_reason(ITEM_FAILED));
     }
     // TRADE EVOLUTIONS: who'd evolve by trade, asked again when the party changes (not every frame: each slot is a
     // call into the game).

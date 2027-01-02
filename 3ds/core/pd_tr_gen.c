@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1070] = {
+const struct pd_tr_entry pd_tr_table[1071] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL", NULL, NULL } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)", NULL, NULL } },
@@ -417,6 +417,7 @@ const struct pd_tr_entry pd_tr_table[1070] = {
     { "In %s.", { "In %s.", "Dans %s.", NULL, NULL, "En %s.", "Em %s.", "Em %s.", NULL, NULL } },
     { "Indoors", { "Indoors", "Intérieur", "Drinnen", "Al chiuso", "Interior", "Interior", "Interior", "おくない", "실내" } },
     { "It can't be used here.", { "It can't be used here.", "Impossible de l'utiliser ici.", "Kann hier nicht eingesetzt werden.", "Non si può usare qui.", "No se puede usar aquí.", "Não pode ser usado aqui.", "Não pode ser usado aqui.", "ここでは つかえない。", "여기서는 사용할 수 없어요." } },
+    { "It couldn't be done", { "It couldn't be done", "Impossible", "Es ging nicht", "Non è riuscito", "No se pudo", "Não deu certo", "Não foi possível", "できなかった", "할 수 없었어요" } },
     { "It isn't dark here", { "It isn't dark here", "Il ne fait pas noir ici", "Hier ist es nicht dunkel", "Qui non è buio", "Aquí no está oscuro", "Aqui não está escuro", "Aqui não está escuro", "ここは くらく ない", "여기는 어둡지 않아요" } },
     { "It will hatch in time.", { "It will hatch in time.", "Il éclora avec le temps.", "Es schlüpft mit der Zeit.", "Si schiuderà col tempo.", "Eclosionará con el tiempo.", "Vai chocar com o tempo.", "Vai eclodir com o tempo.", NULL, NULL } },
     { "Items", { "Items", "Objets", NULL, "Strumenti", "Objetos", "Itens", "Itens", "どうぐ", "도구" } },
@@ -1074,4 +1075,4 @@ const struct pd_tr_entry pd_tr_table[1070] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀", "♀のみ", "♀만" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂", "♂のみ", "♂만" } },
 };
-const int pd_tr_table_count = 1070;
+const int pd_tr_table_count = 1071;
