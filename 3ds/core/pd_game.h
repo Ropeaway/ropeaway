@@ -478,6 +478,7 @@ struct pd_config {
     uint32_t pcSetupScript;
     int pcSpecial;
     uint32_t pcSpecials, pcFn, pcCrcs[2], pcScript;
+    int pcHealSong; // HEAL's song where special 0 is a HealPlayerParty heal_supported doesn't know by its code (PcFns.healSong); 0 = none
     // TRADE EVOLUTIONS (TradeEvolution.kt): GetEvolutionTargetSpecies, BeginEvolutionScene, gCB2_AfterEvolution,
     // CB2_ReturnToField, LockPlayerFieldControls; tradeCrcs: the four functions' first 32 bytes. 0 = none.
     uint32_t tradeEvoTarget, tradeEvoScene, tradeAfterEvolution, tradeReturnToField, tradeLockControls;

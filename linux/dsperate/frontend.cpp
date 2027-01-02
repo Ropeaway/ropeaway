@@ -65,6 +65,7 @@ extern "C" {
 #include "../ra.h"
 #include "pd_achievements.h"
 #include "../ui_kit.h"
+#include "../game_sheet.h"
 #include "../autosave.h"
 #include "../autosave_card.h"
 #include "../game_name.h"
@@ -683,9 +684,9 @@ extern "C" { int pd_ds_ff_speed=0; bool pd_ds_ff_audio=true; }  // FF SPEED (per
 extern "C" { const char* pd_ds_host_note=nullptr; }
 // GAME VOLUME (percent) and MUTE GAME, and where a flip of MUTE here is kept (the host's settings.ini).
 extern "C" { bool pd_ds_muted=false; int pd_ds_volume=100; void (*pd_ds_muted_saved)(bool)=nullptr; }
-static constexpr int DS_ACT_MUTE=22;  // the host's HA_MUTE bit (linux/main.c)
-// The quick menu's tiles: COMPANION, SAVE STATE, LOAD STATE, MUTE, LEAVE GAME.
-static constexpr int QUICK_MUTE_TILE=3,QUICK_LEAVE=4,QUICK_TILES=5;
+static constexpr int DS_ACT_MUTE=22,DS_ACT_HEAL=34;  // the host's HA_MUTE and HA_HEAL_PARTY bits (linux/main.c)
+// The quick menu's tiles: COMPANION, SAVE STATE, LOAD STATE, MUTE, LEAVE GAME, and HEAL where the game has it.
+static constexpr int QUICK_MUTE_TILE=3,QUICK_LEAVE=4,QUICK_HEAL_TILE=5,QUICK_TILES=6;
 // GAME VOLUME / MUTE GAME on the sound about to be queued (16-bit samples): silence still queues, so pacing holds.
 static void ds_game_gain(std::vector<uint8_t>& out){
   int gain=pd_ds_muted?0:pd_ds_volume*256/100;
@@ -1248,6 +1249,16 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   double ffOwed=0,ffFrameMs=0;std::vector<int16_t> ffSound,ffOut;  // FF SPEED's fraction carried; a frame's cost
   auto showToast=[&](const char* text){toast=text;toastUntil=SDL_GetTicks()+1500;std::fprintf(stderr,"DS LAYOUT %s\n",text);};
   // MUTE GAME flipped (the MUTE hotkey, the quick menu's MUTE tile): heard at once, kept in the host's settings.
+  // HEAL (the quick menu's tile, the HEAL PARTY hotkey): asked first, then written between two frames of the free field.
+  // healWhy: why not now (nullptr = it can be).
+  const std::vector<uint8_t> healPp=field?ds_move_pp(bytes.data(),bytes.size(),shellGame):std::vector<uint8_t>{};
+  const bool healOk=!healPp.empty();
+  bool healAsk=false;int healSel=1;game_sheet healSheet{};
+  int healTap=-1;  // an answer clicked or touched
+  auto healWhy=[&]()->const char*{
+    if(useHost.fieldBits&PK_NDS_FIELD_BATTLE)return "Not in a battle";
+    return (useHost.fieldBits&PK_NDS_FIELD_SCREEN) && !(useHost.fieldBits&(PK_NDS_FIELD_LOCKED|PK_NDS_FIELD_MENU))?nullptr:"Not now";
+  };
   auto toggleMute=[&](){pd_ds_muted=!pd_ds_muted;if(pd_ds_muted_saved)pd_ds_muted_saved(pd_ds_muted);showToast(pd_ds_muted?"GAME MUTED":"GAME SOUND ON");};
   int setting=0,touchX=128,touchY=96;uint32_t keys=0,lastActivityKeys=0,wingActivity=SDL_GetTicks(),wingSign=0;unsigned repeat[8]={};int frame=0,lastPhase=-1,overrideScreen=-1;
   const int raw[]={1,0,11,10,9,8,2,3,15,-1,12,13};const bool rawTrimui=std::getenv("POCKET_RAW_TRIMUI")!=nullptr;
@@ -1433,6 +1444,14 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         if(e.type==SDL_JOYAXISMOTION && (e.jaxis.axis==2 || e.jaxis.axis==5)){k=e.jaxis.axis==2?12:13;down=e.jaxis.value>16000;}
       }
       key(k,down);
+      if(healAsk && (e.type==SDL_MOUSEBUTTONDOWN || e.type==SDL_FINGERDOWN)){  // the question's own two answers
+        float px=0,py=0;int kind=0,ww=1,wh=1;SDL_GetWindowSize(SDL_RenderGetWindow(renderer),&ww,&wh);
+        if(e.type==SDL_FINGERDOWN)toOutput(int(e.tfinger.x*ww),int(e.tfinger.y*wh),px,py);
+        else if(e.button.which!=SDL_TOUCH_MOUSEID)toOutput(e.button.x,e.button.y,px,py);
+        const int hit=game_sheet_hit(&healSheet,px,py,&kind);
+        if(hit>=0 && kind==1)healTap=hit;
+        continue;
+      }
       if(e.type==SDL_MOUSEBUTTONDOWN && e.button.button==SDL_BUTTON_LEFT && e.button.which!=SDL_TOUCH_MOUSEID){float px,py;toOutput(e.button.x,e.button.y,px,py);if(!pointerAt(px,py,true))wingTap(px,py);}
       if(e.type==SDL_MOUSEMOTION && pointerDown && pointerFinger<0 && (e.motion.state&SDL_BUTTON_LMASK) && e.motion.which!=SDL_TOUCH_MOUSEID){float px,py;toOutput(e.motion.x,e.motion.y,px,py);pointerAt(px,py,false);}
       if(e.type==SDL_MOUSEBUTTONUP && e.button.button==SDL_BUTTON_LEFT && e.button.which!=SDL_TOUCH_MOUSEID && pointerFinger<0)pointerDown=false;
@@ -1491,6 +1510,25 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     if(companionAt>=0 && frame==companionAt)showCompanion=true;
     unsigned long long scripted=0;for(auto& sa:actionScript)if(sa.first==frame)scripted|=1ull<<sa.second;
     unsigned long long hostActs=pd_ds_host_actions?pd_ds_host_actions():0ull;
+    // HEAL's question takes every button until it's answered, as AUTOSAVE's does; a menu or a battle takes it away.
+    if(healAsk && (autosaveAsk || showCompanion || showQuick || paused || healWhy()))healAsk=false;
+    if(healAsk){
+      if(pressed&(0xFu<<4))healSel^=1;
+      const int pick=(pressed&1)?healSel:(pressed&2)?0:healTap;
+      if(pick>=0){
+        healAsk=false;
+        if(pick==1){
+          const DsPartyHeal r=ds_heal_party(nds->mainRam(),nds->mainRamSize(),shellGame,healPp,[](uint32_t addr,uint8_t value){
+            const uint32_t word=addr&~3u,shift=(addr&3)*8;
+            active->write32(word,(active->read32(word)&~(0xFFu<<shift))|uint32_t(value)<<shift);
+          });
+          showToast(pd_tr(r==DsPartyHeal::Done?"YOUR TEAM IS HEALED":"IT COULDN'T BE DONE. NOTHING WAS CHANGED"));
+          std::fprintf(stderr,"heal: %d\n",int(r));
+        }
+      }
+      blocked|=keys&4095u;pressed=0;pointerDown=false;hostActs=scripted=0;
+    }
+    healTap=-1;
     if(autosaveAsk)hostActs=scripted=0;  // the host's hotkeys wait for the answer too
     if(pd_ds_host_note){showToast(pd_ds_host_note);pd_ds_host_note=nullptr;}
     if(unsigned long long act=hostActs|scripted){
@@ -1499,6 +1537,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(act&(1u<<2)){showCompanion=!showCompanion;showQuick=false;}  // COMPANION
       if(act&(1u<<3)){fastForward=!fastForward;showToast(fastForward?"FAST FORWARD ON":"FAST FORWARD OFF");}  // FF TOGGLE
       if(act&(1ull<<DS_ACT_MUTE))toggleMute();  // MUTE
+      if((act&(1ull<<DS_ACT_HEAL)) && !showCompanion && !paused){  // HEAL PARTY
+        const char* why=healOk?healWhy():"HEAL ISN'T IN THIS GAME";
+        if(why)showToast(pd_tr(why));else {healAsk=true;healSel=1;showQuick=false;}
+      }
       // ZOOM IN / OUT (SELECT + UP / DOWN, as in a GBA game): the game's size against the wings (WING ROOM, for
       // this run). The layout steps are SELECT + L2 / R2's (DS LAYOUT / DS LAYOUT BACK).
       if(act&((1u<<11)|(1u<<12)))zoomStep=(act&(1u<<11))?1:-1;
@@ -1799,17 +1841,20 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     quickItems[2].why=std::filesystem::exists(state)?nullptr:"No saved state";
     quickItems[QUICK_MUTE_TILE].action=QUICK_MUTE;quickItems[QUICK_MUTE_TILE].lit=pd_ds_muted;
     quickItems[QUICK_LEAVE].action=QUICK_COMPANION;quickItems[QUICK_LEAVE].label="LEAVE GAME";
+    quickItems[QUICK_HEAL_TILE].action=QUICK_HEAL;quickItems[QUICK_HEAL_TILE].why=healWhy();
+    const int quickTiles=healOk?QUICK_TILES:QUICK_TILES-1;
     if(showQuick){
       blocked|=keys&4095u;
       int dx=(pressed&(1u<<4)?1:0)-(pressed&(1u<<5)?1:0);
       int dy=(pressed&(1u<<7)?1:0)-(pressed&(1u<<6)?1:0);
-      if(dx || dy)quickSelected=quick_step(QUICK_TILES,quickSelected,dx,dy,canvas.w,canvas.h);
+      if(dx || dy)quickSelected=quick_step(quickTiles,quickSelected,dx,dy,canvas.w,canvas.h);
       if(pressed&(1u<<1))showQuick=false;
       else if((pressed&1) && !quickItems[quickSelected].why){
         showQuick=false;
         if(quickSelected==0)showCompanion=true;
         else if(quickSelected==QUICK_MUTE_TILE)toggleMute();
         else if(quickSelected==QUICK_LEAVE)done=true;
+        else if(quickSelected==QUICK_HEAL_TILE){healAsk=true;healSel=1;blocked|=keys&4095u;pressed=0;}
         else {paused=true;pressed=quickSelected==1?1u:1u<<10;}
       }
       // Never forward the key which opened, navigated or closed the overlay.
@@ -2360,7 +2405,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       for(auto& p:uiPixels)p=QUICK_CLEAR;
       if(toastShown){int tw=std::min(pd_text_width(toast.c_str())+20,canvas.w-16);pd_title_box(&canvas,(canvas.w-tw)/2,8,tw,22,PD_TITLE_FILL);pd_text_fit(&canvas,(canvas.w-tw)/2+10,pd_text_y(8,22),tw-20,toast.c_str(),PD_TITLE_TEXT,PD_TITLE_SHADOW);}
       if(!hudShown){}
-      else if(showQuick)quick_draw(&canvas,nullptr,quickItems,QUICK_TILES,quickSelected);
+      else if(showQuick)quick_draw(&canvas,nullptr,quickItems,quickTiles,quickSelected);
       else {
         pd_snapshot hs=ds_party_snapshot(snap);hs.valid=true;
         struct HudArt {const DsCompanion* snap;const pd_snapshot* view;const std::vector<std::vector<uint32_t>>* art;} context{&snap,&hs,&shellIcons};
@@ -2388,6 +2433,17 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       pd_text(&canvas,bx+10,pd_text_y(by,25),"PAUSED",PD_TITLE_TEXT,PD_TITLE_SHADOW);pd_list_box(&canvas,bx,by+30,311,140);
       pd_text(&canvas,bx+13,by+50,"B resume   A save state",PD_LABEL,PD_LABEL_SHADOW);pd_text(&canvas,bx+13,by+80,"X load state   START quit",PD_LABEL,PD_LABEL_SHADOW);
       blit(renderer,ui.p,uiPixels.data(),canvas.w,canvas.h,ow,oh);}
+    if(healAsk){
+      if(!cardKit)cardKit=uk_open(renderer);
+      if(cardKit){
+        uk_look look;uk_look_for(pd_ds_app_theme,pd_ds_dark,&look);
+        const std::string hint=std::string(pd_tr("A CHOOSE"))+" · "+pd_tr("B NO");
+        healSheet.ask=pd_tr("HEAL YOUR WHOLE TEAM?");healSheet.detail=pd_tr("HP, PP AND STATUS, AS AT THE NURSE. SAVE IN THE GAME TO KEEP IT.");
+        healSheet.answer[0]=pd_tr("NO");healSheet.answer[1]=pd_tr("YES");healSheet.askSelected=healSel;
+        game_sheet_question(cardKit,&look,ow,oh,&healSheet,hint.c_str());
+        SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);
+      }
+    }
     if(autosaveAsk){  // AUTOSAVE's question over the dimmed game: the save and the autosave side by side
       SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);SDL_SetRenderDrawColor(renderer,0,0,0,0x88);
       SDL_RenderFillRect(renderer,nullptr);SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);

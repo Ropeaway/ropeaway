@@ -115,6 +115,7 @@ enum pd_new_feature {
     PD_NEW_EDIT_MOVES,    // EDIT SAVE's MOVES page: the four moves beside what it can learn now and later (linux/moves_view.h)
     PD_NEW_CONTEST_STATS, // EDIT SAVE's CONTEST STATS page and its READY TO EVOLVE (linux/contest.h)
     PD_NEW_CHEATS_CLEAR,  // CHEATS > REMOVE > REMOVE ALL: every code of the game gone at once (pd_cheats_remove_all)
+    PD_NEW_HEAL,          // HEAL: the quick menu's tile, the HUD's button and the HEAL PARTY hotkey (linux/field_items.h)
     PD_NEW_COUNT
 };
 

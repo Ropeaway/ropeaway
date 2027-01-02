@@ -49,6 +49,8 @@ enum class FieldHudPart(val label: String) {
     REPEL(tk("REPEL STEPS")),
     /** The game's own PC on the spot (ItemUse.openPc), where the BAG tab has PC. */
     PC(tk("PC")),
+    /** The whole party healed on the spot, asked first (ItemUse.askHeal). */
+    HEAL(tk("HEAL")),
     BAG(tk("BAG")),
     WILD(tk("WILD POKéMON")),
     /** Your money, a line in a small window by the steps left (OVERWORLD's MONEY detail). */

@@ -32,13 +32,14 @@ static const char* const SCENE_NAMES[PD_SCENE_COUNT] = { "BATTLE SPEED", "TEXT S
 static const char* const VOLUMES[5] = { "20%", "40%", "60%", "80%", "100%" };
 const int PD_QUICK_ORDER[PD_QUICK_ACTIONS + 1] = {
     // The app's order (QuickMenuSettings.kt's QuickAction): FLASH after FLY, ROD after BIKE.
-    PD_QUICK_PC, PD_QUICK_FLY, PD_QUICK_FLASH, PD_QUICK_REPEL, PD_QUICK_BIKE, PD_QUICK_ROD, PD_QUICK_WILD, PD_QUICK_SAVE_STATE,
+    PD_QUICK_PC, PD_QUICK_HEAL, PD_QUICK_FLY, PD_QUICK_FLASH, PD_QUICK_REPEL, PD_QUICK_BIKE, PD_QUICK_ROD, PD_QUICK_WILD, PD_QUICK_SAVE_STATE,
     PD_QUICK_LOAD_STATE, PD_QUICK_REWIND, PD_QUICK_FF, PD_QUICK_SLOW, PD_QUICK_MUTE, PD_QUICK_SCREENSHOT, PD_QUICK_HUD, PD_QUICK_COMPANION, PD_QUICK_PARTY,
     PD_QUICK_BAG, PD_QUICK_MAP, PD_QUICK_GUIDE, PD_QUICK_ACTIONS,
 };
 const char* const PD_QUICK_NAMES[PD_QUICK_ACTIONS] = {
     "PC", "FLY", "REPEL", "BIKE", "WILD ENCOUNTERS", "SAVE STATE", "LOAD STATE", "FF", "COMPANION", "HUD", "REWIND",
     "SLOW", "SCREENSHOT", "PARTY", "BAG", "MAP", "GUIDE", "MUTE", "FLASH", "ROD",
+    "HEAL",
 };
 
 const char* pd_aspect_name(int aspect) {
@@ -994,6 +995,7 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             if (a == PD_QUICK_MUTE && host->newTags >> PD_NEW_MUTE_BUTTON & 1) ui_new_badge(c, ix, ry, PD_QUICK_NAMES[a]);
             if ((a == PD_QUICK_FLASH || a == PD_QUICK_ROD) && host->newWide >> (PD_NEW_QUICK_FLASH_ROD - PD_NEW_FIRST_WIDE) & 1)
                 ui_new_badge(c, ix, ry, PD_QUICK_NAMES[a]);
+            if (a == PD_QUICK_HEAL && host->newWide >> (PD_NEW_HEAL - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, PD_QUICK_NAMES[a]);
         }
         y += 2;
         y += pd_text_wrap(c, ix, y, iw, 15, 3, pd_tr("A tile shows only in games where it works."), PD_MUTED, PD_MUTED_SHADOW) * 15 + 4;
@@ -1678,13 +1680,14 @@ static void hud_page(struct pd_ui* ui, struct pd_canvas* c) {
     const char* values[N] = { NULL, pd_hud_layout_name(s->hudLayout), pd_hud_look_name(s->hudLook),
                               pd_hud_size_name(s->hudSize) };
     bool on[N] = { s->hud, true, true, true }, muted[N] = { false, !s->hud, !s->hud, !s->hud };
-    int n = 4 + np, hunt = -1, repel = -1;
+    int n = 4 + np, hunt = -1, repel = -1, heal = -1;
     for (int i = 0; i < np; i++) {
         labels[4 + i] = pd_hud_part_name(parts[i]);
         on[4 + i] = !((s->hudHidden >> parts[i]) & 1);
         muted[4 + i] = !s->hud;
         if (parts[i] == PD_HUD_HUNT) hunt = 4 + i;
         if (parts[i] == PD_HUD_REPEL) repel = 4 + i;
+        if (parts[i] == PD_HUD_HEAL) heal = 4 + i;
     }
     int row[2];
     toggle_page(ui, c, "HUD", labels, on, muted, n, "Shown over the overworld, off in menus and battles.", values, row);
@@ -1693,6 +1696,8 @@ static void hud_page(struct pd_ui* ui, struct pd_canvas* c) {
     // REPEL STEPS now asks to use another when it runs out (linux/repel_ask.h).
     if (repel >= 0 && (ui->newWide >> (PD_NEW_REPEL_ASK - PD_NEW_FIRST_WIDE) & 1))
         ui_new_badge(c, row[0], row[1] + repel * ROW_H, labels[repel]);
+    if (heal >= 0 && (ui->newWide >> (PD_NEW_HEAL - PD_NEW_FIRST_WIDE) & 1))
+        ui_new_badge(c, row[0], row[1] + heal * ROW_H, labels[heal]);
 }
 
 // MoreScreen: every tab this game has off the bar as an app tile, a line, and the way to SETTINGS' page for it.

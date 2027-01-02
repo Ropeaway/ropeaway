@@ -101,11 +101,12 @@ When SELECT or START is part of a chord, the game gets it when you let go rather
 | `QUICK MENU` | Opens the [quick menu](#the-quick-menu), or closes it | | |
 | `COMPANION` | Opens the companion over the game on one screen, where you can hide its edge button with `COMPANION BUTTON`. Also brings it back after `CLOSE COMPANION`. On a phone held upright it hides the companion or brings it back. In a DS game with two screens it swaps the second screen between the touch screen and the companion, and your buttons go with it | L3 (shown as `THUMBL`) | K |
 | `MUTE` | Mutes the game, or brings its sound back (`MUTE GAME` in [SOUND](fast-forward.md#game-volume-and-mute-sound)) | | |
+| `HEAL PARTY` | Asks, then heals your whole team, as `HEAL` in [the quick menu](#the-quick-menu) does | | |
 | `TOUCH SCREEN` | In a DS game on one screen: brings its touch screen up over the game, or closes it (see [DS layout](devices.md#ds-layout-two-screens-on-one)). In a DS or 3DS game on two screens: flips the bottom one between the touch screen and the companion | L2 | T |
 | `DS LAYOUT` | In a DS game on one screen held sideways: steps to the next `DS LAYOUT` (`ONE SCREEN`, `SIDE BY SIDE`, `LARGE + SMALL`, `PICTURE IN PICTURE`, `STACKED`, `TOUCH IN WING`, `WINGS`, `TOUCH PIECES`, then round again, going past any that would look the same on your screen), its name showing on the game for a moment | | |
 | `DISPLAY LAYOUT` | The next layout, whatever you play. On one screen a tap switches `OVERWORLD` between `WINGS` and `SINGLE SCREEN WITH DETAILS` (a DS game steps to the next `DS LAYOUT` instead), and in a battle `BATTLE` between `BATTLE WINGS` and `FULL SCREEN CARDS`; hold it for a moment to pick from that setting's list. On two screens it swaps the game and the companion. While you're [docked](devices.md#docked-playing-on-a-tv-with-a-controller) and the stylus pointer shows, R3 taps with it instead | R3 (shown as `THUMBR`) | |
 
-`RESTART GAME`, `CLOSE APP`, `QUICK MENU`, `DS LAYOUT` and `MUTE` have no buttons until you give them some. `TOUCH SCREEN` shares L2 with `ZOOM TOGGLE`: in a DS game L2 is for the touch screen, and everywhere else it zooms, so changing one never asks you to move the other.
+`RESTART GAME`, `CLOSE APP`, `QUICK MENU`, `DS LAYOUT`, `MUTE` and `HEAL PARTY` have no buttons until you give them some. `TOUCH SCREEN` shares L2 with `ZOOM TOGGLE`: in a DS game L2 is for the touch screen, and everywhere else it zooms, so changing one never asks you to move the other.
 
 The sticks and triggers start as L3 `COMPANION`, R3 `DISPLAY LAYOUT`, L2 `ZOOM TOGGLE` and R2 `FF TOGGLE`, with `SELECT` + Up / Down zooming and `SELECT` + Right / Left changing the fast-forward speed. The first time you open this version, those buttons move to these jobs even if you had changed them; every other hotkey you set stays. After that, change them however you like.
 
@@ -167,6 +168,7 @@ The quick menu puts the things you'd otherwise dig through menus for under one b
 | Action | What it does |
 | --- | --- |
 | `PC` | Opens your game's own PC right where you stand, as in the [bag](bag.md). |
+| `HEAL` | Heals your whole team right where you stand, as the nurse does: HP, PP and status. It asks `HEAL YOUR WHOLE TEAM?` first; `YES` is already picked, and `B` or `NO` leaves everything as it was. Your save file isn't touched: save in the game to keep it. See [where it works](#where-heal-works). |
 | `FLY` | Lists the places you can fly to; pick one and off you go. Needs a Pokémon in your party that knows the move. |
 | `FLASH` | Lights up a dark cave, the way the move does from the game's party menu: the Pokémon that knows it shows up and the cave lights up. It only shows while a Pokémon in your party knows `FLASH`, and it's greyed out where it isn't dark. In Emerald it also opens the sealed wall in the ancient tomb when you stand where the game asks. It needs the same badge as in the game. |
 | The keep-away spray | Uses an item from your bag that keeps wild Pokémon away (the tile shows its icon and name). With more than one kind in your bag, it lists them with how many you have and how many steps each lasts, so you pick. While one is still working it's greyed out and says how many steps are left. |
@@ -204,6 +206,16 @@ With `HOLD` the on-screen `QUICK MENU` button works the same way: press it and k
 
 To use another button, change the `QUICK MENU` hotkey.
 
+### Where HEAL works
+
+`HEAL` works while you can walk around, not in a battle, a menu or a text box. It's the pink heart next to `PC` in the [HUD](hud.md), an action in the quick menu, and the `HEAL PARTY` hotkey, which you give a button yourself.
+
+- Game Boy Advance: FireRed, LeafGreen, Ruby, Sapphire and Emerald, and the fan games where Ropeaway finds the game's own way to heal, Light Platinum among them. Your party heals with the nurse's tune.
+- DS: Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, and the fan games built on them that the companion reads.
+- Game Boy: Red, Blue, Yellow, Gold, Silver and Crystal, where the `PC` action works too.
+
+Where it can't work, the heart and the action don't show. It isn't in 3DS games or PC fan games yet.
+
 ### The quick menu on Windows and Linux
 
 On Windows and Linux the quick menu opens with Y (or the `QUICK MENU` hotkey) and works as above, with a few differences:
@@ -213,7 +225,7 @@ On Windows and Linux the quick menu opens with Y (or the `QUICK MENU` hotkey) an
 - `SLOW` and `SCREENSHOT` do what the `SLOW TOGGLE` and `SCREENSHOT` hotkeys do, and the picture goes where the `SCREENSHOT` hotkey puts it.
 - The actions come in the same order as on Android. `FLASH` works in FireRed, LeafGreen, Ruby, Sapphire and Emerald (not yet in the fan games), and `ROD` wherever `BIKE` does.
 - There's no `HUD` action: the HUD has its own hotkey.
-- A DS game's quick menu has `COMPANION`, `SAVE STATE`, `LOAD STATE`, `MUTE` and `LEAVE GAME`.
+- A DS game's quick menu has `COMPANION`, `SAVE STATE`, `LOAD STATE`, `MUTE`, `LEAVE GAME` and, where it works, `HEAL`.
 
 ## Touch controls
 

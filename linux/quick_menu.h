@@ -9,10 +9,11 @@
 /* In pd_ui.h's enum pd_quick_action order (QUICK MENU > ACTIONS keeps a bit each): new ones go on the end. */
 enum quick_action { QUICK_PC, QUICK_FLY, QUICK_REPEL, QUICK_BIKE, QUICK_WILD, QUICK_SAVE_STATE, QUICK_LOAD_STATE, QUICK_FF, QUICK_COMPANION, QUICK_HUD,
                     QUICK_REWIND, QUICK_SLOW, QUICK_SCREENSHOT, QUICK_PARTY, QUICK_BAG, QUICK_MAP, QUICK_GUIDE, QUICK_MUTE,
-                    QUICK_FLASH, QUICK_ROD, QUICK_COUNT };
+                    QUICK_FLASH, QUICK_ROD, QUICK_HEAL, QUICK_COUNT };
 /* QUICK_HUD: the HUD cursor (the libretro core, which has no hotkey of its own to reach it). QUICK_REWIND: about five
  * seconds back. QUICK_SLOW: SLOW SPEED on or off. QUICK_SCREENSHOT: as the hotkey. QUICK_PARTY .. QUICK_GUIDE: the
- * companion at that tab. QUICK_FLASH: the field move (flash.h), QUICK_ROD: the bag's best rod, as SELECT uses it. */
+ * companion at that tab. QUICK_FLASH: the field move (flash.h), QUICK_ROD: the bag's best rod, as SELECT uses it.
+ * QUICK_HEAL: the whole party healed, asked first (field_items.h's heal_party). */
 
 struct quick_item {
   enum quick_action action;
@@ -84,7 +85,9 @@ int quick_list_hit(int x, int y);
 const char *quick_label(enum quick_action a);
 /* Pixel art shared with the HUD's buttons, a character a pixel ('.' clear), NULL-terminated. */
 extern const char *const quick_icon_pc[], *const quick_icon_grass[], *const quick_icon_companion[];
-extern const char *const quick_icon_repel[];
+extern const char *const quick_icon_repel[], *const quick_icon_heal[];
+/* quick_icon_heal's colours, for its K, P, H and W. */
+extern const uint32_t quick_heal_colors[4];
 /* After drawing: every pixel opaque but the clear ones and the glass's own alpha. */
 void quick_finish(struct pd_canvas *c);
 #endif

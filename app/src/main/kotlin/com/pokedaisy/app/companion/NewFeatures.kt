@@ -301,6 +301,10 @@ object NewFeatures {
      * The tag sits on SOUND > MUTE GAME and the QUICK MENU's MUTE row. */
     const val MUTE_BUTTON = "mute_button"
 
+    /** HEAL (the whole party, asked first): the HUD's button, the QUICK MENU's tile and the HEAL PARTY hotkey, as the
+     * desktop's. The tag sits on HUD > HEAL, the QUICK MENU's HEAL row and the hotkey's. */
+    const val HEAL_PARTY = "heal_party"
+
     /** SAVE EDITOR for 3DS games (X to Ultra Moon), as the desktop's. The tag sits on a 3DS game's SAVE EDITOR row. */
     const val SAVE_EDITOR_3DS = "save_editor_3ds"
 
@@ -554,6 +558,7 @@ object NewFeatures {
         AUTO_COMPANION,
         SAVE_SYNC,
         MUTE_BUTTON,
+        HEAL_PARTY,
         COMPANION_HOTKEY_COLUMNS,
         DEFAULT_HOTKEYS,
         AUTOSAVE,

@@ -171,7 +171,20 @@ private fun AutosaveTable(model: AutosaveCardModel, small: GbaTextMetrics, u: an
  * controller's directions, A and B are the activity's.
  */
 @Composable
-fun RepelAskCard(name: String, left: Int, selected: Int, onPick: (Int) -> Unit) {
+fun RepelAskCard(name: String, left: Int, selected: Int, onPick: (Int) -> Unit) = AskCard(
+    tr("USE ANOTHER {0}?", name), tr("THE LAST ONE WORE OFF. YOU HAVE {0} LEFT.", left),
+    listOf(tr("NOT NOW"), tr("USE ONE")), tr("B NOT NOW"), selected, onPick,
+)
+
+/** HEAL's question, on the same card: NO (0) / YES (1, lit first). */
+@Composable
+fun HealAskCard(selected: Int, onPick: (Int) -> Unit) = AskCard(
+    tr("HEAL YOUR WHOLE TEAM?"), tr("HP, PP AND STATUS, AS AT THE NURSE. SAVE IN THE GAME TO KEEP IT."),
+    listOf(tr("NO"), tr("YES")), tr("B NO"), selected, onPick,
+)
+
+@Composable
+private fun AskCard(ask: String, detail: String, answers: List<String>, back: String, selected: Int, onPick: (Int) -> Unit) {
     val m = rememberGbaTextMetrics()
     val small = rememberGbaTextMetrics(1f)
     val u = m.u
@@ -187,10 +200,10 @@ fun RepelAskCard(name: String, left: Int, selected: Int, onPick: (Int) -> Unit) 
                 .border(1.dp, GLASS_EDGE, shape).padding(u * 8),
             verticalArrangement = Arrangement.spacedBy(u * 3),
         ) {
-            GbaText(tr("USE ANOTHER {0}?", name), FOCUS, INK_SHADOW, m, maxLines = 2)
-            GbaText(tr("THE LAST ONE WORE OFF. YOU HAVE {0} LEFT.", left), MUTED, INK_SHADOW, small, maxLines = 2)
+            GbaText(ask, FOCUS, INK_SHADOW, m, maxLines = 2)
+            GbaText(detail, MUTED, INK_SHADOW, small, maxLines = 2)
             Row(Modifier.fillMaxWidth().padding(top = u * 4), horizontalArrangement = Arrangement.spacedBy(u * 8)) {
-                listOf(tr("NOT NOW"), tr("USE ONE")).forEachIndexed { i, label ->
+                answers.forEachIndexed { i, label ->
                     val on = selected == i
                     val bshape = RoundedCornerShape(u * 3)
                     Box(
@@ -202,7 +215,7 @@ fun RepelAskCard(name: String, left: Int, selected: Int, onPick: (Int) -> Unit) 
                 }
             }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                GbaText(tr("A CHOOSE") + " | " + tr("B NOT NOW"), MUTED, INK_SHADOW, small)
+                GbaText(tr("A CHOOSE") + " | " + back, MUTED, INK_SHADOW, small)
             }
         }
     }

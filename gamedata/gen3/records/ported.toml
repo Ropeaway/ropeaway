@@ -2021,6 +2021,7 @@ special = 63
 specials = 0x081E1168
 pcFn = 0x080CACA1
 codeCrcs = [0xEF3698BA, 0x3BE7A304]
+healSong = 368
 
 # PC_FIRERED_REV1 / _LEAFGREEN_REV0 / _REV1 / _EMERALD are records in gamedata/gen3/records/ (GameDataRecordsGen.kt).
 #

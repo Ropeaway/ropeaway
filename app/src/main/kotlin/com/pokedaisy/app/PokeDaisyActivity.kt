@@ -587,6 +587,10 @@ class PokeDaisyActivity : Activity() {
     private val repelCard = androidx.compose.runtime.mutableIntStateOf(0)
     private val repelSel = androidx.compose.runtime.mutableIntStateOf(1)
     private var repelHat = 0
+    /** HEAL's question ([askHeal]): its card up, YES lit (1, first) or NO (0). */
+    private val healCard = androidx.compose.runtime.mutableStateOf(false)
+    private val healSel = androidx.compose.runtime.mutableIntStateOf(1)
+    private var healHat = 0
     /** RESTORE AUTOSAVE was picked: the next [startGame] boots from the autosave; [autosaveRestoring]: it's loading. */
     private var autosaveRestore = false
     @Volatile private var autosaveRestoring = false
@@ -857,7 +861,7 @@ class PokeDaisyActivity : Activity() {
         repelAsk.watch(kinds, steps, held, now)
         val windowOpen = ::sidePanel.isInitialized && sidePanel.windowOpen
         val calm = e!!.onField.value && !e.fieldLocked && !snap.inBattle && !quickMenu.open && !hudPanelOpen.value && !windowOpen &&
-            autosaveCard.value == null && !e.holdFrame
+            autosaveCard.value == null && !healCard.value && !e.holdFrame
         val wasUp = repelCard.intValue != 0
         if (repelAsk.open(calm) && !wasUp) repelSel.intValue = 1
         repelCard.intValue = if (repelAsk.asking) repelAsk.item else 0
@@ -886,6 +890,108 @@ class PokeDaisyActivity : Activity() {
         if (code == KeyEvent.KEYCODE_BACK) return null
         val key = menuKeyFor(input.buttonFor(code) ?: 0) ?: return true
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) repelAskKey(key)
+        return true
+    }
+
+    /** HEAL (the HUD's button, the QUICK MENU's tile, the HEAL PARTY hotkey): the question goes up on the free field, else a
+     * line says why not. */
+    private fun askHeal() {
+        val e = hudEngine.value?.takeIf { it.running } ?: return
+        if (healCard.value || autosaveCard.value != null || repelCard.intValue != 0) return
+        val result = com.pokedaisy.app.companion.data.ItemUseResult.NOT_NOW
+        when {
+            !itemUse.canHeal() -> showHud(com.pokedaisy.app.companion.i18n.tr("HEAL isn't in this game"))
+            telemetry.snapshot.value.inBattle ->
+                showHud(com.pokedaisy.app.companion.ui.itemUseMessage(com.pokedaisy.app.companion.data.ItemUseOutcome(com.pokedaisy.app.companion.data.ItemUseResult.IN_BATTLE)))
+            // A Game Boy game's own checks answer when it runs (GbField.heal): its field isn't always read.
+            !romIsGameBoy && (!e.onField.value || e.fieldLocked) ->
+                showHud(com.pokedaisy.app.companion.ui.itemUseMessage(com.pokedaisy.app.companion.data.ItemUseOutcome(result)))
+            else -> {
+                input.releaseAll() // what's held lets go in the game: the card takes the buttons from here
+                healSel.intValue = 1
+                healHat = 0
+                healCard.value = true
+            }
+        }
+    }
+
+    private fun answerHeal(yes: Boolean) {
+        if (!healCard.value) return
+        healCard.value = false
+        if (yes) healNow { o ->
+            showHud(
+                if (o.result == com.pokedaisy.app.companion.data.ItemUseResult.USED) com.pokedaisy.app.companion.i18n.tr("Your team is healed")
+                else com.pokedaisy.app.companion.ui.itemUseMessage(o),
+            )
+        }
+    }
+
+    /** The heal itself (PartyHeal.kt), on the emu thread between two frames; [done] on the main thread. */
+    private fun healNow(done: (com.pokedaisy.app.companion.data.ItemUseOutcome) -> Unit) {
+        val failed = com.pokedaisy.app.companion.data.ItemUseResult.FAILED
+        if (!::engine.isInitialized || !engine.running) return done(com.pokedaisy.app.companion.data.ItemUseOutcome(failed))
+        val game = telemetry.snapshot.value.game
+        val inBattle = telemetry.snapshot.value.inBattle
+        val gb = gbField()
+        val gen4 = dsGen4Field()
+        val gen5 = if (romIsNds) com.pokedaisy.app.companion.data.gen5ConfigFor(game) else null
+        val fns = if (romIsNds || romIsGameBoy) null else fieldItemSupport()?.fns
+        val romFile = rom
+        engine.requestFieldItemJob(inBattle) { calls, busy ->
+            val out = runCatching {
+                when {
+                    gb != null -> if (busy) com.pokedaisy.app.companion.data.ItemUseResult.NOT_NOW else gb.heal(calls)
+                    gen4 != null || gen5 != null -> {
+                        val f = engine.fieldState
+                        val free = !inBattle && f and MgbaCore.FIELD_SCREEN != 0 &&
+                            f and (MgbaCore.FIELD_LOCKED or MgbaCore.FIELD_MENU or MgbaCore.FIELD_BATTLE) == 0
+                        val table = dsMovePp ?: (romFile?.let { r ->
+                            val file = com.pokedaisy.app.RomArchive.playable(r, cacheDir) ?: r
+                            if (gen5 != null) com.pokedaisy.app.companion.data.gen5MovePp(file)
+                            else com.pokedaisy.app.companion.data.gen4MovePp(file, game == com.pokedaisy.app.companion.data.GameKind.HEARTGOLD)
+                        } ?: IntArray(0)).also { dsMovePp = it }
+                        val pp = { move: Int -> table.getOrElse(move) { 0 } }
+                        if (gen5 != null) com.pokedaisy.app.companion.data.healGen5Party(gen5, calls, free, pp)
+                        else com.pokedaisy.app.companion.data.healGen4Party(gen4!!, calls, free, pp)
+                    }
+                    fns != null -> com.pokedaisy.app.companion.data.healParty(fns, busy, calls)
+                    else -> failed
+                }
+            }.getOrElse { Log.e("pokedaisy", "heal failed", it); failed }
+            Log.i("pokedaisy", "heal: $out")
+            val result = if (inBattle && out == com.pokedaisy.app.companion.data.ItemUseResult.NOT_NOW) com.pokedaisy.app.companion.data.ItemUseResult.IN_BATTLE else out
+            runOnUiThread { done(com.pokedaisy.app.companion.data.ItemUseOutcome(result)) }
+        }
+    }
+
+    /** The question takes every game button until it's answered, as REPEL STEPS' does: B is NO. */
+    private fun healAskKey(key: MenuKey) {
+        when (key) {
+            MenuKey.LEFT, MenuKey.RIGHT, MenuKey.UP, MenuKey.DOWN -> healSel.intValue = healSel.intValue xor 1
+            MenuKey.A -> answerHeal(healSel.intValue == 1)
+            MenuKey.B -> answerHeal(false)
+            else -> {}
+        }
+    }
+
+    private fun healAskTakes(event: KeyEvent): Boolean? {
+        if (!healCard.value) return null
+        if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.action == KeyEvent.ACTION_UP) answerHeal(false)
+            return true
+        }
+        // A key that was down before the card came up still lets go in the game.
+        if (event.action == KeyEvent.ACTION_UP) return null
+        val key = menuKeyFor(input.buttonFor(event.keyCode) ?: 0) ?: return true
+        if (event.repeatCount == 0) healAskKey(key)
+        return true
+    }
+
+    private fun healAskMotion(event: MotionEvent): Boolean {
+        val bits = GbaInput.motionBits(event) ?: return false
+        val pressed = bits and healHat.inv()
+        healHat = bits
+        menuKeyFor(pressed)?.let(::healAskKey)
         return true
     }
 
@@ -1123,6 +1229,8 @@ class PokeDaisyActivity : Activity() {
      * Crystal, their code checked in the cart once per ROM. */
     @Volatile private var gbFieldCache: Pair<String, com.pokedaisy.app.companion.data.GbField?>? = null
 
+    @Volatile private var gbHealOk = false
+
     private fun gbField(): com.pokedaisy.app.companion.data.GbField? {
         if (!romIsGameBoy) return null
         val game = telemetry.snapshot.value.game
@@ -1133,6 +1241,8 @@ class PokeDaisyActivity : Activity() {
         val ok = runCatching { field.codeMatches { off, len -> MgbaCore.pkRomRead(off, len) } }.getOrElse { return null }
         Log.i("pokedaisy", "Game Boy field actions (${field.javaClass.simpleName}): ${if (ok) "code found" else "code not found"}")
         val v = field.takeIf { ok }
+        // HEAL reads each move's PP from the cart's move table: no table where its generation keeps it, no HEAL.
+        gbHealOk = ok && runCatching { com.pokedaisy.app.companion.data.gbMovesTable(field.gen2) { off, len -> MgbaCore.pkRomRead(off, len) } }.getOrNull() != null
         gbFieldCache = key to v
         return v
     }
@@ -1330,6 +1440,14 @@ class PokeDaisyActivity : Activity() {
 
         override fun canPc() = dsCalls() || fieldItemSupport()?.canPc == true || gbField() != null
 
+        override fun canHeal() = when {
+            romIsNds -> dsGen4Field() != null || (dsRepelKnown() && com.pokedaisy.app.companion.data.gen5ConfigFor(telemetry.snapshot.value.game) != null)
+            romIsGameBoy -> gbField() != null && gbHealOk
+            else -> fieldItemSupport()?.canHeal == true
+        }
+
+        override fun askHeal() = this@PokeDaisyActivity.askHeal()
+
         // The PC is worked with the game's buttons: an open companion window steps aside once it's up.
         override fun openPc(done: (com.pokedaisy.app.companion.data.ItemUseOutcome) -> Unit) {
             com.pokedaisy.app.companion.FeatureTips.used(TipId.PC)
@@ -1488,6 +1606,7 @@ class PokeDaisyActivity : Activity() {
     private val quickActions: com.pokedaisy.app.companion.ui.QuickActions = object : com.pokedaisy.app.companion.ui.QuickActions {
         override fun offered(action: com.pokedaisy.app.companion.QuickAction) = when (action) {
             com.pokedaisy.app.companion.QuickAction.PC -> itemUse.canPc()
+            com.pokedaisy.app.companion.QuickAction.HEAL -> itemUse.canHeal()
             com.pokedaisy.app.companion.QuickAction.FLY -> flyAction.canFly()
             // Only while a party Pokémon knows it (the snapshot's moves): the tile isn't there otherwise.
             com.pokedaisy.app.companion.QuickAction.FLASH -> flashFns() != null && fieldItemSupport()?.fns?.party != null &&
@@ -1549,6 +1668,7 @@ class PokeDaisyActivity : Activity() {
             com.pokedaisy.app.companion.QuickAction.PC -> itemUse.openPc { o ->
                 if (o.result != com.pokedaisy.app.companion.data.ItemUseResult.USED) showHud(com.pokedaisy.app.companion.ui.itemUseMessage(o))
             }
+            com.pokedaisy.app.companion.QuickAction.HEAL -> askHeal()
             com.pokedaisy.app.companion.QuickAction.FLY -> flyAction.targets { t ->
                 if (t.result == com.pokedaisy.app.companion.data.FlyResult.OK) quickMenu.fly = t
                 else {
@@ -5975,6 +6095,13 @@ class PokeDaisyActivity : Activity() {
                         answerAutosave(pick)
                     }
                 }
+                // HEAL's question, over the game.
+                if (healCard.value && autosaveCard.value == null) {
+                    com.pokedaisy.app.companion.ui.HealAskCard(healSel.intValue) { pick ->
+                        healSel.intValue = pick
+                        answerHeal(pick == 1)
+                    }
+                }
                 // REPEL STEPS' question, over the game once the field is free: the field stands still until it's answered.
                 val repelItem = repelCard.intValue
                 if (repelItem != 0 && autosaveCard.value == null) {
@@ -6332,6 +6459,7 @@ class PokeDaisyActivity : Activity() {
         // AUTOSAVE's question at the start takes every button until it's answered.
         autosaveTakes(event)?.let { return it }
         repelAskTakes(event)?.let { return it }
+        healAskTakes(event)?.let { return it }
         bottomFocusTakes(event)?.let { return it }
         // The co-op prompt / waits / battle menu first: with the single-screen companion window open it would otherwise own every key
         // and the join prompt would time out unanswered.
@@ -6760,6 +6888,7 @@ class PokeDaisyActivity : Activity() {
         if (coopOverlay.takesKeys && coopMotion(event)) return true
         if (autosaveCard.value != null && autosaveMotion(event)) return true
         if (repelCard.intValue != 0 && repelAskMotion(event)) return true
+        if (healCard.value && healAskMotion(event)) return true
         if (event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
             // The right stick: WIDE's look-around (WideCamera). Most pads report it as Z / RZ, some as RX / RY.
             fun axis(a: Int, b: Int) = event.getAxisValue(a).let { v -> if (kotlin.math.abs(v) > 0.05f) v else event.getAxisValue(b) }
@@ -6894,6 +7023,7 @@ class PokeDaisyActivity : Activity() {
                 showHud(com.pokedaisy.app.companion.i18n.tr(if (cardsOff.value) "Cards hidden" else "Cards shown"))
             }
             Hotkeys.Action.MUTE -> if (e.pressed) toggleMute()
+            Hotkeys.Action.HEAL_PARTY -> if (e.pressed) askHeal()
             Hotkeys.Action.TOUCH_SCREEN -> if (e.pressed) { com.pokedaisy.app.companion.FeatureTips.used(TipId.DS_TRIGGERS); toggleDsTouch() }
             Hotkeys.Action.DS_LAYOUT -> if (e.pressed) { com.pokedaisy.app.companion.FeatureTips.used(TipId.DS_TRIGGERS); nextDsLayout() }
             Hotkeys.Action.DISPLAY_LAYOUT -> r3(e.pressed)

@@ -24,6 +24,9 @@ PokeDaisy's other contributors, Keegan Whitacre, Thwonp, KewaiiGamer and Sleqa a
 - **The menus' translations**: the French, German, Italian, Spanish and Portuguese text of the app's menus
   (`3ds/tools/tr_app.txt`, from PokeDaisy 1.7.0's `companion/i18n`) and the lookup that uses them (`3ds/core/pd_tr.c`),
   with the translators' work in them.
+- **HEAL**: the whole party's heal comes from PokeDaisy 1.7.3 (GPL-3.0), adapted to both apps: the Game Boy Advance
+  script and the checks of each game's own heal (`linux/field_items.c`), the Game Boy and DS party heals
+  (`linux/gb_field.c`, `linux/dsperate/companion.cpp`, `PartyHeal.kt`) and the heart icon.
 - **Saying why a setting is greyed out**: PokeDaisy's Android settings put a line under `PLAYER LOOK` and `FOLLOWER`
   saying what they need. Ropeaway gives every `N/A` setting such a line, on Android and the desktop
   (`NaReasons.kt`, `3ds/core/pd_ui_settings.c`), and the game card's `WORKS` row builds on its `COMPANION` support

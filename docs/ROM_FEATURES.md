@@ -768,6 +768,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
     game's own shiny threshold is read from its ARM9 code (the Thumb `cmp r0,#imm` after the ID/PID xor, 8 in retail,
     128 in Renegade Platinum, Mythic Silver and Volt White 2 Redux). Played in a wild battle: Platinum, Renegade
     Platinum, HeartGold, SoulSilver, Black 2, White 2.
+57. HEAL (the HUD, the quick menu, the HEAL PARTY hotkey; both apps) has no column: it goes by what it finds. GBA: every
+    build with "PC anywhere" whose special 0 is HealPlayerParty by its code (agbcc's, SoulGold's) or was checked by hand
+    (`pcHealSong`: Emerald Legacy, Heart and Soul, Lazarus, Imperium). Light Platinum goes by Ruby rev 0's functions, on
+    the desktop too. DS: Platinum, HeartGold / SoulSilver, Gen 5 and the hacks read as them, not Diamond / Pearl or
+    Mystery Dungeon. Game Boy: wherever "PC anywhere" works and the cart's move table is at its generation's place.
 
 ## What each column is
 
@@ -788,6 +793,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 - **Bike / surf**: SCENE SPEEDS' BIKE / SURF SPEED, from the game's own player state (and AUTO-RUN's bike check).
 - **Wild encounters**: CONTROLS > WILD ENCOUNTERS (`WildEncounters.kt`).
 - **PC anywhere**: the BAG's `PC` button (`Pc.kt`).
+- **HEAL**: no column, see note 57 (`PartyHeal.kt`, `field_items.c`, `gb_field.c`, `dsperate/companion.cpp`).
 - **Instant text**: GAMEPLAY > INSTANT TEXT, a text box's words at once, nothing else sped up (`InstantText.kt`). FireRed / LeafGreen / Emerald in every language and the hacks on agbcc's build of their text code: RenderFont rewritten in its own 40 bytes; Ruby / Sapphire: one branch in UpdateWindowText. gcc builds (expansion, Recharged) show N/A. Played headless with `rompatch` on FireRed, Emerald and Ruby: pages, scrolling, a wild battle's messages.
 - **Reusable TMs**: GAMEPLAY > REUSABLE TMS, a TM kept in the bag after it teaches a move (`ReusableTms.kt`).
 - **Shiny odds**: GAMEPLAY > SHINY ODDS, a new wild foe made shiny at the odds picked (`ShinyOdds.kt`).

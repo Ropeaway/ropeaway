@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1060] = {
+const struct pd_tr_entry pd_tr_table[1070] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL", NULL, NULL } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)", NULL, NULL } },
@@ -93,6 +93,7 @@ const struct pd_tr_entry pd_tr_table[1060] = {
     { "Arrest {0}", { "Arrest {0}", "Arrêter {0}", "{0} fassen", "Arrestare {0}", "Arrestar a {0}", "Prender {0}", "Prender {0}", "{0}を つかまえる", "체포: {0}" } },
     { "B  BACK", { "B  BACK", "B  RETOUR", "B  ZURÜCK", "B  INDIETRO", "B  ATRÁS", "B  VOLTAR", "B  VOLTAR", NULL, NULL } },
     { "B BACK", { "B BACK", "B RETOUR", "B ZURÜCK", "B INDIETRO", "B ATRÁS", "B VOLTAR", "B VOLTAR", NULL, NULL } },
+    { "B NO", { "B NO", "B NON", "B NEIN", NULL, NULL, "B NÃO", "B NÃO", "B いいえ", "B 아니요" } },
     { "B NOT NOW", { "B NOT NOW", "B PLUS TARD", "B SPÄTER", "B NON ORA", "B AHORA NO", "B AGORA NÃO", "B AGORA NÃO", "B あとで", "B 나중에" } },
     { "B PLAY FROM SAVE", { "B PLAY FROM SAVE", "B JOUER DEPUIS LA SAUVEGARDE", "B VOM SPIELSTAND SPIELEN", "B GIOCA DAL SALVATAGGIO", "B JUGAR DESDE LA PARTIDA", "B JOGAR DO SAVE", "B JOGAR DO JOGO GUARDADO", "B セーブから あそぶ", "B 저장에서 플레이" } },
     { "BACK", { "BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "VOLTAR", "VOLTAR", "もどる", "뒤로" } },
@@ -364,7 +365,11 @@ const struct pd_tr_entry pd_tr_table[1060] = {
     { "HATCH", { "HATCH", "ÉCLORE", "SCHLÜPFEN", "SCHIUDI", "ECLOSIÓN", "CHOCAR", "CHOCAR", "かえす", "부화" } },
     { "HEADBUTT", { "HEADBUTT", "COUP D'BOULE", "KOPFNUSS", "BOTTINTESTA", "GOLPE CABEZA", "CABEÇADA", "CABEÇADA", "ずつき", "박치기" } },
     { "HEADBUTT (RARE TREES)", { "HEADBUTT (RARE TREES)", "COUP D'BOULE (ARBRES RARES)", "KOPFNUSS (SELTENE BÄUME)", "BOTTINTESTA (ALBERI RARI)", "GOLPE CABEZA (ÁRBOLES RAROS)", "CABEÇADA (ÁRVORES RARAS)", "CABEÇADA (ÁRVORES RARAS)", "ずつき (めずらしい き)", "박치기 (희귀한 나무)" } },
+    { "HEAL", { "HEAL", "SOIGNER", "HEILEN", "CURA", "CURAR", "CURAR", "CURAR", "かいふく", "회복" } },
+    { "HEAL PARTY", { "HEAL PARTY", "SOIGNER L'ÉQUIPE", "TEAM HEILEN", "CURA SQUADRA", "CURAR EQUIPO", "CURAR EQUIPE", "CURAR EQUIPA", "てもちを かいふく", "파티 회복" } },
     { "HEAL THE PARTY", { "HEAL THE PARTY", "SOIGNER L'ÉQUIPE", "TEAM HEILEN", "CURA LA SQUADRA", "CURAR EL EQUIPO", "CURAR A EQUIPE", "CURAR A EQUIPA", "てもちを かいふく", "지닌 포켓몬 회복" } },
+    { "HEAL YOUR WHOLE TEAM?", { "HEAL YOUR WHOLE TEAM?", "SOIGNER TOUTE L'ÉQUIPE ?", "GANZES TEAM HEILEN?", "CURARE TUTTA LA SQUADRA?", "¿CURAR A TODO EL EQUIPO?", "CURAR A EQUIPE TODA?", "CURAR A EQUIPA TODA?", "てもちを ぜんぶ かいふくする？", "파티를 모두 회복할까요?" } },
+    { "HEAL isn't in this game", { "HEAL isn't in this game", "SOIGNER n'existe pas dans ce jeu", "HEILEN gibt es in diesem Spiel nicht", "CURA non c'è in questo gioco", "CURAR no está en este juego", "CURAR não existe neste jogo", "CURAR não existe neste jogo", "このゲームでは かいふくできない", "이 게임에서는 회복할 수 없어요" } },
     { "HELD ITEM", { "HELD ITEM", "OBJET", "ITEM", "STRUMENTO", "OBJETO", "ITEM SEGURADO", "ITEM SEGURADO", "もちもの", "지닌 물건" } },
     { "HERE", { "HERE", "ICI", "HIER", "QUI", "AQUÍ", "AQUI", "AQUI", "ここ", "여기" } },
     { "HERE and BOSS come straight from the game's own data.", { "HERE and BOSS come straight from the game's own data.", "ICI et BOSS viennent des données du jeu.", "HIER und BOSS kommen direkt aus den Daten des Spiels.", "QUI e BOSS vengono dai dati del gioco.", "AQUÍ y JEFE salen de los datos del juego.", "AQUI e CHEFE vêm dos dados do jogo.", "AQUI e CHEFE vêm dos dados do jogo.", NULL, NULL } },
@@ -386,6 +391,7 @@ const struct pd_tr_entry pd_tr_table[1060] = {
     { "HOTKEYS", { "HOTKEYS", "RACCOURCIS", NULL, "TASTI RAPIDI", "ATAJOS", "ATALHOS", "ATALHOS", "ホットキー", "단축키" } },
     { "HOW ARE YOU HUNTING?", { "HOW ARE YOU HUNTING?", "COMMENT CHASSEZ-VOUS ?", "WIE JAGST DU?", "COME CACCI?", "¿CÓMO CAZAS?", "COMO VOCÊ VAI CAÇAR?", "COMO VAIS CAÇAR?", "どうやって さがす?", "어떻게 사냥해요?" } },
     { "HP", { "HP", "PV", "KP", "PS", "PS", "PS", "PS", NULL, NULL } },
+    { "HP, PP AND STATUS, AS AT THE NURSE. SAVE IN THE GAME TO KEEP IT.", { "HP, PP AND STATUS, AS AT THE NURSE. SAVE IN THE GAME TO KEEP IT.", "PV, PP ET STATUT, COMME CHEZ L'INFIRMIÈRE. SAUVEGARDEZ DANS LE JEU POUR LE GARDER.", "KP, AP UND STATUS, WIE BEI DER SCHWESTER. ZUM BEHALTEN IM SPIEL SPEICHERN.", "PS, PP E STATO, COME DALL'INFERMIERA. SALVA NEL GIOCO PER TENERLO.", "PS, PP Y ESTADO, COMO CON LA ENFERMERA. GUARDA EN EL JUEGO PARA CONSERVARLO.", "PS, PP E STATUS, COMO NA ENFERMEIRA. SALVE NO JOGO PARA MANTER.", "PS, PP E ESTADO, COMO NA ENFERMEIRA. GRAVE NO JOGO PARA MANTER.", "HP、PP、じょうたいを かいふく。のこすには ゲームで レポートを かこう。", "HP, PP와 이상을 모두 회복해요. 남기려면 게임에서 저장하세요." } },
     { "HUD", { "HUD", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "HUD CURSOR BUTTON", { "HUD CURSOR BUTTON", "BOUTON CURSEUR HUD", "HUD-CURSOR-TASTE", "TASTO CURSORE HUD", "BOTÓN CURSOR HUD", "BOTÃO CURSOR HUD", "BOTÃO CURSOR HUD", NULL, NULL } },
     { "HUNT", { "HUNT", "CHASSE", "JAGD", "CACCIA", "CAZA", "CAÇA", "CAÇA", "さがし", "사냥" } },
@@ -582,6 +588,7 @@ const struct pd_tr_entry pd_tr_table[1060] = {
     { "No missions yet. Help someone who asks, and their mission shows up here.", { "No missions yet. Help someone who asks, and their mission shows up here.", "Pas encore de mission. Aidez quelqu'un qui vous le demande et sa mission s'affiche ici.", "Noch keine Missionen. Hilf jemandem, der dich bittet, und seine Mission erscheint hier.", "Ancora nessuna missione. Aiuta chi te lo chiede e la sua missione compare qui.", "Aún no hay misiones. Ayuda a quien te lo pida y su misión aparecerá aquí.", "Ainda não há missões. Ajude quem pedir e a missão dessa pessoa aparece aqui.", "Ainda não há missões. Ajuda quem pedir e a missão dessa pessoa aparece aqui.", "まだ ミッションは ありません。 たのまれた ひとを たすけると ここに でます。", "아직 미션이 없어요. 부탁하는 사람을 도우면 여기에 나와요." } },
     { "No one in your party knows FLASH", { "No one in your party knows FLASH", "Personne dans l'équipe ne connaît FLASH", "Niemand im Team kann BLITZ", "Nessuno in squadra conosce FLASH", "Nadie del equipo sabe DESTELLO", "Ninguém na equipe sabe FLASH", "Ninguém na equipa sabe FLASH", "フラッシュを つかえる ポケモンが いません", "플래시를 쓸 수 있는 포켓몬이 없어요" } },
     { "No one in your party knows FLY", { "No one in your party knows FLY", "Personne dans l'équipe ne connaît VOL", "Niemand im Team kann FLIEGEN", "Nessuno in squadra conosce VOLO", "Nadie del equipo sabe VUELO", "Ninguém na equipe sabe VOAR", "Ninguém na equipa sabe VOAR", "そらをとぶを つかえる ポケモンが いません", "공중날기를 쓸 수 있는 포켓몬이 없어요" } },
+    { "No party yet", { "No party yet", "Pas encore d'équipe", "Noch kein Team", "Ancora nessuna squadra", "Aún sin equipo", "Ainda sem equipe", "Ainda sem equipa", "てもちが いない", "아직 파티가 없어요" } },
     { "No rod in your bag", { "No rod in your bag", "Pas de canne dans le sac", "Keine Angel im Beutel", "Nessun amo nella borsa", "No hay caña en la mochila", "Nenhuma vara na mochila", "Nenhuma cana na mochila", "バッグに つりざおが ありません", "가방에 낚싯대가 없어요" } },
     { "No state saved yet", { "No state saved yet", "Aucun état sauvegardé", "Noch kein Stand gespeichert", "Ancora nessuno stato salvato", "Aún no hay estados guardados", "Nenhum estado salvo ainda", "Ainda sem estado guardado", NULL, NULL } },
     { "Nobody in the party knows FLY.", { "Nobody in the party knows FLY.", "Aucun POKéMON de l'équipe ne connaît VOL.", "Kein POKéMON im Team beherrscht FLIEGEN.", "Nessun POKéMON della squadra conosce VOLO.", "Ningún POKéMON del equipo sabe VUELO.", "Nenhum POKéMON da equipe conhece VOAR.", "Nenhum POKéMON da equipe conhece VOAR.", "そらをとぶを おぼえた ポケモンが いない。", "파티에 공중날기를 아는 포켓몬이 없어요." } },
@@ -593,7 +600,9 @@ const struct pd_tr_entry pd_tr_table[1060] = {
     { "Not a font file: TTF or OTF only", { "Not a font file: TTF or OTF only", "Pas un fichier de police : TTF ou OTF seulement", "Keine Schriftdatei: nur TTF oder OTF", "Non è un file di carattere: solo TTF o OTF", "No es un archivo de fuente: solo TTF u OTF", "Não é um arquivo de fonte: só TTF ou OTF", "Não é um ficheiro de letra: só TTF ou OTF", NULL, NULL } },
     { "Not a theme file: it isn't JSON", { "Not a theme file: it isn't JSON", "Pas un fichier de thème : ce n'est pas du JSON", "Keine Themendatei: kein JSON", "Non è un file di tema: non è JSON", "No es un archivo de tema: no es JSON", "Não é um arquivo de tema: não é JSON", "Não é um ficheiro de tema: não é JSON", NULL, NULL } },
     { "Not found in the wild.", { "Not found in the wild.", "Introuvable à l'état sauvage.", "Nicht in freier Wildbahn zu finden.", "Non si trova allo stato selvatico.", "No aparece en estado salvaje.", "Não aparece em estado selvagem.", "Não aparece em estado selvagem.", "やせいでは みつからない。", "야생에서는 나오지 않아요." } },
+    { "Not in a battle", { "Not in a battle", "Pas en combat", "Nicht im Kampf", "Non in lotta", "No en combate", "Não em batalha", "Não em combate", "バトルちゅうは できない", "배틀 중에는 안 돼요" } },
     { "Not in a dungeon", { "Not in a dungeon", "Pas dans un donjon", "Nicht in einem Dungeon", "Non sei in un dungeon", "No estás en una mazmorra", "Fora de uma masmorra", "Fora de uma masmorra", "ダンジョンの そとです", "던전 밖이에요" } },
+    { "Not now", { "Not now", "Pas maintenant", "Jetzt nicht", "Non ora", "Ahora no", "Agora não", "Agora não", "いまは できない", "지금은 안 돼요" } },
     { "Not now: close the game's menus and battles first.", { "Not now: close the game's menus and battles first.", "Pas maintenant : fermez d'abord les menus et combats du jeu.", "Geht nicht, solange ein Menü offen ist oder ein Kampf läuft.", "Non ora: chiudi prima menu e lotte del gioco.", "Ahora no: cierra antes los menús y combates del juego.", "Agora não: feche antes os menus e batalhas do jogo.", "Agora não: feche antes os menus e batalhas do jogo.", "いまは つかえない: ゲームの メニューや バトルを とじてね。", "지금은 안 돼요: 먼저 게임의 메뉴와 배틀을 닫아 주세요." } },
     { "Nothing changed: the look is as it was.", { "Nothing changed: the look is as it was.", "Rien n'a changé : le style est comme avant.", "Nichts geändert: der Look ist wie vorher.", "Non è cambiato niente: lo stile è com'era.", "No cambió nada: el estilo está como antes.", "Nada mudou: o visual está como antes.", "Nada mudou: o aspeto está como antes.", NULL, NULL } },
     { "Nothing listed for this area.", { "Nothing listed for this area.", "Rien de noté pour cette zone.", "Hier ist nichts verzeichnet.", "Niente da segnalare qui.", "Nada anotado en esta zona.", "Nada listado nesta área.", "Nada listado nesta área.", "この ばしょには なにも ない。", "이 지역에는 아무것도 없어요." } },
@@ -1045,6 +1054,7 @@ const struct pd_tr_entry pd_tr_table[1060] = {
     { "Your money stays at the most the game allows", { "Your money stays at the most the game allows", "Ton argent reste au maximum du jeu", "Dein Geld bleibt beim Höchstwert des Spiels", "I tuoi soldi restano al massimo del gioco", "Tu dinero se queda en el máximo del juego", "Seu dinheiro fica no máximo do jogo", "O teu dinheiro fica no máximo do jogo", NULL, NULL } },
     { "Your party against this team, by type and moves only: no stats, abilities or items.", { "Your party against this team, by type and moves only: no stats, abilities or items.", "Votre équipe contre celle-ci, par types et capacités seulement : ni stats, ni talents, ni objets.", "Dein Team gegen dieses, nur nach Typen und Attacken: keine Werte, Fähigkeiten oder Items.", "La tua squadra contro questa, solo per tipi e mosse: niente statistiche, abilità o strumenti.", "Tu equipo contra este, solo por tipos y movimientos: sin estadísticas, habilidades ni objetos.", "Seu time contra este, só por tipos e golpes: sem atributos, habilidades ou itens.", "A tua equipa contra esta, só por tipos e ataques: sem atributos, habilidades ou objetos.", "この チームと くらべた あなたの てもち。 タイプと わざ だけで みます: のうりょく、 とくせい、 どうぐは みません。", "이 팀과 비교한 내 파티예요. 타입과 기술만 봐요: 능력치, 특성, 도구는 보지 않아요." } },
     { "Your party or PC changed. Nothing was raised.", { "Your party or PC changed. Nothing was raised.", "Équipe ou PC modifiés. Rien n'a changé.", "Team oder PC geändert. Nichts wurde angehoben.", "Squadra o PC cambiati. Nessuna modifica.", "Cambió tu equipo o PC. No se subió nada.", "Equipe ou PC mudou. Nada foi alterado.", "Equipa ou PC mudou. Nada foi alterado.", "てもちか ボックスが かわった。 なにも かわらない。", "파티나 PC가 바뀌었어요. 아무것도 바뀌지 않았어요." } },
+    { "Your team is healed", { "Your team is healed", "Votre équipe est soignée", "Dein Team ist geheilt", "La tua squadra è curata", "Tu equipo está curado", "Sua equipe foi curada", "A tua equipa foi curada", "てもちが かいふくした", "파티를 회복했어요" } },
     { "ZOOM", { "ZOOM", NULL, NULL, NULL, NULL, NULL, NULL, "ズーム", "줌" } },
     { "ZOOM IN", { "ZOOM IN", "ZOOMER", "HINEINZOOMEN", "INGRANDISCI", "ACERCAR", "APROXIMAR", "APROXIMAR", "ズームイン", "확대" } },
     { "ZOOM OUT", { "ZOOM OUT", "DÉZOOMER", "HERAUSZOOMEN", "RIMPICCIOLISCI", "ALEJAR", "AFASTAR", "AFASTAR", "ズームアウト", "축소" } },
@@ -1064,4 +1074,4 @@ const struct pd_tr_entry pd_tr_table[1060] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀", "♀のみ", "♀만" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂", "♂のみ", "♂만" } },
 };
-const int pd_tr_table_count = 1060;
+const int pd_tr_table_count = 1070;

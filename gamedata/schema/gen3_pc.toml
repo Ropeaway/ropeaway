@@ -35,3 +35,9 @@ type = 'long_list'
 kotlin = 'Long'
 type = 'long'
 default = 0x0203FFF4
+
+# HEAL's song, the nurse's, where special 0 is HealPlayerParty but not by code healSupported knows (0 = none).
+[field.healSong]
+kotlin = 'Int'
+type = 'int'
+default = 0
