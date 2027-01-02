@@ -212,7 +212,7 @@ To use another button, change the `QUICK MENU` hotkey.
 
 - Game Boy Advance: FireRed, LeafGreen, Ruby, Sapphire and Emerald, and the fan games where Ropeaway finds the game's own way to heal, Light Platinum among them. Your party heals with the nurse's tune.
 - DS: Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, and the fan games built on them that the companion reads.
-- Game Boy: Red, Blue, Yellow, Gold, Silver and Crystal, where the `PC` action works too.
+- Game Boy: Red, Blue, Yellow, Gold, Silver and Crystal.
 
 Where it can't work, the heart and the action don't show. It isn't in 3DS games or PC fan games yet.
 

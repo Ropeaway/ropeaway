@@ -422,7 +422,7 @@ class QuickMenuStateTest {
     @Test fun order_asTheDesktopsRing() {
         // PD_QUICK_ORDER (the desktop's), with the app's own FLASH and ROD where they were.
         assertEquals(
-            listOf("PC", "FLY", "FLASH", "REPEL", "BIKE", "ROD", "WILD", "SAVE_STATE", "LOAD_STATE", "REWIND", "FF", "SLOW",
+            listOf("PC", "HEAL", "FLY", "FLASH", "REPEL", "BIKE", "ROD", "WILD", "SAVE_STATE", "LOAD_STATE", "REWIND", "FF", "SLOW",
                 "MUTE", "SCREENSHOT", "COMPANION", "PARTY", "BAG", "MAP", "GUIDE"),
             QuickAction.entries.map { it.name },
         )

@@ -10301,6 +10301,9 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   pd_game_identify(&game);
   const struct gb_field *gbField = c->platform(c) == mPLATFORM_GB && game.cfg && game.cfg->gb == &pd_gb_gold
                                       ? gb_field_find(romdata, (size_t)len, game.sha1) : NULL;
+  // HEAL needs only the party and the free field, so it goes by every cart gb_field.c knows, not Gold's and Silver's alone.
+  const struct gb_field *gbHeal = c->platform(c) == mPLATFORM_GB && game.cfg
+                                      ? gb_field_find(romdata, (size_t)len, game.sha1) : NULL;
   fprintf(stderr, "pokedaisy: %s, sha1 %s%s%s\n", game.title ? game.title : "?", game.sha1[0] ? game.sha1 : "-",
           game.unsupported ? " - " : "", game.unsupported ? game.unsupported : "");
   if (c->platform(c) == mPLATFORM_GBA)
@@ -10348,7 +10351,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
   // the riding state flip (or the field lock) and puts the player's own registered item back 20 frames later.
   bool itemsOk = game.cfg && c->platform(c) == mPLATFORM_GBA && field_items_supported(game.cfg, romdata, (size_t)len);
   bool pcOk = itemsOk && pc_supported(game.cfg, romdata, (size_t)len);
-  bool healOk = gbField ? gb_field_heals(gbField, romdata, (size_t)len)
+  bool healOk = gbHeal ? gb_field_heals(gbHeal, romdata, (size_t)len)
                         : pcOk && heal_supported(game.cfg, romdata, (size_t)len);
   bool bikeOk = itemsOk && bike_supported(game.cfg);
   // FLASH (flash.c): retail FireRed / LeafGreen / Emerald / Ruby / Sapphire, the config's FLASH code where it says.
@@ -12987,10 +12990,10 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       enum item_result r = pc_open(c, game.cfg, romdata, (size_t)len, flyBusy, flyBattle);
       if (r != ITEM_USED)
         notice(item_reason(r));
-    } else if (job == JOB_HEAL && (gbField ? !companion : safe)) {
+    } else if (job == JOB_HEAL && (gbHeal ? !companion : safe)) {
       job = JOB_NONE;
-      enum item_result r = gbField ? gb_field_heal(c, gbField, romdata, (size_t)len, flyBusy)
-                                   : heal_party(c, game.cfg, romdata, (size_t)len, flyBusy, flyBattle);
+      enum item_result r = gbHeal ? gb_field_heal(c, gbHeal, romdata, (size_t)len, flyBusy)
+                                  : heal_party(c, game.cfg, romdata, (size_t)len, flyBusy, flyBattle);
       notice(r == ITEM_USED ? "Your team is healed" : item_reason(r));
     } else if (job == JOB_REPEL && safe) {
       job = JOB_NONE;

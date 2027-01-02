@@ -772,7 +772,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
     build with "PC anywhere" whose special 0 is HealPlayerParty by its code (agbcc's, SoulGold's) or was checked by hand
     (`pcHealSong`: Emerald Legacy, Heart and Soul, Lazarus, Imperium). Light Platinum goes by Ruby rev 0's functions, on
     the desktop too. DS: Platinum, HeartGold / SoulSilver, Gen 5 and the hacks read as them, not Diamond / Pearl or
-    Mystery Dungeon. Game Boy: wherever "PC anywhere" works and the cart's move table is at its generation's place.
+    Mystery Dungeon. Game Boy: every cart `gb_field.c` / `GbField.kt` knows (on the desktop also where PC and FLY aren't on) and the cart's move table is at its generation's place.
 
 ## What each column is
 

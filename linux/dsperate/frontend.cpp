@@ -1053,6 +1053,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   struct RaGame{ra_say_fn host;RaGame():host(ra_set_say(ra_line)){raLines.clear();}
     ~RaGame(){ra_unload_game();ra_set_paused(false,nullptr);ra_set_say(host);raLines.clear();}} raGame;
   {const ra_ds_memory mem{nullptr,ra_ram,ra_dtcm};ra_load_ds(bytes.data(),bytes.size(),&mem);}
+  // HEAL: each move's PP, read while the cart is still here.
+  const std::vector<uint8_t> healPp=ds_move_pp(bytes.data(),bytes.size(),shellGame);
   bytes.clear();bytes.shrink_to_fit();
   if(!nds->start(err)){std::fprintf(stderr,"DS start failed: %s\n",err.c_str());return 1;}
   // The enabled codes to the core while the master switch is on; none otherwise (melonDS's list replaced whole).
@@ -1251,8 +1253,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // MUTE GAME flipped (the MUTE hotkey, the quick menu's MUTE tile): heard at once, kept in the host's settings.
   // HEAL (the quick menu's tile, the HEAL PARTY hotkey): asked first, then written between two frames of the free field.
   // healWhy: why not now (nullptr = it can be).
-  const std::vector<uint8_t> healPp=field?ds_move_pp(bytes.data(),bytes.size(),shellGame):std::vector<uint8_t>{};
-  const bool healOk=!healPp.empty();
+  const bool healOk=field && !healPp.empty();
   bool healAsk=false;int healSel=1;game_sheet healSheet{};
   int healTap=-1;  // an answer clicked or touched
   auto healWhy=[&]()->const char*{
