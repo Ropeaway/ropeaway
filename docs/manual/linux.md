@@ -137,7 +137,7 @@ IN` off to stay zoomed out through menus.
 open its START menu and moves the menu to the right edge of the screen, bigger.
 With `AUTO ZOOM IN` off it moves every box the game draws over the map to the
 edges, twice as big, the text box along the bottom. The boxes keep clear of the
-`HUD`: above its bar, below its minimap. Turn it off and the START
+`HUD`: above its bar, below its minimap. At 1x only a box it covers moves. Turn it off and the START
 menu steps in with `AUTO ZOOM IN` as before.
 
 Fast-forward rebuilds the map as normal play does, so the picture stays sharp
