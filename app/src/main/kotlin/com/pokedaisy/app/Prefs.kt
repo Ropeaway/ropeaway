@@ -811,6 +811,12 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
         get() = p.getBoolean("ds_touch_grows_beside", false)
         set(v) = p.edit().putBoolean("ds_touch_grows_beside", v).apply()
 
+    /** BY CONSOLE > DS > MENU AT THE EDGE: ONE SCREEN's column of the game's own menu buttons at the right edge while the
+     * player walks (EmulatorEngine.dsEdge). On by default. */
+    var dsEdgeMenu: Boolean
+        get() = p.getBoolean("ds_edge_menu", true)
+        set(v) = p.edit().putBoolean("ds_edge_menu", v).apply()
+
     /** EXPAND > AUTO ZOOM IN: whether a conversation, a sign, a menu or a picture over the field pulls the zoomed-out
      * view in to 1x (battles always do). On by default. */
     var expandZoomOnText: Boolean

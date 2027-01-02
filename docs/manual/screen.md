@@ -22,7 +22,7 @@ In a game's own companion `SETTINGS`:
 - `WING ROOM` shows while the wings can be beside the game: one screen held sideways, a Game Boy or GBA game, no fold or skin. A DS game shows it with a `DS LAYOUT` that has wings.
 - `DS RESOLUTION`, `DS CPU BOOST` and `DS LAYOUT` are only in DS games.
 
-The top screen's Settings has no game running, so it looks at your library instead. The DS rows (`DS RESOLUTION`, `DS CPU BOOST`, `DS LAYOUT`, `TOUCH GROWS`) show once the library has a DS game, and `3DS LAYOUT` once it has a 3DS game. A library that is empty, or that holds a zip, shows them all.
+The top screen's Settings has no game running, so it looks at your library instead. The DS rows (`DS RESOLUTION`, `DS CPU BOOST`, `DS LAYOUT`, `TOUCH GROWS`, `MENU AT THE EDGE`) show once the library has a DS game, and `3DS LAYOUT` once it has a 3DS game. A library that is empty, or that holds a zip, shows them all.
 
 On Windows and Linux, a Game Boy or GBA game's companion has no `GAME TOUCH` (only DS games use it). See [Windows](windows.md).
 

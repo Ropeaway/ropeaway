@@ -2000,7 +2000,7 @@ page holds the companion's layout for those games (`COMPANION OPENS AS`,
 the DS and 3DS pages a `SCREENS` group with the rows only they have:
 
 - `DS`: `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `TOUCH GROWS`,
-  `GAME TOUCH` and `DS RESOLUTION` (`ORIGINAL` to `8X`, the same row as the
+  `MENU AT THE EDGE`, `GAME TOUCH` and `DS RESOLUTION` (`ORIGINAL` to `8X`, the same row as the
   DS menu's).
 - `3DS`: `3DS LAYOUT`, `TOUCH GROWS`, `BATTLE BUTTON LOOK` (`REDRAWN`,
   `GAME ART` or `LOW ROW`) and `3DS RESOLUTION` (`ORIGINAL` to
@@ -2604,7 +2604,15 @@ the same way as the companion views (`TOUCH IN WING`, `WINGS` and
 `TOUCH PIECES` are the ones added here):
 
 - **`ONE SCREEN`** (the first choice): one picture, with no second screen
-  beside it. The top screen fills the window. In a battle in HeartGold,
+  beside it. The top screen fills the window. That holds from the title on:
+  in the opening of HeartGold, SoulSilver and Platinum the game's touch
+  buttons come into the picture (the topics, boy or girl, `YES` and `NO`, the
+  ball to touch), and when you name yourself the question stands over the
+  keyboard, in Black, White, Black 2 and White 2 too. Tap or click them, or
+  use the D-pad and A; where the game itself takes only a touch, A and B press
+  the buttons for you. A hack that redraws its opening gets the touch screen
+  as soon as the game shows its touch mark. While you walk, `MENU AT THE EDGE`
+  (see below) keeps the game's menu buttons in sight. In a battle in HeartGold,
   SoulSilver, Platinum, Diamond or Pearl, while you choose a command or a move, the battle
   stays in view and the foot of the picture splits in two: the game's question
   at the left, and its own buttons at the right (`FIGHT` across the top with
@@ -2636,6 +2644,16 @@ the same way as the companion views (`TOUCH IN WING`, `WINGS` and
   those battle buttons the touch screen sits small beside the picture, level
   with its foot, so it covers nothing (on a window with no room for it, you
   get `PICTURE IN PICTURE` there).
+
+  `MENU AT THE EDGE` (on by default) stands a slim column of the game's own
+  menu buttons at the right edge in HeartGold, SoulSilver, Black, White,
+  Black 2, White 2 and the hacks built on them. Tap or click one and that page
+  opens. The column is there while you're free to walk, and goes during
+  conversations, battles, menus and cutscenes. In Black, White and their
+  sequels it starts as one `X MENU` button, and shows all the buttons once
+  you've opened the menu. Platinum's X menu is on the top screen, so it has no
+  column. Turn it off in the DS menu's `SETTINGS`, or in `SETTINGS` >
+  `BY CONSOLE` > `DS`.
 - **`PICTURE IN PICTURE`**: the top screen fills the window and the touch
   screen sits small in its bottom right corner.
 - **`TOUCH IN WING`**: the top screen in the middle at the largest whole size

@@ -4,6 +4,7 @@
 #include "pk_nds_band.h"
 #include "pk_nds_field.h"
 #include "ds_band.h"
+#include "ds_start.h"
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -41,6 +42,56 @@ static PkNdsBandGame gameOf(const char* code){
   PkNdsFieldGame field{};
   if(gen5){field.gen=5;field.battleOverlay=code[2]=='E' || code[2]=='D' || code[2]=='W'?167:0;}
   return pk_nds_band_game(diamond?nullptr:&field,&field,code);
+}
+
+static void paint(Screen& s,const DsPieceScreen& sc){for(int i=0;i<sc.dotCount;i++)rect(s,sc.dots[i].x-1,sc.dots[i].y-1,3,3,sc.dots[i].rgb);}
+// Before the overworld, and MENU AT THE EDGE: what runs from frame to frame.
+static void start(){
+  const PkNdsBandGame hg=gameOf("IPKE"),pt=gameOf("CPUE"),bw=gameOf("IRBO");
+  const int ow=1920,oh=1200;const DsBox place=ds_place(DSL_ONE,ow,oh,false,false).top;
+  PkNdsBandFrame intro;intro.before=true;PkNdsBandFrame walk;walk.field=true;
+  Screen top(256*192,0xffc38230u),px(256*192,0xff000000u);std::vector<int32_t> n;
+  pk_nds_band_reset();
+  paint(px,ds_start_hgss::GAME.screens[0]);
+  assert(pk_nds_band_frame(hg,intro,top.data(),px.data()) && pk_nds_band_start()==PK_NDS_START_CHOICE);
+  pk_nds_band_make(hg,asked(3,place,ow,ow,-1),top.data(),px.data(),n);
+  Read r=read(n);assert(r.places.size()==3 && r.faces.size()==3 && r.touch[0].w==ds_start_hgss::GAME.screens[0].pieces[0].w);
+  assert(!pk_nds_band_frame(hg,walk,nullptr,nullptr) && pk_nds_band_start()==PK_NDS_START_NONE);
+  // A plain top screen whose words are still to come isn't a touch screen alone; a black one is, in HeartGold.
+  std::fill(px.begin(),px.end(),0xff6060f0u);rect(px,20,20,100,100,0xffffff);
+  assert(!pk_nds_band_frame(hg,intro,top.data(),px.data()));
+  Screen black(256*192,0xff000000u);
+  assert(pk_nds_band_frame(hg,intro,black.data(),px.data()) && !pk_nds_band_frame(pt,intro,black.data(),px.data()));
+  // The game's touch mark with no button known (a hack's own intro): the touch screen, after a while.
+  rect(top,213,172,3,3,0xfbbac3);rect(top,223,176,3,3,0xfbbac3);rect(top,218,160,3,3,0xffffff);
+  for(int i=0;i<44;i++)assert(!pk_nds_band_frame(pt,intro,top.data(),px.data()));
+  assert(pk_nds_band_frame(pt,intro,top.data(),px.data()));
+  // Platinum's YES / NO: A is the touch.
+  std::fill(px.begin(),px.end(),0xff000000u);paint(px,ds_start_platinum::GAME.screens[0]);
+  assert(pk_nds_band_frame(pt,intro,top.data(),px.data()));
+  uint32_t keys=0;int x=0,y=0;assert(!pk_nds_band_keys(pt,keys,x,y));
+  keys=1;assert(pk_nds_band_keys(pt,keys,x,y) && keys==0);
+  // The name keyboard, in the intro and when a name is asked for later.
+  const DsPage& pg=ds_start_name_pages(true)->pages[0];std::fill(px.begin(),px.end(),0xff000000u);
+  for(int i=0;i<pg.dotCount;i++)rect(pg.dots[i].screen?px:black,pg.dots[i].x-1,pg.dots[i].y-1,3,3,pg.dots[i].rgb);
+  assert(pk_nds_band_frame(bw,intro,black.data(),px.data()) && pk_nds_band_start()==PK_NDS_START_NAME);
+  pk_nds_band_make(bw,asked(3,place,ow,ow,-1),black.data(),px.data(),n);
+  r=read(n);assert(r.places.size()==1 && r.faces.size()==2 && r.panel.w==ow && std::abs(r.panel.h-oh)<=1 && r.touch[0].w==256);
+  PkNdsBandFrame later;later.asked=true;pk_nds_band_frame(bw,later,black.data(),px.data());assert(pk_nds_band_start()==PK_NDS_START_NAME);
+  // The column: none in Platinum, a tap in HeartGold, X and a tap in Black.
+  pk_nds_band_reset();
+  assert(pk_nds_band_edge(pt,-1)==0 && pk_nds_band_edge(hg,-1)==1);
+  pk_nds_band_edge(hg,2);int taps=0;
+  for(int i=0;i<20;i++){keys=0;if(pk_nds_band_keys(hg,keys,x,y)){taps++;assert(x==44 && y==120);}assert(!keys);}
+  assert(taps==8);
+  pk_nds_band_make(bw,asked(4,place,ow,ow,-1),black.data(),px.data(),n);
+  r=read(n);assert(r.places.size()==7 && r.faces.size()==1 && r.faces[0].place==DsEdgeMenu::OPEN && r.panel.x>ow/2);
+  const int look=pk_nds_band_edge_look();
+  assert(pk_nds_band_edge(bw,6)==2 && pk_nds_band_edge_look()!=look);
+  int held=0;for(int i=0;i<20;i++){pk_nds_band_frame(bw,walk,nullptr,nullptr);keys=0;pk_nds_band_keys(bw,keys,x,y);held+=keys>>10&1;}
+  assert(held==6 && pk_nds_band_edge(bw,-1)==1);
+  pk_nds_band_edge(bw,1);PkNdsBandFrame gone;pk_nds_band_frame(bw,gone,nullptr,nullptr);assert(pk_nds_band_edge(bw,-1)==1);
+  pk_nds_band_reset();
 }
 
 int main(int argc,char** argv){
@@ -95,5 +146,6 @@ int main(int argc,char** argv){
     const Read r=read(n);assert(r.places.size()==1 && r.faces.size()==1 && r.faces[0].bits==PK_NDS_BAND_CARD);
     assert(r.places[0].x>ow/2 && r.places[0].x+r.places[0].w<=ow && r.touch[0].w==162);
   }
+  start();
   std::puts("Android band: PASS");
 }

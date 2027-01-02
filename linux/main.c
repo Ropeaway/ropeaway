@@ -6444,6 +6444,7 @@ extern void (*pd_ds_autosave_saved)(bool);
 extern int pd_ds_shiny_odds;
 extern void (*pd_ds_shiny_odds_saved)(int);
 extern bool pd_ds_shiny_odds_new;
+extern bool pd_ds_edge_menu_new;
 extern bool pd_ds_cheats_clear_new;
 /* CHEATS' master switch flipped on a DS game's page: kept in settings.ini, as the GBA companion keeps it. */
 static void ds_cheats_saved(bool on) {
@@ -10118,6 +10119,7 @@ static void run_game_in(const char *path, int maxFrames, const char *shot) {
       pd_ds_autosave_new = (dsNew >> PD_NEW_AUTOSAVE) & 1;
       pd_ds_cheevos_new = menu_new(PD_NEW_DS_CHEEVOS); // CHEEVOS' tile under MORE
       pd_ds_shiny_odds_new = menu_new(PD_NEW_DS_SHINY_ODDS);
+      pd_ds_edge_menu_new = menu_new(PD_NEW_DS_EDGE_MENU);
       pd_ds_cheats_clear_new = menu_new(PD_NEW_CHEATS_CLEAR);
     }
     pd_look_picture = NULL; // MY LOOK: DS games keep their own look for now
@@ -13663,6 +13665,8 @@ extern bool pd_n3ds_resolution_save(const char *root, int scale);
 #ifdef POCKET_DS
 extern int pd_ds_touch_grow_load(const char *root);
 extern bool pd_ds_touch_grow_save(const char *root, int grow);
+extern bool pd_ds_edge_menu_load(const char *root); // MENU AT THE EDGE
+extern bool pd_ds_edge_menu_save(const char *root, bool on);
 #endif
 /* TOUCH GROWS: how a tap grows TOUCH IN WING's touch screen, set apart for DS and 3DS games (SETTINGS > DS, > 3DS;
  * each keeps it in its own settings file). N3DS: the 3DS's. -1: that kind of game isn't built in. */
@@ -14999,7 +15003,8 @@ enum {
   ROW_DS_RES = 490,       // DS RESOLUTION (SETTINGS > DS)
   ROW_N3DS_RES,           // 3DS RESOLUTION (SETTINGS > 3DS)
   ROW_N3DS_TOUCH_GROW,    // TOUCH GROWS for 3DS games (ROW_TOUCH_GROW: DS games')
-  ROW_N3DS_BUTTONS        // BATTLE BUTTON LOOK (SETTINGS > 3DS)
+  ROW_N3DS_BUTTONS,       // BATTLE BUTTON LOOK (SETTINGS > 3DS)
+  ROW_DS_EDGE             // MENU AT THE EDGE (SETTINGS > DS)
 };
 static bool text_entry(const char *title, char *buf, size_t size);
 static void link_setup(const char *firstRom, const char *firstName);
@@ -17134,6 +17139,8 @@ static int settings_page_in(bool *foldersChanged) {
           ROW(ROW_TOUCH_GROW, "TOUCH GROWS\t%s", grow == 1 ? "BESIDE THE GAME" : "OVER THE GAME");
         ROW(ROW_TOUCH, "GAME TOUCH\t%s", st.gameTouch == PD_GAME_TOUCH_OFF ? "OFF" : "DS SCREEN ONLY");
 #ifdef POCKET_DS
+        ROW(ROW_DS_EDGE, "%sMENU AT THE EDGE\t%s", menu_new(PD_NEW_DS_EDGE_MENU) ? PD_MENU_NEW : "",
+            pd_ds_edge_menu_load(root) ? "ON" : "OFF");
         {
           int r = pd_ds_resolution_load(root);
           ROW(ROW_DS_RES, "%sDS RESOLUTION\t%s", menu_new(PD_NEW_DS_RESOLUTION) ? PD_MENU_NEW : "", resolution_name(r));
@@ -17591,6 +17598,13 @@ static int settings_page_in(bool *foldersChanged) {
       save = false;
       break;
     }
+    case ROW_DS_EDGE:
+#ifdef POCKET_DS
+      if (!pd_ds_edge_menu_save(root, !pd_ds_edge_menu_load(root)))
+        notice("Couldn't save MENU AT THE EDGE");
+#endif
+      save = false;
+      break;
     case ROW_DS_RES:
 #ifdef POCKET_DS
     {

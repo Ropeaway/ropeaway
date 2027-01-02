@@ -265,6 +265,7 @@ bool pk_nds_init(const char* romPath, const char* savePath, int sampleRate)
         const u8* rom = c->GetROM();
         ds->battleField = !ds->field && rom && c->GetROMLength() >= 0x20 ? pk_nds_battle_game((const char*) rom + 0xC, rom[0x1E]) : nullptr;
         if (rom && c->GetROMLength() >= 0x20) ds->band = pk_nds_band_game(ds->field, ds->battleField, (const char*) rom + 0xC);
+        pk_nds_band_reset();
         bandKey = 0;
     }
     LOGI("DS up: save %u bytes, %d Hz", ds->nds->GetNDSSaveLength(), sampleRate);
@@ -311,9 +312,14 @@ void pk_nds_run_frame(void)
     }
     bool gpu = pk_nds_gl_scale() > 1;
     if (gpu) pk_nds_gl_begin_frame();
-    nds->SetKeyMask(~ds->keys & 0xFFF);
+    // ONE SCREEN's own presses (an intro's choice the game only takes by touch, MENU AT THE EDGE); a finger comes first.
+    u32 keys = ds->keys;
+    int bandX = 0, bandY = 0;
+    const bool bandTouch = pk_nds_band_keys(ds->band, keys, bandX, bandY);
+    nds->SetKeyMask(~keys & 0xFFF);
     u32 t = touch.load();
     if (t & 0x80000000u) nds->TouchScreen((u16) ((t >> 8) & 0xFF), (u16) (t & 0xFF));
+    else if (bandTouch) nds->TouchScreen((u16) bandX, (u16) bandY);
     else nds->ReleaseScreen();
     // A frame no one will see (fast-forward shows one of each group) isn't drawn at all: no 2D lines, no 3D.
     // drawNext is a promise made a frame ahead (the 3D for this frame was started, or not, at the last one's line 215;
@@ -532,6 +538,17 @@ static bool oneColour(const u32* px)
     return true;
 }
 
+// melonDS's own order (0xAARRGGBB), which the desktop's band code reads, from the app's.
+static const u32* argb(const u32* px, std::vector<u32>& to)
+{
+    to.resize(PK_NDS_W * PK_NDS_H);
+    for (int i = 0; i < PK_NDS_W * PK_NDS_H; i++) {
+        const u32 p = px[i];
+        to[i] = 0xFF000000u | ((p & 0xFF) << 16) | (p & 0xFF00) | ((p >> 16) & 0xFF);
+    }
+    return to.data();
+}
+
 int pk_nds_field_bits(void)
 {
     if (ds && !ds->field && ds->battleField) {
@@ -553,7 +570,17 @@ int pk_nds_field_bits(void)
     // The top screen blank and the touch screen showing something (the main menu's CONTINUE, a question asked down
     // there): the touch screen is what there is to see.
     const bool darkTop = oneColour(ds->top), darkBottom = oneColour(ds->bottom);
-    if (darkTop && !darkBottom) bits |= PK_NDS_FIELD_TOUCH;
+    // Before the overworld that takes more looking: an intro's plain top screen has its words still fading in.
+    PkNdsBandFrame now;
+    now.before = !(bits & ~(PK_NDS_FIELD_KNOWN | PK_NDS_FIELD_TOUCH)) && (bits & PK_NDS_FIELD_KNOWN);
+    now.battle = (bits & PK_NDS_FIELD_BATTLE) != 0;
+    now.asked = (bits & PK_NDS_FIELD_TOUCH) != 0;
+    now.field = (bits & PK_NDS_FIELD_SCREEN) != 0;
+    now.xmenu = ds->band.gen5 && pk_nds_xmenu_open(ds->field, mainRead32);
+    static std::vector<u32> topPx, touchPx;
+    const bool look = pk_nds_band_looks(ds->band, now);
+    if (pk_nds_band_frame(ds->band, now, look ? argb(ds->top, topPx) : nullptr, look ? argb(ds->bottom, touchPx) : nullptr) ||
+        (!now.before && darkTop && !darkBottom)) bits |= PK_NDS_FIELD_TOUCH;
     if (darkTop) bits |= PK_NDS_FIELD_DARK_TOP;
     if (darkBottom) bits |= PK_NDS_FIELD_DARK_BOTTOM;
     // A menu screen's closing fade (black after it was lit): keep the X menu it came from (pk_nds_field_keep_start_menu).
@@ -566,24 +593,16 @@ int pk_nds_field_bits(void)
     return bits;
 }
 
-// melonDS's own order (0xAARRGGBB), which the desktop's band code reads, from the app's.
-static const u32* argb(const u32* px, std::vector<u32>& to)
-{
-    to.resize(PK_NDS_W * PK_NDS_H);
-    for (int i = 0; i < PK_NDS_W * PK_NDS_H; i++) {
-        const u32 p = px[i];
-        to[i] = 0xFF000000u | ((p & 0xFF) << 16) | (p & 0xFF00) | ((p >> 16) & 0xFF);
-    }
-    return to.data();
-}
-
 int pk_nds_band_menu(void)
 {
     if (!ds || !ds->field || (ds->fieldBits & PK_NDS_FIELD_BATTLE)) return 0;
+    if (const int start = pk_nds_band_start()) return start;
     if (ds->band.gen5 ? !pk_nds_xmenu_open(ds->field, mainRead32) : !ds->band.menu || !(ds->fieldBits & PK_NDS_FIELD_SCREEN)) return 0;
     static std::vector<u32> touchPx;
     return pk_nds_band_menu_drawn(ds->band, argb(ds->bottom, touchPx)) ? 2 : ds->band.gen5 ? 1 : 3;
 }
+
+int pk_nds_edge(int press) { return ds ? pk_nds_band_edge(ds->band, press) : 0; }
 
 int pk_nds_band(int what, int x, int y, int w, int h, int windowW, int right, int chosen, const int32_t** out)
 {
@@ -592,10 +611,14 @@ int pk_nds_band(int what, int x, int y, int w, int h, int windowW, int right, in
     u64 key = 14695981039346656037ull;
     auto mix = [&](u64 v) { key = (key ^ v) * 1099511628211ull; };
     for (int v : {what, x, y, w, h, windowW, right, chosen}) mix((u32) v);
-    for (int i = 0; i + 1 < PK_NDS_W * PK_NDS_H; i += 2) mix(ds->bottom[i] | (u64) ds->bottom[i + 1] << 32);
+    // (Gen 5's column is the menu as it last was: the touch screen has no say.)
+    if (what != PK_NDS_BAND_EDGE || !ds->band.gen5)
+        for (int i = 0; i + 1 < PK_NDS_W * PK_NDS_H; i += 2) mix(ds->bottom[i] | (u64) ds->bottom[i + 1] << 32);
     static std::vector<u32> topPx, touchPx;
-    if (what != PK_NDS_BAND_MENU && ds->band.gen5) mix((u32) pk_nds_band_message_end(argb(ds->top, topPx)));
-    else if (what != PK_NDS_BAND_MENU) {
+    if (what == PK_NDS_BAND_MENU) mix((u32) pk_nds_band_start());
+    if (what == PK_NDS_BAND_EDGE) mix((u32) pk_nds_band_edge_look());
+    else if (what != PK_NDS_BAND_MENU && ds->band.gen5) mix((u32) pk_nds_band_message_end(argb(ds->top, topPx)));
+    else if (what != PK_NDS_BAND_MENU || pk_nds_band_start() == PK_NDS_START_NAME) {
         // The message box's rows of the top screen.
         for (int i = 144 * PK_NDS_W; i + 1 < PK_NDS_W * PK_NDS_H; i += 2) mix(ds->top[i] | (u64) ds->top[i + 1] << 32);
     }

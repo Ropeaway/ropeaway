@@ -561,6 +561,25 @@ class EmulatorEngine(
      * off, its touch screen floats in. */
     @Volatile var dsBandMenus = false
 
+    /** ONE SCREEN is what shows (the activity's): an intro's choice comes into the picture, the on-screen buttons up or not. */
+    @Volatile var dsOneScreen = false
+
+    /** [dsBandMenu] is up for the intro's choice or the name keyboard, before the overworld: no menu to fade from. */
+    @Volatile private var dsStartUp = false
+
+    /** MENU AT THE EDGE is on and has room (the activity's). */
+    @Volatile var dsEdgeMenus = false
+
+    /** MENU AT THE EDGE's column of the game's menu buttons shows: the player is free to walk, or a press is on its way
+     * through Gen 5's menu. Set on the emu thread. */
+    val dsEdge = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private var edgeOnFrames = 0
+    private var edgeOffFrames = 0
+    private val edgePress = java.util.concurrent.atomic.AtomicInteger(-1)
+
+    /** A button of that column picked (DsBand's place). Any thread. */
+    fun pressDsEdge(place: Int) = edgePress.set(place)
+
     /** That panel's buttons are there to show: the X menu is up (HeartGold / SoulSilver's, Black's to White 2's). The touch
      * screen isn't wanted meanwhile ([dsTouchWanted]). Set on the emu thread. */
     val dsBandMenu = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -771,7 +790,7 @@ class EmulatorEngine(
     /** One frame of [dsHold], right after it ran. Emu thread. */
     private fun stepDsHold() {
         val held = dsHold.step(
-            MgbaCore.pkNdsFade(), fieldState, dsTouchWanted.value || dsMenuOpen.value || dsBandMenu.value || dsMenuScreen.value || dsMenuApp.value, dsQuickLoads,
+            MgbaCore.pkNdsFade(), fieldState, dsTouchWanted.value || dsMenuOpen.value || dsBandMenu.value && !dsStartUp || dsMenuScreen.value || dsMenuApp.value, dsQuickLoads,
         )
         if (held == dsHeld) return
         val ran = dsHold.frames
@@ -1472,18 +1491,25 @@ class EmulatorEngine(
                     val afterDark = darkBefore && !dark
                     darkBefore = dark
                     if (dark) bandGoneFrames = BAND_GONE_FRAMES
+                    val press = edgePress.getAndSet(-1)
+                    val edge = if (dsEdgeMenus) MgbaCore.pkNdsEdge(if (dsEdge.value) press else -1) else 0
                     if (!dark) {
                         var want = fieldState and MgbaCore.FIELD_TOUCH != 0 ||
                             dsBattleMenuFloats && fieldState and MgbaCore.FIELD_TOUCH_BATTLE_MENU != 0
                         // The X menu as a panel: the touch screen stays away while its buttons show, and for a moment
                         // while they slide in or out (a menu with none in that time is something else: it floats in).
-                        val band = if (dsBandMenus && (want || dsBandMenu.value)) MgbaCore.pkNdsBandMenu() else 0
+                        val seen = if ((dsBandMenus || dsOneScreen) && (want || dsBandMenu.value)) MgbaCore.pkNdsBandMenu() else 0
+                        // Before the overworld: an intro's choice, and the name keyboard where the X menu's panel may go.
+                        val start = seen == BAND_START_CHOICE && dsOneScreen || seen == BAND_START_NAME && dsBandMenus
+                        dsStartUp = start
+                        val band = if (edge == EDGE_RUNS) 0 else if (start) 2 else if (dsBandMenus && seen < BAND_START_CHOICE) seen else 0
+                        if (edge == EDGE_RUNS) want = false
                         bandBareFrames = if (band and 1 != 0 && want) bandBareFrames + 1 else 0
                         if (band == 2 || band == 1 && bandBareFrames < BAND_BARE_FRAMES || band == 3 && bandBareFrames < BAND_ASKED_FRAMES) want = false
                         // Something picked in it: the game still wants its touch screen, for the page it's opening. It
                         // doesn't float in for the moment before that page's fade ([dsHold] takes it from there).
                         val leaving = band == 0 && want && dsBandMenus && bandGoneFrames < BAND_GONE_FRAMES
-                        bandGoneFrames = if (band != 0) 0 else if (leaving) bandGoneFrames + 1 else BAND_GONE_FRAMES
+                        bandGoneFrames = if (band != 0 && !start || edge == EDGE_RUNS) 0 else if (leaving) bandGoneFrames + 1 else BAND_GONE_FRAMES
                         if (leaving) want = false
                         if ((band == 2) == dsBandMenu.value) bandFrames = 0
                         else if (++bandFrames >= (if (band == 2) BAND_ON_FRAMES else BAND_OFF_FRAMES)) {
@@ -1517,18 +1543,24 @@ class EmulatorEngine(
                             return n
                         }
                         touchFrames = settle(dsTouchWanted, want, touchFrames)
-                        menuOpenFrames = settle(dsMenuOpen, band != 0 || leaving, menuOpenFrames)
+                        menuOpenFrames = settle(dsMenuOpen, band != 0 && !start || leaving, menuOpenFrames)
                         if (dsTouchWanted.value) { fadeSeen = false; fadeFrames = 0; litFrames = 0 }
                         menuFrames = settle(dsMenuScreen, menu, menuFrames)
                         appFrames = settle(dsMenuApp, app, appFrames)
                         wideFrames = settle(dsWideScene, wide, wideFrames)
                     }
+                    // MENU AT THE EDGE: as the desktop's (frontend.cpp), ten frames to come in, three to go.
+                    val free = edge != 0 && !dsTouchWanted.value && !dsBandMenu.value && fieldState and MgbaCore.FIELD_SCREEN != 0 &&
+                        (edge == EDGE_RUNS || fieldState and EDGE_BUSY == 0)
+                    if (free) { edgeOffFrames = 0; if (++edgeOnFrames >= EDGE_ON_FRAMES && !dsEdge.value) dsEdge.value = true }
+                    else { edgeOnFrames = 0; if (++edgeOffFrames >= EDGE_OFF_FRAMES && dsEdge.value) dsEdge.value = false }
                 } else {
                     if (dsTouchWanted.value) dsTouchWanted.value = false
                     if (dsBandMenu.value) dsBandMenu.value = false
                     if (dsMenuOpen.value) dsMenuOpen.value = false
                     if (dsMenuScreen.value) dsMenuScreen.value = false
                     if (dsMenuApp.value) dsMenuApp.value = false
+                    if (dsEdge.value) dsEdge.value = false
                 }
                 if (wideApplied == WideScreen.OFF || (wideCamera == null && !probeOnly)) wideScene = -1
                 // A fade between two maps keeps whatever the HUD was doing.
@@ -2514,6 +2546,13 @@ class EmulatorEngine(
         const val TOUCH_OFF_FRAMES = 6
         /** [dsBandMenu]: frames its buttons are there before the panel shows, and gone before it goes; and how long the X menu
          * may be up with none drawn (sliding in or out) before the touch screen floats in instead. */
+        // What MgbaCore.pkNdsBandMenu and pkNdsEdge answer.
+        const val BAND_START_CHOICE = 4
+        const val BAND_START_NAME = 5
+        const val EDGE_RUNS = 2
+        const val EDGE_ON_FRAMES = 10
+        const val EDGE_OFF_FRAMES = 3
+        const val EDGE_BUSY = MgbaCore.FIELD_LOCKED or MgbaCore.FIELD_BATTLE or MgbaCore.FIELD_TEXT or MgbaCore.FIELD_MENU or MgbaCore.FIELD_TOUCH
         const val BAND_ON_FRAMES = 2
         const val BAND_OFF_FRAMES = 3
         const val BAND_BARE_FRAMES = 45

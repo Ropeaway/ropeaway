@@ -2086,6 +2086,11 @@ Java_com_pokedaisy_app_MgbaCore_pkNdsBandMenu(JNIEnv* env, jobject thiz) {
     return pk_nds_active() ? pk_nds_band_menu() : 0;
 }
 
+JNIEXPORT jint JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsEdge(JNIEnv* env, jobject thiz, jint press) {
+    return pk_nds_active() ? pk_nds_edge(press) : 0;
+}
+
 // The band's numbers; an empty array for none, null for the same as the last call's.
 JNIEXPORT jintArray JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkNdsBand(JNIEnv* env, jobject thiz, jint what, jint x, jint y, jint w, jint h, jint windowW,

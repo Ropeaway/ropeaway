@@ -13,14 +13,17 @@
 struct PkNdsFieldGame;
 struct DsPieceGame;
 
-enum { PK_NDS_BAND_COMMANDS = 1, PK_NDS_BAND_MOVES = 2, PK_NDS_BAND_MENU = 3 };
+enum { PK_NDS_BAND_COMMANDS = 1, PK_NDS_BAND_MOVES = 2, PK_NDS_BAND_MENU = 3, PK_NDS_BAND_EDGE = 4 };
+// What a game's touch screen has for the picture before the overworld (linux/dsperate/ds_start.h).
+enum { PK_NDS_START_NONE = 0, PK_NDS_START_CHOICE = 4, PK_NDS_START_NAME = 5 };
 enum { PK_NDS_BAND_SHADED = 1, PK_NDS_BAND_RING = 2, PK_NDS_BAND_BRACKETS = 4, PK_NDS_BAND_CARD = 8 };
 
 // What a game's bands are cut from: Gen 4's battle buttons, HeartGold / SoulSilver's X menu, or Gen 5's of both.
 struct PkNdsBandGame {
     const DsPieceGame* battle = nullptr;
     const DsPieceGame* menu = nullptr;
-    bool gen5 = false, sequel = false;
+    const DsPieceGame* start = nullptr;   // the intro's choices
+    bool gen5 = false, sequel = false, names = false;   // names: its name keyboard is known
     bool any() const { return battle || menu || gen5; }
 };
 PkNdsBandGame pk_nds_band_game(const PkNdsFieldGame* field, const PkNdsFieldGame* battleField, const char code[4]);
@@ -40,3 +43,26 @@ bool pk_nds_band_menu_drawn(const PkNdsBandGame& game, const uint32_t* touch);
 // The band for ask, from both screens (ARGB); empty when its buttons aren't on the touch screen.
 void pk_nds_band_make(const PkNdsBandGame& game, const PkNdsBandAsk& ask, const uint32_t* top, const uint32_t* touch,
     std::vector<int32_t>& out);
+
+// ONE SCREEN from the title on, and MENU AT THE EDGE: what runs from frame to frame (linux/dsperate/ds_start.h). One game
+// at a time, on the emu thread.
+struct PkNdsBandFrame {
+    bool before = false;       // the field isn't there yet: the title, the main menu, the intro
+    bool battle = false;
+    bool xmenu = false;        // Gen 5's X menu runs
+    bool asked = false;        // the game wants its touch screen (a name asked for from the field)
+    bool field = false;        // the overworld is on screen
+};
+void pk_nds_band_reset(void);
+// After a frame, from both screens (ARGB). Whether the touch screen is what there is to see, before the overworld.
+bool pk_nds_band_frame(const PkNdsBandGame& game, const PkNdsBandFrame& now, const uint32_t* top, const uint32_t* touch);
+// The frame needs its screens' pixels (pk_nds_band_frame does nothing with them otherwise).
+bool pk_nds_band_looks(const PkNdsBandGame& game, const PkNdsBandFrame& now);
+// PK_NDS_START_*: what the last frame had.
+int pk_nds_band_start(void);
+// Before a frame: the game's keys (changed), and true with a touch at (x, y) to make.
+bool pk_nds_band_keys(const PkNdsBandGame& game, uint32_t& keys, int& x, int& y);
+// The edge column: 0 the game has none, 1 it has one, 2 a press is on its way through Gen 5's menu. press >= 0: that button.
+int pk_nds_band_edge(const PkNdsBandGame& game, int press);
+// Changes whenever the column would look different with the same touch screen.
+int pk_nds_band_edge_look(void);

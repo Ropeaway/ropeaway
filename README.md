@@ -1067,6 +1067,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   HeartGold / SoulSilver's party and dex front page show the touch screen alone, the bag and options the touch screen
   with the top screen's description or frame strip over it, and Platinum's dex both screens. After FullDex's
   one-screen view.
+- **DS games on one screen from the title on** (`DS LAYOUT` `ONE SCREEN`, both apps): the opening's touch buttons come
+  into the picture (HeartGold / SoulSilver's topics, boy or girl, `YES` / `NO` and touch panel, Platinum's `YES` / `NO`
+  and ball, where A and B now press what only took a touch), and the name keyboard stands under its question (Gen 4 and
+  Gen 5). `MENU AT THE EDGE` (`SETTINGS` > `BY CONSOLE` > `DS`, on by default) keeps a slim column of the game's own menu
+  buttons at the right edge while the player walks: HeartGold / SoulSilver, Black / White, Black 2 / White 2 and their
+  hacks. The opening's places follow FullDex's one-screen view.
 - **3DS battle strip in `ONE SCREEN`** (desktop host): in X / Y and Omega Ruby / Alpha Sapphire, while a battle menu
   waits, its buttons (command menu, then the moves, Mega in ORAS, and back) are cut from the touch screen and laid along
   the bottom right of the top screen, clear of the player's HP box; a click presses them. The command menu is cut to

@@ -2178,6 +2178,15 @@ class SettingsActivity : ComponentActivity() {
                 consoleOpen == Console.NDS && !usesSecondScreen && dsNow(false) == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
                     consoleOpen == Console.N3DS && !usesSecondScreen && n3dsNow(false) == com.pokedaisy.app.n3ds.N3dsScreenLayout.TOUCH_IN_WING
             },
+            // ONE SCREEN: the game's menu buttons at the right edge while walking (EmulatorEngine.dsEdge).
+            SettingRow(
+                tk("MENU AT THE EDGE"), onOff(prefs.dsEdgeMenu),
+                subtitle = "ONE SCREEN keeps the game's menu buttons at the right edge while you walk",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_EDGE_MENU),
+            ) {
+                prefs.dsEdgeMenu = !prefs.dsEdgeMenu
+                revision++
+            }.takeIf { consoleOpen == Console.NDS && !usesSecondScreen && dsNow(false) == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN },
         )
     }
 

@@ -33,6 +33,7 @@ data class DsBandAsk(
         const val COMMANDS = 1
         const val MOVES = 2
         const val MENU = 3
+        const val EDGE = 4
     }
 }
 
@@ -155,6 +156,18 @@ fun DsMenuBand(band: DsBand, ds: Float, touch: (down: Boolean, x: Int, y: Int) -
     DsBandPresses(band) { place, x, y, down ->
         if (!down) touch(false, 0, 0)
         else if (place in now.places.indices) now.touchAt(place, x, y).let { touch(true, it.x, it.y) }
+    }
+}
+
+/** MENU AT THE EDGE ([band]): the game's menu buttons one under the other at the right edge. A press picks one at once
+ * ([pick]); the finger then stays off the page it opens. */
+@Composable
+fun DsEdgeBand(band: DsBand, ds: Float, pick: (place: Int) -> Unit) {
+    DsBandPicture(band, ds)
+    val held = androidx.compose.runtime.remember { booleanArrayOf(false) }
+    DsBandPresses(band) { place, _, _, down ->
+        if (down && !held[0]) pick(place)
+        held[0] = down
     }
 }
 
